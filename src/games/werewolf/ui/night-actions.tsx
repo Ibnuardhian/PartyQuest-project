@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { HUNTING_ROLES } from "@/games/werewolf/contract";
-import type { WerewolfView } from "@/games/werewolf/ui/labels";
+import { HUNTING_ROLES, type ClassicRole } from "@/games/werewolf/contract";
+import { roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
 import { ROLE_ICONS } from "@/games/werewolf/ui/role-icons";
 
 type Perform = (action: Record<string, unknown>) => Promise<void>;
@@ -43,6 +43,11 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
       return pickOther("Pilih satu pemain sebagai rekan rahasiamu. Jika ia mati, kamu langsung ikut tereliminasi.", "DIRE_PARTNER");
     }
     case "WEREWOLF": {
+      // A first night without attacks: the pack only meets (like the Masons).
+      if (!view.public.canHunt) {
+        const pack = Object.entries(view.knownRoles).filter(([id, role]) => id !== me && (HUNTING_ROLES as readonly string[]).concat(["DREAM_WOLF"]).includes(role)).map(([id, role]) => `${nameOf(view, id)} (${roleName(role as ClassicRole)})`);
+        return <p className="ww-result">Malam pertama: kawanan hanya saling mengenal, belum memangsa. {pack.length > 0 ? <>Rekan Werewolf kamu: <strong>{pack.join(", ")}</strong>.</> : "Kamu satu-satunya Werewolf yang bangun."}</p>;
+      }
       if (view.werewolvesDiseased) return <p className="ww-night-hint">Kawananmu tertular penyakit dan tidak dapat berburu malam ini.</p>;
       const marks: Record<string, number> = {};
       for (const target of Object.values(view.wolfTargets ?? {})) if (target) marks[target] = (marks[target] ?? 0) + 1;

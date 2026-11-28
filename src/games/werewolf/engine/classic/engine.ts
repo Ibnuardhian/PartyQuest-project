@@ -5,7 +5,7 @@ import {
 import { CLASSIC_ROLE_INFO } from "@/games/werewolf/roles";
 import { validateClassicSettings } from "@/games/werewolf/engine/classic/settings";
 import { daySpeech, hunterSpeech, MIN_ACTION_SECONDS, nightIntroSpeech, OVERTIME_SECONDS, tieSpeech, turnSpeech, votingSpeech } from "@/games/werewolf/engine/classic/timing";
-import { alivePlayers, applyDeaths, appearsAsWerewolf, currentWolfVictim, emptyNight, evaluateWinner, isAlive, isDoubleAttackNight, isPackRole, resolveDawn, tallyVotes, winReason, type Death } from "@/games/werewolf/engine/classic/resolve";
+import { alivePlayers, applyDeaths, appearsAsWerewolf, currentWolfVictim, emptyNight, evaluateWinner, isAlive, isDoubleAttackNight, isHuntingNight, isPackRole, resolveDawn, tallyVotes, winReason, type Death } from "@/games/werewolf/engine/classic/resolve";
 
 /**
  * Werewolf Classic (Mode 1) state machine. Pure: no React, database, or network.
@@ -262,7 +262,7 @@ function promoteReplacement(draft: ClassicGameState, afkId: string, role: NightR
 function turnNeedsAction(draft: ClassicGameState, role: NightRole) {
   return role !== "MASON"
     && !(role === "APPRENTICE_SEER" && seerAlive(draft))
-    && !(role === "WEREWOLF" && draft.secret.werewolvesDiseased)
+    && !(role === "WEREWOLF" && (draft.secret.werewolvesDiseased || !isHuntingNight(draft)))
     && !(role === "WITCH" && draft.secret.witchHealUsed && draft.secret.witchPoisonUsed);
 }
 
@@ -350,6 +350,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
     }
     case "wolf-target": {
       requireNightTurn(draft, "WEREWOLF", actor.playerId);
+      if (!isHuntingNight(draft)) fail("Werewolf belum memangsa di malam pertama; mereka hanya saling mengenal.");
       if (secret.werewolvesDiseased) fail("Kawanan Werewolf sedang tertular penyakit dan tidak dapat berburu malam ini.");
       if (action.targetId !== null) {
         const target = requireLivingTarget(draft, action.targetId, actor.playerId, false);

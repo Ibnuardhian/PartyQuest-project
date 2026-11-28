@@ -1,6 +1,6 @@
 import { CLASSIC_ROLES, NIGHT_ORDER, type ClassicAction, type ClassicGameState, type ClassicPhase, type ClassicRole, type NightRole } from "@/games/werewolf/contract";
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame, turnRoles } from "@/games/werewolf/engine/classic/engine";
-import { isDoubleAttackNight, isPackRole } from "@/games/werewolf/engine/classic/resolve";
+import { isDoubleAttackNight, isHuntingNight, isPackRole } from "@/games/werewolf/engine/classic/resolve";
 import { recommendedAdvancedComposition, recommendedComposition } from "@/games/werewolf/roles";
 import { buildPlayerView, buildPublicView } from "@/games/werewolf/server/view";
 import { roleName, type WerewolfSnapshot } from "@/games/werewolf/ui/labels";
@@ -148,7 +148,7 @@ function nightMove(state: ClassicGameState, turn: NightRole, actorId: string, pi
   const night = (actionType: Extract<ClassicAction, { type: "night-action" }>["actionType"], targetId?: string): ClassicAction => ({ type: "night-action", actionType, targetId });
   switch (turn) {
     case "WEREWOLF": {
-      if (state.secret.werewolvesDiseased) return null;
+      if (state.secret.werewolvesDiseased || !isHuntingNight(state)) return null;
       const prey = others.filter((player) => !isPackRole(roles[player.id]!));
       const first = target(prey) ?? null;
       const second = isDoubleAttackNight(state) ? target(prey.filter((player) => player.id !== first)) ?? null : undefined;

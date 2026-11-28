@@ -122,3 +122,47 @@ describe("a tied vote", () => {
     }
   });
 });
+
+describe("a first night without attacks (the default)", () => {
+  const first = (): ClassicGameState => {
+    const base = game(LIST);
+    return { ...base, settings: { ...base.settings, firstNightKill: false } };
+  };
+
+  it("lets the pack meet but not hunt: no pick is accepted and nobody dies at dawn", () => {
+    let state = toTurn(readyAll(first()), "WEREWOLF");
+    expect(() => act(state, "p1", { type: "wolf-target", targetId: "p4" }, at(state.public.actionStartsAt) + 1000)).toThrow("malam pertama");
+    state = toTurn(state, "DOCTOR");
+    let finished = state;
+    for (let guard = 0; guard < 12 && (finished.public.phase === "NIGHT_TURN" || finished.public.phase === "NIGHT_INTRO"); guard += 1) finished = advanceClassic(finished, at(finished.public.overtimeEndsAt ?? finished.public.phaseDeadlineAt)) ?? finished;
+    expect(finished.public.phase).toBe("DAY_DISCUSSION");
+    expect(finished.public.players.every((player) => player.alive)).toBe(true);
+  });
+
+  it("does not give the pack an overtime or an AFK strike on that night", () => {
+    const meeting = toTurn(readyAll(first()), "WEREWOLF");
+    const ended = advanceClassic(meeting, at(meeting.public.phaseDeadlineAt))!;
+    expect(ended.public.overtimeEndsAt).toBeNull();
+    const forced = act(meeting, "p1", { type: "force-advance" }, at(meeting.public.actionStartsAt) + 1000);
+    expect(forced.public.players.find((player) => player.id === "p1")?.hasAfkPenalty).toBe(false);
+  });
+
+  it("hunts from the second night on", () => {
+    const run = (state: ClassicGameState, until: (current: ClassicGameState) => boolean) => {
+      let current = state;
+      for (let guard = 0; guard < 40 && !until(current); guard += 1) current = advanceClassic(current, at(current.public.overtimeEndsAt ?? current.public.phaseDeadlineAt)) ?? current;
+      return current;
+    };
+    // Night 1 passes without an attack, then the day's vote ends with nobody chosen.
+    let state = run(readyAll(first()), (current) => current.public.phase === "DAY_DISCUSSION");
+    state = advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+    expect(state.public.phase).toBe("OPEN_VOTING");
+    state = state.public.players.reduce((current, player) => act(current, player.id, { type: "vote", targetId: null }, at(current.public.phaseDeadlineAt) - 1000), state);
+    expect(state.public.phase).toBe("NIGHT_INTRO");
+    state = toTurn(state, "WEREWOLF");
+    expect(state.public.nightNumber).toBe(2);
+    state = act(state, "p1", { type: "wolf-target", targetId: "p4" }, at(state.public.actionStartsAt) + 1000);
+    state = run(state, (current) => current.public.phase !== "NIGHT_TURN" && current.public.phase !== "NIGHT_INTRO");
+    expect(state.public.players.find((player) => player.id === "p4")?.alive).toBe(false);
+  });
+});

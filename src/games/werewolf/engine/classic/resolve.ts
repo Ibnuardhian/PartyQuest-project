@@ -26,6 +26,14 @@ export function emptyNight(): NightActions {
   };
 }
 
+/**
+ * Whether the pack may attack tonight. On the first night (unless the host enabled `firstNightKill`) the
+ * Werewolves only wake to meet each other, so nobody is attacked and no one can be late with a pick.
+ */
+export function isHuntingNight(state: ClassicGameState) {
+  return state.settings.firstNightKill === true || state.public.nightNumber > 1;
+}
+
 export function alivePlayers(state: ClassicGameState) {
   return state.public.players.filter((player) => player.alive);
 }
@@ -111,7 +119,7 @@ export function resolveDawn(draft: ClassicGameState): Death[] {
   const night = secret.night;
   const diseaseBlocked = secret.werewolvesDiseased;
   secret.werewolvesDiseased = false;
-  const victims = diseaseBlocked ? [] : wolfVictims(draft);
+  const victims = diseaseBlocked || !isHuntingNight(draft) ? [] : wolfVictims(draft);
   const initial: Death[] = [];
   victims.forEach((victim, index) => {
     // Doctor protects the named player; the Witch's potion saves the first victim.

@@ -15,6 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Werewolf tidak memangsa di malam pertama** (bawaan; host dapat menyalakan "Werewolf memangsa di malam pertama" di pengaturan room). Malam pertama hanya untuk saling mengenal: giliran Werewolf menampilkan rekan mereka tanpa pilihan target, tidak ada korban saat fajar, dan tidak ada overtime atau strike AFK untuk giliran itu. Role lain tetap beraksi. "Kamu mengenali: …" (Werewolf dan Minion) tidak lagi muncul saat pembagian role, melainkan saat giliran Werewolf malam pertama.
 - **Werewolf: pilihan kawanan yang disepakati berborder merah.** Saat semua Werewolf yang hidup memilih nama yang sama (juga untuk satu Werewolf yang memilih), kotak target itu berborder merah. Tanda pilihan kawanan memakai ikon werewolf. Berlaku juga untuk korban kedua setelah Wolf Cub gugur.
 - **Undercover: Mr. White menang saat jumlahnya menyamai Civilian yang hidup** (sama seperti ambang Undercover). Sebelumnya, tersisa satu Civilian dan Mr. White membuat voting seri tanpa akhir karena keduanya hanya bisa saling memilih (ditemukan lewat dev sandbox). Aturan di AGENTS.md dan teks aturan layar online ikut diperbarui.
 - **Pemain yang tidak memilih ditampilkan paling bawah dan berwarna kuning** pada hasil voting (layar pemain dan TV).

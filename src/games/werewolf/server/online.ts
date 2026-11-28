@@ -23,7 +23,7 @@ export type WerewolfRoomSettings = z.infer<typeof werewolfRoomSettingsSchema>;
 /** The shortest discussion: the "one minute left" warning would otherwise collide with the dawn narration. */
 const MIN_DISCUSSION_SECONDS = 180;
 
-export const DEFAULT_ROOM_SETTINGS: WerewolfRoomSettings = { roles: "AUTO", deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: false };
+export const DEFAULT_ROOM_SETTINGS: WerewolfRoomSettings = { roles: "AUTO", deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: false, firstNightKill: false };
 
 const playerId = z.string().uuid();
 export const werewolfIntentSchema = z.discriminatedUnion("type", [

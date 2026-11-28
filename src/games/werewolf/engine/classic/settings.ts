@@ -10,10 +10,11 @@ export const classicSettingsSchema = z.object({
   nightTurnSeconds: z.number().int().min(10).max(30),
   dayDiscussionSeconds: z.number().int().min(180).max(600),
   advanced: z.boolean().optional(),
+  firstNightKill: z.boolean().optional(),
 }).strict();
 
 export function defaultClassicSettings(playerCount: number): ClassicSettings {
-  return { roles: recommendedComposition(playerCount), deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: false };
+  return { roles: recommendedComposition(playerCount), deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: false, firstNightKill: false };
 }
 
 export function countRoles(roles: Partial<Record<ClassicRole, number>>) {
@@ -51,5 +52,5 @@ export function validateClassicSettings(input: unknown, playerCount: number): Cl
   const werewolves = PACK_ROLES.reduce((sum, role) => sum + (roles[role] ?? 0), 0);
   if (hunters < 1) throw new Error("Minimal ada satu Werewolf yang bangun dan memangsa.");
   if (werewolves >= playerCount - werewolves) throw new Error("Werewolf harus lebih sedikit daripada pemain lain.");
-  return { ...parsed.data, advanced, roles };
+  return { ...parsed.data, advanced, firstNightKill: parsed.data.firstNightKill ?? false, roles };
 }

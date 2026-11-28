@@ -21,6 +21,7 @@ function recommended(playerCount: number, advanced: boolean): Roles {
 export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, onSave }: RoomSettingsEditorProps) {
   const initial = { ...DEFAULT_ROOM_SETTINGS, ...(settings as Partial<WerewolfRoomSettings>) };
   const [advanced, setAdvanced] = useState(Boolean(initial.advanced));
+  const [firstNightKill, setFirstNightKill] = useState(Boolean(initial.firstNightKill));
   const [auto, setAuto] = useState(initial.roles === "AUTO");
   const [roles, setRoles] = useState<Roles>(initial.roles === "AUTO" ? recommended(playerCount, Boolean(initial.advanced)) : initial.roles);
   const [deadRevealMode, setDeadRevealMode] = useState(initial.deadRevealMode);
@@ -51,7 +52,7 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
   async function save() {
     setSaving(true);
     try {
-      await onSave({ roles: auto ? "AUTO" : Object.fromEntries(Object.entries(roles).filter(([, count]) => (count ?? 0) > 0)), deadRevealMode, nightTurnSeconds, dayDiscussionSeconds, advanced } satisfies WerewolfRoomSettings);
+      await onSave({ roles: auto ? "AUTO" : Object.fromEntries(Object.entries(roles).filter(([, count]) => (count ?? 0) > 0)), deadRevealMode, nightTurnSeconds, dayDiscussionSeconds, advanced, firstNightKill } satisfies WerewolfRoomSettings);
     } finally {
       setSaving(false);
     }
@@ -60,6 +61,8 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
   return <div className="ww-editor gx-stack">
     <label className="ww-check"><input type="checkbox" checked={advanced} disabled={disabled} onChange={(event) => toggleAdvanced(event.target.checked)} /> Mode lanjutan (role penuh twist)</label>
     <p className="ww-muted">{advanced ? `Role bertwist aktif: ${TWIST_ROLES.map((role) => CLASSIC_ROLE_INFO[role].name).join(", ")}. Komposisi otomatis ikut memakainya.` : "Mode dasar hanya memakai role standar. Nyalakan mode lanjutan untuk menambah role bertwist."}</p>
+    <label className="ww-check"><input type="checkbox" checked={firstNightKill} disabled={disabled} onChange={(event) => setFirstNightKill(event.target.checked)} /> Werewolf memangsa di malam pertama</label>
+    <p className="ww-muted">{firstNightKill ? "Werewolf sudah berburu sejak malam pertama." : "Malam pertama hanya untuk saling mengenal: Werewolf belum memangsa. Role lain tetap beraksi."}</p>
     <label className="ww-check"><input type="checkbox" checked={auto} onChange={(event) => setAuto(event.target.checked)} /> Komposisi otomatis sesuai jumlah pemain</label>
     <StepperGrid label="Komposisi role">{CLASSIC_ROLES.map((role) => {
       const count = preview[role] ?? 0;

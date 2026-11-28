@@ -49,6 +49,8 @@ export interface ClassicSettings {
   dayDiscussionSeconds: number;
   /** Advanced mode: twist roles (TWIST_ROLES) may be in the game. Off (or absent) means base roles only. */
   advanced?: boolean;
+  /** Werewolves may attack on the first night. Off (or absent) means night 1 is only for the pack to meet. */
+  firstNightKill?: boolean;
 }
 
 export const CLASSIC_MIN_PLAYERS = 5;
