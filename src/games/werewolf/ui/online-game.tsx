@@ -17,15 +17,26 @@ import { useNarration } from "@/games/werewolf/ui/use-narration";
 import { abstainLast } from "@/games/werewolf/ui/vote-order";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
+/**
+ * Dev sandbox hook-up (`/dev/werewolf`): the screen shows `snapshot` and sends actions to `perform` instead of
+ * talking to the server. `perform` returns the rule error, or null when the action went through.
+ */
+export interface DevBridge {
+  snapshot: WerewolfSnapshot | null;
+  perform: (action: Record<string, unknown>) => string | null;
+}
+
 /** Werewolf Classic screen for Online Room. All state comes from the server's per-player view. */
-export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
+export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomCode: string; sessionId: string; dev?: DevBridge }) {
   const router = useRouter();
-  const [snapshot, setSnapshot] = useState<WerewolfSnapshot | null>(null);
+  const [fetched, setSnapshot] = useState<WerewolfSnapshot | null>(null);
+  const snapshot = dev ? dev.snapshot : fetched;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Menghubungkan…");
 
   const load = useCallback(async () => {
+    if (dev) return;
     try {
       const response = await fetch(`/api/sessions/${sessionId}/view`, { cache: "no-store" });
       const payload = await response.json() as { data?: Omit<WerewolfSnapshot, "receivedAt">; error?: { message?: string } };
@@ -38,26 +49,27 @@ export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: 
     } catch {
       setConnection("Menyambungkan ulang…");
     }
-  }, [sessionId]);
+  }, [sessionId, dev]);
 
   useEffect(() => {
+    if (dev) return;
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 8000);
     return () => { window.clearTimeout(first); window.clearInterval(poll); };
-  }, [load]);
+  }, [load, dev]);
 
   const onEventStatus = useCallback((status: RoomEventStatus) => setConnection(status === "live" ? "Terhubung" : status === "connecting" ? "Menghubungkan…" : "Menyambungkan ulang…"), []);
-  useRoomEvents(snapshot ? roomCode : null, load, onEventStatus);
+  useRoomEvents(snapshot && !dev ? roomCode : null, load, onEventStatus);
 
   // Refetch right after the server deadline so the phase advances (server time, not the browser's).
   const deadlineAt = snapshot?.public.phaseDeadlineAt ?? null;
   const skew = snapshot ? snapshot.serverNow - snapshot.receivedAt : 0;
   useEffect(() => {
-    if (!deadlineAt) return;
+    if (!deadlineAt || dev) return;
     const wait = Math.max(0, Date.parse(deadlineAt) - skew - Date.now()) + 400;
     const timer = window.setTimeout(() => void load(), wait);
     return () => window.clearTimeout(timer);
-  }, [deadlineAt, skew, load]);
+  }, [deadlineAt, skew, load, dev]);
 
   const secondsLeft = useCountdown(deadlineAt, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
   // The narrator speaks first; the players' own countdown only starts once the voice is done.
@@ -73,6 +85,11 @@ export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: 
     performing.current = true;
     setBusy(true);
     setError("");
+    if (dev) {
+      setError(dev.perform(action) ?? "");
+      window.setTimeout(() => { performing.current = false; setBusy(false); }, TAP_COOLDOWN_MS);
+      return;
+    }
     try {
       const response = await fetch(`/api/sessions/${sessionId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedVersion: snapshot.stateVersion, action }) });
       const payload = await response.json() as { error?: { message?: string } };

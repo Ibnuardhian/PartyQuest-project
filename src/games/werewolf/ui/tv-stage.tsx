@@ -13,7 +13,7 @@ import { useNarration } from "@/games/werewolf/ui/use-narration";
 import { VoteArrows } from "@/games/werewolf/ui/vote-arrows";
 import { abstainLast } from "@/games/werewolf/ui/vote-order";
 
-interface TvData {
+export interface TvData {
   room: { code: string; status: string; gameKey: string };
   members: Array<{ name: string; online: boolean; ready: boolean }>;
   session: { sessionId: string; stateVersion: number; status: string; view: WerewolfView["public"] } | null;
@@ -22,11 +22,14 @@ interface TvData {
 }
 
 /** Shared screen (docs/03 §3): public stage only, and the single audio device while connected. */
-export default function WerewolfTvStage({ code }: { code: string }) {
-  const [data, setData] = useState<TvData | null>(null);
+/** `dev` feeds the screen from the dev sandbox (`/dev/werewolf`) instead of the TV API. */
+export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { data: TvData | null } }) {
+  const [fetched, setData] = useState<TvData | null>(null);
+  const data = dev ? dev.data : fetched;
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
+    if (dev) return;
     try {
       const response = await fetch(`/api/rooms/${code}/tv`, { cache: "no-store" });
       const payload = await response.json() as { data?: Omit<TvData, "receivedAt">; error?: { message?: string } };
@@ -36,13 +39,14 @@ export default function WerewolfTvStage({ code }: { code: string }) {
     } catch {
       setError("Koneksi terputus, mencoba lagi…");
     }
-  }, [code]);
+  }, [code, dev]);
 
   useEffect(() => {
+    if (dev) return;
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 2500);
     return () => { window.clearTimeout(first); window.clearInterval(poll); };
-  }, [load]);
+  }, [load, dev]);
 
   const view = data?.session?.view ?? null;
   const deadlineAt = view?.phaseDeadlineAt ?? null;

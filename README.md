@@ -79,6 +79,16 @@ Layanan ini adalah "Read Aloud" milik Edge, bukan API resmi publik: dapat beruba
 
 Jangan memberi prefix `NEXT_PUBLIC_` pada variabel di atas dan jangan commit `.env`.
 
+## Dev sandbox: uji tampilan dan alur tanpa memulai game
+
+Buka `http://localhost:3100/dev` (port sesuai `WEB_PORT`) untuk mencoba layar game tanpa membuat room, database, atau beberapa HP. Mesin atau adapter game dijalankan di tab browser, dengan bot sebagai pemain lain.
+
+- **Werewolf** (`/dev/werewolf`): mesin Classic sungguhan; layar pemain dan layar TV berdampingan; pilih jumlah pemain, role sendiri, mode lanjutan, dan "lihat sebagai" pemain mana pun; bot beraksi, lanjut satu langkah, **lompat ke fase atau giliran role** mana pun (termasuk pembelaan seri dan tembakan Hunter), dan putar otomatis sampai game selesai.
+- **Undercover** (`/dev/undercover`): adapter Online Room dengan layar online aslinya; bot, "maju waktu" (30 dtk / 2 mnt / 10 mnt) untuk fase berbatas waktu, putar otomatis, dan pengaturan ronde sebagai JSON.
+- Halaman ini **hanya ada saat pengembangan**: build produksi mengembalikan 404 kecuali `ENABLE_DEV_TOOLS=1` di server.
+- Menambah game: letakkan bench di `src/games/<game>/dev/`. Game dengan adapter `OnlineGameServer` cukup memakai `AdapterBench` (`src/dev/adapter-bench.tsx`) dengan layar, pengaturan, dan (opsional) bot-nya; lalu daftarkan di `src/games/dev-games.ts` dan `src/games/dev-benches.tsx`. Inti bersama (adapter, jembatan `fetch`, kit tampilan) ada di `src/dev/`.
+- Catatan Windows/Docker: bila perubahan kode tidak muncul di browser, jalankan `docker compose restart web`.
+
 ## Arsitektur Online Room (PostgreSQL)
 
 - **Sesi tamu.** `POST /api/guest/session` membuat baris `guest_users` dan memasang cookie `pq_guest` (HttpOnly, SameSite=Lax, Secure di produksi, 30 hari). Isinya `v1.<uuid>.<issued-at>.<HMAC-SHA256>`, tanpa data game. Server menurunkan identitas pemain hanya dari cookie terverifikasi; browser tidak pernah mengirim user id. Tidak ada email atau kata sandi. Menghapus data browser berarti sesi tamu hilang.
