@@ -13,3 +13,6 @@ coverage/
 /public/audio/werewolf/samples/
 # Scratch audio from voice experiments
 /.tmp-voice-test/
+
+# Graphify state and generated files; already-tracked final outputs remain tracked
+/graphify-out/
