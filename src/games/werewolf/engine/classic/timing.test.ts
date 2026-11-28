@@ -102,3 +102,15 @@ describe("the day", () => {
     expect(daySpeech(null)).toBeGreaterThanOrEqual(Math.ceil(lineSeconds(classicVoice.dayStart())));
   });
 });
+
+describe("a tied vote", () => {
+  it("gives the defense the discussion time the host configured", () => {
+    const base = readyAll(game(LIST));
+    for (const seconds of [180, 300]) {
+      const state: ClassicGameState = { ...base, settings: { ...base.settings, dayDiscussionSeconds: seconds }, public: { ...base.public, phase: "OPEN_VOTING" as const, phaseDeadlineAt: new Date(NOW).toISOString(), votedPlayerIds: [], tiedPlayerIds: [] } };
+      const voted = ["p1", "p2", "p3", "p4", "p5"].reduce<ClassicGameState>((current, id, index) => act(current, id, { type: "vote", targetId: ["p2", "p1", "p4", "p3", null][index] ?? null }, NOW - 1000), state);
+      expect(voted.public.phase).toBe("TIE_DEFENSE");
+      expect(at(voted.public.phaseDeadlineAt) - at(voted.public.actionStartsAt)).toBe(seconds * 1000);
+    }
+  });
+});

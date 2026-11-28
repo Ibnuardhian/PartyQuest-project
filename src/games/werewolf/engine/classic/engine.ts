@@ -197,7 +197,8 @@ function resolveVoting(draft: ClassicGameState, now: number) {
   draft.secret.votes = {};
   if (leaders.length > 1 && !revote) {
     pub.tiedPlayerIds = leaders;
-    setSpokenPhase(draft, "TIE_DEFENSE", tieSpeech(), PHASE_SECONDS.tieDefense, now);
+    // The defense runs as long as the day's discussion the host configured (3 minutes by default).
+    setSpokenPhase(draft, "TIE_DEFENSE", tieSpeech(), draft.settings.dayDiscussionSeconds, now);
     return;
   }
   finishDayVoting(draft);
