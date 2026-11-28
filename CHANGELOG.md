@@ -15,6 +15,8 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Pemain yang tidak memilih ditampilkan paling bawah dan berwarna kuning** pada hasil voting (layar pemain dan TV).
+- **Pembelaan saat voting seri mengikuti waktu diskusi awal** yang diatur host (3 menit secara bawaan), bukan angka tetap.
 - **Generator voice pack Werewolf** kini memakai ElevenLabs secara default; Microsoft Edge Neural dipilih eksplisit dengan `--provider microsoft`.
 - **Werewolf: layar hasil akhir dirapikan.** Ringkasan kemenangan kini memakai banner sesuai kubu, daftar pemenang, identitas role per pemain, hasil voting terakhir, dan riwayat kronologis; label voting kosong menjadi “tidak memilih”. Pembelaan setelah hasil seri memakai hitung mundur 3 menit.
 

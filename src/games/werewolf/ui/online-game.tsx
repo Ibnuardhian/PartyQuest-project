@@ -14,6 +14,7 @@ import { RoleCard } from "@/games/werewolf/ui/role-card";
 import { TAP_COOLDOWN_MS } from "@/games/werewolf/ui/use-cooldown";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
+import { abstainLast } from "@/games/werewolf/ui/vote-order";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
 /** Werewolf Classic screen for Online Room. All state comes from the server's per-player view. */
@@ -196,7 +197,7 @@ function DayAnnouncement({ view, nameOf }: ViewProps) {
 }
 
 function VoteMatrix({ reveal, nameOf }: { reveal: NonNullable<WerewolfSnapshot["public"]["lastVoteReveal"]>; nameOf: ViewProps["nameOf"] }) {
-  return <ul className="ww-matrix" aria-label="Hasil voting terbuka">{reveal.map((vote) => <li key={vote.voterId}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>;
+  return <ul className="ww-matrix" aria-label="Hasil voting terbuka">{abstainLast(reveal).map((vote) => <li key={vote.voterId} className={vote.targetId ? undefined : "is-abstain"}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>;
 }
 
 function Voting({ view, busy, perform, nameOf }: ViewProps & { busy: boolean; perform: (action: Record<string, unknown>) => Promise<void> }) {

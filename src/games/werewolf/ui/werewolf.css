@@ -135,6 +135,7 @@ body:has(.ww-is-night) { background: #000; }
 .ww-matrix, .ww-voted, .ww-role-list, .ww-timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ww-matrix li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; border-top: 1px solid var(--ww-line); padding-top: 6px; }
 .ww-matrix small { color: #fbbf24; }
+.ww-matrix li.is-abstain, .ww-matrix li.is-abstain strong { color: #fbbf24; }
 .ww-voted { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); color: var(--ww-muted); font-size: 12px; }
 .ww-voted .is-voted { color: var(--ww-text); }
 .ww-role-list li { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--ww-line); padding-top: 6px; font-size: 13px; }
@@ -371,6 +372,8 @@ body:has(.ww-is-night) { background: #000; }
 .ww-abstain:hover:not(:disabled), .ww-abstain.is-selected { border-color: #fbbf24; box-shadow: inset 0 0 0 1px #fbbf2488; color: #fde68a; }
 .ww-matrix li { justify-content: space-between; border: 1px solid #ffffff12; border-radius: 9px; background: #101929; padding: 9px 10px; color: #cbd5e1; }
 .ww-matrix li strong { color: #f8fafc; text-align: right; }
+/* Players who did not vote are listed last, in yellow. */
+.ww-matrix li.is-abstain, .ww-matrix li.is-abstain strong { color: #fbbf24; }
 .ww-timeline { gap: 9px; }
 .ww-timeline li { padding-left: 4px; line-height: 1.5; }
 @media (max-width: 760px) { .ww-summary-grid { grid-template-columns: 1fr; } .ww-victory, .ww-summary-card { padding: 18px; } }
