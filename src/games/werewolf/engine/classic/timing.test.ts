@@ -24,7 +24,7 @@ const LIST: ClassicRole[] = ["WEREWOLF", "SEER", "DOCTOR", "VILLAGER", "VILLAGER
 function toTurn(state: ClassicGameState, role: NightRole) {
   let current = state;
   for (let guard = 0; guard < 12 && activeNightRole(current) !== role; guard += 1) {
-    const next = advanceClassic(current, at(current.public.phaseDeadlineAt));
+    const next = advanceClassic(current, at(current.public.overtimeEndsAt ?? current.public.phaseDeadlineAt));
     if (!next) throw new Error("did not advance");
     current = next;
   }
@@ -66,25 +66,33 @@ describe("narrator first, then the clock", () => {
 });
 
 describe("overtime", () => {
-  it("extends a turn once when the holder has not acted, then moves on", () => {
+  it("runs a turn on once when the holder has not acted, without changing the shared countdown, then moves on", () => {
     const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
     const deadline = at(doctor.public.phaseDeadlineAt);
     const extended = advanceClassic(doctor, deadline)!;
     expect(extended.public.phase).toBe("NIGHT_TURN");
     expect(activeNightRole(extended)).toBe("DOCTOR");
-    expect(extended.public.overtime).toBe(true);
-    expect(at(extended.public.phaseDeadlineAt)).toBe(deadline + OVERTIME_SECONDS * 1000);
-    const next = advanceClassic(extended, at(extended.public.phaseDeadlineAt))!;
+    // Everyone still sees the same deadline; only the server knows the turn is running on.
+    expect(extended.public.phaseDeadlineAt).toBe(doctor.public.phaseDeadlineAt);
+    expect(at(extended.public.overtimeEndsAt)).toBe(deadline + OVERTIME_SECONDS * 1000);
+    expect(advanceClassic(extended, deadline + 1000)).toBeNull();
+    const next = advanceClassic(extended, at(extended.public.overtimeEndsAt))!;
     expect(activeNightRole(next)).not.toBe("DOCTOR");
-    expect(next.public.overtime).toBe(false);
+    expect(next.public.overtimeEndsAt).toBeNull();
+  });
+
+  it("does not start an overtime that has already passed (a late request just moves on)", () => {
+    const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
+    const late = advanceClassic(doctor, at(doctor.public.phaseDeadlineAt) + (OVERTIME_SECONDS + 5) * 1000)!;
+    expect(activeNightRole(late)).not.toBe("DOCTOR");
   });
 
   it("does not extend when the holder acted, or when nobody alive holds the role", () => {
     const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
     const acted = act(doctor, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p4" }, at(doctor.public.actionStartsAt) + 1000);
-    expect(advanceClassic(acted, at(acted.public.phaseDeadlineAt))!.public.overtime).toBe(false);
+    expect(advanceClassic(acted, at(acted.public.phaseDeadlineAt))!.public.overtimeEndsAt).toBeNull();
     const dead = { ...doctor, public: { ...doctor.public, players: doctor.public.players.map((player) => player.id === "p3" ? { ...player, alive: false } : player) } };
-    expect(advanceClassic(dead, at(dead.public.phaseDeadlineAt))!.public.overtime).toBe(false);
+    expect(advanceClassic(dead, at(dead.public.phaseDeadlineAt))!.public.overtimeEndsAt).toBeNull();
   });
 
   it("does not strike a holder when the host skips while the narrator is still calling", () => {

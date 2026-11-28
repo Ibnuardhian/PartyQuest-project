@@ -91,8 +91,11 @@ export interface ClassicPublicState {
   phaseDeadlineAt: string | null;
   /** When the narrator is done and the players' own countdown starts; null when the phase has no spoken lead-in. */
   actionStartsAt: string | null;
-  /** The role holder had not acted when time ran out, so the turn was extended once. */
-  overtime: boolean;
+  /**
+   * The role holder had not acted when time ran out, so the turn runs on until this moment (once per turn).
+   * Server-side only: the shared countdown does not change, and only the holder's own screen shows the overtime.
+   */
+  overtimeEndsAt: string | null;
   /** Night turns for the current night, in priority order. Fixed even when holders are dead. */
   nightQueue: NightRole[];
   nightTurnIndex: number;

@@ -12,7 +12,7 @@ import { NightActionPanel } from "@/games/werewolf/ui/night-actions";
 import { HunterShot } from "@/games/werewolf/ui/hunter-shot";
 import { RoleCard } from "@/games/werewolf/ui/role-card";
 import { TAP_COOLDOWN_MS } from "@/games/werewolf/ui/use-cooldown";
-import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
+import { formatSeconds, useCountdown, useElapsed } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
 import { abstainLast } from "@/games/werewolf/ui/vote-order";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
@@ -68,10 +68,14 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
     if (!deadlineAt || dev) return;
     const wait = Math.max(0, Date.parse(deadlineAt) - skew - Date.now()) + 400;
     const timer = window.setTimeout(() => void load(), wait);
-    return () => window.clearTimeout(timer);
+    // Past the deadline the phase may still be running on (a holder's overtime): keep asking until it moves on.
+    const overdue = window.setInterval(() => { if (Date.now() + skew > Date.parse(deadlineAt) + 400) void load(); }, 2000);
+    return () => { window.clearTimeout(timer); window.clearInterval(overdue); };
   }, [deadlineAt, skew, load, dev]);
 
   const secondsLeft = useCountdown(deadlineAt, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
+  /** Seconds past the shared countdown; only meaningful on the screen of the player whose turn it is. */
+  const overtimeSeconds = useElapsed(deadlineAt, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
   // The narrator speaks first; the players' own countdown only starts once the voice is done.
   const narratorLeft = useCountdown(snapshot?.public.actionStartsAt ?? null, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
   const narratorSpeaking = narratorLeft !== null && narratorLeft > 0;
@@ -128,7 +132,9 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
           <span className="section-kicker">{PHASE_LABELS[phase]}{view.public.activeNightRole && phase === "NIGHT_TURN" && (view.you.isMyTurn || !view.you.alive) ? ` · ${roleName(view.public.activeNightRole)}` : ""}</span>
           {secondsLeft !== null && (narratorSpeaking
             ? <span className="ww-timer ww-timer-wait" role="status">Narator berbicara…</span>
-            : <time className="ww-timer" aria-label={`Sisa waktu ${secondsLeft} detik`}>{view.public.overtime ? "Waktu tambahan " : ""}{formatSeconds(secondsLeft)}</time>)}
+            : view.you.isMyTurn && phase === "NIGHT_TURN" && overtimeSeconds > 0
+              ? <time className="ww-timer ww-timer-over" aria-label={`Waktu habis, lewat ${overtimeSeconds} detik`}>+{formatSeconds(overtimeSeconds)}</time>
+              : <time className="ww-timer" aria-label={`Sisa waktu ${secondsLeft} detik`}>{formatSeconds(secondsLeft)}</time>)}
         </header>}
 
         {view.notices.map((notice) => <p key={notice} className="ww-notice" role="status">{notice}</p>)}

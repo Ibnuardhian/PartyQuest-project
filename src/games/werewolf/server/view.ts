@@ -46,7 +46,6 @@ export function buildPublicView(state: ClassicGameState) {
     dayNumber: pub.dayNumber,
     phaseDeadlineAt: pub.phaseDeadlineAt,
     actionStartsAt: pub.actionStartsAt,
-    overtime: pub.overtime,
     nightQueue: pub.nightQueue,
     activeNightRole: activeNightRole(state),
     players: pub.players.map((player) => ({ id: player.id, name: player.name, alive: player.alive, death: publicDeath(player), canVote: player.canVote, hasAfkPenalty: player.hasAfkPenalty })),
@@ -147,6 +146,8 @@ export function buildPlayerView(state: ClassicGameState, viewer: { userId: strin
       victimId: myTurn ? currentWolfVictim(state) : null,
     } : null,
     actedThisTurn: myTurn && secret.night.actedPlayerIds.includes(viewer.userId),
+    /** When this holder's overtime ends (their screen counts up in red until then); null for everyone else. */
+    overtimeEndsAt: myTurn ? state.public.overtimeEndsAt : null,
     notices: secret.notices.filter((notice) => notice.playerId === viewer.userId).map((notice) => notice.message),
   };
 }

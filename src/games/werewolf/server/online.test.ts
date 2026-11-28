@@ -37,7 +37,7 @@ function act(stored: StoredSession, n: number, intent: unknown, isHost = n === 1
 
 function expire(stored: StoredSession): StoredSession {
   const pub = stored.publicState as ClassicPublicState;
-  const next = werewolfOnline.advance(stored, Date.parse(pub.phaseDeadlineAt!));
+  const next = werewolfOnline.advance(stored, Date.parse(pub.overtimeEndsAt ?? pub.phaseDeadlineAt!));
   if (!next) throw new Error("did not advance");
   return { ...stored, publicState: next.publicState, secretState: next.secretState ?? stored.secretState };
 }

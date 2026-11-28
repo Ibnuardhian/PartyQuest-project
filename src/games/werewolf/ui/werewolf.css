@@ -377,3 +377,8 @@ body:has(.ww-is-night) { background: #000; }
 .ww-timeline { gap: 9px; }
 .ww-timeline li { padding-left: 4px; line-height: 1.5; }
 @media (max-width: 760px) { .ww-summary-grid { grid-template-columns: 1fr; } .ww-victory, .ww-summary-card { padding: 18px; } }
+
+/* A wolf pack that agrees on a victim: the tile's border turns red. */
+.ww-target.is-agreed { border-color: #dc2626; box-shadow: inset 0 0 0 1px #dc2626; }
+/* The holder who ran out of time: the clock counts up from 0 in red (only on their own screen). */
+.ww-timer.ww-timer-over { color: #ef4444; }

@@ -37,7 +37,7 @@ export function createClassicGame(players: Array<{ id: string; name: string }>, 
   return {
     settings,
     public: {
-      phase: "ROLE_REVEAL", nightNumber: 0, dayNumber: 0, phaseDeadlineAt: null, actionStartsAt: null, overtime: false, nightQueue: [], nightTurnIndex: 0,
+      phase: "ROLE_REVEAL", nightNumber: 0, dayNumber: 0, phaseDeadlineAt: null, actionStartsAt: null, overtimeEndsAt: null, nightQueue: [], nightTurnIndex: 0,
       players: players.map((player): ClassicPlayer => ({ id: player.id, name: player.name.trim(), alive: true, deathReason: null, canVote: true, hasAfkPenalty: false })),
       readyPlayerIds: [], skipDiscussionIds: [], votedPlayerIds: [], tiedPlayerIds: [], lastVoteReveal: null,
       hunterQueue: [], resumePhase: null, winner: null, winReason: null, log: [],
@@ -75,7 +75,7 @@ function setPhase(draft: ClassicGameState, phase: ClassicPhase, seconds: number 
   draft.public.phase = phase;
   draft.public.phaseDeadlineAt = seconds === null ? null : new Date(now + seconds * 1000).toISOString();
   draft.public.actionStartsAt = null;
-  draft.public.overtime = false;
+  draft.public.overtimeEndsAt = null;
 }
 
 /** A phase that opens with the narrator: the players' countdown (`actionSeconds`) starts once the voice is done. */
@@ -503,17 +503,20 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
 
 /** Server-time housekeeping. Returns null when no deadline has passed. */
 export function advanceClassic(state: ClassicGameState, now: number): ClassicGameState | null {
-  const deadline = state.public.phaseDeadlineAt ? Date.parse(state.public.phaseDeadlineAt) : Number.NaN;
+  const base = state.public.phaseDeadlineAt ? Date.parse(state.public.phaseDeadlineAt) : Number.NaN;
+  // A turn in overtime ends at its own, later moment; the shared deadline stays what every player saw.
+  const deadline = state.public.overtimeEndsAt ? Date.parse(state.public.overtimeEndsAt) : base;
   if (!Number.isFinite(deadline) || now < deadline) return null;
   const draft = structuredClone(state);
   switch (draft.public.phase) {
     case "NIGHT_INTRO": nextNightTurn(draft, now); break;
     case "NIGHT_TURN": {
-      // A holder who has not acted gets one extra window instead of being skipped silently.
+      // A holder who has not acted gets one extra window instead of being skipped silently. It starts where the
+      // shared countdown ended (even if this check came late) and is not shown to anyone but the holder.
       const role = activeNightRole(draft)!;
-      if (!draft.public.overtime && lateHolders(draft, role).length > 0) {
-        draft.public.overtime = true;
-        draft.public.phaseDeadlineAt = new Date(now + OVERTIME_SECONDS * 1000).toISOString();
+      const overtimeEnds = Date.parse(draft.public.phaseDeadlineAt!) + OVERTIME_SECONDS * 1000;
+      if (!draft.public.overtimeEndsAt && lateHolders(draft, role).length > 0 && now < overtimeEnds) {
+        draft.public.overtimeEndsAt = new Date(overtimeEnds).toISOString();
       } else nextNightTurn(draft, now);
       break;
     }

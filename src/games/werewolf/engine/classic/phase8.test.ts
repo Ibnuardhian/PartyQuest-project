@@ -16,7 +16,8 @@ function game(roleList: ClassicRole[], overrides: Partial<ClassicSettings> = {})
   return { ...state, secret: { ...state.secret, roles: { ...assigned }, originalRoles: { ...assigned } } };
 }
 
-const deadlineOf = (state: ClassicGameState) => Date.parse(state.public.phaseDeadlineAt!);
+/** When the phase really ends: a turn in overtime runs on past the shared deadline. */
+const deadlineOf = (state: ClassicGameState) => Date.parse(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt!);
 const act = (state: ClassicGameState, playerId: string, action: ClassicAction) =>
   applyClassicAction(state, { playerId, isHost: playerId === "p1" }, action, { now: state.public.phaseDeadlineAt ? deadlineOf(state) - 1000 : NOW });
 const expire = (state: ClassicGameState) => {
