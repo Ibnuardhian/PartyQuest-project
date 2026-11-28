@@ -201,6 +201,26 @@ describe("Undercover engine", () => {
     expect(game.secret.assignments.find((item) => item.playerId === undercoverId)?.role).toBe("undercover");
   });
 
+  it("lets Mr. White win when he equals the remaining Civilians, so a Civilian and Mr. White cannot tie forever", () => {
+    let game = start({ mrWhiteEnabled: true }, ["Alya", "Bima", "Citra", "Dara", "Eka"]);
+    const byRole = (role: string) => game.secret.assignments.filter((item) => item.role === role).map((item) => item.playerId);
+    const [undercoverId] = byRole("undercover");
+    const [, ...civilians] = byRole("civilian");
+    game = cluesAndVoting(game);
+    game = voteFor(game, undercoverId!);
+    expect(game.public.phase).toBe("clue");
+    // Civilians 3 -> 2: Mr. White (1) is still outnumbered.
+    game = cluesAndVoting(game);
+    game = voteFor(game, civilians[0]!);
+    expect(game.public.phase).toBe("clue");
+    // Civilians 2 -> 1: one Civilian and Mr. White are left, so Mr. White wins.
+    game = cluesAndVoting(game);
+    game = voteFor(game, civilians[1]!);
+    expect(game.public.phase).toBe("finished");
+    expect(game.public.winner).toBe("mr-white");
+    expect(game.public.resultReason).toContain("Mr. White");
+  });
+
   it("gives Mr. White one guess and rewards a correct answer", () => {
     let game = start({ mrWhiteEnabled: true }, ["Alya", "Bima", "Citra", "Dara"]);
     const whiteId = game.secret.assignments.find((item) => item.role === "mr-white")!.playerId;

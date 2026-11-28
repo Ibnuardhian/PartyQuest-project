@@ -73,9 +73,10 @@ function endIfWon(state: GameState): GameState {
   } else if (alive.undercover > 0 && alive.undercover >= alive.civilian) {
     winner = "undercover";
     reason = "Jumlah Undercover menyamai atau melebihi Civilian yang tersisa.";
-  } else if (alive["mr-white"] === 1 && alive.civilian === 0 && alive.undercover === 0) {
+  } else if (alive["mr-white"] > 0 && alive["mr-white"] >= alive.civilian) {
+    // Same threshold as the Undercover: it also ends the game when only a Civilian and Mr. White are left.
     winner = "mr-white";
-    reason = "Mr. White menjadi pemain terakhir yang bertahan.";
+    reason = "Jumlah Mr. White menyamai atau melebihi Civilian yang tersisa.";
   }
   if (!winner) return state;
   return { ...state, public: { ...state.public, phase: "finished", clueDeadlineAt: null, winner, resultReason: reason } };

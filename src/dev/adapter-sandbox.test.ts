@@ -51,19 +51,14 @@ describe("adapter sandbox (Undercover)", () => {
 });
 
 describe("bots", () => {
-  it("play Undercover games through to the end (or into the known two-player stalemate)", async () => {
+  it("play Undercover games through to the end for several sizes", async () => {
     const { undercoverBots } = await import("@/games/undercover/dev/bots");
     const { stepBots } = await import("@/dev/adapter-sandbox");
-    let finished = 0;
     for (const players of [5, 5, 6, 8, 8, 12, 12]) {
       let box = sandbox(players);
       for (let index = 0; index < 250 && !isFinished(box); index += 1) box = stepBots(box, undercoverBots, null);
-      if (isFinished(box)) { finished += 1; continue; }
-      // A Civilian and Mr. White left alone can only vote for each other, and the rules have no way to end that
-      // (found with this sandbox). Anything else that does not finish is a real bug.
-      const alive = (box.publicState as unknown as { players: Array<{ alive: boolean }> }).players.filter((player) => player.alive).length;
-      expect(alive, `${players} players got stuck`).toBe(2);
+      // (A Civilian and Mr. White alone used to tie forever; Mr. White now wins at equal numbers.)
+      expect(isFinished(box), `${players} players`).toBe(true);
     }
-    expect(finished).toBeGreaterThan(0);
   });
 });

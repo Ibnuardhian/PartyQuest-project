@@ -15,6 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Undercover: Mr. White menang saat jumlahnya menyamai Civilian yang hidup** (sama seperti ambang Undercover). Sebelumnya, tersisa satu Civilian dan Mr. White membuat voting seri tanpa akhir karena keduanya hanya bisa saling memilih (ditemukan lewat dev sandbox). Aturan di AGENTS.md dan teks aturan layar online ikut diperbarui.
 - **Pemain yang tidak memilih ditampilkan paling bawah dan berwarna kuning** pada hasil voting (layar pemain dan TV).
 - **Pembelaan saat voting seri mengikuti waktu diskusi awal** yang diatur host (3 menit secara bawaan), bukan angka tetap.
 - **Generator voice pack Werewolf** kini memakai ElevenLabs secara default; Microsoft Edge Neural dipilih eksplisit dengan `--provider microsoft`.

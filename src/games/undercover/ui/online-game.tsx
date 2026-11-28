@@ -28,7 +28,7 @@ interface ApiPayload { data?: ViewResponse; error?: { message?: string; code?: s
 const WIN_RULES = {
   civilian: "Civilian menang saat tidak ada Undercover maupun Mr. White yang tersisa.",
   undercover: "Undercover menang saat jumlah Undercover yang hidup sama dengan atau lebih banyak dari Civilian yang hidup (Mr. White tidak dihitung).",
-  "mr-white": "Mr. White menang seketika jika, setelah tereliminasi, ia menebak kata Civilian dengan benar.",
+  "mr-white": "Mr. White menang seketika jika, setelah tereliminasi, ia menebak kata Civilian dengan benar, atau saat jumlahnya menyamai Civilian yang tersisa.",
 } as const;
 
 export default function OnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
