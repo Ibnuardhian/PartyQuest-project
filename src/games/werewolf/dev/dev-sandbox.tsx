@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClassicAction, ClassicRole } from "@/games/werewolf/contract";
-import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, runBots, SANDBOX_ROLES, step, tick, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
+import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, runBots, SANDBOX_ROLES, shiftClock, step, tick, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
 import { DevBar, DevButton, DevCheck, DevField, DevPage, DevStage, type DevLayout } from "@/dev/dev-kit";
 import { roleName } from "@/games/werewolf/ui/labels";
 import WerewolfOnlineGame from "@/games/werewolf/ui/online-game";
@@ -23,29 +23,64 @@ export default function DevSandbox() {
   const [sandbox, setSandbox] = useState<Sandbox>(() => createSandbox({ playerCount: 8, advanced: true, viewerRole: "RANDOM", seed: Date.now() % 100000 }));
   const [viewerId, setViewerId] = useState(HOST_ID);
   const [layout, setLayout] = useState<DevLayout>("both");
-  const [autoTime, setAutoTime] = useState(true);
+  const [firstNightKill, setFirstNightKill] = useState(false);
+  /** Time is stopped: the countdowns freeze and nothing advances on its own until it is switched off. */
+  const [paused, setPaused] = useState(false);
   const [autoPlay, setAutoPlay] = useState<AutoPlay>("off");
   const [jump, setJump] = useState(0);
   const [note, setNote] = useState("");
   /** Always the latest state, so a click handler never works from a stale render. */
   const latest = useRef(sandbox);
-  const commit = useCallback((next: Sandbox) => { latest.current = next; setSandbox(next); }, []);
+  /** Earlier states, newest last, so "Mundur" can take the game back a step (an action, a bot move, a phase change). */
+  const history = useRef<Array<{ sandbox: Sandbox; at: number }>>([]);
+  const [steps, setSteps] = useState(0);
+  const commit = useCallback((next: Sandbox, options: { silent?: boolean } = {}) => {
+    if (!options.silent && next !== latest.current) {
+      history.current.push({ sandbox: latest.current, at: Date.now() });
+      if (history.current.length > 300) history.current.shift();
+      setSteps(history.current.length);
+    }
+    latest.current = next;
+    setSandbox(next);
+  }, []);
 
   const restart = useCallback(() => {
-    commit(createSandbox({ playerCount, advanced, viewerRole, seed: Date.now() % 100000 }));
+    history.current = [];
+    setSteps(0);
+    commit(createSandbox({ playerCount, advanced, viewerRole, firstNightKill, seed: Date.now() % 100000 }), { silent: true });
     setViewerId(HOST_ID);
     setNote("Game baru dimulai.");
-  }, [advanced, commit, playerCount, viewerRole]);
+  }, [advanced, commit, firstNightKill, playerCount, viewerRole]);
+
+  /** Takes the game back one step (or `count` steps). Time moves on from the restored moment. */
+  function back(count = 1) {
+    let target: { sandbox: Sandbox; at: number } | undefined;
+    for (let index = 0; index < count && history.current.length > 0; index += 1) target = history.current.pop();
+    if (!target) { setNote("Belum ada langkah untuk dimundurkan."); return; }
+    setSteps(history.current.length);
+    // The deadlines of that moment have moved on in real time: shift them so the same time is left as then.
+    commit(shiftClock(target.sandbox, Date.now() - target.at), { silent: true });
+    setNote(`Mundur ${count} langkah. Sisa ${history.current.length} langkah di riwayat.`);
+  }
 
   // Phases end on their own deadline, like the server's housekeeping.
   useEffect(() => {
-    if (!autoTime) return;
+    if (paused) {
+      // Frozen: push the deadlines forward by the time that passed, so the countdowns stand still.
+      let last = Date.now();
+      const timer = window.setInterval(() => {
+        const now = Date.now();
+        commit(shiftClock(latest.current, now - last), { silent: true });
+        last = now;
+      }, 200);
+      return () => window.clearInterval(timer);
+    }
     const timer = window.setInterval(() => {
       const next = tick(latest.current);
       if (next) commit(next);
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [autoTime, commit]);
+  }, [paused, commit]);
 
   // Run-through: the bots play every seat (yours included) and the game moves on by itself.
   useEffect(() => {
@@ -99,6 +134,7 @@ export default function DevSandbox() {
         {SANDBOX_ROLES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
       </select></DevField>
       <DevCheck label="Mode lanjutan" checked={advanced} onChange={setAdvanced} />
+      <DevCheck label="Werewolf memangsa malam 1" checked={firstNightKill} onChange={setFirstNightKill} />
       <DevButton onClick={restart}>Mulai ulang</DevButton>
 
       <DevField label="Lihat sebagai"><select value={viewerId} onChange={(event) => setViewerId(event.target.value)}>
@@ -107,7 +143,9 @@ export default function DevSandbox() {
       <DevField label="Tampilan"><select value={layout} onChange={(event) => setLayout(event.target.value as DevLayout)}>
         <option value="both">Pemain + TV</option><option value="player">Pemain saja</option><option value="tv">TV saja</option>
       </select></DevField>
-      <DevCheck label="Waktu berjalan" checked={autoTime} onChange={setAutoTime} />
+      <DevCheck label="Jeda waktu" checked={paused} onChange={setPaused} />
+      <DevButton onClick={() => back(1)} disabled={steps === 0}>Mundur 1 langkah ({steps})</DevButton>
+      <DevButton onClick={() => back(5)} disabled={steps === 0}>Mundur 5</DevButton>
 
       <DevButton onClick={botsAct}>Bot beraksi</DevButton>
       <DevButton onClick={next}>Lanjut satu langkah</DevButton>

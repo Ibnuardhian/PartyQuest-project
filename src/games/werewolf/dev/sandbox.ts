@@ -17,6 +17,8 @@ export const HOST_ID = "p1";
 export interface SandboxOptions {
   playerCount: number;
   advanced: boolean;
+  /** Werewolves attack on the first night (off by default, like a real room). */
+  firstNightKill?: boolean;
   /** Role dealt to the viewer (p1); "RANDOM" leaves the shuffle alone. */
   viewerRole: ClassicRole | "RANDOM";
   /** Seed for a repeatable shuffle and bot choices. */
@@ -49,7 +51,7 @@ export function createSandbox(options: SandboxOptions, now = Date.now()): Sandbo
   const count = Math.max(5, Math.min(16, Math.round(options.playerCount)));
   const players = Array.from({ length: count }, (_, index) => ({ id: playerIdOf(index), name: SANDBOX_NAMES[index]! }));
   const roles = options.advanced ? recommendedAdvancedComposition(count) : recommendedComposition(count);
-  const state = createClassicGame(players, { roles, deadRevealMode: "SPECTATOR_REVEAL", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: options.advanced }, { now, random: mulberry32(options.seed) });
+  const state = createClassicGame(players, { roles, deadRevealMode: "SPECTATOR_REVEAL", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: options.advanced, firstNightKill: options.firstNightKill ?? false }, { now, random: mulberry32(options.seed) });
   if (options.viewerRole !== "RANDOM") giveRole(state, HOST_ID, options.viewerRole);
   return { state, version: 1, seed: options.seed, cursor: 0 };
 }
@@ -183,6 +185,16 @@ export function perform(sandbox: Sandbox, playerId: string, action: ClassicActio
   } catch (cause) {
     return { sandbox, error: cause instanceof Error ? cause.message : "Aksi ditolak." };
   }
+}
+
+/**
+ * Pauses time by pushing every running deadline forward: calling this each moment while paused keeps the
+ * countdowns on the screens frozen, and the game continues from the same point when it resumes.
+ */
+export function shiftClock(sandbox: Sandbox, ms: number): Sandbox {
+  const pub = sandbox.state.public;
+  const move = (iso: string | null) => (iso ? new Date(Date.parse(iso) + ms).toISOString() : iso);
+  return { ...sandbox, state: { ...sandbox.state, public: { ...pub, phaseDeadlineAt: move(pub.phaseDeadlineAt), actionStartsAt: move(pub.actionStartsAt), overtimeEndsAt: move(pub.overtimeEndsAt) } } };
 }
 
 /** Server-time housekeeping: moves on when a phase deadline has passed (null when nothing is due). */

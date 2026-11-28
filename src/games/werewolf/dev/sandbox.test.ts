@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeNightRole } from "@/games/werewolf/engine/classic/engine";
-import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, step, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
+import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, shiftClock, step, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
 
 const options = (overrides: Partial<Parameters<typeof createSandbox>[0]> = {}) => ({ playerCount: 8, advanced: false, viewerRole: "RANDOM" as const, seed: 1, ...overrides });
 
@@ -65,5 +65,16 @@ describe("dev sandbox", () => {
     expect(tv.session?.view.phase).toBe(sandbox.state.public.phase);
     expect(tv.session?.view.finalRoles).toBeNull();
     expect(JUMP_PHASES.length).toBeGreaterThan(5);
+  });
+
+  it("shifts every running deadline together, so a paused clock leaves the time left unchanged", () => {
+    const turn = jumpTo(createSandbox(options({ viewerRole: "DOCTOR" })), { phase: "NIGHT_TURN", role: "DOCTOR" }).sandbox;
+    const before = turn.state.public;
+    const after = shiftClock(turn, 5000).state.public;
+    expect(Date.parse(after.phaseDeadlineAt!) - Date.parse(before.phaseDeadlineAt!)).toBe(5000);
+    expect(Date.parse(after.actionStartsAt!) - Date.parse(before.actionStartsAt!)).toBe(5000);
+    expect(Date.parse(after.phaseDeadlineAt!) - Date.parse(after.actionStartsAt!)).toBe(Date.parse(before.phaseDeadlineAt!) - Date.parse(before.actionStartsAt!));
+    // The original is untouched (states are values, so stepping back can restore them).
+    expect(turn.state.public.phaseDeadlineAt).toBe(before.phaseDeadlineAt);
   });
 });

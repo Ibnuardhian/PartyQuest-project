@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import type { OnlineGameServer } from "@/games/online-game";
 import { act, advanceTime, createAdapterSandbox, DEV_HOST_ID, isDevError, isFinished, runBots, sessionView, skipTime, stepBots, tvPayload, type AdapterSandbox, type DevBots } from "@/dev/adapter-sandbox";
 import { fail, installDevFetch, ok } from "@/dev/dev-fetch";
-import { DevBar, DevButton, DevField, DevPage, DevStage, type DevLayout } from "@/dev/dev-kit";
+import { DevBar, DevButton, DevCheck, DevField, DevPage, DevStage, type DevLayout } from "@/dev/dev-kit";
 
 type AutoPlay = "off" | "slow" | "fast";
 const AUTO_MS: Record<Exclude<AutoPlay, "off">, number> = { slow: 4000, fast: 1200 };
@@ -39,7 +39,20 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
   const latest = useRef<AdapterSandbox | null>(null);
   const viewer = useRef(viewerId);
   const tvOn = useRef(false);
-  const commit = useCallback((next: AdapterSandbox | null) => { latest.current = next; setSandbox(next); }, []);
+  /** Earlier states (newest last) for "Mundur"; `at` lets the restored state keep the time it had left. */
+  const history = useRef<Array<{ sandbox: AdapterSandbox; at: number }>>([]);
+  const [steps, setSteps] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const commit = useCallback((next: AdapterSandbox | null, options: { silent?: boolean } = {}) => {
+    const previous = latest.current;
+    if (!options.silent && previous && next && next !== previous) {
+      history.current.push({ sandbox: previous, at: Date.now() });
+      if (history.current.length > 300) history.current.shift();
+      setSteps(history.current.length);
+    }
+    latest.current = next;
+    setSandbox(next);
+  }, []);
   /** A control changed the game from outside the screen: remount it so it loads the new state. */
   const refresh = useCallback((next: AdapterSandbox | null) => { commit(next); setEpoch((value) => value + 1); }, [commit]);
   const hasTv = Boolean(Tv && game.publicView);
@@ -53,6 +66,8 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
     const created = createAdapterSandbox(game, playerCount, parsed);
     if (isDevError(created)) { setNote(`Tidak bisa memulai: ${created.message}`); return; }
     setViewerId(DEV_HOST_ID);
+    history.current = [];
+    setSteps(0);
     refresh(created);
     setNote("Ronde baru dibagikan.");
   }, [game, playerCount, refresh, settingsText]);
@@ -98,6 +113,29 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
     return () => window.clearInterval(timer);
   }, [autoPlay, bots, refresh]);
 
+  /** Takes the game back `count` steps, with the same time left as at that moment. */
+  function back(count: number) {
+    let target: { sandbox: AdapterSandbox; at: number } | undefined;
+    for (let index = 0; index < count && history.current.length > 0; index += 1) target = history.current.pop();
+    if (!target) { setNote("Belum ada langkah untuk dimundurkan."); return; }
+    setSteps(history.current.length);
+    refresh({ ...target.sandbox, clockOffset: target.sandbox.clockOffset - (Date.now() - target.at) });
+    setNote(`Mundur ${count} langkah.`);
+  }
+
+  // Paused: the sandbox clock stands still (deadlines do not fire). A countdown already on screen may keep drawing.
+  useEffect(() => {
+    if (!paused) return;
+    let last = Date.now();
+    const timer = window.setInterval(() => {
+      const current = latest.current;
+      const now = Date.now();
+      if (current) commit({ ...current, clockOffset: current.clockOffset - (now - last) }, { silent: true });
+      last = now;
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [paused, commit]);
+
   const members = sandbox?.members ?? [];
   const phase = sandbox ? String((sandbox.publicState as { phase?: unknown }).phase ?? "") : "";
 
@@ -113,6 +151,9 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
       </select></DevField>}
       {bots && <DevButton onClick={() => sandbox && refresh(runBots(sandbox, bots, viewerId))}>Bot beraksi</DevButton>}
       {bots && <DevButton onClick={() => sandbox && refresh(stepBots(sandbox, bots, viewerId))}>Lanjut satu langkah</DevButton>}
+      <DevCheck label="Jeda waktu (fase tidak lanjut)" checked={paused} onChange={setPaused} />
+      <DevButton onClick={() => back(1)} disabled={steps === 0}>Mundur 1 langkah ({steps})</DevButton>
+      <DevButton onClick={() => back(5)} disabled={steps === 0}>Mundur 5</DevButton>
       {[30, 120, 600].map((seconds) => <DevButton key={seconds} onClick={() => sandbox && refresh(skipTime(sandbox, seconds))}>Maju {seconds >= 120 ? `${seconds / 60} mnt` : `${seconds} dtk`}</DevButton>)}
       {bots && <DevField label="Putar otomatis"><select value={autoPlay} onChange={(event) => setAutoPlay(event.target.value as AutoPlay)}>
         <option value="off">Mati</option><option value="slow">Pelan (4 dtk/langkah)</option><option value="fast">Cepat (1,2 dtk/langkah)</option>
