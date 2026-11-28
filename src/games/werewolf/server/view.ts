@@ -1,6 +1,6 @@
 import { PACK_ROLES, type ClassicGameState, type ClassicPlayer, type ClassicRole, type LogEntry, type NightRole, type VoteRecord } from "@/games/werewolf/contract";
 import { activeNightRole, turnRoles } from "@/games/werewolf/engine/classic/engine";
-import { alignmentOf, currentWolfVictim, isDoubleAttackNight, isPackRole } from "@/games/werewolf/engine/classic/resolve";
+import { alignmentOf, currentWolfVictim, isDoubleAttackNight, isHuntingNight, isPackRole } from "@/games/werewolf/engine/classic/resolve";
 
 /**
  * Per-player views for Werewolf Classic (docs/04 §6). Pure functions over server state.
@@ -46,7 +46,9 @@ export function buildPublicView(state: ClassicGameState) {
     dayNumber: pub.dayNumber,
     phaseDeadlineAt: pub.phaseDeadlineAt,
     actionStartsAt: pub.actionStartsAt,
-    overtime: pub.overtime,
+    previousTurnLate: pub.previousTurnLate,
+    /** False on a first night where the pack only meets (no attack, no pick to make). */
+    canHunt: isHuntingNight(state),
     nightQueue: pub.nightQueue,
     activeNightRole: activeNightRole(state),
     players: pub.players.map((player) => ({ id: player.id, name: player.name, alive: player.alive, death: publicDeath(player), canVote: player.canVote, hasAfkPenalty: player.hasAfkPenalty })),
@@ -75,6 +77,16 @@ export function buildPublicView(state: ClassicGameState) {
   };
 }
 
+/** True once the given night-1 turn has started (or passed): that is when a role learns who its group is. */
+function haveMet(state: ClassicGameState, turn: NightRole) {
+  const pub = state.public;
+  if (pub.nightNumber > 1) return true;
+  if (pub.nightNumber === 0) return false;
+  if (pub.phase !== "NIGHT_INTRO" && pub.phase !== "NIGHT_TURN") return true;
+  const index = pub.nightQueue.indexOf(turn);
+  return pub.phase === "NIGHT_TURN" && index >= 0 && pub.nightTurnIndex >= index;
+}
+
 function masonsHaveMet(state: ClassicGameState) {
   const pub = state.public;
   if (pub.nightNumber > 1) return true;
@@ -96,7 +108,8 @@ export function knownRolesFor(state: ClassicGameState, playerId: string): Record
     for (const [id, value] of Object.entries(roles)) if (value === role) known[id] = value;
   };
   // The pack knows itself (a sleeping Dream Wolf is listed for the others but knows no one); the Minion knows the pack.
-  if ((isPackRole(myRole) && myRole !== "DREAM_WOLF") || myRole === "MINION") for (const packRole of PACK_ROLES) reveal(packRole);
+  // They meet when the Werewolves' own turn comes on night 1, not while the role cards are dealt.
+  if (((isPackRole(myRole) && myRole !== "DREAM_WOLF") || myRole === "MINION") && haveMet(state, "WEREWOLF")) for (const packRole of PACK_ROLES) reveal(packRole);
   if (myRole === "MASON" && masonsHaveMet(state)) reveal("MASON");
   return known;
 }
@@ -147,6 +160,10 @@ export function buildPlayerView(state: ClassicGameState, viewer: { userId: strin
       victimId: myTurn ? currentWolfVictim(state) : null,
     } : null,
     actedThisTurn: myTurn && secret.night.actedPlayerIds.includes(viewer.userId),
+    /** The holder passed this turn on purpose (the pass button shows as chosen). */
+    skippedThisTurn: myTurn && secret.night.skippedPlayerIds.includes(viewer.userId),
+    /** When this holder's overtime ends (their screen counts up in red until then); null for everyone else. */
+    overtimeEndsAt: myTurn ? state.public.overtimeEndsAt : null,
     notices: secret.notices.filter((notice) => notice.playerId === viewer.userId).map((notice) => notice.message),
   };
 }

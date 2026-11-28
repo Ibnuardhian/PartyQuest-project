@@ -12,19 +12,31 @@ import { NightActionPanel } from "@/games/werewolf/ui/night-actions";
 import { HunterShot } from "@/games/werewolf/ui/hunter-shot";
 import { RoleCard } from "@/games/werewolf/ui/role-card";
 import { TAP_COOLDOWN_MS } from "@/games/werewolf/ui/use-cooldown";
-import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
+import { formatSeconds, useCountdown, useElapsed } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
+import { abstainLast } from "@/games/werewolf/ui/vote-order";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
+/**
+ * Dev sandbox hook-up (`/dev/werewolf`): the screen shows `snapshot` and sends actions to `perform` instead of
+ * talking to the server. `perform` returns the rule error, or null when the action went through.
+ */
+export interface DevBridge {
+  snapshot: WerewolfSnapshot | null;
+  perform: (action: Record<string, unknown>) => string | null;
+}
+
 /** Werewolf Classic screen for Online Room. All state comes from the server's per-player view. */
-export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
+export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomCode: string; sessionId: string; dev?: DevBridge }) {
   const router = useRouter();
-  const [snapshot, setSnapshot] = useState<WerewolfSnapshot | null>(null);
+  const [fetched, setSnapshot] = useState<WerewolfSnapshot | null>(null);
+  const snapshot = dev ? dev.snapshot : fetched;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Menghubungkan…");
 
   const load = useCallback(async () => {
+    if (dev) return;
     try {
       const response = await fetch(`/api/sessions/${sessionId}/view`, { cache: "no-store" });
       const payload = await response.json() as { data?: Omit<WerewolfSnapshot, "receivedAt">; error?: { message?: string } };
@@ -37,28 +49,33 @@ export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: 
     } catch {
       setConnection("Menyambungkan ulang…");
     }
-  }, [sessionId]);
+  }, [sessionId, dev]);
 
   useEffect(() => {
+    if (dev) return;
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 8000);
     return () => { window.clearTimeout(first); window.clearInterval(poll); };
-  }, [load]);
+  }, [load, dev]);
 
   const onEventStatus = useCallback((status: RoomEventStatus) => setConnection(status === "live" ? "Terhubung" : status === "connecting" ? "Menghubungkan…" : "Menyambungkan ulang…"), []);
-  useRoomEvents(snapshot ? roomCode : null, load, onEventStatus);
+  useRoomEvents(snapshot && !dev ? roomCode : null, load, onEventStatus);
 
   // Refetch right after the server deadline so the phase advances (server time, not the browser's).
   const deadlineAt = snapshot?.public.phaseDeadlineAt ?? null;
   const skew = snapshot ? snapshot.serverNow - snapshot.receivedAt : 0;
   useEffect(() => {
-    if (!deadlineAt) return;
+    if (!deadlineAt || dev) return;
     const wait = Math.max(0, Date.parse(deadlineAt) - skew - Date.now()) + 400;
     const timer = window.setTimeout(() => void load(), wait);
-    return () => window.clearTimeout(timer);
-  }, [deadlineAt, skew, load]);
+    // Past the deadline the phase may still be running on (a holder's overtime): keep asking until it moves on.
+    const overdue = window.setInterval(() => { if (Date.now() + skew > Date.parse(deadlineAt) + 400) void load(); }, 2000);
+    return () => { window.clearTimeout(timer); window.clearInterval(overdue); };
+  }, [deadlineAt, skew, load, dev]);
 
   const secondsLeft = useCountdown(deadlineAt, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
+  /** Seconds past the shared countdown; only meaningful on the screen of the player whose turn it is. */
+  const overtimeSeconds = useElapsed(deadlineAt, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
   // The narrator speaks first; the players' own countdown only starts once the voice is done.
   const narratorLeft = useCountdown(snapshot?.public.actionStartsAt ?? null, snapshot?.serverNow ?? 0, snapshot?.receivedAt ?? 0);
   const narratorSpeaking = narratorLeft !== null && narratorLeft > 0;
@@ -72,6 +89,11 @@ export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: 
     performing.current = true;
     setBusy(true);
     setError("");
+    if (dev) {
+      setError(dev.perform(action) ?? "");
+      window.setTimeout(() => { performing.current = false; setBusy(false); }, TAP_COOLDOWN_MS);
+      return;
+    }
     try {
       const response = await fetch(`/api/sessions/${sessionId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedVersion: snapshot.stateVersion, action }) });
       const payload = await response.json() as { error?: { message?: string } };
@@ -110,7 +132,9 @@ export default function WerewolfOnlineGame({ roomCode, sessionId }: { roomCode: 
           <span className="section-kicker">{PHASE_LABELS[phase]}{view.public.activeNightRole && phase === "NIGHT_TURN" && (view.you.isMyTurn || !view.you.alive) ? ` · ${roleName(view.public.activeNightRole)}` : ""}</span>
           {secondsLeft !== null && (narratorSpeaking
             ? <span className="ww-timer ww-timer-wait" role="status">Narator berbicara…</span>
-            : <time className="ww-timer" aria-label={`Sisa waktu ${secondsLeft} detik`}>{view.public.overtime ? "Waktu tambahan " : ""}{formatSeconds(secondsLeft)}</time>)}
+            : view.you.isMyTurn && phase === "NIGHT_TURN" && overtimeSeconds > 0
+              ? <time className="ww-timer ww-timer-over" aria-label={`Waktu habis, lewat ${overtimeSeconds} detik`}>+{formatSeconds(overtimeSeconds)}</time>
+              : <time className="ww-timer" aria-label={`Sisa waktu ${secondsLeft} detik`}>{formatSeconds(secondsLeft)}</time>)}
         </header>}
 
         {view.notices.map((notice) => <p key={notice} className="ww-notice" role="status">{notice}</p>)}
@@ -196,7 +220,7 @@ function DayAnnouncement({ view, nameOf }: ViewProps) {
 }
 
 function VoteMatrix({ reveal, nameOf }: { reveal: NonNullable<WerewolfSnapshot["public"]["lastVoteReveal"]>; nameOf: ViewProps["nameOf"] }) {
-  return <ul className="ww-matrix" aria-label="Hasil voting terbuka">{reveal.map((vote) => <li key={vote.voterId}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>;
+  return <ul className="ww-matrix" aria-label="Hasil voting terbuka">{abstainLast(reveal).map((vote) => <li key={vote.voterId} className={vote.targetId ? undefined : "is-abstain"}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>;
 }
 
 function Voting({ view, busy, perform, nameOf }: ViewProps & { busy: boolean; perform: (action: Record<string, unknown>) => Promise<void> }) {
@@ -210,7 +234,7 @@ function Voting({ view, busy, perform, nameOf }: ViewProps & { busy: boolean; pe
     {canVote && <div className="ww-targets">
       {candidates.map((player) => <button key={player.id} type="button" className={`ww-target${view.you.myVote === player.id ? " is-selected" : ""}`} aria-pressed={view.you.myVote === player.id} disabled={busy} onClick={() => void perform({ type: "vote", targetId: player.id })}>{player.name}</button>)}
     </div>}
-    {canVote && <button type="button" className={`ww-target ww-abstain${view.you.myVote === null ? " is-selected" : ""}`} aria-pressed={view.you.myVote === null} disabled={busy} onClick={() => void perform({ type: "vote", targetId: null })}>tidak memilih</button>}
+    {canVote && <button type="button" className={`ww-target ww-abstain${view.you.myVote === null ? " is-selected" : ""}`} aria-pressed={view.you.myVote === null} disabled={busy} onClick={() => void perform({ type: "vote", targetId: null })}>Tidak memilih</button>}
     <ul className="ww-voted" aria-label="Status voting">{eligible.map((player) => <li key={player.id} className={view.public.votedPlayerIds.includes(player.id) ? "is-voted" : ""}>{view.public.votedPlayerIds.includes(player.id) ? "✓" : "…"} {nameOf(player.id)}</li>)}</ul>
   </>;
 }

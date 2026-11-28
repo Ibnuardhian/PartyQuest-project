@@ -5,7 +5,7 @@ import {
 import { CLASSIC_ROLE_INFO } from "@/games/werewolf/roles";
 import { validateClassicSettings } from "@/games/werewolf/engine/classic/settings";
 import { daySpeech, hunterSpeech, MIN_ACTION_SECONDS, nightIntroSpeech, OVERTIME_SECONDS, tieSpeech, turnSpeech, votingSpeech } from "@/games/werewolf/engine/classic/timing";
-import { alivePlayers, applyDeaths, appearsAsWerewolf, currentWolfVictim, emptyNight, evaluateWinner, isAlive, isDoubleAttackNight, isPackRole, resolveDawn, tallyVotes, winReason, type Death } from "@/games/werewolf/engine/classic/resolve";
+import { alivePlayers, applyDeaths, appearsAsWerewolf, currentWolfVictim, emptyNight, evaluateWinner, isAlive, isDoubleAttackNight, isHuntingNight, isPackRole, resolveDawn, tallyVotes, winReason, type Death } from "@/games/werewolf/engine/classic/resolve";
 
 /**
  * Werewolf Classic (Mode 1) state machine. Pure: no React, database, or network.
@@ -37,7 +37,7 @@ export function createClassicGame(players: Array<{ id: string; name: string }>, 
   return {
     settings,
     public: {
-      phase: "ROLE_REVEAL", nightNumber: 0, dayNumber: 0, phaseDeadlineAt: null, actionStartsAt: null, overtime: false, nightQueue: [], nightTurnIndex: 0,
+      phase: "ROLE_REVEAL", nightNumber: 0, dayNumber: 0, phaseDeadlineAt: null, actionStartsAt: null, overtimeEndsAt: null, previousTurnLate: false, nightQueue: [], nightTurnIndex: 0,
       players: players.map((player): ClassicPlayer => ({ id: player.id, name: player.name.trim(), alive: true, deathReason: null, canVote: true, hasAfkPenalty: false })),
       readyPlayerIds: [], skipDiscussionIds: [], votedPlayerIds: [], tiedPlayerIds: [], lastVoteReveal: null,
       hunterQueue: [], resumePhase: null, winner: null, winReason: null, log: [],
@@ -75,7 +75,8 @@ function setPhase(draft: ClassicGameState, phase: ClassicPhase, seconds: number 
   draft.public.phase = phase;
   draft.public.phaseDeadlineAt = seconds === null ? null : new Date(now + seconds * 1000).toISOString();
   draft.public.actionStartsAt = null;
-  draft.public.overtime = false;
+  draft.public.overtimeEndsAt = null;
+  draft.public.previousTurnLate = false;
 }
 
 /** A phase that opens with the narrator: the players' countdown (`actionSeconds`) starts once the voice is done. */
@@ -117,13 +118,17 @@ function startNight(draft: ClassicGameState, now: number) {
 
 function nextNightTurn(draft: ClassicGameState, now: number) {
   const pub = draft.public;
+  const wasLate = pub.phase === "NIGHT_TURN" && pub.overtimeEndsAt !== null;
   if (pub.phase === "NIGHT_TURN") pub.nightTurnIndex += 1;
   else pub.nightTurnIndex = 0;
   draft.secret.night.actedPlayerIds = [];
+  draft.secret.night.skippedPlayerIds = [];
   if (pub.nightTurnIndex < pub.nightQueue.length) {
     // The narrator calls the role first; the holder's countdown (at least 10 s) starts after the call.
     const role = pub.nightQueue[pub.nightTurnIndex]!;
-    setSpokenPhase(draft, "NIGHT_TURN", turnSpeech(role, pub.nightTurnIndex === 0), Math.max(draft.settings.nightTurnSeconds, MIN_ACTION_SECONDS), now);
+    // After an overtime the narrator goes straight to the next call, without announcing the end of the last turn.
+    setSpokenPhase(draft, "NIGHT_TURN", turnSpeech(role, pub.nightTurnIndex === 0 || wasLate, !isHuntingNight(draft)), Math.max(draft.settings.nightTurnSeconds, MIN_ACTION_SECONDS), now);
+    pub.previousTurnLate = wasLate;
     return;
   }
   resolveDawn(draft);
@@ -197,7 +202,8 @@ function resolveVoting(draft: ClassicGameState, now: number) {
   draft.secret.votes = {};
   if (leaders.length > 1 && !revote) {
     pub.tiedPlayerIds = leaders;
-    setSpokenPhase(draft, "TIE_DEFENSE", tieSpeech(), PHASE_SECONDS.tieDefense, now);
+    // The defense runs as long as the day's discussion the host configured (3 minutes by default).
+    setSpokenPhase(draft, "TIE_DEFENSE", tieSpeech(), draft.settings.dayDiscussionSeconds, now);
     return;
   }
   finishDayVoting(draft);
@@ -261,7 +267,7 @@ function promoteReplacement(draft: ClassicGameState, afkId: string, role: NightR
 function turnNeedsAction(draft: ClassicGameState, role: NightRole) {
   return role !== "MASON"
     && !(role === "APPRENTICE_SEER" && seerAlive(draft))
-    && !(role === "WEREWOLF" && draft.secret.werewolvesDiseased)
+    && !(role === "WEREWOLF" && (draft.secret.werewolvesDiseased || !isHuntingNight(draft)))
     && !(role === "WITCH" && draft.secret.witchHealUsed && draft.secret.witchPoisonUsed);
 }
 
@@ -349,6 +355,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
     }
     case "wolf-target": {
       requireNightTurn(draft, "WEREWOLF", actor.playerId);
+      if (!isHuntingNight(draft)) fail("Werewolf belum memangsa di malam pertama; mereka hanya saling mengenal.");
       if (secret.werewolvesDiseased) fail("Kawanan Werewolf sedang tertular penyakit dan tidak dapat berburu malam ini.");
       if (action.targetId !== null) {
         const target = requireLivingTarget(draft, action.targetId, actor.playerId, false);
@@ -437,6 +444,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
           const role = activeNightRole(draft);
           if (!role || role === "MASON") fail("Tidak ada aksi malam yang dapat dilewati.");
           requireNightTurn(draft, role, actor.playerId);
+          if (!night.skippedPlayerIds.includes(actor.playerId)) night.skippedPlayerIds.push(actor.playerId);
           break;
         }
         case "CUPID_LINK": {
@@ -449,6 +457,8 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
           break;
         }
       }
+      // Picking something after passing replaces the pass.
+      if (action.actionType !== "SKIP") night.skippedPlayerIds = night.skippedPlayerIds.filter((id) => id !== actor.playerId);
       markActed();
       break;
     }
@@ -502,17 +512,20 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
 
 /** Server-time housekeeping. Returns null when no deadline has passed. */
 export function advanceClassic(state: ClassicGameState, now: number): ClassicGameState | null {
-  const deadline = state.public.phaseDeadlineAt ? Date.parse(state.public.phaseDeadlineAt) : Number.NaN;
+  const base = state.public.phaseDeadlineAt ? Date.parse(state.public.phaseDeadlineAt) : Number.NaN;
+  // A turn in overtime ends at its own, later moment; the shared deadline stays what every player saw.
+  const deadline = state.public.overtimeEndsAt ? Date.parse(state.public.overtimeEndsAt) : base;
   if (!Number.isFinite(deadline) || now < deadline) return null;
   const draft = structuredClone(state);
   switch (draft.public.phase) {
     case "NIGHT_INTRO": nextNightTurn(draft, now); break;
     case "NIGHT_TURN": {
-      // A holder who has not acted gets one extra window instead of being skipped silently.
+      // A holder who has not acted gets one extra window instead of being skipped silently. It starts where the
+      // shared countdown ended (even if this check came late) and is not shown to anyone but the holder.
       const role = activeNightRole(draft)!;
-      if (!draft.public.overtime && lateHolders(draft, role).length > 0) {
-        draft.public.overtime = true;
-        draft.public.phaseDeadlineAt = new Date(now + OVERTIME_SECONDS * 1000).toISOString();
+      const overtimeEnds = Date.parse(draft.public.phaseDeadlineAt!) + OVERTIME_SECONDS * 1000;
+      if (!draft.public.overtimeEndsAt && lateHolders(draft, role).length > 0 && now < overtimeEnds) {
+        draft.public.overtimeEndsAt = new Date(overtimeEnds).toISOString();
       } else nextNightTurn(draft, now);
       break;
     }

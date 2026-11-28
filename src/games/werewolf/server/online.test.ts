@@ -20,7 +20,7 @@ function session(roleList: ClassicRole[], deadRevealMode: "KEEP_HIDDEN" | "SPECT
   const roles: Partial<Record<ClassicRole, number>> = {};
   for (const role of roleList) roles[role] = (roles[role] ?? 0) + 1;
   // These tests use twist roles (Witch, Minion, Tanner), which need Advanced mode.
-  const settings = { ...DEFAULT_ROOM_SETTINGS, roles, deadRevealMode, advanced: true };
+  const settings = { ...DEFAULT_ROOM_SETTINGS, roles, deadRevealMode, advanced: true, firstNightKill: true };
   const round = werewolfOnline.createRound(members, settings);
   const stored = { publicState: round.publicState, secretState: round.secretState, settings };
   const state = restoreClassic(stored);
@@ -37,7 +37,7 @@ function act(stored: StoredSession, n: number, intent: unknown, isHost = n === 1
 
 function expire(stored: StoredSession): StoredSession {
   const pub = stored.publicState as ClassicPublicState;
-  const next = werewolfOnline.advance(stored, Date.parse(pub.phaseDeadlineAt!));
+  const next = werewolfOnline.advance(stored, Date.parse(pub.overtimeEndsAt ?? pub.phaseDeadlineAt!));
   if (!next) throw new Error("did not advance");
   return { ...stored, publicState: next.publicState, secretState: next.secretState ?? stored.secretState };
 }
@@ -92,10 +92,15 @@ describe("Werewolf views (privacy)", () => {
     expect(villager.public.finalRoles).toBeNull();
   });
 
-  it("lets Werewolves see each other, the Minion see the Werewolves, but not the reverse", () => {
+  it("lets Werewolves see each other, the Minion see the Werewolves, but not the reverse, once the pack meets on night 1", () => {
     const state = readyAll(session(ROLES), 9);
-    expect(view(state, 1).knownRoles).toEqual({ [uuid(1)]: "WEREWOLF", [uuid(2)]: "WEREWOLF" });
-    expect(view(state, 3).knownRoles).toEqual({ [uuid(1)]: "WEREWOLF", [uuid(2)]: "WEREWOLF", [uuid(3)]: "MINION" });
+    // Not while the role cards are dealt: everyone knows only their own role.
+    expect(view(state, 1).knownRoles).toEqual({ [uuid(1)]: "WEREWOLF" });
+    expect(view(state, 3).knownRoles).toEqual({ [uuid(3)]: "MINION" });
+    const meeting = toTurn(state, "WEREWOLF");
+    expect(view(meeting, 1).knownRoles).toEqual({ [uuid(1)]: "WEREWOLF", [uuid(2)]: "WEREWOLF" });
+    expect(view(meeting, 3).knownRoles).toEqual({ [uuid(1)]: "WEREWOLF", [uuid(2)]: "WEREWOLF", [uuid(3)]: "MINION" });
+    expect(view(meeting, 4).knownRoles).toEqual({ [uuid(4)]: view(meeting, 4).you.role });
   });
 
   it("reveals Masons to each other from their night-1 turn", () => {

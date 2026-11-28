@@ -159,6 +159,8 @@ const WIN_KEYS: Record<WinnerFaction, string> = {
 
 export const classicVoice = {
   nightIntro: () => packLine("CLASSIC_NIGHT_INTRO"),
+  /** Night 1 without attacks: the pack only meets (spoken instead of the hunting call). */
+  werewolfMeeting: () => packLine("CLASSIC_TURN_WEREWOLF_MEET"),
   turnStart: (role: ClassicRole) => packLine(TURN_KEYS[role] ?? "CLASSIC_TURN_END"),
   turnEnd: () => packLine("CLASSIC_TURN_END"),
   dawnNoKill: () => packLine("CLASSIC_DAWN_NO_KILL"),

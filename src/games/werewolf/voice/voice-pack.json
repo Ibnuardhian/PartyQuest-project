@@ -98,8 +98,8 @@
       "key": "CLASSIC_TURN_MASON",
       "mode": "classic",
       "file": "/audio/werewolf/classic/turn_mason.mp3",
-      "seconds": 6.2,
-      "text": "Giliran Mason... Kenali siapa rekan sesama perkumpulanmu di layar sekarang."
+      "seconds": 9.7,
+      "text": "Sekarang... giliran kalian, para Mason. Buka mata perlahan... dan kenali, siapa rekan sesama perkumpulanmu di layar... sekarang!"
     },
     {
       "key": "CLASSIC_TURN_WEREWOLF",
@@ -171,6 +171,14 @@
       "seconds": 6.3,
       "text": "Giliran Dire Wolf beraksi... Pilih satu pemain sebagai pasangan rahasiamu.",
       "elevenlabsText": "[ominous] Giliran Dire Wolf beraksi... Pilih satu pemain sebagai pasangan rahasiamu."
+    },
+    {
+      "key": "CLASSIC_TURN_WEREWOLF_MEET",
+      "mode": "classic",
+      "file": "/audio/werewolf/classic/turn_werewolf_meet.mp3",
+      "seconds": 10.5,
+      "text": "Fase pengenalan Werewolf dimulai. Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar.",
+      "elevenlabsText": "[serious] Fase pengenalan Werewolf dimulai. [low voice] Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar."
     },
     {
       "key": "CLASSIC_TURN_END",
@@ -268,7 +276,7 @@
       "key": "CLASSIC_VOTING_TIE",
       "mode": "classic",
       "file": "/audio/werewolf/classic/voting_tie.mp3",
-      "seconds": 8.4,
+      "seconds": 8.3,
       "text": "Hasil voting seri! Para kandidat yang seri memiliki waktu tiga menit untuk membela diri... sebelum voting ulang dimulai.",
       "elevenlabsText": "[tense] Hasil voting seri! Para kandidat yang seri memiliki waktu tiga menit untuk membela diri... sebelum voting ulang dimulai."
     },

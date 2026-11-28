@@ -13,9 +13,9 @@ const ALIGNMENT_TONE: Record<string, TileTone> = { WEREWOLF: "danger", VILLAGER:
 const ALIGNMENT_LABEL: Record<string, string> = { WEREWOLF: "Kubu Werewolf", VILLAGER: "Kubu warga", INDEPENDENT: "Independen" };
 
 /** Stable shape of the settings we send, so "changed" and "already saved" can be compared as text. */
-function toPayload(settings: { roles: "AUTO" | Roles; deadRevealMode: string; nightTurnSeconds: number; dayDiscussionSeconds: number; advanced?: boolean }) {
+function toPayload(settings: { roles: "AUTO" | Roles; deadRevealMode: string; nightTurnSeconds: number; dayDiscussionSeconds: number; advanced?: boolean; firstNightKill?: boolean }) {
   const roles = settings.roles === "AUTO" ? "AUTO" : Object.fromEntries(CLASSIC_ROLES.filter((role) => ((settings.roles as Roles)[role] ?? 0) > 0).map((role) => [role, (settings.roles as Roles)[role]]));
-  return { roles, deadRevealMode: settings.deadRevealMode, nightTurnSeconds: settings.nightTurnSeconds, dayDiscussionSeconds: settings.dayDiscussionSeconds, advanced: Boolean(settings.advanced) };
+  return { roles, deadRevealMode: settings.deadRevealMode, nightTurnSeconds: settings.nightTurnSeconds, dayDiscussionSeconds: settings.dayDiscussionSeconds, advanced: Boolean(settings.advanced), firstNightKill: Boolean(settings.firstNightKill) };
 }
 
 function recommended(playerCount: number, advanced: boolean): Roles {
@@ -27,6 +27,7 @@ function recommended(playerCount: number, advanced: boolean): Roles {
 export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, onSave, onPendingChange }: RoomSettingsEditorProps) {
   const initial = { ...DEFAULT_ROOM_SETTINGS, ...(settings as Partial<WerewolfRoomSettings>) };
   const [advanced, setAdvanced] = useState(Boolean(initial.advanced));
+  const [firstNightKill, setFirstNightKill] = useState(Boolean(initial.firstNightKill));
   const [auto, setAuto] = useState(initial.roles === "AUTO");
   const [roles, setRoles] = useState<Roles>(initial.roles === "AUTO" ? recommended(playerCount, Boolean(initial.advanced)) : initial.roles);
   const [deadRevealMode, setDeadRevealMode] = useState(initial.deadRevealMode);
@@ -64,7 +65,7 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
 
   // Every change is saved on its own after a short pause; there is no save button to remember.
   // After a refused save it waits for the host to change something instead of retrying in a loop.
-  const payload = toPayload({ roles: auto ? "AUTO" : roles, deadRevealMode, nightTurnSeconds, dayDiscussionSeconds, advanced });
+  const payload = toPayload({ roles: auto ? "AUTO" : roles, deadRevealMode, nightTurnSeconds, dayDiscussionSeconds, advanced, firstNightKill });
   const key = JSON.stringify(payload);
   const dirty = key !== JSON.stringify(toPayload(initial));
   const latestKey = useRef(key);
@@ -97,6 +98,8 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
   return <div className="ww-editor gx-stack" onChangeCapture={mark} onClickCapture={mark} onInputCapture={mark} onKeyDownCapture={mark}>
     <label className="ww-check"><input type="checkbox" checked={advanced} disabled={disabled} onChange={(event) => toggleAdvanced(event.target.checked)} /> Mode lanjutan (role penuh twist)</label>
     <p className="ww-muted">{advanced ? `Role bertwist aktif: ${TWIST_ROLES.map((role) => CLASSIC_ROLE_INFO[role].name).join(", ")}. Komposisi otomatis ikut memakainya.` : "Mode dasar hanya memakai role standar. Nyalakan mode lanjutan untuk menambah role bertwist."}</p>
+    <label className="ww-check"><input type="checkbox" checked={firstNightKill} disabled={disabled} onChange={(event) => setFirstNightKill(event.target.checked)} /> Werewolf memangsa di malam pertama</label>
+    <p className="ww-muted">{firstNightKill ? "Werewolf sudah berburu sejak malam pertama." : "Malam pertama hanya untuk saling mengenal: Werewolf belum memangsa. Role lain tetap beraksi."}</p>
     <label className="ww-check"><input type="checkbox" checked={auto} onChange={(event) => setAuto(event.target.checked)} /> Komposisi otomatis sesuai jumlah pemain</label>
     <StepperGrid label="Komposisi role">{CLASSIC_ROLES.map((role) => {
       const count = preview[role] ?? 0;

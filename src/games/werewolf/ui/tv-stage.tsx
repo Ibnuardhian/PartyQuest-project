@@ -1,18 +1,22 @@
 "use client";
 
 import "./werewolf.css";
+import "./tv.css";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { QrCode } from "@/components/site/qr-code";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
 import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
-import { FACTION_LABELS, isNightPhase, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
+import { FACTION_LABELS, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
+import { FACTION_LABEL, deathInfo, factionOf, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
+import { MegaphoneIcon, MoonIcon, SunIcon, TrophyIcon } from "@/games/werewolf/ui/tv-icons";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
 import { VoteArrows } from "@/games/werewolf/ui/vote-arrows";
+import { abstainLast } from "@/games/werewolf/ui/vote-order";
 
-interface TvData {
+export interface TvData {
   room: { code: string; status: string; gameKey: string };
   members: Array<{ name: string; online: boolean; ready: boolean }>;
   session: { sessionId: string; stateVersion: number; status: string; view: WerewolfView["public"] } | null;
@@ -20,12 +24,89 @@ interface TvData {
   receivedAt: number;
 }
 
-/** Shared screen (docs/03 §3): public stage only, and the single audio device while connected. */
-export default function WerewolfTvStage({ code }: { code: string }) {
-  const [data, setData] = useState<TvData | null>(null);
+type View = WerewolfView["public"];
+type NameOf = (id: string | null | undefined) => string;
+
+function VoteRecap({ view, nameOf }: { view: View; nameOf: NameOf }) {
+  const votes = view.lastVoteReveal ?? [];
+  return <div className="tv-panel tv-recap">
+    <span className="section-kicker">HASIL VOTING TERBUKA</span>
+    <VoteArrows players={view.players} votes={votes} />
+    <ul className="ww-matrix">{abstainLast(votes).map((vote) => <li key={vote.voterId} className={vote.targetId ? undefined : "is-abstain"}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>
+  </div>;
+}
+
+function Roster({ view, deaths }: { view: View; deaths: Record<string, DeathInfo> }) {
+  return <ul className="tv-roster" aria-label="Pemain">{view.players.map((player) => {
+    const info = deaths[player.id]!;
+    const voted = view.votedPlayerIds.includes(player.id);
+    return <li key={player.id} className={`tv-card is-${info.state}${voted ? " has-voted" : ""}${view.tiedPlayerIds.includes(player.id) ? " is-tied" : ""}`}>
+      <strong className="tv-name">{player.name}</strong>
+      <span className={`tv-pill is-${info.state}`}>{info.label}</span>
+      {info.state === "alive" && (voted || player.hasAfkPenalty) && <small className="tv-note">{voted ? "✓ sudah memilih" : "AFK"}</small>}
+    </li>;
+  })}</ul>;
+}
+
+function GameOver({ view, deaths, nameOf, code }: { view: View; deaths: Record<string, DeathInfo>; nameOf: NameOf; code: string }) {
+  const winner = view.winner!;
+  const winners = new Set(winner.playerIds);
+  const tone = winnerTone(winner.faction);
+  const history = timeline(view);
+  return <>
+    <section className={`tv-hero tone-${tone}`} aria-live="polite">
+      <span className="section-kicker">PERMAINAN SELESAI</span>
+      <h2 className="tv-hero-title">{FACTION_LABELS[winner.faction]} menang!</h2>
+      <p className="tv-hero-reason">{view.winReason}</p>
+      <div className="tv-winners"><span className="tv-winners-label"><TrophyIcon /> PEMENANG</span>
+        {view.players.filter((player) => winners.has(player.id)).map((player) => <span key={player.id} className="tv-winner-chip">{player.name}</span>)}
+      </div>
+    </section>
+
+    <ul className="tv-reveal" aria-label="Role semua pemain">{view.players.map((player) => {
+      const role = view.finalRoles?.[player.id] as ClassicRole | undefined;
+      const faction = role ? factionOf(role) : "neutral";
+      const info = deaths[player.id]!;
+      return <li key={player.id} className={`tv-card is-${info.state === "alive" ? "alive" : "earlier"}${winners.has(player.id) ? " is-winner" : ""}`}>
+        <div className="tv-card-row">
+          <strong className="tv-name">{player.name}</strong>
+          {winners.has(player.id) && <span className="tv-win-tag">MENANG</span>}
+        </div>
+        <div className="tv-card-row">
+          {role && <span className={`tv-role tone-${faction}`} title={FACTION_LABEL[faction]}>{roleName(role)}</span>}
+          <small className="tv-note">{info.state === "alive" ? "Bertahan hidup" : info.detail}</small>
+        </div>
+      </li>;
+    })}</ul>
+
+    <div className="tv-bottom">
+      <div className="tv-bottom-main">
+        {view.lastVoteReveal && view.lastVoteReveal.length > 0 ? <VoteRecap view={view} nameOf={nameOf} /> : <div className="tv-panel"><span className="section-kicker">HASIL VOTING TERAKHIR</span><p className="tv-muted">Belum ada voting yang terbuka.</p></div>}
+      </div>
+      <aside className="tv-panel tv-history" aria-label="Riwayat permainan">
+        <span className="section-kicker">RIWAYAT PERMAINAN</span>
+        <ol>{history.map((item, index) => <li key={`${item.title}-${index}`}>
+          <span className={`tv-history-icon is-${item.icon}`}>{item.icon === "moon" ? <MoonIcon /> : <SunIcon />}</span>
+          <div><strong>{item.title}</strong><span>{item.text}</span></div>
+        </li>)}</ol>
+      </aside>
+    </div>
+    <Link className="tv-cta" href={`/room/${code}`}>Kembali ke lobi untuk main ulang</Link>
+  </>;
+}
+
+/**
+ * Shared screen (docs/03 §3): public stage only, and the single audio device while connected. It follows the time
+ * of day: sunlit while the village talks and votes, moonlit at night and at the end.
+ * `dev` feeds the screen from the dev sandbox (`/dev/werewolf`) instead of the TV API.
+ */
+export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { data: TvData | null } }) {
+  const [fetched, setData] = useState<TvData | null>(null);
+  const data = dev ? dev.data : fetched;
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
+    if (dev) return;
     try {
       const response = await fetch(`/api/rooms/${code}/tv`, { cache: "no-store" });
       const payload = await response.json() as { data?: Omit<TvData, "receivedAt">; error?: { message?: string } };
@@ -35,47 +116,63 @@ export default function WerewolfTvStage({ code }: { code: string }) {
     } catch {
       setError("Koneksi terputus, mencoba lagi…");
     }
-  }, [code]);
+  }, [code, dev]);
 
   useEffect(() => {
+    if (dev) return;
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 2500);
     return () => { window.clearTimeout(first); window.clearInterval(poll); };
-  }, [load]);
+  }, [load, dev]);
 
   const view = data?.session?.view ?? null;
+  const theme = tvTheme(view);
+  const night = theme === "night";
   const deadlineAt = view?.phaseDeadlineAt ?? null;
   const secondsLeft = useCountdown(deadlineAt, data?.serverNow ?? 0, data?.receivedAt ?? 0);
+  const narratorLeft = useCountdown(view?.actionStartsAt ?? null, data?.serverNow ?? 0, data?.receivedAt ?? 0);
   const narration = useNarration(view, data?.session?.sessionId ?? null, true, secondsLeft, true);
-  const nameOf = (id: string | null | undefined) => view?.players.find((player) => player.id === id)?.name ?? "—";
+  const nameOf: NameOf = (id) => view?.players.find((player) => player.id === id)?.name ?? "—";
+  const deaths = view ? deathInfo(view) : {};
   const lastDawn = view ? [...view.log].reverse().find((entry) => entry.type === "DAWN") : undefined;
+  const dawnVictims = lastDawn?.type === "DAWN" ? lastDawn.deadPlayerIds.map(nameOf) : [];
+  const showDawn = view && (view.phase === "DAY_DISCUSSION" || view.phase === "OPEN_VOTING") && lastDawn?.type === "DAWN" && lastDawn.night === view.dayNumber;
+  const recap = view && view.lastVoteReveal && view.lastVoteReveal.length > 0 && ["TIE_DEFENSE", "NIGHT_INTRO", "HUNTER_REVENGE"].includes(view.phase);
+  const urgent = !night && secondsLeft !== null && secondsLeft > 0 && secondsLeft < 10;
+  const speaking = narratorLeft !== null && narratorLeft > 0;
+  const phaseLabel = view ? `${PHASE_LABELS[view.phase]}${view.activeNightRole && view.phase === "NIGHT_TURN" ? ` · ${roleName(view.activeNightRole)}` : ""}` : "Lobi";
 
-  return <main className={`page-shell werewolf-theme ww-tv${view && isNightPhase(view.phase) ? " ww-is-night" : ""}`}>
+  return <main className={`page-shell werewolf-theme ww-tv is-${theme}${view && night ? " ww-is-night" : ""}`}>
     <SiteHeader><span className="topbar-note"><span className="live-dot" /> TV · ROOM {code}</span></SiteHeader>
-    <section className="ww-tv-stage">
-      {error && !data && <div className="ww-panel"><p className="ww-alert" role="alert">{error}</p><Link className="ww-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</Link></div>}
+    <section className="tv-stage">
+      {error && !data && <div className="tv-panel"><p className="ww-alert" role="alert">{error}</p><Link className="ww-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</Link></div>}
       {data && <>
-        <header className="ww-tv-top">
-          <span className="ww-tv-code">{data.room.code}</span>
-          <span className="ww-tv-phase">{view ? PHASE_LABELS[view.phase] : "Lobi"}{view?.activeNightRole && view.phase === "NIGHT_TURN" ? ` · ${roleName(view.activeNightRole)}` : ""}</span>
-          {secondsLeft !== null && <time className="ww-tv-timer">{formatSeconds(secondsLeft)}</time>}
+        <header className="tv-top">
+          <span className="tv-code">{data.room.code}</span>
+          <div className="tv-phase">
+            <span className={`tv-badge is-${theme}`}>{night ? <MoonIcon /> : <SunIcon />}{view ? (night ? `MALAM ${Math.max(1, view.nightNumber)}` : `HARI ${view.dayNumber}`) : "LOBI"}</span>
+            <span className="tv-phase-name">{phaseLabel}</span>
+          </div>
+          {secondsLeft !== null && (speaking
+            ? <span className="tv-timer is-wait">Narator berbicara…</span>
+            : <time className={`tv-timer${urgent ? " is-urgent" : ""}`}>{formatSeconds(secondsLeft)}</time>)}
           {narration.enabled ? <button type="button" className="ww-button" onClick={narration.disable}>Matikan suara</button> : <button type="button" className="ww-button" onClick={() => void narration.enable()}>Nyalakan suara</button>}
         </header>
 
-        {!view && <div className="ww-panel"><h2>Menunggu pemain</h2>{data.room.status === "lobby" && <QrCode className="ww-tv-qr" path={`/room/${data.room.code}`} label={`Pindai untuk bergabung · kode ${data.room.code}`} />}<ul className="ww-tv-grid">{data.members.map((member) => <li key={member.name} className={member.ready ? "is-ready" : ""}><strong>{member.name}</strong><small>{member.ready ? "Siap" : member.online ? "Online" : "Offline"}</small></li>)}</ul></div>}
+        {!view && <div className="tv-panel"><h2>Menunggu pemain</h2>{data.room.status === "lobby" && <QrCode className="ww-tv-qr" path={`/room/${data.room.code}`} label={`Pindai untuk bergabung · kode ${data.room.code}`} />}<ul className="tv-roster">{data.members.map((member) => <li key={member.name} className={`tv-card is-alive${member.ready ? " has-voted" : ""}`}><strong className="tv-name">{member.name}</strong><span className="tv-pill is-alive">{member.ready ? "Siap" : member.online ? "Online" : "Offline"}</span></li>)}</ul></div>}
 
-        {view && <>
-          <ul className="ww-tv-grid" aria-label="Pemain">{view.players.map((player) => <li key={player.id} className={`${player.alive ? "" : "is-dead"} ${view.votedPlayerIds.includes(player.id) ? "has-voted" : ""} ${view.tiedPlayerIds.includes(player.id) ? "is-tied" : ""}`}>
-            <strong>{player.name}</strong>
-            <small>{player.alive ? (view.votedPlayerIds.includes(player.id) ? "✓ sudah memilih" : player.hasAfkPenalty ? "AFK" : "") : player.death === "EXECUTION" ? "Dieksekusi" : player.death === "HUNTER" ? "Ditembak Pemburu" : player.death === "DEAD_AFK" ? "AFK" : "Tewas"}</small>
-            {view.finalRoles && <em>{roleName(view.finalRoles[player.id] as ClassicRole)}</em>}
-          </li>)}</ul>
-          {view.phase === "GAME_OVER" && view.winner && <div className="ww-panel ww-center"><h2>{FACTION_LABELS[view.winner.faction]} menang!</h2><p className="ww-muted">{view.winReason}</p></div>}
-          {view.lastVoteReveal && view.lastVoteReveal.length > 0 && ["TIE_DEFENSE", "NIGHT_INTRO", "HUNTER_REVENGE", "GAME_OVER"].includes(view.phase) && <div className="ww-panel ww-vote-reveal"><span className="section-kicker">HASIL VOTING TERBUKA</span><VoteArrows players={view.players} votes={view.lastVoteReveal} /><ul className="ww-matrix">{view.lastVoteReveal.map((vote) => <li key={vote.voterId}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul></div>}
-          {view.phase === "DAY_DISCUSSION" && lastDawn?.type === "DAWN" && <p className="ww-tv-ticker">{lastDawn.deadPlayerIds.length ? `Korban semalam: ${lastDawn.deadPlayerIds.map(nameOf).join(", ")}` : "Tidak ada korban semalam."}</p>}
+        {view && view.phase === "GAME_OVER" && view.winner && <GameOver view={view} deaths={deaths} nameOf={nameOf} code={data.room.code} />}
+
+        {view && view.phase !== "GAME_OVER" && <>
+          {showDawn && (dawnVictims.length > 0
+            ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
+            : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai — tidak ada korban semalam.</strong></div>)}
+          <Roster view={view} deaths={deaths} />
+          {recap && <VoteRecap view={view} nameOf={nameOf} />}
         </>}
+
         {/* Live moderator subtitle bar (docs/03 §3). */}
-        <p className="ww-tv-subtitle" aria-live="polite">{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Pilih “Nyalakan suara” agar TV menjadi narator.")}</p>
+        <p className="tv-narration" aria-live="polite">{night ? <MoonIcon /> : <MegaphoneIcon />}<span>{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Pilih “Nyalakan suara” agar TV menjadi narator.")}</span></p>
       </>}
     </section>
     <SiteFooter left="WEREWOLF · TV" right="Layar baca-saja: role baru terbuka saat permainan selesai" />

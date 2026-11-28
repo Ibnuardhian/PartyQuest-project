@@ -12,7 +12,7 @@ function game(roleList: ClassicRole[]): ClassicGameState {
   const players = roleList.map((_, index) => ({ id: `p${index + 1}`, name: NAMES[index]! }));
   const roles: Partial<Record<ClassicRole, number>> = {};
   for (const role of roleList) roles[role] = (roles[role] ?? 0) + 1;
-  const state = createClassicGame(players, { roles, deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180 }, { now: NOW, random: () => 0 });
+  const state = createClassicGame(players, { roles, deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, firstNightKill: true }, { now: NOW, random: () => 0 });
   const assigned = Object.fromEntries(players.map((player, index) => [player.id, roleList[index]!])) as Record<string, ClassicRole>;
   return { ...state, secret: { ...state.secret, roles: { ...assigned }, originalRoles: { ...assigned } } };
 }
@@ -20,7 +20,7 @@ function game(roleList: ClassicRole[]): ClassicGameState {
 /** Lets the phase run out; a night turn nobody acted in gets its overtime first, so run out that too. */
 const expire = (state: ClassicGameState) => {
   const next = advanceClassic(state, Date.parse(state.public.phaseDeadlineAt!))!;
-  return next.public.overtime && !state.public.overtime ? advanceClassic(next, Date.parse(next.public.phaseDeadlineAt!))! : next;
+  return next.public.overtimeEndsAt && !state.public.overtimeEndsAt ? advanceClassic(next, Date.parse(next.public.overtimeEndsAt))! : next;
 };
 const act = (state: ClassicGameState, id: string, action: ClassicAction) =>
   applyClassicAction(state, { playerId: id, isHost: id === "p1" }, action, { now: state.public.phaseDeadlineAt ? Date.parse(state.public.phaseDeadlineAt) - 1000 : NOW });
@@ -55,7 +55,8 @@ describe("narration", () => {
     expect(said[1]).toEqual(["turn_werewolf.mp3"]);
     expect(said[2]).toEqual([]);
     expect(said[3]).toEqual(["turn_end.mp3", "turn_doctor.mp3"]);
-    expect(said[4]).toEqual(["turn_end.mp3", "turn_seer.mp3"]);
+    // The Doctor did not act, so that turn ran into overtime: its end is not announced.
+    expect(said[4]).toEqual(["turn_seer.mp3"]);
     expect(said[5]).toEqual(["TTS: Pagi telah tiba! Warga desa terbangun dengan kabar duka... Dimas ditemukan tewas semalam.", "day_discussion_start.mp3"]);
     expect(said[6]).toEqual(["voting_start.mp3"]);
     expect(said[7]).toEqual(["TTS: Warga desa telah memutuskan... Alya dieksekusi hari ini!", "win_villager.mp3"]);

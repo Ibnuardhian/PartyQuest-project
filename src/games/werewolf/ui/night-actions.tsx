@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import type { WerewolfView } from "@/games/werewolf/ui/labels";
+import { HUNTING_ROLES, type ClassicRole } from "@/games/werewolf/contract";
+import { roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
 import { ROLE_ICONS } from "@/games/werewolf/ui/role-icons";
 
 type Perform = (action: Record<string, unknown>) => Promise<void>;
 type Player = WerewolfView["public"]["players"][number];
 
-function TargetList({ players, selectedId, marks, disabled, onPick }: { players: Player[]; selectedId?: string | null; marks?: Record<string, number>; disabled: boolean; onPick: (id: string) => void }) {
+function TargetList({ players, selectedId, marks, agreedIds, disabled, onPick }: { players: Player[]; selectedId?: string | null; marks?: Record<string, number>; /** Tiles the whole wolf pack picked (shown with a red border). */ agreedIds?: ReadonlySet<string>; disabled: boolean; onPick: (id: string) => void }) {
   if (players.length === 0) return <p className="ww-night-hint">Tidak ada target yang dapat dipilih.</p>;
   // Tiles appear one by one (same as the Fake Tap grid, so the two screens cannot be told apart).
-  return <div className="ww-targets is-staggered">{players.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${selectedId === player.id ? " is-selected" : ""}`} disabled={disabled} aria-pressed={selectedId === player.id} onClick={() => onPick(player.id)}>
+  return <div className="ww-targets is-staggered">{players.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${selectedId === player.id ? " is-selected" : ""}${agreedIds?.has(player.id) ? " is-agreed" : ""}`} disabled={disabled} aria-pressed={selectedId === player.id} onClick={() => onPick(player.id)}>
     <span>{player.name}</span>
     {marks?.[player.id] ? <span className="ww-claw" role="img" aria-label={`${marks[player.id]} pilihan kawanan`}>{Array.from({ length: marks[player.id]! }, (_, index) => <svg key={index} viewBox="0 0 512 512" fill="currentColor" aria-hidden="true" focusable="false"><path d={ROLE_ICONS.WEREWOLF.d} /></svg>)}</span> : null}
   </button>)}</div>;
@@ -27,7 +28,7 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
   const me = view.you.playerId;
   const alive = view.public.players.filter((player) => player.alive);
   const others = alive.filter((player) => player.id !== me);
-  const skip = <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "night-action", actionType: "SKIP" })}>Lewati giliran</button>;
+  const skip = <button type="button" className={`ww-button${view.skippedThisTurn ? " is-selected" : ""}`} aria-pressed={view.skippedThisTurn} disabled={busy} onClick={() => void perform({ type: "night-action", actionType: "SKIP" })}>Lewati giliran</button>;
   const pickOther = (hint: string, actionType: string) => <>
     <p className="ww-night-hint">{hint}</p>
     <TargetList players={others} disabled={busy} onPick={(id) => void perform({ type: "night-action", actionType, targetId: id })} />
@@ -42,12 +43,23 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
       return pickOther("Pilih satu pemain sebagai rekan rahasiamu. Jika ia mati, kamu langsung ikut tereliminasi.", "DIRE_PARTNER");
     }
     case "WEREWOLF": {
+      // A first night without attacks: the pack only meets (like the Masons).
+      if (!view.public.canHunt) {
+        const pack = Object.entries(view.knownRoles).filter(([id, role]) => id !== me && (HUNTING_ROLES as readonly string[]).concat(["DREAM_WOLF"]).includes(role)).map(([id, role]) => `${nameOf(view, id)} (${roleName(role as ClassicRole)})`);
+        return <p className="ww-result">Malam pertama: kawanan hanya saling mengenal, belum memangsa. {pack.length > 0 ? <>Rekan Werewolf kamu: <strong>{pack.join(", ")}</strong>.</> : "Kamu satu-satunya Werewolf yang bangun."}</p>;
+      }
       if (view.werewolvesDiseased) return <p className="ww-night-hint">Kawananmu tertular penyakit dan tidak dapat berburu malam ini.</p>;
       const marks: Record<string, number> = {};
       for (const target of Object.values(view.wolfTargets ?? {})) if (target) marks[target] = (marks[target] ?? 0) + 1;
       for (const target of Object.values(view.wolfSecondTargets ?? {})) if (target) marks[target] = (marks[target] ?? 0) + 1;
       const pack = new Set(["WEREWOLF", "ALPHA_WOLF", "WOLF_CUB", "DIRE_WOLF", "DREAM_WOLF", "LONE_WOLF"]);
       const prey = others.filter((player) => !pack.has(view.knownRoles[player.id] ?? ""));
+      // Every living hunting wolf on the same name means the pack agrees (also true for a lone wolf's own pick).
+      const packIds = alive.filter((player) => (HUNTING_ROLES as readonly string[]).includes(view.knownRoles[player.id] ?? "")).map((player) => player.id);
+      const agreedOn = (picks: Record<string, string | null> | null) => {
+        const first = packIds.length > 0 ? picks?.[packIds[0]!] : null;
+        return new Set<string>(first && packIds.every((id) => picks?.[id] === first) ? [first] : []);
+      };
       const alpha = view.alpha;
       const converting = convert ?? alpha?.converting ?? false;
       const alphaToggle = alpha?.available ? <label className="ww-night-hint"><input type="checkbox" checked={converting} disabled={busy} onChange={(event) => setConvert(event.target.checked)} /> Ubah korban jadi Werewolf (1x per permainan)</label> : null;
@@ -57,16 +69,16 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
         return <>
           <p className="ww-night-hint">Wolf Cub gugur, kawanan murka: pilih dua korban berbeda. Tanda cakar menunjukkan pilihan rekanmu.</p>
           <p className="ww-night-hint">Korban pertama</p>
-          <TargetList players={prey} selectedId={first} marks={marks} disabled={busy} onPick={setWolfFirst} />
+          <TargetList players={prey} selectedId={first} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={setWolfFirst} />
           <p className="ww-night-hint">Korban kedua</p>
-          <TargetList players={prey.filter((player) => player.id !== first)} selectedId={second} marks={marks} disabled={busy} onPick={setWolfSecond} />
+          <TargetList players={prey.filter((player) => player.id !== first)} selectedId={second} marks={marks} agreedIds={agreedOn(view.wolfSecondTargets)} disabled={busy} onPick={setWolfSecond} />
           {alphaToggle}
           <button type="button" className="ww-button ww-primary" disabled={busy || !first || !second || first === second} onClick={() => void perform({ type: "wolf-target", targetId: first, secondTargetId: second, convert: converting })}>Kunci dua korban</button>
         </>;
       }
       return <>
         <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
-        <TargetList players={prey} selectedId={view.wolfTargets?.[me] ?? null} marks={marks} disabled={busy} onPick={(id) => void perform({ type: "wolf-target", targetId: id, convert: converting })} />
+        <TargetList players={prey} selectedId={view.wolfTargets?.[me] ?? null} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => void perform({ type: "wolf-target", targetId: id, convert: converting })} />
         {alphaToggle}
         <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "wolf-target", targetId: null, convert: false })}>Tidak memangsa</button>
       </>;

@@ -49,6 +49,8 @@ export interface ClassicSettings {
   dayDiscussionSeconds: number;
   /** Advanced mode: twist roles (TWIST_ROLES) may be in the game. Off (or absent) means base roles only. */
   advanced?: boolean;
+  /** Werewolves may attack on the first night. Off (or absent) means night 1 is only for the pack to meet. */
+  firstNightKill?: boolean;
 }
 
 export const CLASSIC_MIN_PLAYERS = 5;
@@ -58,7 +60,6 @@ export const CLASSIC_MAX_PLAYERS = 16;
 export const PHASE_SECONDS = {
   nightIntro: 6,
   voting: 60,
-  tieDefense: 180,
   tieRevote: 20,
   hunterRevenge: 15,
 } as const;
@@ -92,8 +93,13 @@ export interface ClassicPublicState {
   phaseDeadlineAt: string | null;
   /** When the narrator is done and the players' own countdown starts; null when the phase has no spoken lead-in. */
   actionStartsAt: string | null;
-  /** The role holder had not acted when time ran out, so the turn was extended once. */
-  overtime: boolean;
+  /**
+   * The role holder had not acted when time ran out, so the turn runs on until this moment (once per turn).
+   * Server-side only: the shared countdown does not change, and only the holder's own screen shows the overtime.
+   */
+  overtimeEndsAt: string | null;
+  /** The turn before this one ran into overtime, so the narrator does not announce its end (the holder saw time run out). */
+  previousTurnLate: boolean;
   /** Night turns for the current night, in priority order. Fixed even when holders are dead. */
   nightQueue: NightRole[];
   nightTurnIndex: number;
@@ -138,6 +144,8 @@ export interface NightActions {
   direTarget: string | null;
   /** Players who took their action this turn (AFK detection). */
   actedPlayerIds: string[];
+  /** Players who chose to pass this turn (their pass shows as selected until they pick something else). */
+  skippedPlayerIds: string[];
 }
 
 export interface SeerResult { seerId: string; night: number; targetId: string; appearsAs: "WEREWOLF" | "VILLAGER" }

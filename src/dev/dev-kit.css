@@ -1,0 +1,21 @@
+/* Dev bench (/dev): control bar on top, player screen and TV screen below. Shared by every game's sandbox. */
+.dev-bar { position: sticky; top: 0; z-index: 50; background: #0b1220; color: #e2e8f0; border-bottom: 1px solid #334155; padding: 8px 12px; font-size: 13px; }
+.dev-bar summary { cursor: pointer; font-weight: 600; }
+.dev-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: end; margin-top: 8px; }
+.dev-grid label { display: grid; gap: 2px; font-size: 11px; color: #94a3b8; }
+.dev-grid label.dev-check { display: flex; align-items: center; gap: 6px; color: #e2e8f0; font-size: 13px; }
+.dev-grid input[type="number"], .dev-grid select { background: #111a2d; color: #e2e8f0; border: 1px solid #334155; border-radius: 4px; padding: 5px 6px; font-size: 13px; }
+.dev-grid input[type="number"] { width: 70px; }
+.dev-grid button { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 4px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
+.dev-grid button:hover { background: #334155; }
+.dev-note { margin: 8px 0 0; color: #fbbf24; font-size: 12px; }
+.dev-stage { display: flex; gap: 16px; align-items: flex-start; padding: 12px; }
+.dev-phone { flex: 0 0 420px; max-width: 100%; border: 1px solid #334155; border-radius: 14px; overflow: hidden; }
+.dev-tv { flex: 1 1 640px; min-width: 0; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
+.dev-player .dev-phone { flex-basis: 520px; margin: 0 auto; }
+.dev-tv .dev-tv { flex-basis: 100%; }
+@media (max-width: 1100px) { .dev-stage { flex-direction: column; } .dev-phone { flex-basis: auto; width: 100%; } }
+.dev-index { max-width: 640px; margin: 48px auto; padding: 0 16px; color: #e2e8f0; display: grid; gap: 10px; }
+.dev-index a { display: block; padding: 14px 16px; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; text-decoration: none; background: #111a2d; }
+.dev-index a:hover { border-color: #fbbf24; }
+.dev-index small { display: block; color: #94a3b8; margin-top: 2px; }

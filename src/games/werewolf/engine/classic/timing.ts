@@ -35,8 +35,8 @@ export function nightIntroSpeech(executedName: string | null) {
 }
 
 /** A night turn: the previous turn's "time is up" line (not on the first turn), then this role's call. */
-export function turnSpeech(role: NightRole, first: boolean) {
-  return speechSeconds([...(first ? [] : [classicVoice.turnEnd()]), classicVoice.turnStart(role)]);
+export function turnSpeech(role: NightRole, first: boolean, meeting = false) {
+  return speechSeconds([...(first ? [] : [classicVoice.turnEnd()]), meeting && role === "WEREWOLF" ? classicVoice.werewolfMeeting() : classicVoice.turnStart(role)]);
 }
 
 /** Daybreak: the victims (when a night just ended), then the discussion opening. */

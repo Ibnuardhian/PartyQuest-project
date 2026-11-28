@@ -11,12 +11,13 @@ function game(roleList: ClassicRole[], overrides: Partial<ClassicSettings> = {})
   const players = roleList.map((_, index) => ({ id: `p${index + 1}`, name: `Pemain ${index + 1}` }));
   const roles: Partial<Record<ClassicRole, number>> = {};
   for (const role of roleList) roles[role] = (roles[role] ?? 0) + 1;
-  const state = createClassicGame(players, { roles, deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: true, ...overrides }, { now: NOW, random: () => 0 });
+  const state = createClassicGame(players, { roles, deadRevealMode: "KEEP_HIDDEN", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: true, firstNightKill: true, ...overrides }, { now: NOW, random: () => 0 });
   const assigned = Object.fromEntries(players.map((player, index) => [player.id, roleList[index]!])) as Record<string, ClassicRole>;
   return { ...state, secret: { ...state.secret, roles: { ...assigned }, originalRoles: { ...assigned } } };
 }
 
-const deadlineOf = (state: ClassicGameState) => Date.parse(state.public.phaseDeadlineAt!);
+/** When the phase really ends: a turn in overtime runs on past the shared deadline. */
+const deadlineOf = (state: ClassicGameState) => Date.parse(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt!);
 const act = (state: ClassicGameState, playerId: string, action: ClassicAction) =>
   applyClassicAction(state, { playerId, isHost: playerId === "p1" }, action, { now: state.public.phaseDeadlineAt ? deadlineOf(state) - 1000 : NOW });
 const expire = (state: ClassicGameState) => {

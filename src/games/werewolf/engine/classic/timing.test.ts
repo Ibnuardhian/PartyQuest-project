@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ClassicAction, ClassicGameState, ClassicRole, NightRole } from "@/games/werewolf/contract";
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame } from "@/games/werewolf/engine/classic/engine";
 import { daySpeech, lineSeconds, MIN_ACTION_SECONDS, nightIntroSpeech, OVERTIME_SECONDS, turnSpeech } from "@/games/werewolf/engine/classic/timing";
+import { buildPublicView } from "@/games/werewolf/server/view";
+import { narrationKey, narrationLines } from "@/games/werewolf/ui/narration";
 import { VOICE_PACK, classicVoice } from "@/games/werewolf/voice/templates";
 
 /** The narrator speaks first and the players' countdown starts after it (like ONUW), with overtime for a late holder. */
@@ -24,7 +26,7 @@ const LIST: ClassicRole[] = ["WEREWOLF", "SEER", "DOCTOR", "VILLAGER", "VILLAGER
 function toTurn(state: ClassicGameState, role: NightRole) {
   let current = state;
   for (let guard = 0; guard < 12 && activeNightRole(current) !== role; guard += 1) {
-    const next = advanceClassic(current, at(current.public.phaseDeadlineAt));
+    const next = advanceClassic(current, at(current.public.overtimeEndsAt ?? current.public.phaseDeadlineAt));
     if (!next) throw new Error("did not advance");
     current = next;
   }
@@ -50,7 +52,7 @@ describe("narrator first, then the clock", () => {
     const turn = advanceClassic(intro, at(intro.public.phaseDeadlineAt))!;
     const start = at(intro.public.phaseDeadlineAt);
     expect(turn.public.phase).toBe("NIGHT_TURN");
-    expect(at(turn.public.actionStartsAt) - start).toBe(turnSpeech(turn.public.nightQueue[0]!, true) * 1000);
+    expect(at(turn.public.actionStartsAt) - start).toBe(turnSpeech(turn.public.nightQueue[0]!, true, true) * 1000);
     expect(at(turn.public.phaseDeadlineAt) - at(turn.public.actionStartsAt)).toBe(MIN_ACTION_SECONDS * 1000);
     const slower = readyAll(game(LIST, 30));
     const slowTurn = advanceClassic(slower, at(slower.public.phaseDeadlineAt))!;
@@ -66,25 +68,33 @@ describe("narrator first, then the clock", () => {
 });
 
 describe("overtime", () => {
-  it("extends a turn once when the holder has not acted, then moves on", () => {
+  it("runs a turn on once when the holder has not acted, without changing the shared countdown, then moves on", () => {
     const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
     const deadline = at(doctor.public.phaseDeadlineAt);
     const extended = advanceClassic(doctor, deadline)!;
     expect(extended.public.phase).toBe("NIGHT_TURN");
     expect(activeNightRole(extended)).toBe("DOCTOR");
-    expect(extended.public.overtime).toBe(true);
-    expect(at(extended.public.phaseDeadlineAt)).toBe(deadline + OVERTIME_SECONDS * 1000);
-    const next = advanceClassic(extended, at(extended.public.phaseDeadlineAt))!;
+    // Everyone still sees the same deadline; only the server knows the turn is running on.
+    expect(extended.public.phaseDeadlineAt).toBe(doctor.public.phaseDeadlineAt);
+    expect(at(extended.public.overtimeEndsAt)).toBe(deadline + OVERTIME_SECONDS * 1000);
+    expect(advanceClassic(extended, deadline + 1000)).toBeNull();
+    const next = advanceClassic(extended, at(extended.public.overtimeEndsAt))!;
     expect(activeNightRole(next)).not.toBe("DOCTOR");
-    expect(next.public.overtime).toBe(false);
+    expect(next.public.overtimeEndsAt).toBeNull();
+  });
+
+  it("does not start an overtime that has already passed (a late request just moves on)", () => {
+    const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
+    const late = advanceClassic(doctor, at(doctor.public.phaseDeadlineAt) + (OVERTIME_SECONDS + 5) * 1000)!;
+    expect(activeNightRole(late)).not.toBe("DOCTOR");
   });
 
   it("does not extend when the holder acted, or when nobody alive holds the role", () => {
     const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
     const acted = act(doctor, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p4" }, at(doctor.public.actionStartsAt) + 1000);
-    expect(advanceClassic(acted, at(acted.public.phaseDeadlineAt))!.public.overtime).toBe(false);
+    expect(advanceClassic(acted, at(acted.public.phaseDeadlineAt))!.public.overtimeEndsAt).toBeNull();
     const dead = { ...doctor, public: { ...doctor.public, players: doctor.public.players.map((player) => player.id === "p3" ? { ...player, alive: false } : player) } };
-    expect(advanceClassic(dead, at(dead.public.phaseDeadlineAt))!.public.overtime).toBe(false);
+    expect(advanceClassic(dead, at(dead.public.phaseDeadlineAt))!.public.overtimeEndsAt).toBeNull();
   });
 
   it("does not strike a holder when the host skips while the narrator is still calling", () => {
@@ -100,5 +110,105 @@ describe("the day", () => {
   it("counts the discussion only after the dawn announcement and the opening line", () => {
     expect(daySpeech(["Pemain 4"])).toBeGreaterThan(daySpeech(null));
     expect(daySpeech(null)).toBeGreaterThanOrEqual(Math.ceil(lineSeconds(classicVoice.dayStart())));
+  });
+});
+
+describe("a tied vote", () => {
+  it("gives the defense the discussion time the host configured", () => {
+    const base = readyAll(game(LIST));
+    for (const seconds of [180, 300]) {
+      const state: ClassicGameState = { ...base, settings: { ...base.settings, dayDiscussionSeconds: seconds }, public: { ...base.public, phase: "OPEN_VOTING" as const, phaseDeadlineAt: new Date(NOW).toISOString(), votedPlayerIds: [], tiedPlayerIds: [] } };
+      const voted = ["p1", "p2", "p3", "p4", "p5"].reduce<ClassicGameState>((current, id, index) => act(current, id, { type: "vote", targetId: ["p2", "p1", "p4", "p3", null][index] ?? null }, NOW - 1000), state);
+      expect(voted.public.phase).toBe("TIE_DEFENSE");
+      expect(at(voted.public.phaseDeadlineAt) - at(voted.public.actionStartsAt)).toBe(seconds * 1000);
+    }
+  });
+});
+
+describe("a first night without attacks (the default)", () => {
+  const first = (): ClassicGameState => {
+    const base = game(LIST);
+    return { ...base, settings: { ...base.settings, firstNightKill: false } };
+  };
+
+  it("lets the pack meet but not hunt: no pick is accepted and nobody dies at dawn", () => {
+    let state = toTurn(readyAll(first()), "WEREWOLF");
+    expect(() => act(state, "p1", { type: "wolf-target", targetId: "p4" }, at(state.public.actionStartsAt) + 1000)).toThrow("malam pertama");
+    state = toTurn(state, "DOCTOR");
+    let finished = state;
+    for (let guard = 0; guard < 12 && (finished.public.phase === "NIGHT_TURN" || finished.public.phase === "NIGHT_INTRO"); guard += 1) finished = advanceClassic(finished, at(finished.public.overtimeEndsAt ?? finished.public.phaseDeadlineAt)) ?? finished;
+    expect(finished.public.phase).toBe("DAY_DISCUSSION");
+    expect(finished.public.players.every((player) => player.alive)).toBe(true);
+  });
+
+  it("does not give the pack an overtime or an AFK strike on that night", () => {
+    const meeting = toTurn(readyAll(first()), "WEREWOLF");
+    const ended = advanceClassic(meeting, at(meeting.public.phaseDeadlineAt))!;
+    expect(ended.public.overtimeEndsAt).toBeNull();
+    const forced = act(meeting, "p1", { type: "force-advance" }, at(meeting.public.actionStartsAt) + 1000);
+    expect(forced.public.players.find((player) => player.id === "p1")?.hasAfkPenalty).toBe(false);
+  });
+
+  it("hunts from the second night on", () => {
+    const run = (state: ClassicGameState, until: (current: ClassicGameState) => boolean) => {
+      let current = state;
+      for (let guard = 0; guard < 40 && !until(current); guard += 1) current = advanceClassic(current, at(current.public.overtimeEndsAt ?? current.public.phaseDeadlineAt)) ?? current;
+      return current;
+    };
+    // Night 1 passes without an attack, then the day's vote ends with nobody chosen.
+    let state = run(readyAll(first()), (current) => current.public.phase === "DAY_DISCUSSION");
+    state = advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+    expect(state.public.phase).toBe("OPEN_VOTING");
+    state = state.public.players.reduce((current, player) => act(current, player.id, { type: "vote", targetId: null }, at(current.public.phaseDeadlineAt) - 1000), state);
+    expect(state.public.phase).toBe("NIGHT_INTRO");
+    state = toTurn(state, "WEREWOLF");
+    expect(state.public.nightNumber).toBe(2);
+    state = act(state, "p1", { type: "wolf-target", targetId: "p4" }, at(state.public.actionStartsAt) + 1000);
+    state = run(state, (current) => current.public.phase !== "NIGHT_TURN" && current.public.phase !== "NIGHT_INTRO");
+    expect(state.public.players.find((player) => player.id === "p4")?.alive).toBe(false);
+  });
+});
+
+describe("a pass the player chose", () => {
+  it("is remembered as chosen, cleared by a real action, and reset for the next turn", () => {
+    const witch = toTurn(readyAll(game(["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VILLAGER"])), "WITCH");
+    const when = at(witch.public.actionStartsAt) + 1000;
+    const passed = act(witch, "p4", { type: "night-action", actionType: "SKIP" }, when);
+    expect(passed.secret.night.skippedPlayerIds).toEqual(["p4"]);
+    const poisoned = act(passed, "p4", { type: "night-action", actionType: "WITCH_POISON", targetId: "p5" }, when);
+    expect(poisoned.secret.night.skippedPlayerIds).toEqual([]);
+    const next = advanceClassic(passed, at(passed.public.overtimeEndsAt ?? passed.public.phaseDeadlineAt))!;
+    expect(next.secret.night.skippedPlayerIds).toEqual([]);
+  });
+});
+
+describe("narrator after an overtime", () => {
+  it("stays silent during the overtime and does not announce the end of a late turn", () => {
+    const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
+    const before = narrationKey(buildPublicView(doctor));
+    const overtime = advanceClassic(doctor, at(doctor.public.phaseDeadlineAt))!;
+    expect(narrationLines(before, buildPublicView(overtime))).toEqual([]);
+    const next = advanceClassic(overtime, at(overtime.public.overtimeEndsAt))!;
+    expect(next.public.previousTurnLate).toBe(true);
+    const lines = narrationLines(narrationKey(buildPublicView(overtime)), buildPublicView(next));
+    expect(lines.map((line) => line.clip)).not.toContain(classicVoice.turnEnd().clip);
+    expect(lines).toHaveLength(1);
+    // A turn that ended on time still gets its "time is up" line.
+    const onTime = act(doctor, "p3", { type: "night-action", actionType: "SKIP" }, at(doctor.public.actionStartsAt) + 1000);
+    const regular = advanceClassic(onTime, at(onTime.public.phaseDeadlineAt))!;
+    expect(regular.public.previousTurnLate).toBe(false);
+    expect(narrationLines(narrationKey(buildPublicView(onTime)), buildPublicView(regular))).toHaveLength(2);
+  });
+});
+
+describe("the Werewolves' first-night meeting call", () => {
+  it("replaces the hunting call while the pack only meets, and the hunting call returns when attacks are on", () => {
+    const meeting = toTurn(readyAll(game(LIST)), "WEREWOLF");
+    const said = narrationLines(narrationKey(buildPublicView(readyAll(game(LIST)))), buildPublicView(meeting)).map((line) => line.clip);
+    expect(said).toEqual(["/audio/werewolf/classic/turn_werewolf_meet.mp3"]);
+    const base = game(LIST);
+    const hunting = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WEREWOLF");
+    const huntingSaid = narrationLines(narrationKey(buildPublicView(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }))), buildPublicView(hunting)).map((line) => line.clip);
+    expect(huntingSaid).toEqual([classicVoice.turnStart("WEREWOLF").clip]);
   });
 });
