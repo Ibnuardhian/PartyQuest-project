@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ClassicAction, ClassicGameState, ClassicRole, NightRole } from "@/games/werewolf/contract";
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame } from "@/games/werewolf/engine/classic/engine";
 import { daySpeech, lineSeconds, MIN_ACTION_SECONDS, nightIntroSpeech, OVERTIME_SECONDS, turnSpeech } from "@/games/werewolf/engine/classic/timing";
+import { buildPublicView } from "@/games/werewolf/server/view";
+import { narrationKey, narrationLines } from "@/games/werewolf/ui/narration";
 import { VOICE_PACK, classicVoice } from "@/games/werewolf/voice/templates";
 
 /** The narrator speaks first and the players' countdown starts after it (like ONUW), with overtime for a late holder. */
@@ -50,7 +52,7 @@ describe("narrator first, then the clock", () => {
     const turn = advanceClassic(intro, at(intro.public.phaseDeadlineAt))!;
     const start = at(intro.public.phaseDeadlineAt);
     expect(turn.public.phase).toBe("NIGHT_TURN");
-    expect(at(turn.public.actionStartsAt) - start).toBe(turnSpeech(turn.public.nightQueue[0]!, true) * 1000);
+    expect(at(turn.public.actionStartsAt) - start).toBe(turnSpeech(turn.public.nightQueue[0]!, true, true) * 1000);
     expect(at(turn.public.phaseDeadlineAt) - at(turn.public.actionStartsAt)).toBe(MIN_ACTION_SECONDS * 1000);
     const slower = readyAll(game(LIST, 30));
     const slowTurn = advanceClassic(slower, at(slower.public.phaseDeadlineAt))!;
@@ -164,5 +166,49 @@ describe("a first night without attacks (the default)", () => {
     state = act(state, "p1", { type: "wolf-target", targetId: "p4" }, at(state.public.actionStartsAt) + 1000);
     state = run(state, (current) => current.public.phase !== "NIGHT_TURN" && current.public.phase !== "NIGHT_INTRO");
     expect(state.public.players.find((player) => player.id === "p4")?.alive).toBe(false);
+  });
+});
+
+describe("a pass the player chose", () => {
+  it("is remembered as chosen, cleared by a real action, and reset for the next turn", () => {
+    const witch = toTurn(readyAll(game(["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VILLAGER"])), "WITCH");
+    const when = at(witch.public.actionStartsAt) + 1000;
+    const passed = act(witch, "p4", { type: "night-action", actionType: "SKIP" }, when);
+    expect(passed.secret.night.skippedPlayerIds).toEqual(["p4"]);
+    const poisoned = act(passed, "p4", { type: "night-action", actionType: "WITCH_POISON", targetId: "p5" }, when);
+    expect(poisoned.secret.night.skippedPlayerIds).toEqual([]);
+    const next = advanceClassic(passed, at(passed.public.overtimeEndsAt ?? passed.public.phaseDeadlineAt))!;
+    expect(next.secret.night.skippedPlayerIds).toEqual([]);
+  });
+});
+
+describe("narrator after an overtime", () => {
+  it("stays silent during the overtime and does not announce the end of a late turn", () => {
+    const doctor = toTurn(readyAll(game(LIST)), "DOCTOR");
+    const before = narrationKey(buildPublicView(doctor));
+    const overtime = advanceClassic(doctor, at(doctor.public.phaseDeadlineAt))!;
+    expect(narrationLines(before, buildPublicView(overtime))).toEqual([]);
+    const next = advanceClassic(overtime, at(overtime.public.overtimeEndsAt))!;
+    expect(next.public.previousTurnLate).toBe(true);
+    const lines = narrationLines(narrationKey(buildPublicView(overtime)), buildPublicView(next));
+    expect(lines.map((line) => line.clip)).not.toContain(classicVoice.turnEnd().clip);
+    expect(lines).toHaveLength(1);
+    // A turn that ended on time still gets its "time is up" line.
+    const onTime = act(doctor, "p3", { type: "night-action", actionType: "SKIP" }, at(doctor.public.actionStartsAt) + 1000);
+    const regular = advanceClassic(onTime, at(onTime.public.phaseDeadlineAt))!;
+    expect(regular.public.previousTurnLate).toBe(false);
+    expect(narrationLines(narrationKey(buildPublicView(onTime)), buildPublicView(regular))).toHaveLength(2);
+  });
+});
+
+describe("the Werewolves' first-night meeting call", () => {
+  it("replaces the hunting call while the pack only meets, and the hunting call returns when attacks are on", () => {
+    const meeting = toTurn(readyAll(game(LIST)), "WEREWOLF");
+    const said = narrationLines(narrationKey(buildPublicView(readyAll(game(LIST)))), buildPublicView(meeting)).map((line) => line.clip);
+    expect(said).toEqual(["/audio/werewolf/classic/turn_werewolf_meet.mp3"]);
+    const base = game(LIST);
+    const hunting = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WEREWOLF");
+    const huntingSaid = narrationLines(narrationKey(buildPublicView(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }))), buildPublicView(hunting)).map((line) => line.clip);
+    expect(huntingSaid).toEqual([classicVoice.turnStart("WEREWOLF").clip]);
   });
 });

@@ -28,7 +28,7 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
   const me = view.you.playerId;
   const alive = view.public.players.filter((player) => player.alive);
   const others = alive.filter((player) => player.id !== me);
-  const skip = <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "night-action", actionType: "SKIP" })}>Lewati giliran</button>;
+  const skip = <button type="button" className={`ww-button${view.skippedThisTurn ? " is-selected" : ""}`} aria-pressed={view.skippedThisTurn} disabled={busy} onClick={() => void perform({ type: "night-action", actionType: "SKIP" })}>Lewati giliran</button>;
   const pickOther = (hint: string, actionType: string) => <>
     <p className="ww-night-hint">{hint}</p>
     <TargetList players={others} disabled={busy} onPick={(id) => void perform({ type: "night-action", actionType, targetId: id })} />

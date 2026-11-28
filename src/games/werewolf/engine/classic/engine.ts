@@ -37,7 +37,7 @@ export function createClassicGame(players: Array<{ id: string; name: string }>, 
   return {
     settings,
     public: {
-      phase: "ROLE_REVEAL", nightNumber: 0, dayNumber: 0, phaseDeadlineAt: null, actionStartsAt: null, overtimeEndsAt: null, nightQueue: [], nightTurnIndex: 0,
+      phase: "ROLE_REVEAL", nightNumber: 0, dayNumber: 0, phaseDeadlineAt: null, actionStartsAt: null, overtimeEndsAt: null, previousTurnLate: false, nightQueue: [], nightTurnIndex: 0,
       players: players.map((player): ClassicPlayer => ({ id: player.id, name: player.name.trim(), alive: true, deathReason: null, canVote: true, hasAfkPenalty: false })),
       readyPlayerIds: [], skipDiscussionIds: [], votedPlayerIds: [], tiedPlayerIds: [], lastVoteReveal: null,
       hunterQueue: [], resumePhase: null, winner: null, winReason: null, log: [],
@@ -76,6 +76,7 @@ function setPhase(draft: ClassicGameState, phase: ClassicPhase, seconds: number 
   draft.public.phaseDeadlineAt = seconds === null ? null : new Date(now + seconds * 1000).toISOString();
   draft.public.actionStartsAt = null;
   draft.public.overtimeEndsAt = null;
+  draft.public.previousTurnLate = false;
 }
 
 /** A phase that opens with the narrator: the players' countdown (`actionSeconds`) starts once the voice is done. */
@@ -117,13 +118,17 @@ function startNight(draft: ClassicGameState, now: number) {
 
 function nextNightTurn(draft: ClassicGameState, now: number) {
   const pub = draft.public;
+  const wasLate = pub.phase === "NIGHT_TURN" && pub.overtimeEndsAt !== null;
   if (pub.phase === "NIGHT_TURN") pub.nightTurnIndex += 1;
   else pub.nightTurnIndex = 0;
   draft.secret.night.actedPlayerIds = [];
+  draft.secret.night.skippedPlayerIds = [];
   if (pub.nightTurnIndex < pub.nightQueue.length) {
     // The narrator calls the role first; the holder's countdown (at least 10 s) starts after the call.
     const role = pub.nightQueue[pub.nightTurnIndex]!;
-    setSpokenPhase(draft, "NIGHT_TURN", turnSpeech(role, pub.nightTurnIndex === 0), Math.max(draft.settings.nightTurnSeconds, MIN_ACTION_SECONDS), now);
+    // After an overtime the narrator goes straight to the next call, without announcing the end of the last turn.
+    setSpokenPhase(draft, "NIGHT_TURN", turnSpeech(role, pub.nightTurnIndex === 0 || wasLate, !isHuntingNight(draft)), Math.max(draft.settings.nightTurnSeconds, MIN_ACTION_SECONDS), now);
+    pub.previousTurnLate = wasLate;
     return;
   }
   resolveDawn(draft);
@@ -439,6 +444,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
           const role = activeNightRole(draft);
           if (!role || role === "MASON") fail("Tidak ada aksi malam yang dapat dilewati.");
           requireNightTurn(draft, role, actor.playerId);
+          if (!night.skippedPlayerIds.includes(actor.playerId)) night.skippedPlayerIds.push(actor.playerId);
           break;
         }
         case "CUPID_LINK": {
@@ -451,6 +457,8 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
           break;
         }
       }
+      // Picking something after passing replaces the pass.
+      if (action.actionType !== "SKIP") night.skippedPlayerIds = night.skippedPlayerIds.filter((id) => id !== actor.playerId);
       markActed();
       break;
     }

@@ -46,6 +46,7 @@ export function buildPublicView(state: ClassicGameState) {
     dayNumber: pub.dayNumber,
     phaseDeadlineAt: pub.phaseDeadlineAt,
     actionStartsAt: pub.actionStartsAt,
+    previousTurnLate: pub.previousTurnLate,
     /** False on a first night where the pack only meets (no attack, no pick to make). */
     canHunt: isHuntingNight(state),
     nightQueue: pub.nightQueue,
@@ -159,6 +160,8 @@ export function buildPlayerView(state: ClassicGameState, viewer: { userId: strin
       victimId: myTurn ? currentWolfVictim(state) : null,
     } : null,
     actedThisTurn: myTurn && secret.night.actedPlayerIds.includes(viewer.userId),
+    /** The holder passed this turn on purpose (the pass button shows as chosen). */
+    skippedThisTurn: myTurn && secret.night.skippedPlayerIds.includes(viewer.userId),
     /** When this holder's overtime ends (their screen counts up in red until then); null for everyone else. */
     overtimeEndsAt: myTurn ? state.public.overtimeEndsAt : null,
     notices: secret.notices.filter((notice) => notice.playerId === viewer.userId).map((notice) => notice.message),

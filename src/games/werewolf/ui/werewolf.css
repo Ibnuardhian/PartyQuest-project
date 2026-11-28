@@ -382,3 +382,6 @@ body:has(.ww-is-night) { background: #000; }
 .ww-target.is-agreed { border-color: #dc2626; box-shadow: inset 0 0 0 1px #dc2626; }
 /* The holder who ran out of time: the clock counts up from 0 in red (only on their own screen). */
 .ww-timer.ww-timer-over { color: #ef4444; }
+
+/* A pass the player chose (e.g. the Witch keeping her potions) lights up like a chosen target. */
+.ww-button.is-selected { border-color: #0ea5e959; box-shadow: inset 0 0 0 1px #0ea5e959; }

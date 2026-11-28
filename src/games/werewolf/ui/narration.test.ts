@@ -55,7 +55,8 @@ describe("narration", () => {
     expect(said[1]).toEqual(["turn_werewolf.mp3"]);
     expect(said[2]).toEqual([]);
     expect(said[3]).toEqual(["turn_end.mp3", "turn_doctor.mp3"]);
-    expect(said[4]).toEqual(["turn_end.mp3", "turn_seer.mp3"]);
+    // The Doctor did not act, so that turn ran into overtime: its end is not announced.
+    expect(said[4]).toEqual(["turn_seer.mp3"]);
     expect(said[5]).toEqual(["TTS: Pagi telah tiba! Warga desa terbangun dengan kabar duka... Dimas ditemukan tewas semalam.", "day_discussion_start.mp3"]);
     expect(said[6]).toEqual(["voting_start.mp3"]);
     expect(said[7]).toEqual(["TTS: Warga desa telah memutuskan... Alya dieksekusi hari ini!", "win_villager.mp3"]);

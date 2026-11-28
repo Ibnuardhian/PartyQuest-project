@@ -22,7 +22,7 @@ export function appearsAsWerewolf(role: ClassicRole) {
 export function emptyNight(): NightActions {
   return {
     wolfTargets: {}, wolfSecondTargets: {}, alphaConvert: false, doctorTarget: null, seerTarget: null, witchHeal: false, witchPoisonTarget: null, cupidLink: null,
-    sorcererTarget: null, silenceTarget: null, biteTarget: null, direTarget: null, actedPlayerIds: [],
+    sorcererTarget: null, silenceTarget: null, biteTarget: null, direTarget: null, actedPlayerIds: [], skippedPlayerIds: [],
   };
 }
 

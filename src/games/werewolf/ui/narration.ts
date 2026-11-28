@@ -41,8 +41,10 @@ export function narrationLines(prev: NarrationKey | null, next: PublicView): Voi
       lines.push(classicVoice.nightIntro());
       break;
     case "NIGHT_TURN":
-      if (prev?.phase === "NIGHT_TURN" && prev.role) lines.push(classicVoice.turnEnd());
-      if (key.role) lines.push(classicVoice.turnStart(key.role));
+      // A turn that ran into overtime is not announced as over: its holder already watched the time run out.
+      if (prev?.phase === "NIGHT_TURN" && prev.role && !next.previousTurnLate) lines.push(classicVoice.turnEnd());
+      // On a first night without attacks the Werewolves only meet, so they get the meeting call instead of the hunting one.
+      if (key.role) lines.push(key.role === "WEREWOLF" && !next.canHunt ? classicVoice.werewolfMeeting() : classicVoice.turnStart(key.role));
       break;
     case "HUNTER_REVENGE":
       // A Hunter killed overnight: announce the dawn first, then the shot.

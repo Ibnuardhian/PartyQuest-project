@@ -173,6 +173,14 @@
       "elevenlabsText": "[ominous] Giliran Dire Wolf beraksi... Pilih satu pemain sebagai pasangan rahasiamu."
     },
     {
+      "key": "CLASSIC_TURN_WEREWOLF_MEET",
+      "mode": "classic",
+      "file": "/audio/werewolf/classic/turn_werewolf_meet.mp3",
+      "seconds": 10.5,
+      "text": "Fase pengenalan Werewolf dimulai. Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar.",
+      "elevenlabsText": "[serious] Fase pengenalan Werewolf dimulai. [low voice] Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar."
+    },
+    {
       "key": "CLASSIC_TURN_END",
       "mode": "classic",
       "file": "/audio/werewolf/classic/turn_end.mp3",

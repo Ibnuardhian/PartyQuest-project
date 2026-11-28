@@ -98,6 +98,8 @@ export interface ClassicPublicState {
    * Server-side only: the shared countdown does not change, and only the holder's own screen shows the overtime.
    */
   overtimeEndsAt: string | null;
+  /** The turn before this one ran into overtime, so the narrator does not announce its end (the holder saw time run out). */
+  previousTurnLate: boolean;
   /** Night turns for the current night, in priority order. Fixed even when holders are dead. */
   nightQueue: NightRole[];
   nightTurnIndex: number;
@@ -142,6 +144,8 @@ export interface NightActions {
   direTarget: string | null;
   /** Players who took their action this turn (AFK detection). */
   actedPlayerIds: string[];
+  /** Players who chose to pass this turn (their pass shows as selected until they pick something else). */
+  skippedPlayerIds: string[];
 }
 
 export interface SeerResult { seerId: string; night: number; targetId: string; appearsAs: "WEREWOLF" | "VILLAGER" }
