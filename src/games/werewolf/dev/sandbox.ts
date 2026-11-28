@@ -88,6 +88,8 @@ export function botMoves(sandbox: Sandbox, options: { exceptId?: string | null; 
   const pub = state.public;
   const moves: Array<[string, ClassicAction]> = [];
   const skip = (id: string) => options.exceptId === id;
+  // The pack agrees on its victim: every wolf draws from the same stream this night.
+  const shared = <T,>(items: readonly T[], offset = 0) => items[Math.floor(mulberry32(sandbox.seed * 31 + state.public.nightNumber * 977 + offset)() * items.length)];
 
   switch (pub.phase) {
     case "ROLE_REVEAL":
@@ -99,7 +101,7 @@ export function botMoves(sandbox: Sandbox, options: { exceptId?: string | null; 
       const acted = new Set(state.secret.night.actedPlayerIds);
       const holders = live(state).filter((player) => turnRoles(turn).includes(state.secret.roles[player.id]!) && !acted.has(player.id) && !skip(player.id));
       for (const holder of holders) {
-        const move = nightMove(state, turn, holder.id, pick);
+        const move = nightMove(state, turn, holder.id, pick, shared);
         if (move) moves.push([holder.id, move]);
       }
       break;
@@ -143,7 +145,7 @@ export function botMoves(sandbox: Sandbox, options: { exceptId?: string | null; 
   return moves;
 }
 
-function nightMove(state: ClassicGameState, turn: NightRole, actorId: string, pick: <T>(items: readonly T[]) => T | undefined): ClassicAction | null {
+function nightMove(state: ClassicGameState, turn: NightRole, actorId: string, pick: <T>(items: readonly T[]) => T | undefined, shared: <T>(items: readonly T[], offset?: number) => T | undefined): ClassicAction | null {
   const roles = state.secret.roles;
   const others = live(state).filter((player) => player.id !== actorId);
   const target = (items = others) => pick(items)?.id;
@@ -152,8 +154,8 @@ function nightMove(state: ClassicGameState, turn: NightRole, actorId: string, pi
     case "WEREWOLF": {
       if (state.secret.werewolvesDiseased || !isHuntingNight(state)) return null;
       const prey = others.filter((player) => !isPackRole(roles[player.id]!));
-      const first = target(prey) ?? null;
-      const second = isDoubleAttackNight(state) ? target(prey.filter((player) => player.id !== first)) ?? null : undefined;
+      const first = shared(prey)?.id ?? null;
+      const second = isDoubleAttackNight(state) ? shared(prey.filter((player) => player.id !== first), 1)?.id ?? null : undefined;
       return { type: "wolf-target", targetId: first, ...(second !== undefined ? { secondTargetId: second } : {}) };
     }
     case "DOCTOR": return night("DOCTOR_PROTECT", target(live(state).filter((player) => player.id !== state.secret.doctorLastTarget)));
