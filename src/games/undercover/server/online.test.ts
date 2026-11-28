@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
 import { type PublicState, type SecretState } from "@/games/undercover/contract";
-import { undercoverOnline } from "@/games/undercover/server/online";
+import { restoreState, undercoverOnline } from "@/games/undercover/server/online";
 
 const members = [
   { userId: "11111111-1111-4111-8111-111111111111", displayName: "Alya" },
@@ -87,6 +87,41 @@ describe("Undercover Online Room adapter", () => {
     expectGameError(() => undercoverOnline.applyIntent(clue, { type: "submit-clue" }, ctx(members[0]!.userId)).publicState, 400, "invalid_input");
   });
 
+  it("lets any player ask for voting and opens it for a majority, while the host can still skip straight to voting", () => {
+    let clue = revealAll(newSession());
+    const needed = Math.floor(members.length / 2) + 1;
+    for (let index = 0; index < needed - 1; index += 1) {
+      clue = { ...clue, publicState: undercoverOnline.applyIntent(clue, { type: "request-vote" }, ctx(members[index + 1]!.userId)).publicState };
+    }
+    expect((clue.publicState as PublicState).phase).toBe("clue");
+    expect((clue.publicState as PublicState).voteRequests).toHaveLength(needed - 1);
+    const voting = undercoverOnline.applyIntent(clue, { type: "request-vote" }, ctx(members[0]!.userId)).publicState as unknown as PublicState;
+    expect(voting.phase).toBe("voting");
+    expect(voting.voteRequests).toEqual([]);
+    // Outside the clue window a request is refused, and a non-member cannot ask at all.
+    expectGameError(() => undercoverOnline.applyIntent({ ...clue, publicState: voting }, { type: "request-vote" }, ctx(members[0]!.userId)).publicState, 400, "invalid_action");
+    expectGameError(() => undercoverOnline.applyIntent(clue, { type: "request-vote" }, ctx(outsider)).publicState, 403, "not_a_player");
+  });
+
+  it("restores a stored session from before voteRequests existed and retries simultaneous vote requests", () => {
+    const session = newSession();
+    const { voteRequests, ...older } = session.publicState as PublicState;
+    void voteRequests;
+    expect(restoreState({ ...session, publicState: older }).public.voteRequests).toEqual([]);
+    // Several players tapping "usul voting" together must not be refused on a stale version.
+    expect(undercoverOnline.retryOnConflict!({ type: "request-vote" })).toBe(true);
+    expect(undercoverOnline.retryOnConflict!({ type: "cast-vote", targetPlayerId: members[1]!.userId })).toBe(true);
+    expect(undercoverOnline.retryOnConflict!({ type: "end-clue" })).toBe(false);
+  });
+
+  it("does not let the host ask for early voting, since the host has the veto instead", () => {
+    const clue = revealAll(newSession());
+    const host = { ...ctx(members[0]!.userId), isHost: true };
+    expectGameError(() => undercoverOnline.applyIntent(clue, { type: "request-vote" }, host).publicState, 403, "host_cannot_request");
+    // The host's veto still works.
+    expect((undercoverOnline.applyIntent(clue, { type: "end-clue" }, host).publicState as unknown as PublicState).phase).toBe("voting");
+  });
+
   it("lets only the host end the clue window early and go to voting", () => {
     const clue = revealAll(newSession());
     const host = { ...ctx(members[0]!.userId), isHost: true };
@@ -109,6 +144,8 @@ describe("Undercover Online Room adapter", () => {
     expect(Object.values(points).every((value) => value === 1)).toBe(true);
     const undercoverWin = undercoverOnline.roundPoints!({ ...session, publicState: { ...pub, phase: "finished", winner: "undercover" } })!;
     expect(Object.keys(undercoverWin)).toEqual(secret.assignments.filter((item) => item.role === "undercover").map((item) => item.playerId));
+    // A winning Undercover scores 2 (Civilians 1, Mr. White 3).
+    expect(Object.values(undercoverWin).every((value) => value === 2)).toBe(true);
     expect(undercoverOnline.roundPoints!({ ...session, publicState: { ...pub, phase: "clue", winner: "civilian" } })).toBeNull();
     const withWhite = { ...settings, mrWhiteEnabled: true };
     const round = undercoverOnline.createRound(members, withWhite);

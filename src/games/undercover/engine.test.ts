@@ -85,6 +85,69 @@ describe("Undercover engine", () => {
     expect(() => run(game, { type: "finish-discussion" })).toThrow("Diskusi belum");
   });
 
+  it("opens voting once a majority of the living players ask for it, and lets them take the request back", () => {
+    let game = revealAll(start({}, ["Alya", "Bima", "Citra", "Dara", "Eka"]));
+    const ids = game.public.players.map((player) => player.id);
+    game = run(game, { type: "request-vote", playerId: ids[0]! });
+    game = run(game, { type: "request-vote", playerId: ids[1]! });
+    expect(game.public.phase).toBe("clue");
+    expect(game.public.voteRequests).toEqual([ids[0], ids[1]]);
+    // Asking again withdraws the request.
+    game = run(game, { type: "request-vote", playerId: ids[1]! });
+    expect(game.public.voteRequests).toEqual([ids[0]]);
+    game = run(game, { type: "request-vote", playerId: ids[1]! });
+    expect(game.public.phase).toBe("clue");
+    // 3 of 5 is a strict majority: voting opens at once with a clean slate.
+    game = run(game, { type: "request-vote", playerId: ids[2]! });
+    expect(game.public.phase).toBe("voting");
+    expect(game.public.voteRequests).toEqual([]);
+    expect(game.public.clueDeadlineAt).toBeNull();
+    expect(game.public.votes).toEqual({});
+  });
+
+  it("needs more than half: 2 of 4 is not enough", () => {
+    let game = revealAll(start({}, ["Alya", "Bima", "Citra", "Dara"]));
+    const ids = game.public.players.map((player) => player.id);
+    game = run(game, { type: "request-vote", playerId: ids[0]! });
+    game = run(game, { type: "request-vote", playerId: ids[1]! });
+    expect(game.public.phase).toBe("clue");
+    game = run(game, { type: "request-vote", playerId: ids[2]! });
+    expect(game.public.phase).toBe("voting");
+  });
+
+  it("carries the round setup in the public state for the intro popup", () => {
+    const game = start({ mrWhiteEnabled: true, undercoverCount: 1, category: "hewan" }, ["Alya", "Bima", "Citra", "Dara"]);
+    expect(game.public).toMatchObject({ category: "hewan", undercoverCount: 1, mrWhiteEnabled: true });
+    // Counts and flags are room settings, not secrets: nobody's role or word is in the public state.
+    expect(JSON.stringify(game.public)).not.toContain(game.secret.civilianWord);
+  });
+
+  it("does not let an eliminated player ask for voting", () => {
+    let game = revealAll(start({}, ["Alya", "Bima", "Citra", "Dara", "Eka"]));
+    game = endClueWindow(game, 0);
+    const civilianId = game.secret.assignments.find((item) => item.role === "civilian")!.playerId;
+    game = voteFor(game, civilianId);
+    expect(game.public.phase).toBe("clue");
+    expect(() => run(game, { type: "request-vote", playerId: civilianId })).toThrow("tidak aktif");
+  });
+
+  it("restores a saved local game from before voteRequests and category existed", () => {
+    const game = start();
+    const { voteRequests, category, ...older } = game.public;
+    void voteRequests; void category;
+    const restored = parseLocalGameState(JSON.stringify({ ...game, public: older }));
+    expect(restored?.public.voteRequests).toEqual([]);
+    expect(restored?.public.category).toBeUndefined();
+  });
+
+  it("only accepts vote requests during the clue phase", () => {
+    const voting = endClueWindow(revealAll(start()), 0);
+    expect(voting.public.phase).toBe("voting");
+    expect(() => run(voting, { type: "request-vote", playerId: voting.public.players[0]!.id })).toThrow("ronde petunjuk");
+    const reveal = start();
+    expect(() => run(reveal, { type: "request-vote", playerId: reveal.public.players[0]!.id })).toThrow("ronde petunjuk");
+  });
+
   it("runs one clue window per round and votes right after it", () => {
     let game = revealAll(start({}, ["Alya", "Bima", "Citra", "Dara", "Eka"]));
     expect(cluePassesForRound(game.public.round)).toBe(1);
@@ -231,6 +294,22 @@ describe("Undercover engine", () => {
     game = run(game, { type: "guess-civilian-word", playerId: whiteId, guess: game.secret.civilianWord.toLocaleUpperCase("id-ID") });
     expect(game.public.winner).toBe("mr-white");
     expect(undercoverGame.getResult(game)?.undercoverWord).toBe(game.secret.undercoverWord);
+  });
+
+  it("lets Mr. White win when only one Civilian and Mr. White are left, instead of an endless tie", () => {
+    let game = start({ mrWhiteEnabled: true }, ["Alya", "Bima", "Citra", "Dara"]);
+    const undercoverId = game.secret.assignments.find((item) => item.role === "undercover")!.playerId;
+    game = cluesAndVoting(game);
+    game = voteFor(game, undercoverId);
+    // Two Civilians against Mr. White: the game goes on.
+    expect(game.public.phase).toBe("clue");
+    game = endClueWindow(game, 0);
+    const civilianId = game.secret.assignments.find((item) => item.role === "civilian" && game.public.players.find((player) => player.id === item.playerId)?.alive)!.playerId;
+    game = voteFor(game, civilianId);
+    // One Civilian against Mr. White would never end (each can only vote the other), so Mr. White wins at parity.
+    expect(game.public.phase).toBe("finished");
+    expect(game.public.winner).toBe("mr-white");
+    expect(undercoverGame.getResult(game)?.reason).toContain("Mr. White");
   });
 
   it("starts a new clue round when Mr. White guesses incorrectly and checks the normal win condition", () => {

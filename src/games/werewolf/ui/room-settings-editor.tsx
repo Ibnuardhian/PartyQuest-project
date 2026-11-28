@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GameButton, GameField, StepperGrid, StepperTile, ThemedSlider, ValidationBanner, type TileTone } from "@/components/ui/game-ui";
 import type { RoomSettingsEditorProps } from "@/games/types";
 import { CLASSIC_MAX_PLAYERS, CLASSIC_MIN_PLAYERS, CLASSIC_ROLES, TWIST_ROLES, type ClassicRole } from "@/games/werewolf/contract";
@@ -12,13 +12,19 @@ type Roles = Partial<Record<ClassicRole, number>>;
 const ALIGNMENT_TONE: Record<string, TileTone> = { WEREWOLF: "danger", VILLAGER: "ally", INDEPENDENT: "neutral" };
 const ALIGNMENT_LABEL: Record<string, string> = { WEREWOLF: "Kubu Werewolf", VILLAGER: "Kubu warga", INDEPENDENT: "Independen" };
 
+/** Stable shape of the settings we send, so "changed" and "already saved" can be compared as text. */
+function toPayload(settings: { roles: "AUTO" | Roles; deadRevealMode: string; nightTurnSeconds: number; dayDiscussionSeconds: number; advanced?: boolean; firstNightKill?: boolean }) {
+  const roles = settings.roles === "AUTO" ? "AUTO" : Object.fromEntries(CLASSIC_ROLES.filter((role) => ((settings.roles as Roles)[role] ?? 0) > 0).map((role) => [role, (settings.roles as Roles)[role]]));
+  return { roles, deadRevealMode: settings.deadRevealMode, nightTurnSeconds: settings.nightTurnSeconds, dayDiscussionSeconds: settings.dayDiscussionSeconds, advanced: Boolean(settings.advanced), firstNightKill: Boolean(settings.firstNightKill) };
+}
+
 function recommended(playerCount: number, advanced: boolean): Roles {
   const count = Math.min(CLASSIC_MAX_PLAYERS, Math.max(CLASSIC_MIN_PLAYERS, playerCount));
   return advanced ? recommendedAdvancedComposition(count) : recommendedComposition(count);
 }
 
 /** Host-only lobby editor: Advanced mode, AUTO or custom composition, dead-player visibility, and timers. */
-export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, onSave }: RoomSettingsEditorProps) {
+export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, onSave, onPendingChange }: RoomSettingsEditorProps) {
   const initial = { ...DEFAULT_ROOM_SETTINGS, ...(settings as Partial<WerewolfRoomSettings>) };
   const [advanced, setAdvanced] = useState(Boolean(initial.advanced));
   const [firstNightKill, setFirstNightKill] = useState(Boolean(initial.firstNightKill));
@@ -28,6 +34,14 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
   const [nightTurnSeconds, setNightTurnSeconds] = useState(initial.nightTurnSeconds);
   const [dayDiscussionSeconds, setDayDiscussionSeconds] = useState(initial.dayDiscussionSeconds);
   const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  const [failedKey, setFailedKey] = useState("");
+  // Only the host's own interaction may trigger a save, so a second tab that merely received new props never writes them back.
+  const [edited, setEdited] = useState(false);
+  const mark = () => setEdited(true);
+  const saveRef = useRef(onSave);
+  const pendingRef = useRef(onPendingChange);
+  useEffect(() => { saveRef.current = onSave; pendingRef.current = onPendingChange; }, [onSave, onPendingChange]);
   const total = CLASSIC_ROLES.reduce((sum, role) => sum + (roles[role] ?? 0), 0);
   const preview = auto ? recommended(playerCount, advanced) : roles;
 
@@ -49,16 +63,39 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
     });
   }
 
-  async function save() {
-    setSaving(true);
-    try {
-      await onSave({ roles: auto ? "AUTO" : Object.fromEntries(Object.entries(roles).filter(([, count]) => (count ?? 0) > 0)), deadRevealMode, nightTurnSeconds, dayDiscussionSeconds, advanced, firstNightKill } satisfies WerewolfRoomSettings);
-    } finally {
-      setSaving(false);
-    }
-  }
+  // Every change is saved on its own after a short pause; there is no save button to remember.
+  // After a refused save it waits for the host to change something instead of retrying in a loop.
+  const payload = toPayload({ roles: auto ? "AUTO" : roles, deadRevealMode, nightTurnSeconds, dayDiscussionSeconds, advanced, firstNightKill });
+  const key = JSON.stringify(payload);
+  const dirty = key !== JSON.stringify(toPayload(initial));
+  const latestKey = useRef(key);
+  useEffect(() => { latestKey.current = key; }, [key]);
+  const pending = saving || (edited && dirty && failedKey !== key);
+  useEffect(() => { pendingRef.current?.(pending); }, [pending]);
+  useEffect(() => () => pendingRef.current?.(false), []);
+  useEffect(() => {
+    if (!edited || !dirty || disabled || saving || failedKey === key) return;
+    const timer = window.setTimeout(async () => {
+      setSaving(true);
+      try {
+        await saveRef.current(JSON.parse(key) as WerewolfRoomSettings);
+        setStatus("saved");
+        // Keep editing state if the host changed something again while this save was running.
+        if (latestKey.current === key) setEdited(false);
+      } catch {
+        // The lobby already shows why the save was refused.
+        setStatus("failed");
+        setFailedKey(key);
+      } finally {
+        setSaving(false);
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [edited, key, dirty, disabled, saving, failedKey]);
 
-  return <div className="ww-editor gx-stack">
+  const label = saving ? "Menyimpan…" : dirty && failedKey !== key ? "Menyimpan perubahan…" : dirty ? "Gagal menyimpan, coba ubah lagi" : status === "saved" ? "Tersimpan ✓" : "Perubahan tersimpan otomatis";
+
+  return <div className="ww-editor gx-stack" onChangeCapture={mark} onClickCapture={mark} onInputCapture={mark} onKeyDownCapture={mark}>
     <label className="ww-check"><input type="checkbox" checked={advanced} disabled={disabled} onChange={(event) => toggleAdvanced(event.target.checked)} /> Mode lanjutan (role penuh twist)</label>
     <p className="ww-muted">{advanced ? `Role bertwist aktif: ${TWIST_ROLES.map((role) => CLASSIC_ROLE_INFO[role].name).join(", ")}. Komposisi otomatis ikut memakainya.` : "Mode dasar hanya memakai role standar. Nyalakan mode lanjutan untuk menambah role bertwist."}</p>
     <label className="ww-check"><input type="checkbox" checked={firstNightKill} disabled={disabled} onChange={(event) => setFirstNightKill(event.target.checked)} /> Werewolf memangsa di malam pertama</label>
@@ -81,6 +118,6 @@ export function WerewolfRoomSettingsEditor({ settings, playerCount, disabled, on
     </GameField>
     <ThemedSlider id="ww-night" label="Giliran malam per role" value={nightTurnSeconds} min={10} max={30} unit="detik" onChange={setNightTurnSeconds} />
     <ThemedSlider id="ww-day" label="Diskusi siang" value={Math.round(dayDiscussionSeconds / 60)} min={3} max={10} unit="menit" onChange={(minutes) => setDayDiscussionSeconds(minutes * 60)} />
-    <GameButton variant="primary" wide type="button" disabled={disabled || saving} onClick={() => void save()}>{saving ? "Menyimpan…" : "Simpan pengaturan"}</GameButton>
+    <p className="ww-muted" role="status">{label}</p>
   </div>;
 }
