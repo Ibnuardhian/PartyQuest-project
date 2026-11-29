@@ -95,6 +95,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diperbaiki
 
+- **Layar HP di dev sandbox tidak lagi tertutup warna putih** saat TV bertema siang tampil di sebelahnya: lapisan langit TV memakai posisi `fixed` yang menutupi seluruh jendela; kini `absolute` di dalam halaman TV.
 - **Hunter yang gugur tidak melihat daftar semua role sebelum menembak** (mode penonton): daftar baru muncul setelah ia menembak, supaya bocoran role tidak memengaruhi tembakannya. Dijaga di sisi server.
 - **Layar TV kembali ke lobi saat room dibuka lagi**: sebelumnya, setelah game selesai dan host membuka lobi, TV masih menampilkan voting terakhir. Sekarang saat status room `lobby`, TV menampilkan lobi (kode QR dan daftar pemain beserta statusnya); hasil ronde tetap tampil selama room berstatus selesai.
 - **Dropdown "Kartu role saya" (Werewolf online)** tidak lagi muncul mendadak di bawah layar: kini terbuka sedikit demi sedikit (tinggi dan transparansi bertransisi) sambil halaman otomatis digulir ke atas sampai kartu terlihat. Mengikuti pengaturan "kurangi gerakan" perangkat.
