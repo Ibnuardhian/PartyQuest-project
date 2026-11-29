@@ -15,7 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
-- **Guardian Angel tidak dipanggil di malam pertama bila Werewolf tidak memangsa** (tidak ada yang perlu dilindungi); tetap dipanggil bila serangan malam pertama dinyalakan, bila ada Vampire (gigitannya masih bisa digagalkan), dan mulai malam kedua.
+- **Malam pertama tanpa serangan hanya membangunkan role non-lethal**: Seer, Apprentice Seer, Mason, Cupid, Sorcerer, Dire Wolf, Spellcaster, dan Werewolf (hanya saling mengenal). Guardian Angel, Witch, dan Vampire tidak dipanggil (tidak ada yang dilindungi atau dibunuh); mereka bangun lagi mulai malam kedua atau bila serangan malam pertama dinyalakan.
 - **Layar TV Werewolf dirombak**: tema mengikuti waktu (pagi cerah saat diskusi, voting, dan Hunter; malam gelap OLED untuk lobi, pembagian role, malam, dan akhir permainan) dengan transisi 0,7 detik; badge `MALAM N` / `HARI N` dengan ikon bulan dan matahari; timer berubah merah di bawah 10 detik pada siang hari; banner "Korban semalam" (merah) atau "Malam berlalu damai" (hijau); kartu pemain berstatus Hidup, korban baru (`Tewas · Semalam`, `Dieksekusi · Hari ini`, merah dan terbaca), atau gugur sebelumnya (`Gugur †`, redup); bilah narasi berikon. Layar **Permainan selesai** punya banner pemenang berwarna menurut kubu, daftar PEMENANG, grid role berwarna kubu dengan keterangan kematian (`Tewas · Malam 2`, `Dieksekusi`, `Ditembak Pemburu`) dan tag MENANG, rekap voting, serta RIWAYAT PERMAINAN berikon bulan/matahari. Tata letak cair dari 320 px sampai 1440 px (tanpa luapan horizontal pada 360 px), tipografi `clamp()`, dan tombol "Kembali ke lobi untuk main ulang" selebar layar. Logika (tema, status kematian, riwayat) ada di `tv-model.ts` dengan tes.
 - **Pilihan "Lewati giliran" menyala** (border) setelah dipilih, mis. Witch yang menyimpan ramuannya, dan hilang bila ia memilih aksi lain pada giliran yang sama.
 - **Narator diam saat overtime** dan tidak mengumumkan "Waktu giliranmu telah selesai" untuk giliran yang berakhir lewat overtime (pemegang role sudah melihat waktunya habis).
@@ -29,6 +29,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Ditambahkan
 
+- **Dev sandbox: plot role pemain.** Panel "Plot role pemain" di bench Werewolf menyusun sendiri siapa memegang role apa; susunan diperiksa dengan aturan pengaturan asli (jumlah salinan, minimal satu Werewolf yang bangun, kawanan lebih sedikit dari pemain lain) dan ditolak dengan pesan bila mustahil.
 - **Dev sandbox: jeda waktu dan mundur langkah.** "Jeda waktu" menghentikan timer (Werewolf: seluruh tenggat digeser sehingga hitung mundur diam; Undercover: fase tidak lanjut). "Mundur 1/5 langkah" memulihkan keadaan sebelumnya dengan sisa waktu yang sama. Bench Werewolf juga punya opsi "Werewolf memangsa malam 1".
 - **Suara giliran perkenalan Werewolf** (malam pertama tanpa serangan): "Fase pengenalan Werewolf dimulai. Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar." (ElevenLabs memakai tag [serious] dan [low voice]); menggantikan panggilan memangsa selama malam pertama. Pewaktu giliran ikut menghitung lama kalimat ini.
 - **Dev sandbox (`/dev`)** untuk menguji tampilan dan alur game tanpa memulai room: Werewolf (mesin sungguhan, bot, layar pemain + TV, lompat ke fase/giliran role, putar otomatis) dan Undercover (adapter online di browser, bot, maju waktu). Inti bersama di `src/dev/` (`AdapterBench` dapat dipakai game lain dengan adapter `OnlineGameServer`), isi khusus tiap game di `src/games/<game>/dev/`. Hanya aktif saat pengembangan. Ditemukan lewat sandbox: Undercover bisa buntu bila tersisa satu Civilian dan Mr. White (keduanya hanya bisa saling memilih, seri terus).
@@ -94,6 +95,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diperbaiki
 
+- **Hunter yang gugur tidak melihat daftar semua role sebelum menembak** (mode penonton): daftar baru muncul setelah ia menembak, supaya bocoran role tidak memengaruhi tembakannya. Dijaga di sisi server.
 - **Layar TV kembali ke lobi saat room dibuka lagi**: sebelumnya, setelah game selesai dan host membuka lobi, TV masih menampilkan voting terakhir. Sekarang saat status room `lobby`, TV menampilkan lobi (kode QR dan daftar pemain beserta statusnya); hasil ronde tetap tampil selama room berstatus selesai.
 - **Dropdown "Kartu role saya" (Werewolf online)** tidak lagi muncul mendadak di bawah layar: kini terbuka sedikit demi sedikit (tinggi dan transparansi bertransisi) sambil halaman otomatis digulir ke atas sampai kartu terlihat. Mengikuti pengaturan "kurangi gerakan" perangkat.
 - **Mengubah konfigurasi room tidak lagi membatalkan status siap** (Werewolf dan Undercover; migrasi `202611260003`): pemain yang sudah siap tetap siap saat host mengganti pengaturan. Validasi komposisi tetap dijalankan saat host memulai ronde.

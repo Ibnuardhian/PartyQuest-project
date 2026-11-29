@@ -19,3 +19,6 @@
 .dev-index a { display: block; padding: 14px 16px; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; text-decoration: none; background: #111a2d; }
 .dev-index a:hover { border-color: #fbbf24; }
 .dev-index small { display: block; color: #94a3b8; margin-top: 2px; }
+.dev-plot { flex-basis: 100%; }
+.dev-plot summary { cursor: pointer; color: #fbbf24; font-size: 13px; }
+.dev-plot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; margin: 8px 0; }

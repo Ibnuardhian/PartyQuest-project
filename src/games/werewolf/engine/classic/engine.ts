@@ -1,5 +1,5 @@
 import {
-  FIRST_NIGHT_ONLY, HUNTING_ROLES, NIGHT_ORDER, PHASE_SECONDS,
+  FIRST_NIGHT_ONLY, HUNTING_ROLES, LETHAL_TURNS, NIGHT_ORDER, PHASE_SECONDS,
   type Actor, type ClassicAction, type ClassicContext, type ClassicGameState, type ClassicPhase, type ClassicPlayer, type ClassicRole, type NightRole, type WinnerFaction,
 } from "@/games/werewolf/contract";
 import { CLASSIC_ROLE_INFO } from "@/games/werewolf/roles";
@@ -104,9 +104,10 @@ function startNight(draft: ClassicGameState, now: number) {
   const pub = draft.public;
   pub.nightNumber += 1;
   // Fixed queue from the configured composition, so pacing never reveals who is dead.
-  // With no attack to guard against, the Guardian Angel is not called (unless a Vampire's bite could still be blocked).
-  const nothingToGuard = !isHuntingNight(draft) && (draft.settings.roles.VAMPIRE ?? 0) === 0;
-  pub.nightQueue = NIGHT_ORDER.filter((role) => turnConfigured(draft.settings, role) && (pub.nightNumber === 1 || !FIRST_NIGHT_ONLY.includes(role)) && !(role === "DOCTOR" && nothingToGuard));
+  // A first night without attacks is only for getting to know each other: roles that kill or protect against a kill
+  // (Guardian Angel, Witch, Vampire) are not called; Seer, Mason, Cupid and the other information roles still are.
+  const quietNight = !isHuntingNight(draft);
+  pub.nightQueue = NIGHT_ORDER.filter((role) => turnConfigured(draft.settings, role) && (pub.nightNumber === 1 || !FIRST_NIGHT_ONLY.includes(role)) && !(quietNight && LETHAL_TURNS.includes(role)));
   // The silence cast last night ended with the day.
   pub.silencedId = null;
   pub.nightTurnIndex = 0;

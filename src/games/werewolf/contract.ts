@@ -26,6 +26,8 @@ export type DeadRevealMode = "SPECTATOR_REVEAL" | "KEEP_HIDDEN";
 /** Night priority order (docs/02 §1.2). CUPID and MASON act on night 1 only. */
 export const NIGHT_ORDER = ["CUPID", "MASON", "DIRE_WOLF", "WEREWOLF", "SORCERER", "DOCTOR", "SEER", "APPRENTICE_SEER", "SPELLCASTER", "VAMPIRE", "WITCH"] as const;
 export type NightRole = (typeof NIGHT_ORDER)[number];
+/** Night turns that kill or guard against a kill: skipped on a first night without attacks. */
+export const LETHAL_TURNS: readonly NightRole[] = ["DOCTOR", "WITCH", "VAMPIRE"];
 export const FIRST_NIGHT_ONLY: readonly NightRole[] = ["CUPID", "MASON", "DIRE_WOLF"];
 
 export type ClassicPhase =

@@ -1,5 +1,6 @@
 import { CLASSIC_ROLES, NIGHT_ORDER, type ClassicAction, type ClassicGameState, type ClassicPhase, type ClassicRole, type NightRole } from "@/games/werewolf/contract";
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame, turnRoles } from "@/games/werewolf/engine/classic/engine";
+import { validateClassicSettings } from "@/games/werewolf/engine/classic/settings";
 import { isDoubleAttackNight, isHuntingNight, isPackRole } from "@/games/werewolf/engine/classic/resolve";
 import { recommendedAdvancedComposition, recommendedComposition } from "@/games/werewolf/roles";
 import { buildPlayerView, buildPublicView } from "@/games/werewolf/server/view";
@@ -54,6 +55,32 @@ export function createSandbox(options: SandboxOptions, now = Date.now()): Sandbo
   const state = createClassicGame(players, { roles, deadRevealMode: "SPECTATOR_REVEAL", nightTurnSeconds: 15, dayDiscussionSeconds: 180, advanced: options.advanced, firstNightKill: options.firstNightKill ?? false }, { now, random: mulberry32(options.seed) });
   if (options.viewerRole !== "RANDOM") giveRole(state, HOST_ID, options.viewerRole);
   return { state, version: 1, seed: options.seed, cursor: 0 };
+}
+
+/**
+ * Dev only: deals exactly the roles in `assignments` (player id -> role), so a situation can be set up on purpose.
+ * The deck is rebuilt from the plot and checked with the real settings rules (copies per role, at least one hunting
+ * wolf, the pack smaller than the rest), so an impossible table comes back as an error message instead of a broken game.
+ */
+export function plotSandbox(options: Omit<SandboxOptions, "viewerRole">, assignments: Record<string, ClassicRole>, now = Date.now()): { sandbox: Sandbox } | { error: string } {
+  const base = createSandbox({ ...options, viewerRole: "RANDOM" }, now);
+  const counts: Partial<Record<ClassicRole, number>> = {};
+  for (const player of base.state.public.players) {
+    const role = assignments[player.id];
+    if (!role) return { error: `${player.name} belum diberi role.` };
+    counts[role] = (counts[role] ?? 0) + 1;
+  }
+  try {
+    const settings = validateClassicSettings({ ...base.state.settings, roles: counts, advanced: true }, base.state.public.players.length);
+    base.state.settings = { ...base.state.settings, roles: settings.roles, advanced: true };
+  } catch (cause) {
+    return { error: cause instanceof Error ? cause.message : "Susunan role tidak valid." };
+  }
+  for (const player of base.state.public.players) {
+    base.state.secret.roles[player.id] = assignments[player.id]!;
+    base.state.secret.originalRoles[player.id] = assignments[player.id]!;
+  }
+  return { sandbox: base };
 }
 
 /** Dev only: hands `role` to a player by swapping with its holder, or by overwriting when nobody holds it. */

@@ -171,7 +171,8 @@ describe("a first night without attacks (the default)", () => {
 
 describe("a pass the player chose", () => {
   it("is remembered as chosen, cleared by a real action, and reset for the next turn", () => {
-    const witch = toTurn(readyAll(game(["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VILLAGER"])), "WITCH");
+    const base = game(["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VILLAGER"]);
+    const witch = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WITCH");
     const when = at(witch.public.actionStartsAt) + 1000;
     const passed = act(witch, "p4", { type: "night-action", actionType: "SKIP" }, when);
     expect(passed.secret.night.skippedPlayerIds).toEqual(["p4"]);
@@ -213,23 +214,42 @@ describe("the Werewolves' first-night meeting call", () => {
   });
 });
 
-describe("the Guardian Angel on a first night without attacks", () => {
-  const withKill = (firstNightKill: boolean, list: ClassicRole[] = LIST) => {
+describe("a first night without attacks wakes only the non-lethal roles", () => {
+  const night = (firstNightKill: boolean, list: ClassicRole[]) => {
     const base = game(list);
     return readyAll({ ...base, settings: { ...base.settings, firstNightKill } });
   };
+  const FULL: ClassicRole[] = ["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VAMPIRE", "CUPID", "VILLAGER", "VILLAGER", "VILLAGER"];
 
-  it("is not called on night 1 when the pack does not attack, but is when attacks are on", () => {
-    expect(withKill(false).public.nightQueue).not.toContain("DOCTOR");
-    expect(withKill(false).public.nightQueue).toContain("WEREWOLF");
-    expect(withKill(true).public.nightQueue).toContain("DOCTOR");
+  it("skips the Guardian Angel, Witch and Vampire, but still wakes the Seer, Cupid, and the pack to meet", () => {
+    const queue = night(false, FULL).public.nightQueue;
+    for (const role of ["DOCTOR", "WITCH", "VAMPIRE"] as const) expect(queue).not.toContain(role);
+    for (const role of ["CUPID", "WEREWOLF", "SEER"] as const) expect(queue).toContain(role);
   });
 
-  it("is called again from night 2, and stays when a Vampire's bite could still be blocked", () => {
-    expect(withKill(false, ["VAMPIRE", "WEREWOLF", "DOCTOR", "VILLAGER", "VILLAGER", "VILLAGER"]).public.nightQueue).toContain("DOCTOR");
-    const base = game(LIST);
+  it("calls all of them when attacks are on", () => {
+    const queue = night(true, FULL).public.nightQueue;
+    for (const role of ["DOCTOR", "WITCH", "VAMPIRE", "SEER"] as const) expect(queue).toContain(role);
+  });
+
+  it("calls them again from night 2", () => {
+    const base = game(FULL);
     const nightTwo = readyAll({ ...base, settings: { ...base.settings, firstNightKill: false }, public: { ...base.public, nightNumber: 1 } });
     expect(nightTwo.public.nightNumber).toBe(2);
-    expect(nightTwo.public.nightQueue).toContain("DOCTOR");
+    for (const role of ["DOCTOR", "WITCH", "VAMPIRE"] as const) expect(nightTwo.public.nightQueue).toContain(role);
+  });
+});
+
+describe("a dead Hunter before the shot", () => {
+  it("does not see every role until after shooting, even when dead players may watch", async () => {
+    const { knownRolesFor } = await import("@/games/werewolf/server/view");
+    const base = game(["WEREWOLF", "HUNTER", "SEER", "VILLAGER", "VILLAGER"]);
+    const start = readyAll({ ...base, settings: { ...base.settings, deadRevealMode: "SPECTATOR_REVEAL", firstNightKill: true } });
+    let state = act(toTurn(start, "WEREWOLF"), "p1", { type: "wolf-target", targetId: "p2" }, at(toTurn(start, "WEREWOLF").public.actionStartsAt) + 1000);
+    for (let guard = 0; guard < 12 && state.public.phase !== "HUNTER_REVENGE"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    expect(state.public.phase).toBe("HUNTER_REVENGE");
+    expect(Object.keys(knownRolesFor(state, "p2"))).toEqual(["p2"]);
+    const shot = act(state, "p2", { type: "hunter-shot", targetId: "p3" }, at(state.public.actionStartsAt) + 1000);
+    expect(Object.keys(knownRolesFor(shot, "p2"))).toHaveLength(5);
   });
 });
