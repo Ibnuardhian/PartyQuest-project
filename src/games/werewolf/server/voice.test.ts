@@ -17,8 +17,9 @@ describe("Werewolf voice provider", () => {
   });
 
   it("keeps the ElevenLabs pack in its own folder with the same file names", () => {
-    expect(STATIC_PACK_BASE.microsoft).toBe("/audio/werewolf/");
-    expect(STATIC_PACK_BASE.elevenlabs.startsWith(STATIC_PACK_BASE.microsoft)).toBe(true);
+    // Each provider has its own sibling folder under /audio/werewolf/.
+    expect(STATIC_PACK_BASE.microsoft).toBe("/audio/werewolf/microsoft/");
+    expect(STATIC_PACK_BASE.elevenlabs).toBe("/audio/werewolf/elevenlabs/");
     // The committed ElevenLabs pack (Adam, eleven_v4 with emotion) is complete.
     expect(elevenLabsPackReady()).toBe(true);
   });

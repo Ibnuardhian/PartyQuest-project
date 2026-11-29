@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeNightRole } from "@/games/werewolf/engine/classic/engine";
-import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, shiftClock, step, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
+import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, plotSandbox, shiftClock, step, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
 
 const options = (overrides: Partial<Parameters<typeof createSandbox>[0]> = {}) => ({ playerCount: 8, advanced: false, viewerRole: "RANDOM" as const, seed: 1, ...overrides });
 
@@ -76,5 +76,24 @@ describe("dev sandbox", () => {
     expect(Date.parse(after.phaseDeadlineAt!) - Date.parse(after.actionStartsAt!)).toBe(Date.parse(before.phaseDeadlineAt!) - Date.parse(before.actionStartsAt!));
     // The original is untouched (states are values, so stepping back can restore them).
     expect(turn.state.public.phaseDeadlineAt).toBe(before.phaseDeadlineAt);
+  });
+});
+
+describe("plotting roles", () => {
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `p${index + 1}`);
+  const plot = (roles: string[]) => Object.fromEntries(ids(roles.length).map((id, index) => [id, roles[index]])) as Record<string, never>;
+
+  it("deals exactly the plotted roles and rebuilds the deck from them", () => {
+    const roles = ["SEER", "WEREWOLF", "VILLAGER", "VILLAGER", "VILLAGER", "WITCH", "VAMPIRE"];
+    const result = plotSandbox({ playerCount: 7, advanced: true, seed: 1 }, plot(roles));
+    if ("error" in result) throw new Error(result.error);
+    ids(7).forEach((id, index) => expect(result.sandbox.state.secret.roles[id]).toBe(roles[index]));
+    expect(result.sandbox.state.settings.roles).toMatchObject({ SEER: 1, WEREWOLF: 1, VILLAGER: 3, WITCH: 1, VAMPIRE: 1 });
+  });
+
+  it("rejects an impossible table with a message", () => {
+    expect("error" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, plot(["VILLAGER", "VILLAGER", "VILLAGER", "VILLAGER", "VILLAGER"]))).toBe(true);
+    expect("error" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, plot(["SEER", "SEER", "WEREWOLF", "VILLAGER", "VILLAGER"]))).toBe(true);
+    expect("error" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, { p1: "SEER" } as never)).toBe(true);
   });
 });

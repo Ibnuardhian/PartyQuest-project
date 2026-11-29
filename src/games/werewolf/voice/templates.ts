@@ -157,7 +157,38 @@ const WIN_KEYS: Record<WinnerFaction, string> = {
   VILLAGER: "CLASSIC_WIN_VILLAGER", WEREWOLF: "CLASSIC_WIN_WEREWOLF", TANNER: "CLASSIC_WIN_TANNER", LOVERS: "CLASSIC_WIN_LOVERS", LONE_WOLF: "CLASSIC_WIN_LONE_WOLF", VAMPIRE: "CLASSIC_WIN_VAMPIRE",
 };
 
+/**
+ * The two morning announcements for a night's outcome. They never name anyone and, when the Guardian Angel is in
+ * the room at all (alive or already dead), the dead-victim versions mention the Guardian, so the line never reveals
+ * whether the Guardian is still alive. Zero victims: safe; one: single; two or more: several.
+ */
+export function morningKeys(victimCount: number, guardianInRoom: boolean): readonly [string, string] {
+  if (victimCount <= 0) return ["CLASSIC_MORNING_SAFE_01", "CLASSIC_MORNING_SAFE_02"];
+  const kind = victimCount === 1 ? "1DEAD" : "MULTIDEAD";
+  const who = guardianInRoom ? "GA" : "STD";
+  return [`CLASSIC_MORNING_${kind}_${who}_01`, `CLASSIC_MORNING_${kind}_${who}_02`];
+}
+
+const HUNTER_FIRE_KEYS = ["CLASSIC_HUNTER_FIRE_01", "CLASSIC_HUNTER_FIRE_02", "CLASSIC_HUNTER_FIRE_03"] as const;
+
+const LOVERS_HEARTBREAK_KEYS = ["CLASSIC_LOVERS_HEARTBREAK_01", "CLASSIC_LOVERS_HEARTBREAK_02"] as const;
+
 export const classicVoice = {
+  /** Right after the morning announcement, when one of last night's dead was a lover and the partner followed. */
+  loversMorning: () => packLine("CLASSIC_LOVERS_MORNING_01"),
+  /** A lover was executed by the vote and the partner fell with them. */
+  loversDayVote: () => packLine("CLASSIC_LOVERS_DAY_VOTE_01"),
+  /** A lover's partner died of heartbreak after some other death (e.g. the Hunter's shot); two variants. */
+  loversHeartbreak: (random: () => number = Math.random): VoiceLine => packLine(LOVERS_HEARTBREAK_KEYS[random() < 0.5 ? 0 : 1]),
+  /** A Prince survived the vote and is revealed (named line, with the static clip as its fallback). */
+  princeReveal: (princeName: string) => nameLine("PRINCE_REVEAL", { princeName }),
+  /** The Hunter's shot has been fired (three dramatic variants, picked at random). */
+  hunterFire: (random: () => number = Math.random): VoiceLine => packLine(HUNTER_FIRE_KEYS[Math.min(HUNTER_FIRE_KEYS.length - 1, Math.floor(random() * HUNTER_FIRE_KEYS.length))]!),
+  hunterFireVariants: (): VoiceLine[] => HUNTER_FIRE_KEYS.map((key) => packLine(key)),
+  /** Both morning variants for an outcome (used to size the wait before the discussion clock). */
+  morningVariants: (victimCount: number, guardianInRoom: boolean): VoiceLine[] => morningKeys(victimCount, guardianInRoom).map((key) => packLine(key)),
+  /** One morning announcement, picked at random between the two variants. */
+  morning: (victimCount: number, guardianInRoom: boolean, random: () => number = Math.random): VoiceLine => packLine(morningKeys(victimCount, guardianInRoom)[random() < 0.5 ? 0 : 1]),
   nightIntro: () => packLine("CLASSIC_NIGHT_INTRO"),
   /** Night 1 without attacks: the pack only meets (spoken instead of the hunting call). */
   werewolfMeeting: () => packLine("CLASSIC_TURN_WEREWOLF_MEET"),

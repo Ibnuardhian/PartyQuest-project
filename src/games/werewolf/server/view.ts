@@ -16,18 +16,18 @@ function publicDeath(player: ClassicPlayer): PublicDeath | null {
 }
 
 export type PublicLogEntry =
-  | { type: "DAWN"; night: number; deadPlayerIds: string[] }
-  | { type: "EXECUTION"; day: number; playerId: string | null; votes: VoteRecord[] }
-  | { type: "HUNTER"; hunterId: string; targetId: string | null; deadPlayerIds: string[] }
+  | { type: "DAWN"; night: number; deadPlayerIds: string[]; heartbreak: boolean }
+  | { type: "EXECUTION"; day: number; playerId: string | null; votes: VoteRecord[]; heartbreak: boolean }
+  | { type: "HUNTER"; hunterId: string; targetId: string | null; deadPlayerIds: string[]; heartbreak: boolean }
   | { type: "AFK_ELIM"; playerId: string; deadPlayerIds: string[] }
   | { type: "PRINCE"; day: number; playerId: string };
 
 function publicLog(log: LogEntry[]): PublicLogEntry[] {
   return log.flatMap((entry): PublicLogEntry[] => {
     switch (entry.type) {
-      case "DAWN": return [{ type: "DAWN", night: entry.night, deadPlayerIds: entry.deaths.map((death) => death.playerId) }];
-      case "EXECUTION": return [{ type: "EXECUTION", day: entry.day, playerId: entry.playerId, votes: entry.votes }];
-      case "HUNTER": return [{ type: "HUNTER", hunterId: entry.hunterId, targetId: entry.targetId, deadPlayerIds: entry.deaths.map((death) => death.playerId) }];
+      case "DAWN": return [{ type: "DAWN", night: entry.night, deadPlayerIds: entry.deaths.map((death) => death.playerId), heartbreak: entry.deaths.some((death) => death.reason === "HEARTBREAK") }];
+      case "EXECUTION": return [{ type: "EXECUTION", day: entry.day, playerId: entry.playerId, votes: entry.votes, heartbreak: (entry.heartbreakIds?.length ?? 0) > 0 }];
+      case "HUNTER": return [{ type: "HUNTER", hunterId: entry.hunterId, targetId: entry.targetId, deadPlayerIds: entry.deaths.map((death) => death.playerId), heartbreak: entry.deaths.some((death) => death.reason === "HEARTBREAK") }];
       case "AFK_ELIM": return [{ type: "AFK_ELIM", playerId: entry.playerId, deadPlayerIds: entry.deaths.map((death) => death.playerId) }];
       // Which role was reassigned is secret.
       case "AFK_PROMOTION": return [];
@@ -102,7 +102,9 @@ export function knownRolesFor(state: ClassicGameState, playerId: string): Record
   const me = state.public.players.find((player) => player.id === playerId);
   const myRole = roles[playerId];
   if (!me || !myRole) return {};
-  if (state.public.phase === "GAME_OVER" || (!me.alive && state.settings.deadRevealMode === "SPECTATOR_REVEAL")) return { ...roles };
+  // A dead Hunter has not shot yet: seeing every role first would hand him the answer, so the list waits until after the shot.
+  const shotPending = state.public.hunterQueue.includes(playerId);
+  if (state.public.phase === "GAME_OVER" || (!me.alive && !shotPending && state.settings.deadRevealMode === "SPECTATOR_REVEAL")) return { ...roles };
   const known: Record<string, ClassicRole> = { [playerId]: myRole };
   const reveal = (role: ClassicRole) => {
     for (const [id, value] of Object.entries(roles)) if (value === role) known[id] = value;

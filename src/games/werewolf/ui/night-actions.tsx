@@ -25,6 +25,7 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
   const [wolfFirst, setWolfFirst] = useState<string | null>(null);
   const [wolfSecond, setWolfSecond] = useState<string | null>(null);
   const [convert, setConvert] = useState<boolean | null>(null);
+  const [doctorPick, setDoctorPick] = useState<string | null>(null);
   const me = view.you.playerId;
   const alive = view.public.players.filter((player) => player.alive);
   const others = alive.filter((player) => player.id !== me);
@@ -92,10 +93,15 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
     case "VAMPIRE": return pickOther("Pilih satu pemain untuk digigit. Ia akan binasa setelah voting siang berikutnya, kecuali dilindungi malam ini.", "VAMPIRE_BITE");
     case "DOCTOR": {
       const allowed = alive.filter((player) => player.id !== view.doctor?.lastTarget);
+      // Pick a name, then lock it with the button; once locked it is final (like Cupid's couple).
+      const locked = Boolean(view.doctor?.tonight);
+      const chosen = locked ? view.doctor!.tonight : doctorPick;
+      const chosenName = allowed.find((player) => player.id === chosen)?.name;
       return <>
-        <p className="ww-night-hint">Pilih satu pemain untuk dilindungi malam ini. Kamu tidak boleh melindungi pemain yang sama dua malam berturut-turut.</p>
-        <TargetList players={allowed} selectedId={view.doctor?.tonight ?? null} disabled={busy} onPick={(id) => void perform({ type: "night-action", actionType: "DOCTOR_PROTECT", targetId: id })} />
-        {skip}
+        <p className="ww-night-hint">Pilih satu pemain untuk dilindungi malam ini, lalu kunci pilihanmu. Kamu tidak boleh melindungi pemain yang sama dua malam berturut-turut.</p>
+        <TargetList players={allowed} selectedId={chosen} disabled={busy || locked} onPick={setDoctorPick} />
+        <button type="button" className={`ww-button ww-lock${locked ? " is-locked" : ""}`} disabled={busy || locked || !doctorPick} onClick={() => doctorPick && void perform({ type: "night-action", actionType: "DOCTOR_PROTECT", targetId: doctorPick })}>{locked ? "Perlindungan terkunci ✓" : chosenName ? `Lindungi ${chosenName}` : "Pilih pemain dulu"}</button>
+        {!locked && skip}
       </>;
     }
     case "SEER":
@@ -120,17 +126,21 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
       </>;
     }
     case "CUPID": {
-      const toggle = (id: string) => setCupidPick((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2));
+      // Once the pair is locked it cannot change: the tiles show the chosen couple and the button is disabled.
+      const locked = Boolean(view.lovers);
+      const pair = locked ? [...view.lovers!] : cupidPick;
+      const toggle = (id: string) => { if (!locked) setCupidPick((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2)); };
       return <>
         <p className="ww-night-hint">Pilih dua pemain yang akan menjadi sepasang kekasih (boleh dirimu sendiri).</p>
-        <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${cupidPick.includes(player.id) ? " is-selected" : ""}`} aria-pressed={cupidPick.includes(player.id)} disabled={busy} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
-        <button type="button" className="ww-button ww-primary" disabled={busy || cupidPick.length !== 2} onClick={() => void perform({ type: "night-action", actionType: "CUPID_LINK", targetId: cupidPick[0], secondaryTargetId: cupidPick[1] })}>Panah pasangan ini</button>
-        {skip}
+        <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${pair.includes(player.id) ? " is-selected" : ""}`} aria-pressed={pair.includes(player.id)} disabled={busy || locked} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
+        <button type="button" className={`ww-button ww-lock${locked ? " is-locked" : ""}`} disabled={busy || locked || cupidPick.length !== 2} onClick={() => void perform({ type: "night-action", actionType: "CUPID_LINK", targetId: cupidPick[0], secondaryTargetId: cupidPick[1] })}>{locked ? "Pasangan terkunci ✓" : "Panah pasangan ini"}</button>
+        {!locked && skip}
       </>;
     }
     case "MASON": {
-      const masons = Object.entries(view.knownRoles).filter(([, role]) => role === "MASON").map(([id]) => view.public.players.find((player) => player.id === id)?.name).filter(Boolean);
-      return <p className="ww-result">Rekan Mason kamu: <strong>{masons.join(", ")}</strong>. Saling jaga saat diskusi siang.</p>;
+      // Same wording as the Werewolves' meeting: only the partners, each with their role, in bold.
+      const partners = Object.entries(view.knownRoles).filter(([id, role]) => id !== me && role === "MASON").map(([id, role]) => `${nameOf(view, id)} (${roleName(role as ClassicRole)})`);
+      return <p className="ww-result">Rekan Mason kamu: <strong>{partners.join(", ")}</strong>. Saling lindungi saat diskusi siang agar kalian tetap hidup.</p>;
     }
     default:
       return null;

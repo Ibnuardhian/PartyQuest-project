@@ -10,6 +10,7 @@ import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
 import { FACTION_LABELS, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
 import { FACTION_LABEL, deathInfo, factionOf, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
+import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { MegaphoneIcon, MoonIcon, SunIcon, TrophyIcon } from "@/games/werewolf/ui/tv-icons";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
@@ -43,6 +44,7 @@ function Roster({ view, deaths }: { view: View; deaths: Record<string, DeathInfo
     return <li key={player.id} className={`tv-card is-${info.state}${voted ? " has-voted" : ""}${view.tiedPlayerIds.includes(player.id) ? " is-tied" : ""}`}>
       <strong className="tv-name">{player.name}</strong>
       <span className={`tv-pill is-${info.state}`}>{info.label}</span>
+      {view.revealedPrinceIds.includes(player.id) && info.state === "alive" && <span className="tv-pill is-prince">Pangeran</span>}
       {info.state === "alive" && (voted || player.hasAfkPenalty) && <small className="tv-note">{voted ? "✓ sudah memilih" : "AFK"}</small>}
     </li>;
   })}</ul>;
@@ -138,6 +140,8 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
   const dawnVictims = lastDawn?.type === "DAWN" ? lastDawn.deadPlayerIds.map(nameOf) : [];
   const showDawn = view && (view.phase === "DAY_DISCUSSION" || view.phase === "OPEN_VOTING") && lastDawn?.type === "DAWN" && lastDawn.night === view.dayNumber;
   const recap = view && view.lastVoteReveal && view.lastVoteReveal.length > 0 && ["TIE_DEFENSE", "NIGHT_INTRO", "HUNTER_REVENGE"].includes(view.phase);
+  const lastEntry = view?.log.at(-1);
+  const princeName = lastEntry?.type === "PRINCE" ? nameOf(lastEntry.playerId) : null;
   const urgent = !night && secondsLeft !== null && secondsLeft > 0 && secondsLeft < 10;
   const speaking = narratorLeft !== null && narratorLeft > 0;
   const phaseLabel = view ? `${PHASE_LABELS[view.phase]}${view.activeNightRole && view.phase === "NIGHT_TURN" ? ` · ${roleName(view.activeNightRole)}` : ""}` : "Lobi";
@@ -156,7 +160,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
           {secondsLeft !== null && (speaking
             ? <span className="tv-timer is-wait">Narator berbicara…</span>
             : <time className={`tv-timer${urgent ? " is-urgent" : ""}`}>{formatSeconds(secondsLeft)}</time>)}
-          {narration.enabled ? <button type="button" className="ww-button" onClick={narration.disable}>Matikan suara</button> : <button type="button" className="ww-button" onClick={() => void narration.enable()}>Nyalakan suara</button>}
+          <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />
         </header>
 
         {!view && <div className="tv-panel"><h2>Menunggu pemain</h2>{data.room.status === "lobby" && <QrCode className="ww-tv-qr" path={`/room/${data.room.code}`} label={`Pindai untuk bergabung · kode ${data.room.code}`} />}<ul className="tv-roster">{data.members.map((member) => <li key={member.name} className={`tv-card is-alive${member.ready ? " has-voted" : ""}`}><strong className="tv-name">{member.name}</strong><span className="tv-pill is-alive">{member.ready ? "Siap" : member.online ? "Online" : "Offline"}</span></li>)}</ul></div>}
@@ -167,12 +171,13 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
           {showDawn && (dawnVictims.length > 0
             ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
             : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai — tidak ada korban semalam.</strong></div>)}
+          {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran — eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
           <Roster view={view} deaths={deaths} />
           {recap && <VoteRecap view={view} nameOf={nameOf} />}
         </>}
 
         {/* Live moderator subtitle bar (docs/03 §3). */}
-        <p className="tv-narration" aria-live="polite">{night ? <MoonIcon /> : <MegaphoneIcon />}<span>{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Pilih “Nyalakan suara” agar TV menjadi narator.")}</span></p>
+        <p className="tv-narration" aria-live="polite">{night ? <MoonIcon /> : <MegaphoneIcon />}<span>{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Ketuk ikon speaker agar TV menjadi narator.")}</span></p>
       </>}
     </section>
     <SiteFooter left="WEREWOLF · TV" right="Layar baca-saja: role baru terbuka saat permainan selesai" />

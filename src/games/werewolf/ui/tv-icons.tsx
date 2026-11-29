@@ -16,3 +16,15 @@ export function TrophyIcon({ className }: { className?: string }) {
 export function MegaphoneIcon({ className }: { className?: string }) {
   return <svg className={className} {...svg}><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /></svg>;
 }
+
+export function VolumeIcon({ className }: { className?: string }) {
+  return <svg className={className} {...svg}><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /></svg>;
+}
+
+export function VolumeOffIcon({ className }: { className?: string }) {
+  return <svg className={className} {...svg}><path d="M11 5 6 9H3v6h3l5 4zM22 9l-6 6M16 9l6 6" /></svg>;
+}
+
+export function CrosshairIcon({ className }: { className?: string }) {
+  return <svg className={className} {...svg}><circle cx="12" cy="12" r="8" /><path d="M12 2v5M12 17v5M2 12h5M17 12h5" /></svg>;
+}

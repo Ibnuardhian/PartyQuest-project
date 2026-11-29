@@ -171,7 +171,8 @@ describe("a first night without attacks (the default)", () => {
 
 describe("a pass the player chose", () => {
   it("is remembered as chosen, cleared by a real action, and reset for the next turn", () => {
-    const witch = toTurn(readyAll(game(["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VILLAGER"])), "WITCH");
+    const base = game(["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VILLAGER"]);
+    const witch = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WITCH");
     const when = at(witch.public.actionStartsAt) + 1000;
     const passed = act(witch, "p4", { type: "night-action", actionType: "SKIP" }, when);
     expect(passed.secret.night.skippedPlayerIds).toEqual(["p4"]);
@@ -205,10 +206,151 @@ describe("the Werewolves' first-night meeting call", () => {
   it("replaces the hunting call while the pack only meets, and the hunting call returns when attacks are on", () => {
     const meeting = toTurn(readyAll(game(LIST)), "WEREWOLF");
     const said = narrationLines(narrationKey(buildPublicView(readyAll(game(LIST)))), buildPublicView(meeting)).map((line) => line.clip);
-    expect(said).toEqual(["/audio/werewolf/classic/turn_werewolf_meet.mp3"]);
+    expect(said).toEqual(["/audio/werewolf/classic/narration/turn_werewolf_meet.mp3"]);
     const base = game(LIST);
     const hunting = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WEREWOLF");
     const huntingSaid = narrationLines(narrationKey(buildPublicView(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }))), buildPublicView(hunting)).map((line) => line.clip);
     expect(huntingSaid).toEqual([classicVoice.turnStart("WEREWOLF").clip]);
+  });
+});
+
+describe("a first night without attacks wakes only the non-lethal roles", () => {
+  const night = (firstNightKill: boolean, list: ClassicRole[]) => {
+    const base = game(list);
+    return readyAll({ ...base, settings: { ...base.settings, firstNightKill } });
+  };
+  const FULL: ClassicRole[] = ["WEREWOLF", "SEER", "DOCTOR", "WITCH", "VAMPIRE", "CUPID", "VILLAGER", "VILLAGER", "VILLAGER"];
+
+  it("skips the Guardian Angel, Witch and Vampire, but still wakes the Seer, Cupid, and the pack to meet", () => {
+    const queue = night(false, FULL).public.nightQueue;
+    for (const role of ["DOCTOR", "WITCH", "VAMPIRE"] as const) expect(queue).not.toContain(role);
+    for (const role of ["CUPID", "WEREWOLF", "SEER"] as const) expect(queue).toContain(role);
+  });
+
+  it("calls all of them when attacks are on", () => {
+    const queue = night(true, FULL).public.nightQueue;
+    for (const role of ["DOCTOR", "WITCH", "VAMPIRE", "SEER"] as const) expect(queue).toContain(role);
+  });
+
+  it("calls them again from night 2", () => {
+    const base = game(FULL);
+    const nightTwo = readyAll({ ...base, settings: { ...base.settings, firstNightKill: false }, public: { ...base.public, nightNumber: 1 } });
+    expect(nightTwo.public.nightNumber).toBe(2);
+    for (const role of ["DOCTOR", "WITCH", "VAMPIRE"] as const) expect(nightTwo.public.nightQueue).toContain(role);
+  });
+});
+
+describe("a dead Hunter before the shot", () => {
+  it("does not see every role until after shooting, even when dead players may watch", async () => {
+    const { knownRolesFor } = await import("@/games/werewolf/server/view");
+    const base = game(["WEREWOLF", "HUNTER", "SEER", "VILLAGER", "VILLAGER"]);
+    const start = readyAll({ ...base, settings: { ...base.settings, deadRevealMode: "SPECTATOR_REVEAL", firstNightKill: true } });
+    let state = act(toTurn(start, "WEREWOLF"), "p1", { type: "wolf-target", targetId: "p2" }, at(toTurn(start, "WEREWOLF").public.actionStartsAt) + 1000);
+    for (let guard = 0; guard < 12 && state.public.phase !== "HUNTER_REVENGE"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    expect(state.public.phase).toBe("HUNTER_REVENGE");
+    expect(Object.keys(knownRolesFor(state, "p2"))).toEqual(["p2"]);
+    const shot = act(state, "p2", { type: "hunter-shot", targetId: "p3" }, at(state.public.actionStartsAt) + 1000);
+    expect(Object.keys(knownRolesFor(shot, "p2"))).toHaveLength(5);
+  });
+});
+
+describe("the morning after a first night without attacks", () => {
+  it("opens the day straight away: no morning line is spoken or waited for", () => {
+    let state = readyAll(game(LIST));
+    const states = [state];
+    for (let guard = 0; guard < 12 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) {
+      state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt))!;
+      states.push(state);
+    }
+    expect(state.public.phase).toBe("DAY_DISCUSSION");
+    const lines = narrationLines(narrationKey(buildPublicView(states.at(-2)!)), buildPublicView(state));
+    expect(lines.map((line) => line.clip)).toEqual([classicVoice.dayStart().clip]);
+    expect((at(state.public.actionStartsAt) - at(states.at(-2)!.public.overtimeEndsAt ?? states.at(-2)!.public.phaseDeadlineAt)) / 1000).toBe(daySpeech(null));
+  });
+});
+
+describe("Cupid locking the couple", () => {
+  it("accepts the pair once and refuses a second pick, so the lock is final", () => {
+    const base = game(["WEREWOLF", "CUPID", "SEER", "VILLAGER", "VILLAGER"]);
+    const cupid = toTurn(readyAll(base), "CUPID");
+    const when = at(cupid.public.actionStartsAt) + 1000;
+    const locked = act(cupid, "p2", { type: "night-action", actionType: "CUPID_LINK", targetId: "p3", secondaryTargetId: "p4" }, when);
+    expect(locked.secret.lovers).toEqual(["p3", "p4"]);
+    expect(() => act(locked, "p2", { type: "night-action", actionType: "CUPID_LINK", targetId: "p4", secondaryTargetId: "p5" }, when)).toThrow("dikunci");
+    expect(buildPublicView(locked)).toBeDefined();
+  });
+});
+
+describe("a Prince who survives the vote", () => {
+  const toVotingDay = () => {
+    let state = readyAll(game(["WEREWOLF", "PRINCE", "SEER", "VILLAGER", "VILLAGER"]));
+    for (let guard = 0; guard < 14 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    return advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+  };
+
+  it("is announced by name, is not logged as executed, and gets a badge on the shared screen data", () => {
+    const voting = toVotingDay();
+    expect(voting.public.phase).toBe("OPEN_VOTING");
+    const after = voting.public.players.reduce((current, player) => act(current, player.id, { type: "vote", targetId: player.id === "p2" ? "p3" : "p2" }, at(current.public.phaseDeadlineAt) - 1000), voting);
+    expect(after.public.revealedPrinceIds).toEqual(["p2"]);
+    expect(after.public.log.at(-1)).toMatchObject({ type: "PRINCE", playerId: "p2" });
+    expect(after.public.log.find((entry) => entry.type === "EXECUTION")).toMatchObject({ playerId: null });
+    const lines = narrationLines(narrationKey(buildPublicView(voting)), buildPublicView(after));
+    expect(lines[0]?.text).toBe("Tunggu! Pemain 2 ternyata seorang Pangeran... eksekusi dibatalkan!");
+    expect(lines[0]?.fallbackClip).toBe("/audio/werewolf/classic/prince_reveal.mp3");
+    expect(lines.at(-1)?.clip).toBe(classicVoice.nightIntro().clip);
+    // The night waits for that line too.
+    expect((at(after.public.phaseDeadlineAt) - at(voting.public.phaseDeadlineAt)) / 1000).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("the Guardian Angel locking a choice", () => {
+  it("is final: a second protection in the same night is refused", () => {
+    const base = game(["WEREWOLF", "SEER", "DOCTOR", "VILLAGER", "VILLAGER"]);
+    const doctor = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "DOCTOR");
+    const when = at(doctor.public.actionStartsAt) + 1000;
+    const locked = act(doctor, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p4" }, when);
+    expect(locked.secret.night.doctorTarget).toBe("p4");
+    expect(() => act(locked, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p5" }, when)).toThrow("dikunci");
+  });
+});
+
+describe("Cupid's lovers dying together", () => {
+  const LOVERS: ClassicRole[] = ["WEREWOLF", "CUPID", "SEER", "VILLAGER", "VILLAGER", "VILLAGER"];
+  const toDay = (state: ClassicGameState) => {
+    let current = state;
+    for (let guard = 0; guard < 16 && current.public.phase !== "DAY_DISCUSSION" && current.public.phase !== "HUNTER_REVENGE"; guard += 1) current = advanceClassic(current, at(current.public.overtimeEndsAt ?? current.public.phaseDeadlineAt)) ?? current;
+    return current;
+  };
+  const lovedGame = (firstNightKill: boolean) => {
+    const base = game(LOVERS);
+    let state = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill } }), "CUPID");
+    state = act(state, "p2", { type: "night-action", actionType: "CUPID_LINK", targetId: "p4", secondaryTargetId: "p5" }, at(state.public.actionStartsAt) + 1000);
+    return state;
+  };
+
+  it("after a night kill: the morning line, then the double-grief line", () => {
+    let state = lovedGame(true);
+    state = act(toTurn(state, "WEREWOLF"), "p1", { type: "wolf-target", targetId: "p4" }, at(toTurn(state, "WEREWOLF").public.actionStartsAt) + 1000);
+    const before = narrationKey(buildPublicView(state));
+    const day = toDay(state);
+    expect(day.public.players.filter((player) => !player.alive).map((player) => player.id).sort()).toEqual(["p4", "p5"]);
+    const lines = narrationLines(before, buildPublicView(day), () => 0).map((line) => line.clip);
+    expect(lines).toEqual([classicVoice.morning(2, false, () => 0).clip, classicVoice.loversMorning().clip, classicVoice.dayStart().clip]);
+  });
+
+  it("after a vote on one lover: the execution line, then the lovers-vote line", () => {
+    const base = lovedGame(false);
+    let state = base;
+    for (let guard = 0; guard < 16 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    const voting = advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+    const after = voting.public.players.reduce((current, player) => act(current, player.id, { type: "vote", targetId: player.id === "p4" ? "p3" : "p4" }, at(current.public.phaseDeadlineAt) - 1000), voting);
+    expect(after.public.players.filter((player) => !player.alive).map((player) => player.id).sort()).toEqual(["p4", "p5"]);
+    const lines = narrationLines(narrationKey(buildPublicView(voting)), buildPublicView(after), () => 0);
+    expect(lines.map((line) => line.clip ?? "TTS")).toEqual(["TTS", classicVoice.loversDayVote().clip, classicVoice.nightIntro().clip]);
+  });
+
+  it("has both heartbreak variants for a lover who follows another death", () => {
+    expect(classicVoice.loversHeartbreak(() => 0).clip).not.toBe(classicVoice.loversHeartbreak(() => 0.9).clip);
   });
 });

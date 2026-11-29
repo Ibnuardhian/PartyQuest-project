@@ -27,7 +27,7 @@ async function duration(file) {
 const seconds = new Map();
 for (const item of pack.items) {
   const relative = item.file.replace(/^\//, "");
-  const microsoft = await duration(path.join(root, "public", relative));
+  const microsoft = await duration(path.join(root, "public", relative.replace("audio/werewolf/", "audio/werewolf/microsoft/")));
   const elevenlabs = await duration(path.join(root, "public", relative.replace("audio/werewolf/", "audio/werewolf/elevenlabs/")));
   seconds.set(item.key, Math.ceil(Math.max(microsoft, elevenlabs) * 10) / 10);
 }

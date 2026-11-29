@@ -7,11 +7,11 @@ import { indonesianVoices, splitSentences } from "@/games/werewolf/voice/narrato
 import { classicVoice, elevenLabsText, joinNames, NAME_LINES, nameLine, onuwVoice, packLine, renderLine, stripAudioTags, supportsAudioTags, VOICE_PACK } from "@/games/werewolf/voice/templates";
 
 describe("voice pack", () => {
-  it("has all 53 lines with a generated, non-empty MP3 in public/", () => {
-    expect(VOICE_PACK.items).toHaveLength(53);
-    expect(VOICE_PACK.items.filter((item) => item.mode === "classic")).toHaveLength(34);
+  it("has all 70 lines with a generated, non-empty MP3 in public/", () => {
+    expect(VOICE_PACK.items).toHaveLength(70);
+    expect(VOICE_PACK.items.filter((item) => item.mode === "classic")).toHaveLength(51);
     for (const item of VOICE_PACK.items) {
-      const file = path.join(process.cwd(), "public", item.file);
+      const file = path.join(process.cwd(), "public", item.file.replace("/audio/werewolf/", "/audio/werewolf/microsoft/"));
       expect(statSync(file).size, item.file).toBeGreaterThan(1000);
     }
     expect(VOICE_PACK.voice).toBe("id-ID-ArdiNeural");

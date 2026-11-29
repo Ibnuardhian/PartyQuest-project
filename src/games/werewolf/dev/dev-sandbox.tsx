@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClassicAction, ClassicRole } from "@/games/werewolf/contract";
-import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, runBots, SANDBOX_ROLES, shiftClock, step, tick, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
+import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, plotSandbox, runBots, SANDBOX_ROLES, shiftClock, step, tick, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
 import { DevBar, DevButton, DevCheck, DevField, DevPage, DevStage, type DevLayout } from "@/dev/dev-kit";
 import { roleName } from "@/games/werewolf/ui/labels";
 import WerewolfOnlineGame from "@/games/werewolf/ui/online-game";
@@ -29,6 +29,8 @@ export default function DevSandbox() {
   const [autoPlay, setAutoPlay] = useState<AutoPlay>("off");
   const [jump, setJump] = useState(0);
   const [note, setNote] = useState("");
+  /** Roles the developer changed in the plot table (player id -> role); the rest show what was dealt. */
+  const [plotEdits, setPlotEdits] = useState<Record<string, ClassicRole>>({});
   /** Always the latest state, so a click handler never works from a stale render. */
   const latest = useRef(sandbox);
   /** Earlier states, newest last, so "Mundur" can take the game back a step (an action, a bot move, a phase change). */
@@ -51,6 +53,19 @@ export default function DevSandbox() {
     setViewerId(HOST_ID);
     setNote("Game baru dimulai.");
   }, [advanced, commit, firstNightKill, playerCount, viewerRole]);
+
+  /** Deals exactly the roles in the plot table (a hand-made situation) and starts the game from there. */
+  function applyPlot() {
+    const roles = latest.current.state.secret.roles;
+    const assignments = Object.fromEntries(latest.current.state.public.players.map((player) => [player.id, plotEdits[player.id] ?? roles[player.id]!])) as Record<string, ClassicRole>;
+    const result = plotSandbox({ playerCount: latest.current.state.public.players.length, advanced, firstNightKill, seed: Date.now() % 100000 }, assignments);
+    if ("error" in result) { setNote(`Plot role ditolak: ${result.error}`); return; }
+    history.current = [];
+    setSteps(0);
+    setPlotEdits({});
+    commit(result.sandbox, { silent: true });
+    setNote("Game dimulai dengan role hasil plot.");
+  }
 
   /** Takes the game back one step (or `count` steps). Time moves on from the restored moment. */
   function back(count = 1) {
@@ -136,6 +151,14 @@ export default function DevSandbox() {
       <DevCheck label="Mode lanjutan" checked={advanced} onChange={setAdvanced} />
       <DevCheck label="Werewolf memangsa malam 1" checked={firstNightKill} onChange={setFirstNightKill} />
       <DevButton onClick={restart}>Mulai ulang</DevButton>
+      <details className="dev-plot">
+        <summary>Plot role pemain (susun sendiri siapa memegang role apa)</summary>
+        <div className="dev-plot-grid">{players.map((player) => <label key={player.id}>{player.name}
+          <select value={plotEdits[player.id] ?? sandbox.state.secret.roles[player.id]} onChange={(event) => setPlotEdits((current) => ({ ...current, [player.id]: event.target.value as ClassicRole }))}>
+            {SANDBOX_ROLES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
+          </select></label>)}</div>
+        <DevButton onClick={applyPlot}>Terapkan plot &amp; mulai</DevButton>
+      </details>
 
       <DevField label="Lihat sebagai"><select value={viewerId} onChange={(event) => setViewerId(event.target.value)}>
         {players.map((player) => <option key={player.id} value={player.id}>{player.name} · {roleName(sandbox.state.secret.roles[player.id]!)}{player.alive ? "" : " (mati)"}</option>)}

@@ -11,6 +11,7 @@ import { FACTION_LABELS, isNightPhase, PHASE_LABELS, roleName, type WerewolfSnap
 import { NightActionPanel } from "@/games/werewolf/ui/night-actions";
 import { HunterShot } from "@/games/werewolf/ui/hunter-shot";
 import { RoleCard } from "@/games/werewolf/ui/role-card";
+import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { TAP_COOLDOWN_MS } from "@/games/werewolf/ui/use-cooldown";
 import { formatSeconds, useCountdown, useElapsed } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
@@ -114,6 +115,9 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const view = snapshot;
   const phase = view?.public.phase;
   const night = phase ? isNightPhase(phase) : false;
+  /** The Hunter's own screen for the last shot (a dedicated view instead of the generic eliminated card). */
+  const hunterTurn = phase === "HUNTER_REVENGE" && view?.public.hunterId === view?.you.playerId;
+  const lastLog = view?.public.log.at(-1);
   const me = view?.public.players.find((player) => player.id === view.you.playerId);
   /** How many tiles the real night picker shows (everyone alive but me); the Fake Tap grid copies it. */
   const targetCount = view ? view.public.players.filter((player) => player.alive && player.id !== view.you.playerId).length : 0;
@@ -152,12 +156,23 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
             : <div key="fake" className="ww-fade"><FakeTap key={targetCount} size={targetCount} /></div>}
         </div>)}
 
-        {!night && phase !== "ROLE_REVEAL" && phase !== "GAME_OVER" && <div className="ww-panel">
+        {hunterTurn && <HunterShot
+          meId={view.you.playerId}
+          targets={view.public.players.filter((player) => player.alive && player.id !== view.you.playerId)}
+          votes={view.public.log.at(-1)?.type === "EXECUTION" ? view.public.lastVoteReveal : null}
+          nightResult={lastLog?.type === "DAWN" ? (lastLog.deadPlayerIds.length === 0 ? "Tidak ada korban semalam." : `Korban semalam: ${lastLog.deadPlayerIds.map(nameOf).join(", ")}.`) : null}
+          nameOf={nameOf}
+          busy={busy}
+          onShoot={(targetId) => perform({ type: "hunter-shot", targetId })}
+          secondsLeft={secondsLeft}
+          windowSeconds={view.public.phaseDeadlineAt && view.public.actionStartsAt ? Math.max(1, (Date.parse(view.public.phaseDeadlineAt) - Date.parse(view.public.actionStartsAt)) / 1000) : null}
+          speaking={narratorSpeaking}
+        />}
+
+        {!hunterTurn && !night && phase !== "ROLE_REVEAL" && phase !== "GAME_OVER" && <div className="ww-panel">
           {!view.you.alive && <DeadView view={view} nameOf={nameOf} />}
           <DayAnnouncement view={view} nameOf={nameOf} />
-          {phase === "HUNTER_REVENGE" && (view.public.hunterId === view.you.playerId
-            ? <HunterShot targets={view.public.players.filter((player) => player.alive && player.id !== view.you.playerId)} busy={busy} onShoot={(targetId) => perform({ type: "hunter-shot", targetId })} />
-            : <h2>Sang Pemburu sedang membidik…</h2>)}
+          {phase === "HUNTER_REVENGE" && <h2>Sang Pemburu sedang membidik…</h2>}
           {phase === "DAY_DISCUSSION" && <>
             <h2>Diskusikan secara langsung</h2>
             <p className="ww-muted">Bicarakan siapa yang mencurigakan. Voting dimulai saat waktu habis atau mayoritas setuju melewati diskusi.</p>
@@ -176,9 +191,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
         {view.you.isHost && phase !== "GAME_OVER" && <div className="ww-host">
           <span className="section-kicker">KONTROL HOST</span>
           {view.tvConnected && <span className="ww-muted">Suara moderator diputar di layar TV.</span>}
-          {narration.isAudioDevice && (narration.enabled
-            ? <button type="button" className="ww-button" onClick={narration.disable}>Matikan suara moderator</button>
-            : <button type="button" className="ww-button ww-primary" onClick={() => void narration.enable()}>Aktifkan suara moderator</button>)}
+          {narration.isAudioDevice && <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />}
           <button type="button" className="ww-button" disabled={busy} onClick={forceAdvance}>Paksa lanjut</button>
         </div>}
         {me && !me.canVote && me.alive && <p className="ww-notice">Hak voting kamu dicabut untuk putaran ini karena AFK.</p>}
@@ -214,6 +227,7 @@ function DayAnnouncement({ view, nameOf }: ViewProps) {
   const reveal = view.public.lastVoteReveal;
   return <>
     {last?.type === "DAWN" && <p className="ww-result">{last.deadPlayerIds.length === 0 ? "Tidak ada korban semalam." : `Korban semalam: ${last.deadPlayerIds.map(nameOf).join(", ")}.`}</p>}
+    {last?.type === "PRINCE" && <p className="ww-result is-prince">{nameOf(last.playerId)} ternyata seorang Pangeran — eksekusi dibatalkan!</p>}
     {last?.type === "HUNTER" && <p className="ww-result">Pemburu menembak {nameOf(last.targetId)}.</p>}
     {reveal && reveal.length > 0 && (view.public.phase === "TIE_DEFENSE" || view.public.phase === "NIGHT_INTRO" || view.public.phase === "HUNTER_REVENGE") && <VoteMatrix reveal={reveal} nameOf={nameOf} />}
   </>;

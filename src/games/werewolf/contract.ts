@@ -26,6 +26,8 @@ export type DeadRevealMode = "SPECTATOR_REVEAL" | "KEEP_HIDDEN";
 /** Night priority order (docs/02 §1.2). CUPID and MASON act on night 1 only. */
 export const NIGHT_ORDER = ["CUPID", "MASON", "DIRE_WOLF", "WEREWOLF", "SORCERER", "DOCTOR", "SEER", "APPRENTICE_SEER", "SPELLCASTER", "VAMPIRE", "WITCH"] as const;
 export type NightRole = (typeof NIGHT_ORDER)[number];
+/** Night turns that kill or guard against a kill: skipped on a first night without attacks. */
+export const LETHAL_TURNS: readonly NightRole[] = ["DOCTOR", "WITCH", "VAMPIRE"];
 export const FIRST_NIGHT_ONLY: readonly NightRole[] = ["CUPID", "MASON", "DIRE_WOLF"];
 
 export type ClassicPhase =
@@ -79,7 +81,7 @@ export interface VoteRecord { voterId: string; targetId: string | null; weight: 
 
 export type LogEntry =
   | { type: "DAWN"; night: number; deaths: Array<{ playerId: string; reason: DeathReason }>; diseaseBlocked: boolean }
-  | { type: "EXECUTION"; day: number; playerId: string | null; votes: VoteRecord[] }
+  | { type: "EXECUTION"; day: number; playerId: string | null; votes: VoteRecord[]; /** Players who died of heartbreak right after the vote (a lover followed). */ heartbreakIds?: string[] }
   | { type: "HUNTER"; hunterId: string; targetId: string | null; deaths: Array<{ playerId: string; reason: DeathReason }> }
   | { type: "AFK_ELIM"; playerId: string; deaths: Array<{ playerId: string; reason: DeathReason }> }
   | { type: "AFK_PROMOTION"; night: number; role: NightRole }

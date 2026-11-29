@@ -19,22 +19,41 @@ function sameKey(a: NarrationKey, b: NarrationKey) {
   return a.phase === b.phase && a.night === b.night && a.day === b.day && a.role === b.role;
 }
 
-export function narrationLines(prev: NarrationKey | null, next: PublicView): VoiceLine[] {
+export function narrationLines(prev: NarrationKey | null, next: PublicView, random: () => number = Math.random): VoiceLine[] {
   const key = narrationKey(next);
   if (prev && sameKey(prev, key)) return [];
   const lines: VoiceLine[] = [];
   const nameOf = (id: string | null) => next.players.find((player) => player.id === id)?.name ?? "";
   const lastLog = next.log.at(-1);
   const fromNight = prev?.phase === "NIGHT_TURN" || prev?.phase === "NIGHT_INTRO";
+  // A first night without attacks has no outcome to announce: the day just opens.
+  const quietNight = !next.canHunt;
+  const dawnEntry = () => [...next.log].reverse().find((entry) => entry.type === "DAWN");
   const dawnLine = () => {
     const dawn = [...next.log].reverse().find((entry) => entry.type === "DAWN");
-    const victims = dawn && dawn.type === "DAWN" ? dawn.deadPlayerIds.map(nameOf).filter(Boolean) : [];
-    return victims.length === 0 ? classicVoice.dawnNoKill() : classicVoice.dawnKills(victims);
+    const victimCount = dawn && dawn.type === "DAWN" ? dawn.deadPlayerIds.length : 0;
+    // Static, nameless variants: the dead are shown on screen, and the line never says whether the Guardian Angel lives.
+    return classicVoice.morning(victimCount, (next.composition.DOCTOR ?? 0) > 0, random);
+  };
+  /** The morning announcement, plus the double-grief line when a lover followed one of the night's dead. */
+  const dawnLines = (): VoiceLine[] => {
+    const dawn = dawnEntry();
+    return [dawnLine(), ...(dawn && dawn.type === "DAWN" && dawn.heartbreak ? [classicVoice.loversMorning()] : [])];
   };
 
   // A vote just resolved (left OPEN_VOTING / TIE_REVOTE without another tie).
   if (prev && (prev.phase === "OPEN_VOTING" || prev.phase === "TIE_REVOTE") && key.phase !== "TIE_DEFENSE" && lastLog?.type === "EXECUTION") {
     lines.push(lastLog.playerId ? classicVoice.execution(nameOf(lastLog.playerId)) : classicVoice.noExecution());
+    // A lover was executed and the partner fell with them.
+    if (lastLog.heartbreak) lines.push(classicVoice.loversDayVote());
+  }
+  // A Prince survived the vote: announce who he is before the night opens.
+  if (prev && (prev.phase === "OPEN_VOTING" || prev.phase === "TIE_REVOTE") && key.phase !== "TIE_DEFENSE" && lastLog?.type === "PRINCE") lines.push(classicVoice.princeReveal(nameOf(lastLog.playerId)));
+  // The Hunter just fired: announce the shot before whatever comes next (the morning/night opening).
+  if (prev?.phase === "HUNTER_REVENGE" && key.phase !== "HUNTER_REVENGE" && lastLog?.type === "HUNTER" && lastLog.targetId) {
+    lines.push(classicVoice.hunterFire(random));
+    // The shot killed a lover: their partner follows.
+    if (lastLog.heartbreak) lines.push(classicVoice.loversHeartbreak(random));
   }
   switch (key.phase) {
     case "NIGHT_INTRO":
@@ -48,11 +67,11 @@ export function narrationLines(prev: NarrationKey | null, next: PublicView): Voi
       break;
     case "HUNTER_REVENGE":
       // A Hunter killed overnight: announce the dawn first, then the shot.
-      if (fromNight) lines.push(dawnLine());
+      if (fromNight) lines.push(...dawnLines());
       if (next.hunterId) lines.push(classicVoice.hunter(nameOf(next.hunterId)));
       break;
     case "DAY_DISCUSSION":
-      if (fromNight) lines.push(dawnLine());
+      if (fromNight && !quietNight) lines.push(...dawnLines());
       lines.push(classicVoice.dayStart());
       break;
     case "OPEN_VOTING":

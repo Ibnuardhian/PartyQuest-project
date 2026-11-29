@@ -1,14 +1,15 @@
+/* The sky layers are absolute (not fixed), so they stay inside the TV page and never paint over a neighbouring pane (the dev bench). */
 /* TV / shared display: time-of-day theme (sunlit day, moonlit night), roster states, game over, fluid layout. */
-.ww-tv { position: relative; isolation: isolate; background: #060a12; color: #e2e8f0; transition: background-color .7s, color .7s;
+.ww-tv { position: relative; isolation: isolate; overflow-x: clip; background: #060a12; color: #e2e8f0; transition: background-color .7s, color .7s;
   --tv-card: #0e1626; --tv-card-line: rgba(34, 211, 238, .25); --tv-text: #fff; --tv-sub: #94a3b8;
   --tv-panel: rgba(14, 22, 38, .72); --tv-panel-line: rgba(255, 255, 255, .12);
   --tv-alive-bg: rgba(16, 185, 129, .16); --tv-alive-ink: #6ee7b7; --tv-alive-line: rgba(16, 185, 129, .4);
   --tv-fresh-bg: rgba(76, 5, 25, .4); --tv-fresh-line: rgba(244, 63, 94, .55); --tv-fresh-ink: #fecdd3;
   --tv-old-bg: #090e17; --tv-old-line: rgba(255, 255, 255, .12); --tv-old-ink: #94a3b8;
   --tv-bar: rgba(30, 27, 75, .42); --tv-bar-line: rgba(129, 140, 248, .3); --tv-bar-ink: #e0e7ff; --tv-timer: #a5b4fc; }
-.ww-tv::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; transition: opacity .7s;
+.ww-tv::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; transition: opacity .7s;
   background: radial-gradient(ellipse at 50% -12%, rgba(30, 27, 75, .55), transparent 62%); }
-.ww-tv::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .7s;
+.ww-tv::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .7s;
   background: radial-gradient(circle at 94% -6%, rgba(250, 204, 21, .18), transparent 40%), linear-gradient(to bottom, #f0f9ff, #fff 55%, rgba(236, 253, 245, .4)); }
 .ww-tv.is-day { background: #f8fcff; color: #0f172a; --ww-text: #0f172a; --ww-muted: #475569; --ww-line: #bae6fd; --ww-accent: #38bdf8aa; --ww-accent-solid: #0284c7;
   --tv-card: rgba(255, 255, 255, .92); --tv-card-line: #bae6fd; --tv-text: #0f172a; --tv-sub: #475569;
@@ -115,3 +116,7 @@
 @media (prefers-reduced-motion: reduce) { .tv-timer.is-urgent { animation: none; } .ww-tv, .ww-tv::before, .ww-tv::after, .tv-card, .tv-panel, .tv-badge, .tv-narration { transition: none; } }
 /* The shared theme paints every h2 in --ww-text; the hero headline uses the TV text colour instead. */
 .ww-tv h2.tv-hero-title { color: var(--tv-text); font-weight: 700; }
+.tv-banner.is-prince { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+.ww-tv:not(.is-day) .tv-banner.is-prince { background: rgba(120, 53, 15, .35); border-color: rgba(251, 191, 36, .6); color: #fde68a; }
+.tv-banner-pill.is-gold { background: #f59e0b; color: #1c1917; }
+.tv-pill.is-prince { background: rgba(245, 158, 11, .2); color: #f59e0b; border-color: rgba(245, 158, 11, .6); }
