@@ -140,7 +140,7 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
     case "MASON": {
       // Same wording as the Werewolves' meeting: only the partners, each with their role, in bold.
       const partners = Object.entries(view.knownRoles).filter(([id, role]) => id !== me && role === "MASON").map(([id, role]) => `${nameOf(view, id)} (${roleName(role as ClassicRole)})`);
-      return <p className="ww-result">Rekan Mason kamu: <strong>{partners.join(", ")}</strong>.</p>;
+      return <p className="ww-result">Rekan Mason kamu: <strong>{partners.join(", ")}</strong>. Saling lindungi saat diskusi siang agar kalian tetap hidup.</p>;
     }
     default:
       return null;
