@@ -175,7 +175,7 @@
     {
       "key": "CLASSIC_TURN_WEREWOLF_MEET",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/turn_werewolf_meet.mp3",
+      "file": "/audio/werewolf/classic/narration/turn_werewolf_meet.mp3",
       "seconds": 10.5,
       "text": "Fase pengenalan Werewolf dimulai. Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar.",
       "elevenlabsText": "[serious] Fase pengenalan Werewolf dimulai. [low voice] Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar."
@@ -347,7 +347,7 @@
     {
       "key": "CLASSIC_MORNING_SAFE_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_safe_01.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_safe_01.mp3",
       "seconds": 11.2,
       "text": "Matahari terbit dengan tenang di atas desa... Keajaiban terjadi semalam! Tidak ada darah yang tumpah, dan seluruh warga terbangun dengan selamat pagi ini!",
       "elevenlabsText": "[relieved] Matahari terbit dengan tenang di atas desa... [happy] Keajaiban terjadi semalam! Tidak ada darah yang tumpah, dan seluruh warga terbangun dengan selamat pagi ini!"
@@ -355,7 +355,7 @@
     {
       "key": "CLASSIC_MORNING_SAFE_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_safe_02.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_safe_02.mp3",
       "seconds": 11.5,
       "text": "Fajar menyingsing... membawa angin pagi yang sejuk. Ancaman kegelapan semalam berhasil dipatahkan! Hari ini, desa kita utuh tanpa kehilangan satu nyawa pun!",
       "elevenlabsText": "[calm] Fajar menyingsing... membawa angin pagi yang sejuk. [confident] Ancaman kegelapan semalam berhasil dipatahkan! Hari ini, desa kita utuh tanpa kehilangan satu nyawa pun!"
@@ -363,7 +363,7 @@
     {
       "key": "CLASSIC_MORNING_1DEAD_STD_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_1dead_std_01.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_1dead_std_01.mp3",
       "seconds": 11.4,
       "text": "Matahari terbit di balik kabut tebal... membawa kabar duka bagi seluruh desa. Kegelapan semalam merenggut satu nyawa... Satu warga ditemukan tak bernyawa pagi ini!",
       "elevenlabsText": "[somber] Matahari terbit di balik kabut tebal... membawa kabar duka bagi seluruh desa. [sad] Kegelapan semalam merenggut satu nyawa... Satu warga ditemukan tak bernyawa pagi ini!"
@@ -371,7 +371,7 @@
     {
       "key": "CLASSIC_MORNING_1DEAD_STD_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_1dead_std_02.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_1dead_std_02.mp3",
       "seconds": 10.7,
       "text": "Pagi tiba, namun suasana desa terasa mencekam. Para pemburu malam telah beraksi... Satu penduduk desa tidak akan pernah bangun lagi hari ini!",
       "elevenlabsText": "[serious] Pagi tiba, namun suasana desa terasa mencekam. [darkly] Para pemburu malam telah beraksi... Satu penduduk desa tidak akan pernah bangun lagi hari ini!"
@@ -379,7 +379,7 @@
     {
       "key": "CLASSIC_MORNING_1DEAD_GA_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_1dead_ga_01.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_1dead_ga_01.mp3",
       "seconds": 12.6,
       "text": "Fajar menyingsing... namun langit desa terasa kelam. Semalam, perisai Guardian Angel gagal menahan serangan dari kegelapan... Satu warga ditemukan tak bernyawa pagi ini!",
       "elevenlabsText": "[somber] Fajar menyingsing... namun langit desa terasa kelam. [sad] Semalam, perisai Guardian Angel gagal menahan serangan dari kegelapan... Satu warga ditemukan tak bernyawa pagi ini!"
@@ -387,7 +387,7 @@
     {
       "key": "CLASSIC_MORNING_1DEAD_GA_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_1dead_ga_02.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_1dead_ga_02.mp3",
       "seconds": 11.9,
       "text": "Matahari terbit, menyinari jejak tragedi di tengah desa. Penjagaan Guardian Angel belum cukup untuk menyelamatkan semua orang semalam... Satu nyawa kembali melayang!",
       "elevenlabsText": "[serious] Matahari terbit, menyinari jejak tragedi di tengah desa. [regretful] Penjagaan Guardian Angel belum cukup untuk menyelamatkan semua orang semalam... Satu nyawa kembali melayang!"
@@ -395,7 +395,7 @@
     {
       "key": "CLASSIC_MORNING_MULTIDEAD_STD_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_multidead_std_01.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_multidead_std_01.mp3",
       "seconds": 10.8,
       "text": "Pagi ini... desa terbangun dalam kepanikan yang luar biasa! Malam tadi adalah pembantaian... Lebih dari satu warga ditemukan tewas mengenaskan!",
       "elevenlabsText": "[shocked] Pagi ini... desa terbangun dalam kepanikan yang luar biasa! [darkly] Malam tadi adalah pembantaian... Lebih dari satu warga ditemukan tewas mengenaskan!"
@@ -403,7 +403,7 @@
     {
       "key": "CLASSIC_MORNING_MULTIDEAD_STD_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_multidead_std_02.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_multidead_std_02.mp3",
       "seconds": 12,
       "text": "Langit pagi tampak merah membara... pertanda malapetaka besar telah terjadi. Kegelapan mengamuk tanpa ampun semalam... Beberapa nyawa warga sekaligus telah melayang!",
       "elevenlabsText": "[somber] Langit pagi tampak merah membara... pertanda malapetaka besar telah terjadi. [sad] Kegelapan mengamuk tanpa ampun semalam... Beberapa nyawa warga sekaligus telah melayang!"
@@ -411,7 +411,7 @@
     {
       "key": "CLASSIC_MORNING_MULTIDEAD_GA_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_multidead_ga_01.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_multidead_ga_01.mp3",
       "seconds": 11.4,
       "text": "Pagi ini... desa diselimuti duka yang mendalam! Penjagaan Guardian Angel kewalahan menghadapi teror semalam... Lebih dari satu warga ditemukan tak bernyawa!",
       "elevenlabsText": "[shocked] Pagi ini... desa diselimuti duka yang mendalam! [desperate] Penjagaan Guardian Angel kewalahan menghadapi teror semalam... Lebih dari satu warga ditemukan tak bernyawa!"
@@ -419,7 +419,7 @@
     {
       "key": "CLASSIC_MORNING_MULTIDEAD_GA_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/morning_multidead_ga_02.mp3",
+      "file": "/audio/werewolf/classic/narration/morning_multidead_ga_02.mp3",
       "seconds": 12.5,
       "text": "Fajar tiba membawa mimpi buruk bagi seluruh penduduk. Sayap pelindung Guardian Angel tak mampu membendung serangan bertubi-tubi semalam... Beberapa nyawa warga sekaligus melayang pagi ini!",
       "elevenlabsText": "[serious] Fajar tiba membawa mimpi buruk bagi seluruh penduduk. [sad] Sayap pelindung Guardian Angel tak mampu membendung serangan bertubi-tubi semalam... Beberapa nyawa warga sekaligus melayang pagi ini!"
@@ -427,7 +427,7 @@
     {
       "key": "CLASSIC_HUNTER_FIRE_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/hunter_fire_01.mp3",
+      "file": "/audio/werewolf/classic/narration/hunter_fire_01.mp3",
       "seconds": 10.2,
       "text": "Bidikan telah terkunci... pelatuk pun ditarik! Tembakan terakhir sang Pemburu tepat mengenai sasaran! Satu pemain lagi harus gugur hari ini!",
       "elevenlabsText": "[determined] Bidikan telah terkunci... pelatuk pun ditarik! [shocked] Tembakan terakhir sang Pemburu tepat mengenai sasaran! Satu pemain lagi harus gugur hari ini!"
@@ -435,7 +435,7 @@
     {
       "key": "CLASSIC_HUNTER_FIRE_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/hunter_fire_02.mp3",
+      "file": "/audio/werewolf/classic/narration/hunter_fire_02.mp3",
       "seconds": 8.2,
       "text": "Pemburu tidak pernah pergi sendirian... Peluru terakhirnya melesat menembus kerumunan, dan menyeret satu nyawa bersamanya!",
       "elevenlabsText": "[darkly] Pemburu tidak pernah pergi sendirian... [serious] Peluru terakhirnya melesat menembus kerumunan, dan menyeret satu nyawa bersamanya!"
@@ -443,7 +443,7 @@
     {
       "key": "CLASSIC_HUNTER_FIRE_03",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/hunter_fire_03.mp3",
+      "file": "/audio/werewolf/classic/narration/hunter_fire_03.mp3",
       "seconds": 9.4,
       "text": "Keputusan akhir telah dibuat! Suara tembakan menggema... Sang Pemburu telah memilih siapa yang akan menemaninya dalam kematian!",
       "elevenlabsText": "[angry] Keputusan akhir telah dibuat! [shocked] Suara tembakan menggema... Sang Pemburu telah memilih siapa yang akan menemaninya dalam kematian!"
@@ -451,7 +451,7 @@
     {
       "key": "CLASSIC_LOVERS_HEARTBREAK_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/lovers_heartbreak_01.mp3",
+      "file": "/audio/werewolf/classic/narration/lovers_heartbreak_01.mp3",
       "seconds": 11.2,
       "text": "Dua jiwa yang telah dipersatukan oleh panah Cupid tak sanggup hidup terpisah... Menyusul kepergian pasangannya, satu warga lagi memilih mengakhiri hidupnya dalam duka!",
       "elevenlabsText": "[somber] Dua jiwa yang telah dipersatukan oleh panah Cupid tak sanggup hidup terpisah... [sad] Menyusul kepergian pasangannya, satu warga lagi memilih mengakhiri hidupnya dalam duka!"
@@ -459,7 +459,7 @@
     {
       "key": "CLASSIC_LOVERS_HEARTBREAK_02",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/lovers_heartbreak_02.mp3",
+      "file": "/audio/werewolf/classic/narration/lovers_heartbreak_02.mp3",
       "seconds": 11.2,
       "text": "Cinta sejati di desa ini ternyata membawa petaka... Kematian satu orang telah memutus benang takdir pasangannya... Satu nyawa kembali melayang menyusul kekasihnya!",
       "elevenlabsText": "[serious] Cinta sejati di desa ini ternyata membawa petaka... [regretful] Kematian satu orang telah memutus benang takdir pasangannya... Satu nyawa kembali melayang menyusul kekasihnya!"
@@ -467,7 +467,7 @@
     {
       "key": "CLASSIC_LOVERS_MORNING_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/lovers_morning_01.mp3",
+      "file": "/audio/werewolf/classic/narration/lovers_morning_01.mp3",
       "seconds": 14.1,
       "text": "Namun bukan hanya itu... fajar pagi ini membawa duka ganda! Salah satu korban semalam ternyata terikat janji suci Cupid... Tak kuasa menahan kehilangan, pasangannya pun ditemukan tak bernyawa di sampingnya!",
       "elevenlabsText": "[shocked] Namun bukan hanya itu... fajar pagi ini membawa duka ganda! [sad] Salah satu korban semalam ternyata terikat janji suci Cupid... Tak kuasa menahan kehilangan, pasangannya pun ditemukan tak bernyawa di sampingnya!"
@@ -475,7 +475,7 @@
     {
       "key": "CLASSIC_LOVERS_DAY_VOTE_01",
       "mode": "classic",
-      "file": "/audio/werewolf/narration/lovers_day_vote_01.mp3",
+      "file": "/audio/werewolf/classic/narration/lovers_day_vote_01.mp3",
       "seconds": 13.3,
       "text": "Eksekusi warga hari ini memicu tragedi yang tak terduga... Sosok yang baru saja kalian singkirkan adalah pasangan pilihan Cupid... Kehilangan belahan jiwanya, satu pemain lagi ikut gugur seketika!",
       "elevenlabsText": "[somber] Eksekusi warga hari ini memicu tragedi yang tak terduga... [sad] Sosok yang baru saja kalian singkirkan adalah pasangan pilihan Cupid... Kehilangan belahan jiwanya, satu pemain lagi ikut gugur seketika!"

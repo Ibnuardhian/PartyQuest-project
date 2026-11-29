@@ -206,7 +206,7 @@ describe("the Werewolves' first-night meeting call", () => {
   it("replaces the hunting call while the pack only meets, and the hunting call returns when attacks are on", () => {
     const meeting = toTurn(readyAll(game(LIST)), "WEREWOLF");
     const said = narrationLines(narrationKey(buildPublicView(readyAll(game(LIST)))), buildPublicView(meeting)).map((line) => line.clip);
-    expect(said).toEqual(["/audio/werewolf/narration/turn_werewolf_meet.mp3"]);
+    expect(said).toEqual(["/audio/werewolf/classic/narration/turn_werewolf_meet.mp3"]);
     const base = game(LIST);
     const hunting = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WEREWOLF");
     const huntingSaid = narrationLines(narrationKey(buildPublicView(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }))), buildPublicView(hunting)).map((line) => line.clip);
