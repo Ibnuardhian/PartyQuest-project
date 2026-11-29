@@ -107,6 +107,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diperbaiki
 
+- **Suara bawaan pemain dan dev kembali ElevenLabs**: pilihan suara lama yang tersimpan di browser (mis. Microsoft dari percobaan) tidak lagi memaksa Microsoft, karena pemilih suara sudah disembunyikan dan tidak bisa diubah lagi. Kunci penyimpanan dinaikkan ke `pq-werewolf-voice-v2`, sehingga semua perangkat mengikuti bawaan server. Catatan dev: setelah memindahkan atau menambah berkas suara, jalankan `docker compose restart web`; server dev yang masih memegang voice pack lama menganggap paket ElevenLabs belum siap dan jatuh ke Microsoft.
 - **Layar HP di dev sandbox tidak lagi tertutup warna putih** saat TV bertema siang tampil di sebelahnya: lapisan langit TV memakai posisi `fixed` yang menutupi seluruh jendela; kini `absolute` di dalam halaman TV.
 - **Hunter yang gugur tidak melihat daftar semua role sebelum menembak** (mode penonton): daftar baru muncul setelah ia menembak, supaya bocoran role tidak memengaruhi tembakannya. Dijaga di sisi server.
 - **Layar TV kembali ke lobi saat room dibuka lagi**: sebelumnya, setelah game selesai dan host membuka lobi, TV masih menampilkan voting terakhir. Sekarang saat status room `lobby`, TV menampilkan lobi (kode QR dan daftar pemain beserta statusnya); hasil ronde tetap tampil selama room berstatus selesai.
