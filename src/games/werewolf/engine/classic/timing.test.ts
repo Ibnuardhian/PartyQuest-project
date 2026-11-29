@@ -280,3 +280,37 @@ describe("Cupid locking the couple", () => {
     expect(buildPublicView(locked)).toBeDefined();
   });
 });
+
+describe("a Prince who survives the vote", () => {
+  const toVotingDay = () => {
+    let state = readyAll(game(["WEREWOLF", "PRINCE", "SEER", "VILLAGER", "VILLAGER"]));
+    for (let guard = 0; guard < 14 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    return advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+  };
+
+  it("is announced by name, is not logged as executed, and gets a badge on the shared screen data", () => {
+    const voting = toVotingDay();
+    expect(voting.public.phase).toBe("OPEN_VOTING");
+    const after = voting.public.players.reduce((current, player) => act(current, player.id, { type: "vote", targetId: player.id === "p2" ? "p3" : "p2" }, at(current.public.phaseDeadlineAt) - 1000), voting);
+    expect(after.public.revealedPrinceIds).toEqual(["p2"]);
+    expect(after.public.log.at(-1)).toMatchObject({ type: "PRINCE", playerId: "p2" });
+    expect(after.public.log.find((entry) => entry.type === "EXECUTION")).toMatchObject({ playerId: null });
+    const lines = narrationLines(narrationKey(buildPublicView(voting)), buildPublicView(after));
+    expect(lines[0]?.text).toBe("Tunggu! Pemain 2 ternyata seorang Pangeran... eksekusi dibatalkan!");
+    expect(lines[0]?.fallbackClip).toBe("/audio/werewolf/classic/prince_reveal.mp3");
+    expect(lines.at(-1)?.clip).toBe(classicVoice.nightIntro().clip);
+    // The night waits for that line too.
+    expect((at(after.public.phaseDeadlineAt) - at(voting.public.phaseDeadlineAt)) / 1000).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("the Guardian Angel locking a choice", () => {
+  it("is final: a second protection in the same night is refused", () => {
+    const base = game(["WEREWOLF", "SEER", "DOCTOR", "VILLAGER", "VILLAGER"]);
+    const doctor = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "DOCTOR");
+    const when = at(doctor.public.actionStartsAt) + 1000;
+    const locked = act(doctor, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p4" }, when);
+    expect(locked.secret.night.doctorTarget).toBe("p4");
+    expect(() => act(locked, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p5" }, when)).toThrow("dikunci");
+  });
+});

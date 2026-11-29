@@ -172,6 +172,8 @@ export function morningKeys(victimCount: number, guardianInRoom: boolean): reado
 const HUNTER_FIRE_KEYS = ["CLASSIC_HUNTER_FIRE_01", "CLASSIC_HUNTER_FIRE_02", "CLASSIC_HUNTER_FIRE_03"] as const;
 
 export const classicVoice = {
+  /** A Prince survived the vote and is revealed (named line, with the static clip as its fallback). */
+  princeReveal: (princeName: string) => nameLine("PRINCE_REVEAL", { princeName }),
   /** The Hunter's shot has been fired (three dramatic variants, picked at random). */
   hunterFire: (random: () => number = Math.random): VoiceLine => packLine(HUNTER_FIRE_KEYS[Math.min(HUNTER_FIRE_KEYS.length - 1, Math.floor(random() * HUNTER_FIRE_KEYS.length))]!),
   hunterFireVariants: (): VoiceLine[] => HUNTER_FIRE_KEYS.map((key) => packLine(key)),

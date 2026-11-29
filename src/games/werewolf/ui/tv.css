@@ -116,3 +116,7 @@
 @media (prefers-reduced-motion: reduce) { .tv-timer.is-urgent { animation: none; } .ww-tv, .ww-tv::before, .ww-tv::after, .tv-card, .tv-panel, .tv-badge, .tv-narration { transition: none; } }
 /* The shared theme paints every h2 in --ww-text; the hero headline uses the TV text colour instead. */
 .ww-tv h2.tv-hero-title { color: var(--tv-text); font-weight: 700; }
+.tv-banner.is-prince { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+.ww-tv:not(.is-day) .tv-banner.is-prince { background: rgba(120, 53, 15, .35); border-color: rgba(251, 191, 36, .6); color: #fde68a; }
+.tv-banner-pill.is-gold { background: #f59e0b; color: #1c1917; }
+.tv-pill.is-prince { background: rgba(245, 158, 11, .2); color: #f59e0b; border-color: rgba(245, 158, 11, .6); }

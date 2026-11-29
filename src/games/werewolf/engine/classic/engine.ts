@@ -122,7 +122,8 @@ function startNight(draft: ClassicGameState, now: number) {
   // The vote that just ended is announced before the night opens; wait for both.
   const last = pub.log.at(-1);
   const executedName = last?.type === "EXECUTION" && last.playerId ? pub.players.find((player) => player.id === last.playerId)?.name ?? null : null;
-  setPhase(draft, "NIGHT_INTRO", Math.max(PHASE_SECONDS.nightIntro, nightIntroSpeech(executedName, hunterJustFired(draft))), now);
+  const princeName = last?.type === "PRINCE" ? pub.players.find((player) => player.id === last.playerId)?.name ?? null : null;
+  setPhase(draft, "NIGHT_INTRO", Math.max(PHASE_SECONDS.nightIntro, nightIntroSpeech(executedName, hunterJustFired(draft), princeName)), now);
 }
 
 function nextNightTurn(draft: ClassicGameState, now: number) {
@@ -217,7 +218,9 @@ function resolveVoting(draft: ClassicGameState, now: number) {
   }
   finishDayVoting(draft);
   const executedId = leaders.length === 1 ? leaders[0]! : null;
-  pub.log.push({ type: "EXECUTION", day: pub.dayNumber, playerId: executedId, votes: records });
+  // A Prince who is spared is not logged as executed (his reveal is logged right after).
+  const princeSpared = executedId !== null && draft.secret.roles[executedId] === "PRINCE" && !pub.revealedPrinceIds.includes(executedId);
+  pub.log.push({ type: "EXECUTION", day: pub.dayNumber, playerId: princeSpared ? null : executedId, votes: records });
   if (executedId && draft.secret.roles[executedId] === "TANNER") {
     applyDeaths(draft, [{ playerId: executedId, reason: "EXECUTION" }]);
     endGame(draft, { faction: "TANNER", playerIds: [executedId] });
@@ -391,6 +394,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
       switch (action.actionType) {
         case "DOCTOR_PROTECT": {
           requireNightTurn(draft, "DOCTOR", actor.playerId);
+          if (night.doctorTarget) fail("Perlindungan sudah dikunci.");
           const target = requireLivingTarget(draft, action.targetId, actor.playerId, true);
           if (target === secret.doctorLastTarget) fail("Guardian Angel tidak boleh melindungi pemain yang sama dua malam berturut-turut.");
           night.doctorTarget = target;

@@ -30,8 +30,8 @@ export function speechSeconds(lines: readonly VoiceLine[]) {
 }
 
 /** The night opens (after a vote's execution line, when there was one). */
-export function nightIntroSpeech(executedName: string | null, hunterFired = false) {
-  return speechSeconds([...(hunterFired ? [longestHunterFire()] : []), ...(executedName ? [classicVoice.execution(executedName)] : []), classicVoice.nightIntro()]);
+export function nightIntroSpeech(executedName: string | null, hunterFired = false, princeName: string | null = null) {
+  return speechSeconds([...(hunterFired ? [longestHunterFire()] : []), ...(princeName ? [classicVoice.princeReveal(princeName)] : []), ...(executedName ? [classicVoice.execution(executedName)] : []), classicVoice.nightIntro()]);
 }
 
 /** A night turn: the previous turn's "time is up" line (not on the first turn), then this role's call. */

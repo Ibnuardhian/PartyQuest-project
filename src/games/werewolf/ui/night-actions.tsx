@@ -25,6 +25,7 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
   const [wolfFirst, setWolfFirst] = useState<string | null>(null);
   const [wolfSecond, setWolfSecond] = useState<string | null>(null);
   const [convert, setConvert] = useState<boolean | null>(null);
+  const [doctorPick, setDoctorPick] = useState<string | null>(null);
   const me = view.you.playerId;
   const alive = view.public.players.filter((player) => player.alive);
   const others = alive.filter((player) => player.id !== me);
@@ -92,10 +93,15 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
     case "VAMPIRE": return pickOther("Pilih satu pemain untuk digigit. Ia akan binasa setelah voting siang berikutnya, kecuali dilindungi malam ini.", "VAMPIRE_BITE");
     case "DOCTOR": {
       const allowed = alive.filter((player) => player.id !== view.doctor?.lastTarget);
+      // Pick a name, then lock it with the button; once locked it is final (like Cupid's couple).
+      const locked = Boolean(view.doctor?.tonight);
+      const chosen = locked ? view.doctor!.tonight : doctorPick;
+      const chosenName = allowed.find((player) => player.id === chosen)?.name;
       return <>
-        <p className="ww-night-hint">Pilih satu pemain untuk dilindungi malam ini. Kamu tidak boleh melindungi pemain yang sama dua malam berturut-turut.</p>
-        <TargetList players={allowed} selectedId={view.doctor?.tonight ?? null} disabled={busy} onPick={(id) => void perform({ type: "night-action", actionType: "DOCTOR_PROTECT", targetId: id })} />
-        {skip}
+        <p className="ww-night-hint">Pilih satu pemain untuk dilindungi malam ini, lalu kunci pilihanmu. Kamu tidak boleh melindungi pemain yang sama dua malam berturut-turut.</p>
+        <TargetList players={allowed} selectedId={chosen} disabled={busy || locked} onPick={setDoctorPick} />
+        <button type="button" className={`ww-button ww-lock${locked ? " is-locked" : ""}`} disabled={busy || locked || !doctorPick} onClick={() => doctorPick && void perform({ type: "night-action", actionType: "DOCTOR_PROTECT", targetId: doctorPick })}>{locked ? "Perlindungan terkunci ✓" : chosenName ? `Lindungi ${chosenName}` : "Pilih pemain dulu"}</button>
+        {!locked && skip}
       </>;
     }
     case "SEER":

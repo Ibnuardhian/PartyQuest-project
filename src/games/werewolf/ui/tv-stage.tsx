@@ -44,6 +44,7 @@ function Roster({ view, deaths }: { view: View; deaths: Record<string, DeathInfo
     return <li key={player.id} className={`tv-card is-${info.state}${voted ? " has-voted" : ""}${view.tiedPlayerIds.includes(player.id) ? " is-tied" : ""}`}>
       <strong className="tv-name">{player.name}</strong>
       <span className={`tv-pill is-${info.state}`}>{info.label}</span>
+      {view.revealedPrinceIds.includes(player.id) && info.state === "alive" && <span className="tv-pill is-prince">Pangeran</span>}
       {info.state === "alive" && (voted || player.hasAfkPenalty) && <small className="tv-note">{voted ? "✓ sudah memilih" : "AFK"}</small>}
     </li>;
   })}</ul>;
@@ -139,6 +140,8 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
   const dawnVictims = lastDawn?.type === "DAWN" ? lastDawn.deadPlayerIds.map(nameOf) : [];
   const showDawn = view && (view.phase === "DAY_DISCUSSION" || view.phase === "OPEN_VOTING") && lastDawn?.type === "DAWN" && lastDawn.night === view.dayNumber;
   const recap = view && view.lastVoteReveal && view.lastVoteReveal.length > 0 && ["TIE_DEFENSE", "NIGHT_INTRO", "HUNTER_REVENGE"].includes(view.phase);
+  const lastEntry = view?.log.at(-1);
+  const princeName = lastEntry?.type === "PRINCE" ? nameOf(lastEntry.playerId) : null;
   const urgent = !night && secondsLeft !== null && secondsLeft > 0 && secondsLeft < 10;
   const speaking = narratorLeft !== null && narratorLeft > 0;
   const phaseLabel = view ? `${PHASE_LABELS[view.phase]}${view.activeNightRole && view.phase === "NIGHT_TURN" ? ` · ${roleName(view.activeNightRole)}` : ""}` : "Lobi";
@@ -168,6 +171,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
           {showDawn && (dawnVictims.length > 0
             ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
             : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai — tidak ada korban semalam.</strong></div>)}
+          {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran — eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
           <Roster view={view} deaths={deaths} />
           {recap && <VoteRecap view={view} nameOf={nameOf} />}
         </>}

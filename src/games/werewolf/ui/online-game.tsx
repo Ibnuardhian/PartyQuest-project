@@ -227,6 +227,7 @@ function DayAnnouncement({ view, nameOf }: ViewProps) {
   const reveal = view.public.lastVoteReveal;
   return <>
     {last?.type === "DAWN" && <p className="ww-result">{last.deadPlayerIds.length === 0 ? "Tidak ada korban semalam." : `Korban semalam: ${last.deadPlayerIds.map(nameOf).join(", ")}.`}</p>}
+    {last?.type === "PRINCE" && <p className="ww-result is-prince">{nameOf(last.playerId)} ternyata seorang Pangeran — eksekusi dibatalkan!</p>}
     {last?.type === "HUNTER" && <p className="ww-result">Pemburu menembak {nameOf(last.targetId)}.</p>}
     {reveal && reveal.length > 0 && (view.public.phase === "TIE_DEFENSE" || view.public.phase === "NIGHT_INTRO" || view.public.phase === "HUNTER_REVENGE") && <VoteMatrix reveal={reveal} nameOf={nameOf} />}
   </>;

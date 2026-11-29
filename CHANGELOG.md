@@ -15,6 +15,9 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Pangeran yang selamat dari voting kini diumumkan**: suara (kalimat bernama "Tunggu! … ternyata seorang Pangeran... eksekusi dibatalkan!" dengan klip statis sebagai cadangan), banner emas di layar TV, lencana "Pangeran" pada kartu pemain, dan baris di layar pemain. Pangeran yang selamat tidak lagi dicatat sebagai "dieksekusi" di riwayat. Tenggat malam menunggu kalimat itu.
+- **Guardian Angel mengunci pilihannya seperti Cupid**: pilih nama, lalu tombol "Lindungi NAMA" (berborder); setelah dikunci menjadi hijau "Perlindungan terkunci ✓", nonaktif, dan server menolak perlindungan kedua pada malam yang sama.
+- **Tombol "Lewati giliran" berborder kuning** saat dipilih (Witch dan role lain).
 - **Teks pengenalan Mason disamakan dengan Werewolf**: hanya "Rekan Mason kamu: **Nama (Mason)**" (tebal, tanpa nama sendiri dan tanpa kalimat tambahan).
 - **Layar tembakan terakhir Hunter muat satu layar HP**: banner ringkas `NAPAS TERAKHIR PEMBURU` menggantikan kartu "Kamu telah tereliminasi"; bar merah yang menyusut di bawah timer; rincian voting dalam akordeon tertutup ("Lihat rincian voting ▾") dengan titik "Memilihmu" pada pemain yang memilih Hunter; grid target 2 kolom dengan target terpilih berborder merah dan ikon bidik; tombol tembak di bawah: "Pilih target dulu" (abu-abu) lalu `TEMBAK NAMA` (merah) setelah memilih. Bila Hunter gugur di malam hari, ringkasan korban semalam ditampilkan sebagai gantinya.
 - **Tombol kunci pasangan Cupid** berborder jelas, dan setelah dikunci menjadi hijau "Pasangan terkunci ✓", nonaktif, dan pilihan pemain ikut terkunci. Server menolak pilihan kedua ("Pasangan sudah dikunci").
