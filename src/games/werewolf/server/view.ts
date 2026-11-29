@@ -122,7 +122,9 @@ export function buildPlayerView(state: ClassicGameState, viewer: { userId: strin
   const secret = state.secret;
   const role = secret.roles[viewer.userId]!;
   const turn: NightRole | null = activeNightRole(state);
-  const myTurn = Boolean(me.alive && turn && turnRoles(turn).includes(role));
+  // The Apprentice Seer only takes part in the Seer's turn once the Seer has fallen.
+  const apprenticeSleeps = turn === "SEER" && role === "APPRENTICE_SEER" && state.public.players.some((player) => player.alive && secret.roles[player.id] === "SEER");
+  const myTurn = Boolean(me.alive && turn && turnRoles(turn).includes(role) && !apprenticeSleeps);
   const wolfTurn = myTurn && turn === "WEREWOLF";
   const lovers = secret.lovers;
   const knowsLovers = lovers && (lovers.includes(viewer.userId) || (role === "CUPID" && me.alive) || secret.originalRoles[viewer.userId] === "CUPID");

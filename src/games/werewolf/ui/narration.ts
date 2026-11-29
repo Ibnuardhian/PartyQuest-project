@@ -9,19 +9,21 @@ import type { WerewolfView } from "@/games/werewolf/ui/labels";
  */
 type PublicView = WerewolfView["public"];
 
-export interface NarrationKey { phase: ClassicPhase; night: number; day: number; role: NightRole | null }
+export interface NarrationKey { phase: ClassicPhase; night: number; day: number; role: NightRole | null; /** The Troublemaker has called a second vote today. */ secondVote: boolean }
 
 export function narrationKey(view: PublicView): NarrationKey {
-  return { phase: view.phase, night: view.nightNumber, day: view.dayNumber, role: view.activeNightRole };
+  return { phase: view.phase, night: view.nightNumber, day: view.dayNumber, role: view.activeNightRole, secondVote: view.secondVoteQueued };
 }
 
 function sameKey(a: NarrationKey, b: NarrationKey) {
-  return a.phase === b.phase && a.night === b.night && a.day === b.day && a.role === b.role;
+  return a.phase === b.phase && a.night === b.night && a.day === b.day && a.role === b.role && a.secondVote === b.secondVote;
 }
 
 export function narrationLines(prev: NarrationKey | null, next: PublicView, random: () => number = Math.random): VoiceLine[] {
   const key = narrationKey(next);
   if (prev && sameKey(prev, key)) return [];
+  // Inside the same voting phase, the Troublemaker just called a second vote: announce it (without naming anyone).
+  if (prev && key.secondVote && !prev.secondVote && prev.phase === key.phase && key.phase === "OPEN_VOTING") return [classicVoice.troublemakerDouble()];
   const lines: VoiceLine[] = [];
   const nameOf = (id: string | null) => next.players.find((player) => player.id === id)?.name ?? "";
   const lastLog = next.log.at(-1);

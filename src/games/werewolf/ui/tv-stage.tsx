@@ -171,6 +171,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
           {showDawn && (dawnVictims.length > 0
             ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
             : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai — tidak ada korban semalam.</strong></div>)}
+          {view.secondVoteQueued && view.phase === "OPEN_VOTING" && <div className="tv-banner is-prince" role="status"><strong>Troublemaker memanggil voting kedua hari ini!</strong><span className="tv-banner-pill is-gold">VOTING KEDUA</span></div>}
           {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran — eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
           <Roster view={view} deaths={deaths} />
           {recap && <VoteRecap view={view} nameOf={nameOf} />}

@@ -57,6 +57,8 @@ export function activeNightRole(state: ClassicGameState): NightRole | null {
 
 /** Roles whose holders act in a night turn: the Werewolf turn belongs to every hunting pack member. */
 export function turnRoles(turn: NightRole): readonly ClassicRole[] {
+  // The Apprentice Seer has no turn of his own: once the Seer has fallen he takes part in the Seer's turn.
+  if (turn === "SEER") return ["SEER", "APPRENTICE_SEER"];
   return turn === "WEREWOLF" ? HUNTING_ROLES : [turn];
 }
 
@@ -267,7 +269,11 @@ function strikeAfk(draft: ClassicGameState, playerId: string): Death[] {
 
 function holdersOf(state: ClassicGameState, role: NightRole) {
   const roles = turnRoles(role);
-  return alivePlayers(state).filter((player) => roles.includes(state.secret.roles[player.id]!));
+  const apprenticeSleeps = role === "SEER" && seerAlive(state);
+  return alivePlayers(state).filter((player) => {
+    const held = state.secret.roles[player.id]!;
+    return roles.includes(held) && !(apprenticeSleeps && held === "APPRENTICE_SEER");
+  });
 }
 
 function promoteReplacement(draft: ClassicGameState, afkId: string, role: NightRole, ctx: ClassicContext, excluded: Set<string>) {
@@ -288,7 +294,6 @@ function promoteReplacement(draft: ClassicGameState, afkId: string, role: NightR
  */
 function turnNeedsAction(draft: ClassicGameState, role: NightRole) {
   return role !== "MASON"
-    && !(role === "APPRENTICE_SEER" && seerAlive(draft))
     && !(role === "WEREWOLF" && (draft.secret.werewolvesDiseased || !isHuntingNight(draft)))
     && !(role === "WITCH" && draft.secret.witchHealUsed && draft.secret.witchPoisonUsed);
 }
@@ -354,6 +359,7 @@ function requireNightTurn(state: ClassicGameState, turn: NightRole, actorId: str
   if (activeNightRole(state) !== turn) fail("Bukan giliran role ini.");
   if (!isAlive(state, actorId)) fail("Pemain yang tereliminasi tidak dapat beraksi.");
   if (!turnRoles(turn).includes(state.secret.roles[actorId]!)) fail("Role kamu tidak dapat melakukan aksi ini.");
+  if (turn === "SEER" && state.secret.roles[actorId] === "APPRENTICE_SEER" && seerAlive(state)) fail("Seer masih hidup; Apprentice Seer belum dapat menerawang.");
 }
 
 export function applyClassicAction(state: ClassicGameState, actor: Actor, action: ClassicAction, ctx: ClassicContext): ClassicGameState {
@@ -411,10 +417,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
           break;
         }
         case "SEER_INSPECT": {
-          const turn = activeNightRole(draft);
-          if (turn !== "SEER" && turn !== "APPRENTICE_SEER") fail("Bukan giliran role ini.");
-          requireNightTurn(draft, turn, actor.playerId);
-          if (turn === "APPRENTICE_SEER" && seerAlive(draft)) fail("Seer masih hidup; Apprentice Seer belum dapat menerawang.");
+          requireNightTurn(draft, "SEER", actor.playerId);
           if (night.seerTarget) fail("Seer sudah menerawang malam ini.");
           const target = requireLivingTarget(draft, action.targetId, actor.playerId, false);
           night.seerTarget = target;

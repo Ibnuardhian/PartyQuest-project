@@ -169,7 +169,7 @@ Eleven roles were added to `CLASSIC_ROLES`. `APPRENTICE_SEER` is a base role; th
 
 | Role | Side | Rule |
 |---|---|---|
-| Apprentice Seer | Warga | Own night turn, always paced. Reads like the Seer, but only while no Seer is alive. |
+| Apprentice Seer | Warga | No night turn or voice call of his own. While the Seer lives he sleeps; once the Seer has fallen he sees a private "WARISAN MATA BATIN AKTIF" card and reads in the Seer's turn like the Seer (a game with no Seer still has that turn for him). |
 | Prince | Warga | The first time he would die by execution (vote or Vampire doom) he survives and is revealed to everyone. The next one kills him. |
 | Troublemaker | Warga | Once per game, during the first vote of a day (`second-vote`), he queues a second vote: after the first execution resolves, a fresh vote runs the same day. Independent of the ONUW Troublemaker. |
 | Spellcaster | Warga | Night turn: silences one player. The name is public at dawn and the player may not speak that day (voting stays allowed). Cleared when the next night starts. |

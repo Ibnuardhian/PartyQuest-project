@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClassicAction, ClassicGameState, ClassicRole, NightRole } from "@/games/werewolf/contract";
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame } from "@/games/werewolf/engine/classic/engine";
 import { daySpeech, lineSeconds, MIN_ACTION_SECONDS, nightIntroSpeech, OVERTIME_SECONDS, turnSpeech } from "@/games/werewolf/engine/classic/timing";
-import { buildPublicView } from "@/games/werewolf/server/view";
+import { buildPlayerView, buildPublicView } from "@/games/werewolf/server/view";
 import { narrationKey, narrationLines } from "@/games/werewolf/ui/narration";
 import { VOICE_PACK, classicVoice } from "@/games/werewolf/voice/templates";
 
@@ -352,5 +352,48 @@ describe("Cupid's lovers dying together", () => {
 
   it("has both heartbreak variants for a lover who follows another death", () => {
     expect(classicVoice.loversHeartbreak(() => 0).clip).not.toBe(classicVoice.loversHeartbreak(() => 0.9).clip);
+  });
+});
+
+describe("the Troublemaker's second vote", () => {
+  it("is announced once (nameless) when called, and the Troublemaker's view says it is spent", async () => {
+    const { buildPlayerView } = await import("@/games/werewolf/server/view");
+    let state = readyAll(game(["WEREWOLF", "TROUBLEMAKER", "SEER", "VILLAGER", "VILLAGER"]));
+    for (let guard = 0; guard < 14 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    const voting = advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+    expect(buildPlayerView(voting, { userId: "p2", isHost: false })?.troublemaker).toEqual({ available: true });
+    expect(buildPlayerView(voting, { userId: "p3", isHost: false })?.troublemaker).toBeNull();
+    const called = act(voting, "p2", { type: "second-vote" }, at(voting.public.phaseDeadlineAt) - 1000);
+    const lines = narrationLines(narrationKey(buildPublicView(voting)), buildPublicView(called));
+    expect(lines.map((line) => line.clip)).toEqual([classicVoice.troublemakerDouble().clip]);
+    expect(narrationLines(narrationKey(buildPublicView(called)), buildPublicView(called))).toEqual([]);
+    expect(buildPlayerView(called, { userId: "p2", isHost: false })?.troublemaker).toEqual({ available: false });
+  });
+});
+
+describe("the Apprentice Seer's turn", () => {
+  const night = (list: ClassicRole[], seerDead = false) => {
+    const base = game(list);
+    const players = seerDead ? base.public.players.map((player) => base.secret.roles[player.id] === "SEER" ? { ...player, alive: false } : player) : base.public.players;
+    return readyAll({ ...base, settings: { ...base.settings, firstNightKill: true }, public: { ...base.public, players } });
+  };
+  const list: ClassicRole[] = ["WEREWOLF", "SEER", "APPRENTICE_SEER", "VILLAGER", "VILLAGER"];
+
+  it("never gets a night turn or a voice call of its own", () => {
+    for (const seerDead of [false, true]) expect(night(list, seerDead).public.nightQueue).not.toContain("APPRENTICE_SEER" as never);
+  });
+
+  it("sees the Seer's turn as his own only after the Seer has fallen", () => {
+    const aliveView = buildPlayerView(toTurn(night(list), "SEER"), { userId: "p3", isHost: false })!;
+    expect(aliveView.you.isMyTurn).toBe(false);
+    const deadView = buildPlayerView(toTurn(night(list, true), "SEER"), { userId: "p3", isHost: false })!;
+    expect(deadView.you.isMyTurn).toBe(true);
+    expect(deadView.seerAlive).toBe(false);
+  });
+
+  it("is not struck as AFK for sleeping through the Seer's turn while the Seer lives", () => {
+    const seerTurn = toTurn(night(list), "SEER");
+    const forced = act(seerTurn, "p1", { type: "force-advance" }, at(seerTurn.public.actionStartsAt) + 1000);
+    expect(forced.public.players.find((player) => player.id === "p3")?.hasAfkPenalty).toBe(false);
   });
 });
