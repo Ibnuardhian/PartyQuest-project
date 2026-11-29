@@ -15,6 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Apprentice Seer tidak dipanggil di malam 1 bila game punya Seer**: belum ada yang mati, jadi Seer pasti hidup dan tidak ada yang diwarisi. Dari malam 2 giliran itu tetap ada walau Seer hidup, supaya urutan malam tidak membocorkan apakah Seer sudah gugur; bila game tidak punya Seer, Apprentice tetap bertindak sejak malam 1.
 - **Folder suara dipisah per penyuara**: `public/audio/werewolf/elevenlabs/` (bawaan) dan `public/audio/werewolf/microsoft/` (cadangan), masing-masing berisi `classic/` (termasuk `classic/narration/`) dan `onuw/`. Voice pack tetap memakai jalur netral `/audio/werewolf/...`; folder penyuara menggantikan awalannya. Sebelum konfigurasi server tiba, narator sudah mengasumsikan ElevenLabs. Generator, pengukur durasi, server, dan tes disesuaikan.
 - **Pangeran yang selamat dari voting kini diumumkan**: suara (kalimat bernama "Tunggu! … ternyata seorang Pangeran... eksekusi dibatalkan!" dengan klip statis sebagai cadangan), banner emas di layar TV, lencana "Pangeran" pada kartu pemain, dan baris di layar pemain. Pangeran yang selamat tidak lagi dicatat sebagai "dieksekusi" di riwayat. Tenggat malam menunggu kalimat itu.
 - **Guardian Angel mengunci pilihannya seperti Cupid**: pilih nama, lalu tombol "Lindungi NAMA" (berborder); setelah dikunci menjadi hijau "Perlindungan terkunci ✓", nonaktif, dan server menolak perlindungan kedua pada malam yang sama.
@@ -39,6 +40,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Ditambahkan
 
+- **Kartu "WARISAN MATA BATIN AKTIF" untuk Apprentice Seer** (privat, di HP pemain yang bersangkutan, tanpa suara): muncul sekali pada malam pertama setelah Seer gugur, dengan lencana `SEER (PEWARIS)`, animasi masuk dan cahaya lembut, dan tombol "Mengerti" (diingat per game di perangkat itu). Menghormati "kurangi gerakan".
 - **Tombol kemampuan Troublemaker** (tugas 8.9): saat voting pertama hari itu, Troublemaker yang hidup melihat "Pakai voting kedua" dengan konfirmasi ketuk-dua-kali; sekali per permainan, hasilnya "Voting kedua sudah kamu panggil". Pemanggilannya diumumkan oleh narator (klip statis tanpa nama), banner "VOTING KEDUA" di TV, dan voting kedua dimainkan di hari yang sama setelah eksekusi pertama.
 - **Narasi Cupid (pasangan yang mati bersama)**: empat klip baru untuk kedua penyuara. `lovers_morning_01` diputar tepat setelah pengumuman pagi bila salah satu korban malam adalah kekasih dan pasangannya menyusul; `lovers_day_vote_01` setelah kalimat eksekusi bila kekasih dieksekusi voting; `lovers_heartbreak_01/02` (acak) setelah tembakan Hunter yang mengenai kekasih. Log publik kini menandai `heartbreak`, dan tenggat fase menunggu klip-klip ini.
 - **Klip narasi tambahan dikumpulkan dalam satu folder `classic/narration/`** (`public/audio/werewolf/classic/narration/` untuk Microsoft, `public/audio/werewolf/elevenlabs/classic/narration/` untuk ElevenLabs): klip pagi, tembakan Hunter, kekasih, dan panggilan perkenalan Werewolf. Semuanya kalimat mode Classic, jadi berada di bawah `classic/` bersama kalimat dasar mode itu.

@@ -122,7 +122,10 @@ function startNight(draft: ClassicGameState, now: number) {
   // A first night without attacks is only for getting to know each other: roles that kill or protect against a kill
   // (Guardian Angel, Witch, Vampire) are not called; Seer, Mason, Cupid and the other information roles still are.
   const quietNight = !isHuntingNight(draft);
-  pub.nightQueue = NIGHT_ORDER.filter((role) => turnConfigured(draft.settings, role) && (pub.nightNumber === 1 || !FIRST_NIGHT_ONLY.includes(role)) && !(quietNight && LETHAL_TURNS.includes(role)));
+  // On night 1 nobody has died yet, so a Seer in the game is certainly alive: the Apprentice has nothing to inherit and is not called.
+  // From night 2 the turn stays in the queue even while the Seer lives, so listening to the pacing never reveals whether the Seer died.
+  const seerInGame = (draft.settings.roles.SEER ?? 0) > 0;
+  pub.nightQueue = NIGHT_ORDER.filter((role) => turnConfigured(draft.settings, role) && (pub.nightNumber === 1 || !FIRST_NIGHT_ONLY.includes(role)) && !(quietNight && LETHAL_TURNS.includes(role)) && !(role === "APPRENTICE_SEER" && pub.nightNumber === 1 && seerInGame));
   // The silence cast last night ended with the day.
   pub.silencedId = null;
   pub.nightTurnIndex = 0;

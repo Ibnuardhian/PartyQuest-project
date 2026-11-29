@@ -411,3 +411,12 @@ body:has(.ww-is-night) { background: #000; }
 /* Troublemaker: the second-vote button asks for a second tap before it fires. */
 .ww-second-vote { display: grid; gap: 8px; margin-top: 4px; }
 .ww-button.ww-lock.is-confirming { border-color: #facc15; color: #fef08a; }
+
+/* The Apprentice Seer's private inheritance card: fades and scales in with a soft glow. */
+.ww-inherit { display: grid; gap: 8px; border: 1px solid rgba(34, 211, 238, .6); border-radius: 14px; padding: 16px; background: radial-gradient(circle at 50% 0%, rgba(34, 211, 238, .16), transparent 70%), rgba(8, 47, 73, .35); animation: ww-inherit-in .6s ease-out both, ww-inherit-glow 2.4s ease-in-out .6s infinite; }
+.ww-inherit h2 { margin: 0; font-size: 18px; letter-spacing: .06em; color: #67e8f9; }
+.ww-inherit p { margin: 0; color: var(--ww-text); font-size: 14px; line-height: 1.5; }
+.ww-inherit-badge { justify-self: start; border-radius: 999px; padding: 3px 12px; font-size: 11px; font-weight: 800; letter-spacing: .14em; color: #083344; background: #22d3ee; }
+@keyframes ww-inherit-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes ww-inherit-glow { 50% { box-shadow: 0 0 0 4px rgba(34, 211, 238, .12), 0 0 24px rgba(34, 211, 238, .28); } }
+@media (prefers-reduced-motion: reduce) { .ww-inherit { animation: none; } }

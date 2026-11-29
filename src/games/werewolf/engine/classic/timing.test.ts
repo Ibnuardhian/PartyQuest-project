@@ -370,3 +370,21 @@ describe("the Troublemaker's second vote", () => {
     expect(buildPlayerView(called, { userId: "p2", isHost: false })?.troublemaker).toEqual({ available: false });
   });
 });
+
+describe("the Apprentice Seer on the first night", () => {
+  const night = (list: ClassicRole[], nightNumber = 0) => {
+    const base = game(list);
+    return readyAll({ ...base, settings: { ...base.settings, firstNightKill: true }, public: { ...base.public, nightNumber } });
+  };
+
+  it("is not called on night 1 while a Seer is in the game (nobody has died yet), but is from night 2", () => {
+    const list: ClassicRole[] = ["WEREWOLF", "SEER", "APPRENTICE_SEER", "VILLAGER", "VILLAGER"];
+    expect(night(list).public.nightQueue).toContain("SEER");
+    expect(night(list).public.nightQueue).not.toContain("APPRENTICE_SEER");
+    expect(night(list, 1).public.nightQueue).toContain("APPRENTICE_SEER");
+  });
+
+  it("still acts on night 1 when the game has no Seer to inherit from", () => {
+    expect(night(["WEREWOLF", "APPRENTICE_SEER", "VILLAGER", "VILLAGER", "VILLAGER"]).public.nightQueue).toContain("APPRENTICE_SEER");
+  });
+});

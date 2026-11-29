@@ -82,6 +82,8 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const narratorSpeaking = narratorLeft !== null && narratorLeft > 0;
   const narration = useNarration(snapshot?.public ?? null, sessionId, Boolean(snapshot?.you.isHost && !snapshot.tvConnected), secondsLeft);
 
+  /** The Apprentice Seer's one-time "you inherited the Seer's power" card (remembered per game on this device). */
+  const [inheritanceSeen, setInheritanceSeen] = useState(() => inheritanceRemembered(sessionId));
   const performing = useRef(false);
 
   async function perform(action: Record<string, unknown>) {
@@ -151,6 +153,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
         </div>}
 
         {night && (!view.you.alive ? <DeadView view={view} nameOf={nameOf} /> : <div className="ww-night-stage">
+          {view.you.role === "APPRENTICE_SEER" && view.seerAlive === false && !inheritanceSeen && <InheritanceCard onDismiss={() => { setInheritanceSeen(true); rememberInheritance(sessionId); }} />}
           {view.you.isMyTurn
             ? <div key={`turn-${view.public.activeNightRole}`} className="ww-panel ww-fade"><span className="ww-your-turn">GILIRANMU</span><NightActionPanel view={view} busy={busy} perform={perform} /></div>
             : <div key="fake" className="ww-fade"><FakeTap key={targetCount} size={targetCount} /></div>}
@@ -241,6 +244,24 @@ function VoteMatrix({ reveal, nameOf }: { reveal: NonNullable<WerewolfSnapshot["
  * The Troublemaker's once-per-game ability, shown only to them during the first vote of a day: it calls a second vote
  * that is played the same day after this execution. A second press confirms it, so a stray tap cannot spend it.
  */
+function inheritanceKey(sessionId: string) { return `pq-ww-inherit-${sessionId}`; }
+function inheritanceRemembered(sessionId: string) {
+  try { return window.sessionStorage.getItem(inheritanceKey(sessionId)) === "1"; } catch { return false; }
+}
+function rememberInheritance(sessionId: string) {
+  try { window.sessionStorage.setItem(inheritanceKey(sessionId), "1"); } catch { /* the card simply shows again after a reload */ }
+}
+
+/** Private to the Apprentice Seer: shown once, on the first night after the Seer has fallen. */
+function InheritanceCard({ onDismiss }: { onDismiss: () => void }) {
+  return <section className="ww-inherit" role="status" aria-label="Warisan mata batin aktif">
+    <span className="ww-inherit-badge">SEER (PEWARIS)</span>
+    <h2>WARISAN MATA BATIN AKTIF</h2>
+    <p>Seer utama telah gugur. Mulai malam ini, kamu resmi mengambil alih peran Seer dan dapat menerawang satu pemain setiap malam.</p>
+    <button type="button" className="ww-button" onClick={onDismiss}>Mengerti</button>
+  </section>;
+}
+
 function SecondVote({ view, busy, perform }: Pick<ViewProps, "view"> & { busy: boolean; perform: (action: Record<string, unknown>) => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   if (!view.troublemaker || !view.you.alive) return null;
