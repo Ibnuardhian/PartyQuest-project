@@ -15,6 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Teks pengenalan Mason disamakan dengan Werewolf**: hanya "Rekan Mason kamu: **Nama (Mason)**" (tebal, tanpa nama sendiri dan tanpa kalimat tambahan).
 - **Layar tembakan terakhir Hunter muat satu layar HP**: banner ringkas `NAPAS TERAKHIR PEMBURU` menggantikan kartu "Kamu telah tereliminasi"; bar merah yang menyusut di bawah timer; rincian voting dalam akordeon tertutup ("Lihat rincian voting ▾") dengan titik "Memilihmu" pada pemain yang memilih Hunter; grid target 2 kolom dengan target terpilih berborder merah dan ikon bidik; tombol tembak di bawah: "Pilih target dulu" (abu-abu) lalu `TEMBAK NAMA` (merah) setelah memilih. Bila Hunter gugur di malam hari, ringkasan korban semalam ditampilkan sebagai gantinya.
 - **Tombol kunci pasangan Cupid** berborder jelas, dan setelah dikunci menjadi hijau "Pasangan terkunci ✓", nonaktif, dan pilihan pemain ikut terkunci. Server menolak pilihan kedua ("Pasangan sudah dikunci").
 - **Pagi setelah malam pertama tanpa serangan** tidak memutar klip pagi (morning_*): hari langsung dibuka dengan narasi diskusi, dan tenggat tidak menunggu klip itu.
