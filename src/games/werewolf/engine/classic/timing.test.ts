@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { ClassicAction, ClassicGameState, ClassicRole, NightRole } from "@/games/werewolf/contract";
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame } from "@/games/werewolf/engine/classic/engine";
 import { daySpeech, lineSeconds, MIN_ACTION_SECONDS, nightIntroSpeech, OVERTIME_SECONDS, turnSpeech } from "@/games/werewolf/engine/classic/timing";
-import { buildPublicView } from "@/games/werewolf/server/view";
+import { buildPlayerView, buildPublicView } from "@/games/werewolf/server/view";
 import { narrationKey, narrationLines } from "@/games/werewolf/ui/narration";
 import { VOICE_PACK, classicVoice } from "@/games/werewolf/voice/templates";
 
@@ -371,20 +371,29 @@ describe("the Troublemaker's second vote", () => {
   });
 });
 
-describe("the Apprentice Seer on the first night", () => {
-  const night = (list: ClassicRole[], nightNumber = 0) => {
+describe("the Apprentice Seer's turn", () => {
+  const night = (list: ClassicRole[], seerDead = false) => {
     const base = game(list);
-    return readyAll({ ...base, settings: { ...base.settings, firstNightKill: true }, public: { ...base.public, nightNumber } });
+    const players = seerDead ? base.public.players.map((player) => base.secret.roles[player.id] === "SEER" ? { ...player, alive: false } : player) : base.public.players;
+    return readyAll({ ...base, settings: { ...base.settings, firstNightKill: true }, public: { ...base.public, players } });
   };
+  const list: ClassicRole[] = ["WEREWOLF", "SEER", "APPRENTICE_SEER", "VILLAGER", "VILLAGER"];
 
-  it("is not called on night 1 while a Seer is in the game (nobody has died yet), but is from night 2", () => {
-    const list: ClassicRole[] = ["WEREWOLF", "SEER", "APPRENTICE_SEER", "VILLAGER", "VILLAGER"];
-    expect(night(list).public.nightQueue).toContain("SEER");
-    expect(night(list).public.nightQueue).not.toContain("APPRENTICE_SEER");
-    expect(night(list, 1).public.nightQueue).toContain("APPRENTICE_SEER");
+  it("never gets a night turn or a voice call of its own", () => {
+    for (const seerDead of [false, true]) expect(night(list, seerDead).public.nightQueue).not.toContain("APPRENTICE_SEER" as never);
   });
 
-  it("still acts on night 1 when the game has no Seer to inherit from", () => {
-    expect(night(["WEREWOLF", "APPRENTICE_SEER", "VILLAGER", "VILLAGER", "VILLAGER"]).public.nightQueue).toContain("APPRENTICE_SEER");
+  it("sees the Seer's turn as his own only after the Seer has fallen", () => {
+    const aliveView = buildPlayerView(toTurn(night(list), "SEER"), { userId: "p3", isHost: false })!;
+    expect(aliveView.you.isMyTurn).toBe(false);
+    const deadView = buildPlayerView(toTurn(night(list, true), "SEER"), { userId: "p3", isHost: false })!;
+    expect(deadView.you.isMyTurn).toBe(true);
+    expect(deadView.seerAlive).toBe(false);
+  });
+
+  it("is not struck as AFK for sleeping through the Seer's turn while the Seer lives", () => {
+    const seerTurn = toTurn(night(list), "SEER");
+    const forced = act(seerTurn, "p1", { type: "force-advance" }, at(seerTurn.public.actionStartsAt) + 1000);
+    expect(forced.public.players.find((player) => player.id === "p3")?.hasAfkPenalty).toBe(false);
   });
 });

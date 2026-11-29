@@ -104,9 +104,7 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
         {!locked && skip}
       </>;
     }
-    case "SEER":
-    case "APPRENTICE_SEER": {
-      if (turn === "APPRENTICE_SEER" && view.seerAlive) return <p className="ww-night-hint">Seer masih hidup. Kamu belum mewarisi kekuatannya; tunggu gilirannya selesai.</p>;
+    case "SEER": {
       const tonight = view.seerResults.find((result) => result.night === view.public.nightNumber);
       if (tonight) return <p className="ww-result" role="status"><strong>{nameOf(view, tonight.targetId)}</strong> terbaca sebagai <strong>{tonight.appearsAs === "WEREWOLF" ? "Werewolf" : "warga"}</strong>.</p>;
       return pickOther("Pilih satu pemain untuk diterawang.", "SEER_INSPECT");

@@ -67,16 +67,27 @@ describe("settings", () => {
 });
 
 describe("Apprentice Seer and Sorcerer", () => {
-  it("the Apprentice reads only once no Seer is alive, and the pack, Lycan and Lone Wolf read as Werewolf", () => {
-    // From night 2: on night 1 nobody has died yet, so the Apprentice is not called while a Seer is in the game.
-    const base = game(["WEREWOLF", "SEER", "APPRENTICE_SEER", "LYCAN", "LONE_WOLF", "SORCERER", "VILLAGER", "VILLAGER"]);
-    let state = toTurn(readyAll({ ...base, public: { ...base.public, nightNumber: 1 } }), "APPRENTICE_SEER");
-    expect(() => act(state, "p3", { type: "night-action", actionType: "SEER_INSPECT", targetId: "p4" })).toThrow("Seer masih hidup");
-    state = { ...state, public: { ...state.public, players: state.public.players.map((player) => player.id === "p2" ? { ...player, alive: false } : player) } };
+  it("the Apprentice has no turn of his own: he reads in the Seer's turn, and only once no Seer is alive", () => {
+    const list: ClassicRole[] = ["WEREWOLF", "SEER", "APPRENTICE_SEER", "LYCAN", "LONE_WOLF", "SORCERER", "VILLAGER", "VILLAGER"];
+    const alive = night(list);
+    expect(alive.public.nightQueue).toContain("SEER");
+    expect(alive.public.nightQueue).not.toContain("APPRENTICE_SEER" as never);
+    // While the Seer lives, the Apprentice sleeps through the Seer's turn.
+    const seerTurn = toTurn(alive, "SEER");
+    expect(() => act(seerTurn, "p3", { type: "night-action", actionType: "SEER_INSPECT", targetId: "p4" })).toThrow("Seer masih hidup");
+    // With the Seer gone he reads like the Seer: the pack, the Lycan and the Lone Wolf read as Werewolf.
+    const base = game(list);
+    const orphaned = { ...base, public: { ...base.public, players: base.public.players.map((player) => player.id === "p2" ? { ...player, alive: false } : player) } };
     for (const [target, appearsAs] of [["p4", "WEREWOLF"], ["p5", "WEREWOLF"], ["p6", "VILLAGER"], ["p7", "VILLAGER"]] as const) {
-      const read = act(toTurn(state, "APPRENTICE_SEER"), "p3", { type: "night-action", actionType: "SEER_INSPECT", targetId: target });
+      const read = act(toTurn(readyAll(orphaned), "SEER"), "p3", { type: "night-action", actionType: "SEER_INSPECT", targetId: target });
       expect(read.secret.seerResults.at(-1)).toMatchObject({ seerId: "p3", targetId: target, appearsAs });
     }
+  });
+
+  it("a game with an Apprentice but no Seer still has the Seer's turn, and the Apprentice acts in it", () => {
+    const state = toTurn(night(["WEREWOLF", "APPRENTICE_SEER", "VILLAGER", "VILLAGER", "VILLAGER"]), "SEER");
+    const read = act(state, "p2", { type: "night-action", actionType: "SEER_INSPECT", targetId: "p3" });
+    expect(read.secret.seerResults.at(-1)).toMatchObject({ seerId: "p2", targetId: "p3" });
   });
 
   it("the Sorcerer learns only whether the target is a Seer", () => {

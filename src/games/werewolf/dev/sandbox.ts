@@ -187,7 +187,6 @@ function nightMove(state: ClassicGameState, turn: NightRole, actorId: string, pi
     }
     case "DOCTOR": return night("DOCTOR_PROTECT", target(live(state).filter((player) => player.id !== state.secret.doctorLastTarget)));
     case "SEER": return night("SEER_INSPECT", target());
-    case "APPRENTICE_SEER": return live(state).some((player) => roles[player.id] === "SEER") ? null : night("SEER_INSPECT", target());
     case "SORCERER": return night("SORCERER_INSPECT", target());
     case "SPELLCASTER": return night("SPELLCASTER_SILENCE", target());
     case "VAMPIRE": return night("VAMPIRE_BITE", target());
