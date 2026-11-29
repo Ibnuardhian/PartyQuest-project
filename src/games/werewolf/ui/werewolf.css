@@ -370,3 +370,10 @@ body:has(.ww-is-night) { background: #000; }
 /* A pass the player chose (e.g. the Witch keeping her potions) lights up like a chosen target. */
 .ww-button.is-selected { border-color: #0ea5e959; box-shadow: inset 0 0 0 1px #0ea5e959; }
 .werewolf-theme .lb-card .lb-ready.on { background: transparent; color: #e2e8f0; border: 1px solid rgba(255, 255, 255, .3); }
+
+/* Mute / unmute icon button (TV header and the host's phone). */
+.ww-sound { display: inline-grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--ww-accent, rgba(14, 165, 233, .35)); background: transparent; color: var(--ww-text, #94a3b8); cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }
+.ww-sound svg { width: 22px; height: 22px; }
+.ww-sound:hover { background: rgba(14, 165, 233, .14); }
+.ww-sound.is-off { color: #f87171; border-color: rgba(248, 113, 113, .55); }
+.ww-sound:focus-visible { outline: 2px solid var(--ww-accent-solid, #0ea5e9); outline-offset: 2px; }

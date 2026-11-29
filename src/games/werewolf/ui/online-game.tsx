@@ -11,6 +11,7 @@ import { FACTION_LABELS, isNightPhase, PHASE_LABELS, roleName, type WerewolfSnap
 import { NightActionPanel } from "@/games/werewolf/ui/night-actions";
 import { HunterShot } from "@/games/werewolf/ui/hunter-shot";
 import { RoleCard } from "@/games/werewolf/ui/role-card";
+import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { TAP_COOLDOWN_MS } from "@/games/werewolf/ui/use-cooldown";
 import { formatSeconds, useCountdown, useElapsed } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
@@ -176,9 +177,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
         {view.you.isHost && phase !== "GAME_OVER" && <div className="ww-host">
           <span className="section-kicker">KONTROL HOST</span>
           {view.tvConnected && <span className="ww-muted">Suara moderator diputar di layar TV.</span>}
-          {narration.isAudioDevice && (narration.enabled
-            ? <button type="button" className="ww-button" onClick={narration.disable}>Matikan suara moderator</button>
-            : <button type="button" className="ww-button ww-primary" onClick={() => void narration.enable()}>Aktifkan suara moderator</button>)}
+          {narration.isAudioDevice && <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />}
           <button type="button" className="ww-button" disabled={busy} onClick={forceAdvance}>Paksa lanjut</button>
         </div>}
         {me && !me.canVote && me.alive && <p className="ww-notice">Hak voting kamu dicabut untuk putaran ini karena AFK.</p>}

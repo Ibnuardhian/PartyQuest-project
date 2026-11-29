@@ -10,6 +10,7 @@ import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
 import { FACTION_LABELS, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
 import { FACTION_LABEL, deathInfo, factionOf, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
+import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { MegaphoneIcon, MoonIcon, SunIcon, TrophyIcon } from "@/games/werewolf/ui/tv-icons";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
@@ -156,7 +157,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
           {secondsLeft !== null && (speaking
             ? <span className="tv-timer is-wait">Narator berbicara…</span>
             : <time className={`tv-timer${urgent ? " is-urgent" : ""}`}>{formatSeconds(secondsLeft)}</time>)}
-          {narration.enabled ? <button type="button" className="ww-button" onClick={narration.disable}>Matikan suara</button> : <button type="button" className="ww-button" onClick={() => void narration.enable()}>Nyalakan suara</button>}
+          <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />
         </header>
 
         {!view && <div className="tv-panel"><h2>Menunggu pemain</h2>{data.room.status === "lobby" && <QrCode className="ww-tv-qr" path={`/room/${data.room.code}`} label={`Pindai untuk bergabung · kode ${data.room.code}`} />}<ul className="tv-roster">{data.members.map((member) => <li key={member.name} className={`tv-card is-alive${member.ready ? " has-voted" : ""}`}><strong className="tv-name">{member.name}</strong><span className="tv-pill is-alive">{member.ready ? "Siap" : member.online ? "Online" : "Offline"}</span></li>)}</ul></div>}
@@ -172,7 +173,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
         </>}
 
         {/* Live moderator subtitle bar (docs/03 §3). */}
-        <p className="tv-narration" aria-live="polite">{night ? <MoonIcon /> : <MegaphoneIcon />}<span>{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Pilih “Nyalakan suara” agar TV menjadi narator.")}</span></p>
+        <p className="tv-narration" aria-live="polite">{night ? <MoonIcon /> : <MegaphoneIcon />}<span>{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Ketuk ikon speaker agar TV menjadi narator.")}</span></p>
       </>}
     </section>
     <SiteFooter left="WEREWOLF · TV" right="Layar baca-saja: role baru terbuka saat permainan selesai" />
