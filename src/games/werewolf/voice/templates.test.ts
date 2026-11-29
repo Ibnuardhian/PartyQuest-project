@@ -11,7 +11,7 @@ describe("voice pack", () => {
     expect(VOICE_PACK.items).toHaveLength(70);
     expect(VOICE_PACK.items.filter((item) => item.mode === "classic")).toHaveLength(51);
     for (const item of VOICE_PACK.items) {
-      const file = path.join(process.cwd(), "public", item.file);
+      const file = path.join(process.cwd(), "public", item.file.replace("/audio/werewolf/", "/audio/werewolf/microsoft/"));
       expect(statSync(file).size, item.file).toBeGreaterThan(1000);
     }
     expect(VOICE_PACK.voice).toBe("id-ID-ArdiNeural");

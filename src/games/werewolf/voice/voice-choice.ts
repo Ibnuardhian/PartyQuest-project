@@ -43,7 +43,7 @@ export function saveVoiceChoice(choice: VoiceChoice) {
  * emotion, and the nameless clip for the four named announcements (no API call during play).
  */
 export function applyVoiceChoice(narrator: Narrator, choice: VoiceChoice) {
-  narrator.setStaticBase(choice.provider === "elevenlabs" ? "/audio/werewolf/elevenlabs/" : "/audio/werewolf/");
+  narrator.setStaticBase(choice.provider === "elevenlabs" ? "/audio/werewolf/elevenlabs/" : "/audio/werewolf/microsoft/");
   narrator.setNamedLines(choice.provider === "elevenlabs" ? "generic" : "tts");
   narrator.setEffects(choice.effects);
 }

@@ -13,10 +13,12 @@ import { elevenLabsConfig, elevenLabsSpeech } from "@/lib/tts/elevenlabs";
 
 export type VoiceProvider = "microsoft" | "elevenlabs";
 
+/** Where each provider's clips live. The pack lists neutral `/audio/werewolf/...` paths; the provider folder replaces that prefix. */
 export const STATIC_PACK_BASE: Record<VoiceProvider, string> = {
-  microsoft: "/audio/werewolf/",
+  microsoft: "/audio/werewolf/microsoft/",
   elevenlabs: "/audio/werewolf/elevenlabs/",
 };
+const LOGICAL_BASE = "/audio/werewolf/";
 
 export function configuredProvider(env: Record<string, string | undefined> = process.env): VoiceProvider {
   return env.TTS_PROVIDER?.trim().toLowerCase() === "microsoft" ? "microsoft" : "elevenlabs";
@@ -24,7 +26,7 @@ export function configuredProvider(env: Record<string, string | undefined> = pro
 
 /** True once `npm run voice:generate -- --provider elevenlabs` has produced every file of the ElevenLabs pack. */
 export function elevenLabsPackReady() {
-  return VOICE_PACK.items.every((item) => existsSync(path.join(process.cwd(), "public", item.file.replace(STATIC_PACK_BASE.microsoft, STATIC_PACK_BASE.elevenlabs))));
+  return VOICE_PACK.items.every((item) => existsSync(path.join(process.cwd(), "public", item.file.replace(LOGICAL_BASE, STATIC_PACK_BASE.elevenlabs))));
 }
 
 /**

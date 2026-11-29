@@ -13,6 +13,7 @@ import { classicVoice, VOICE_PACK } from "@/games/werewolf/voice/templates";
  */
 const FACTIONS: WinnerFaction[] = ["VILLAGER", "WEREWOLF", "TANNER", "LOVERS", "LONE_WOLF", "VAMPIRE"];
 const publicFile = (url: string) => path.join(process.cwd(), "public", url);
+const microsoftFile = (url: string) => publicFile(url.replace("/audio/werewolf/", "/audio/werewolf/microsoft/"));
 const elevenLabsFile = (url: string) => publicFile(url.replace("/audio/werewolf/", "/audio/werewolf/elevenlabs/"));
 
 describe("Werewolf voice coverage", () => {
@@ -36,7 +37,7 @@ describe("Werewolf voice coverage", () => {
   });
 
   it("has an MP3 for every pack line, for both Microsoft and ElevenLabs", () => {
-    const missing = VOICE_PACK.items.flatMap((item) => [publicFile(item.file), elevenLabsFile(item.file)].filter((file) => !existsSync(file)).map((file) => path.relative(process.cwd(), file)));
+    const missing = VOICE_PACK.items.flatMap((item) => [microsoftFile(item.file), elevenLabsFile(item.file)].filter((file) => !existsSync(file)).map((file) => path.relative(process.cwd(), file)));
     expect(missing).toEqual([]);
   });
 });

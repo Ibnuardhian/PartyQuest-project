@@ -9,7 +9,7 @@
 //   --bilingual <strategy>  Microsoft only: off | segments | multilingual (default: bilingual.strategy in the JSON)
 //                           segments = Indonesian by Ardi + English role names by an English voice, joined into one MP3 (needs ffmpeg)
 //   --samples               write the comparison lines (bilingual.sampleKeys) to public/audio/werewolf/samples/<strategy>/
-// Microsoft output: public/audio/werewolf/<mode>/<file>; ElevenLabs output: public/audio/werewolf/elevenlabs/<mode>/<file>.
+// Microsoft output: public/audio/werewolf/microsoft/<mode>/<file>; ElevenLabs output: public/audio/werewolf/elevenlabs/<mode>/<file>.
 // Both services rate-limit bursts, so requests are spaced out and retried with backoff.
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -50,7 +50,7 @@ if (provider === "microsoft") {
   const presetId = process.env.TTS_PRESET || pack.activePreset;
   const preset = pack.presets[presetId];
   if (!preset) throw new Error(`Unknown preset "${presetId}". Choose one of: ${Object.keys(pack.presets).join(", ")}`);
-  outputBase = path.join(root, samples ? `public/audio/werewolf/samples/${sampleName ?? bilingual}` : "public/audio/werewolf");
+  outputBase = path.join(root, samples ? `public/audio/werewolf/samples/${sampleName ?? bilingual}` : "public/audio/werewolf/microsoft");
   const speaker = bilingual === "multilingual" ? multilingualVoice : bilingual === "segments" ? `${voice} + ${pack.bilingual.englishVoice}` : voice;
   describe = `Microsoft ${speaker}, preset ${presetId} (rate ${preset.rate}, pitch ${preset.pitch}), bilingual ${bilingual}`;
   const edge = async (speaker, lang, text, file) => {

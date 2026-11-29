@@ -15,6 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Folder suara dipisah per penyuara**: `public/audio/werewolf/elevenlabs/` (bawaan) dan `public/audio/werewolf/microsoft/` (cadangan), masing-masing berisi `classic/` (termasuk `classic/narration/`) dan `onuw/`. Voice pack tetap memakai jalur netral `/audio/werewolf/...`; folder penyuara menggantikan awalannya. Sebelum konfigurasi server tiba, narator sudah mengasumsikan ElevenLabs. Generator, pengukur durasi, server, dan tes disesuaikan.
 - **Pangeran yang selamat dari voting kini diumumkan**: suara (kalimat bernama "Tunggu! … ternyata seorang Pangeran... eksekusi dibatalkan!" dengan klip statis sebagai cadangan), banner emas di layar TV, lencana "Pangeran" pada kartu pemain, dan baris di layar pemain. Pangeran yang selamat tidak lagi dicatat sebagai "dieksekusi" di riwayat. Tenggat malam menunggu kalimat itu.
 - **Guardian Angel mengunci pilihannya seperti Cupid**: pilih nama, lalu tombol "Lindungi NAMA" (berborder); setelah dikunci menjadi hijau "Perlindungan terkunci ✓", nonaktif, dan server menolak perlindungan kedua pada malam yang sama.
 - **Tombol "Lewati giliran" berborder kuning** saat dipilih (Witch dan role lain).

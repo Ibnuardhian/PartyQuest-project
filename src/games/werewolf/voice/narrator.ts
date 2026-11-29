@@ -8,7 +8,10 @@
 
 import type { VoiceLine } from "@/games/werewolf/voice/templates";
 
-const DEFAULT_STATIC_BASE = "/audio/werewolf/";
+/** Clip paths in the voice pack are written under this neutral prefix; each provider's folder replaces it. */
+const LOGICAL_BASE = "/audio/werewolf/";
+/** Before the server config arrives the narrator already assumes the default voice, ElevenLabs. */
+const DEFAULT_STATIC_BASE = "/audio/werewolf/elevenlabs/";
 
 /** Public narrator settings from GET /api/games/werewolf/voice-config. */
 export interface VoiceConfig { provider: "microsoft" | "elevenlabs"; namedLines: "tts" | "generic"; staticBase: string; elevenLabsConfigured: boolean; elevenLabsPackReady: boolean; dramaticEffects: boolean }
@@ -167,8 +170,8 @@ export class Narrator {
   }
 
   private mapClip(clip: string | undefined) {
-    if (!clip || this.staticBase === DEFAULT_STATIC_BASE || !clip.startsWith(DEFAULT_STATIC_BASE)) return clip;
-    return this.staticBase + clip.slice(DEFAULT_STATIC_BASE.length);
+    if (!clip || !clip.startsWith(LOGICAL_BASE) || clip.startsWith(this.staticBase)) return clip;
+    return this.staticBase + clip.slice(LOGICAL_BASE.length);
   }
 
   constructor(options: NarratorOptions = {}) {
