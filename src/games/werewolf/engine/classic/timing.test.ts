@@ -206,7 +206,7 @@ describe("the Werewolves' first-night meeting call", () => {
   it("replaces the hunting call while the pack only meets, and the hunting call returns when attacks are on", () => {
     const meeting = toTurn(readyAll(game(LIST)), "WEREWOLF");
     const said = narrationLines(narrationKey(buildPublicView(readyAll(game(LIST)))), buildPublicView(meeting)).map((line) => line.clip);
-    expect(said).toEqual(["/audio/werewolf/classic/turn_werewolf_meet.mp3"]);
+    expect(said).toEqual(["/audio/werewolf/narration/turn_werewolf_meet.mp3"]);
     const base = game(LIST);
     const hunting = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }), "WEREWOLF");
     const huntingSaid = narrationLines(narrationKey(buildPublicView(readyAll({ ...base, settings: { ...base.settings, firstNightKill: true } }))), buildPublicView(hunting)).map((line) => line.clip);
@@ -312,5 +312,45 @@ describe("the Guardian Angel locking a choice", () => {
     const locked = act(doctor, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p4" }, when);
     expect(locked.secret.night.doctorTarget).toBe("p4");
     expect(() => act(locked, "p3", { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: "p5" }, when)).toThrow("dikunci");
+  });
+});
+
+describe("Cupid's lovers dying together", () => {
+  const LOVERS: ClassicRole[] = ["WEREWOLF", "CUPID", "SEER", "VILLAGER", "VILLAGER", "VILLAGER"];
+  const toDay = (state: ClassicGameState) => {
+    let current = state;
+    for (let guard = 0; guard < 16 && current.public.phase !== "DAY_DISCUSSION" && current.public.phase !== "HUNTER_REVENGE"; guard += 1) current = advanceClassic(current, at(current.public.overtimeEndsAt ?? current.public.phaseDeadlineAt)) ?? current;
+    return current;
+  };
+  const lovedGame = (firstNightKill: boolean) => {
+    const base = game(LOVERS);
+    let state = toTurn(readyAll({ ...base, settings: { ...base.settings, firstNightKill } }), "CUPID");
+    state = act(state, "p2", { type: "night-action", actionType: "CUPID_LINK", targetId: "p4", secondaryTargetId: "p5" }, at(state.public.actionStartsAt) + 1000);
+    return state;
+  };
+
+  it("after a night kill: the morning line, then the double-grief line", () => {
+    let state = lovedGame(true);
+    state = act(toTurn(state, "WEREWOLF"), "p1", { type: "wolf-target", targetId: "p4" }, at(toTurn(state, "WEREWOLF").public.actionStartsAt) + 1000);
+    const before = narrationKey(buildPublicView(state));
+    const day = toDay(state);
+    expect(day.public.players.filter((player) => !player.alive).map((player) => player.id).sort()).toEqual(["p4", "p5"]);
+    const lines = narrationLines(before, buildPublicView(day), () => 0).map((line) => line.clip);
+    expect(lines).toEqual([classicVoice.morning(2, false, () => 0).clip, classicVoice.loversMorning().clip, classicVoice.dayStart().clip]);
+  });
+
+  it("after a vote on one lover: the execution line, then the lovers-vote line", () => {
+    const base = lovedGame(false);
+    let state = base;
+    for (let guard = 0; guard < 16 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    const voting = advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+    const after = voting.public.players.reduce((current, player) => act(current, player.id, { type: "vote", targetId: player.id === "p4" ? "p3" : "p4" }, at(current.public.phaseDeadlineAt) - 1000), voting);
+    expect(after.public.players.filter((player) => !player.alive).map((player) => player.id).sort()).toEqual(["p4", "p5"]);
+    const lines = narrationLines(narrationKey(buildPublicView(voting)), buildPublicView(after), () => 0);
+    expect(lines.map((line) => line.clip ?? "TTS")).toEqual(["TTS", classicVoice.loversDayVote().clip, classicVoice.nightIntro().clip]);
+  });
+
+  it("has both heartbreak variants for a lover who follows another death", () => {
+    expect(classicVoice.loversHeartbreak(() => 0).clip).not.toBe(classicVoice.loversHeartbreak(() => 0.9).clip);
   });
 });

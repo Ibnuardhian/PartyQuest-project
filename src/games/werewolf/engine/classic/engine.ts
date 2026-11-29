@@ -86,6 +86,15 @@ function setSpokenPhase(draft: ClassicGameState, phase: ClassicPhase, speechSeco
 }
 
 /** Names of the players who died at the dawn that has just been resolved, or null when no dawn is pending. */
+/** A lover followed the one who just died: the last night's dawn, the last vote, or the Hunter's shot (as the log says). */
+function heartbreakIn(draft: ClassicGameState, type: "DAWN" | "EXECUTION" | "HUNTER"): boolean {
+  const last = draft.public.log.at(-1);
+  if (!last || last.type !== type) return false;
+  if (last.type === "EXECUTION") return (last.heartbreakIds?.length ?? 0) > 0;
+  if (last.type === "DAWN" || last.type === "HUNTER") return last.deaths.some((death) => death.reason === "HEARTBREAK");
+  return false;
+}
+
 /** True when the last thing that happened was a Hunter's shot at someone (the narrator announces it first). */
 function hunterJustFired(draft: ClassicGameState): boolean {
   const last = draft.public.log.at(-1);
@@ -123,7 +132,7 @@ function startNight(draft: ClassicGameState, now: number) {
   const last = pub.log.at(-1);
   const executedName = last?.type === "EXECUTION" && last.playerId ? pub.players.find((player) => player.id === last.playerId)?.name ?? null : null;
   const princeName = last?.type === "PRINCE" ? pub.players.find((player) => player.id === last.playerId)?.name ?? null : null;
-  setPhase(draft, "NIGHT_INTRO", Math.max(PHASE_SECONDS.nightIntro, nightIntroSpeech(executedName, hunterJustFired(draft), princeName)), now);
+  setPhase(draft, "NIGHT_INTRO", Math.max(PHASE_SECONDS.nightIntro, nightIntroSpeech(executedName, hunterJustFired(draft), princeName, { heartbreakShot: heartbreakIn(draft, "HUNTER"), heartbreakVote: heartbreakIn(draft, "EXECUTION") })), now);
 }
 
 function nextNightTurn(draft: ClassicGameState, now: number) {
@@ -156,7 +165,7 @@ function enterPhase(draft: ClassicGameState, phase: "DAY_DISCUSSION" | "NIGHT_IN
   }
   draft.public.dayNumber = draft.public.nightNumber;
   draft.public.skipDiscussionIds = [];
-  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(isHuntingNight(draft) ? dawnVictimNames(draft) : null, (draft.settings.roles.DOCTOR ?? 0) > 0, hunterJustFired(draft)), draft.settings.dayDiscussionSeconds, now);
+  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(isHuntingNight(draft) ? dawnVictimNames(draft) : null, (draft.settings.roles.DOCTOR ?? 0) > 0, hunterJustFired(draft), { heartbreakShot: heartbreakIn(draft, "HUNTER"), loversNight: heartbreakIn(draft, "DAWN") }), draft.settings.dayDiscussionSeconds, now);
 }
 
 /** Hunter shots resolve before the win check, because a shot can change the outcome. */
@@ -165,7 +174,7 @@ function afterDeaths(draft: ClassicGameState, now: number, resume: "DAY_DISCUSSI
   if (pub.hunterQueue.length > 0) {
     pub.resumePhase = resume;
     const hunterName = pub.players.find((player) => player.id === pub.hunterQueue[0])?.name ?? "";
-    setSpokenPhase(draft, "HUNTER_REVENGE", hunterSpeech(hunterName, resume === "DAY_DISCUSSION" ? dawnVictimNames(draft) : null, (draft.settings.roles.DOCTOR ?? 0) > 0), PHASE_SECONDS.hunterRevenge, now);
+    setSpokenPhase(draft, "HUNTER_REVENGE", hunterSpeech(hunterName, resume === "DAY_DISCUSSION" ? dawnVictimNames(draft) : null, (draft.settings.roles.DOCTOR ?? 0) > 0, heartbreakIn(draft, "DAWN")), PHASE_SECONDS.hunterRevenge, now);
     return;
   }
   const winner = evaluateWinner(draft);
@@ -220,7 +229,8 @@ function resolveVoting(draft: ClassicGameState, now: number) {
   const executedId = leaders.length === 1 ? leaders[0]! : null;
   // A Prince who is spared is not logged as executed (his reveal is logged right after).
   const princeSpared = executedId !== null && draft.secret.roles[executedId] === "PRINCE" && !pub.revealedPrinceIds.includes(executedId);
-  pub.log.push({ type: "EXECUTION", day: pub.dayNumber, playerId: princeSpared ? null : executedId, votes: records });
+  const execution = { type: "EXECUTION" as const, day: pub.dayNumber, playerId: princeSpared ? null : executedId, votes: records, heartbreakIds: [] as string[] };
+  pub.log.push(execution);
   if (executedId && draft.secret.roles[executedId] === "TANNER") {
     applyDeaths(draft, [{ playerId: executedId, reason: "EXECUTION" }]);
     endGame(draft, { faction: "TANNER", playerIds: [executedId] });
@@ -235,7 +245,7 @@ function resolveVoting(draft: ClassicGameState, now: number) {
       pub.log.push({ type: "PRINCE", day: pub.dayNumber, playerId: id });
       continue;
     }
-    applyDeaths(draft, [{ playerId: id, reason: "EXECUTION" }]);
+    for (const death of applyDeaths(draft, [{ playerId: id, reason: "EXECUTION" }])) if (death.reason === "HEARTBREAK") execution.heartbreakIds.push(death.playerId);
   }
   // The Troublemaker's second vote is played before night falls, unless the game ends first.
   const resume = pub.secondVoteQueued ? "OPEN_VOTING" : "NIGHT_INTRO";

@@ -81,7 +81,7 @@ export interface VoteRecord { voterId: string; targetId: string | null; weight: 
 
 export type LogEntry =
   | { type: "DAWN"; night: number; deaths: Array<{ playerId: string; reason: DeathReason }>; diseaseBlocked: boolean }
-  | { type: "EXECUTION"; day: number; playerId: string | null; votes: VoteRecord[] }
+  | { type: "EXECUTION"; day: number; playerId: string | null; votes: VoteRecord[]; /** Players who died of heartbreak right after the vote (a lover followed). */ heartbreakIds?: string[] }
   | { type: "HUNTER"; hunterId: string; targetId: string | null; deaths: Array<{ playerId: string; reason: DeathReason }> }
   | { type: "AFK_ELIM"; playerId: string; deaths: Array<{ playerId: string; reason: DeathReason }> }
   | { type: "AFK_PROMOTION"; night: number; role: NightRole }

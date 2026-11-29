@@ -30,13 +30,23 @@ export function speechSeconds(lines: readonly VoiceLine[]) {
 }
 
 /** The night opens (after a vote's execution line, when there was one). */
-export function nightIntroSpeech(executedName: string | null, hunterFired = false, princeName: string | null = null) {
-  return speechSeconds([...(hunterFired ? [longestHunterFire()] : []), ...(princeName ? [classicVoice.princeReveal(princeName)] : []), ...(executedName ? [classicVoice.execution(executedName)] : []), classicVoice.nightIntro()]);
+export function nightIntroSpeech(executedName: string | null, hunterFired = false, princeName: string | null = null, extras: { heartbreakShot?: boolean; heartbreakVote?: boolean } = {}) {
+  return speechSeconds([
+    ...(hunterFired ? [longestHunterFire()] : []), ...(extras.heartbreakShot ? [longestHeartbreak()] : []),
+    ...(princeName ? [classicVoice.princeReveal(princeName)] : []),
+    ...(executedName ? [classicVoice.execution(executedName)] : []), ...(extras.heartbreakVote ? [classicVoice.loversDayVote()] : []),
+    classicVoice.nightIntro(),
+  ]);
 }
 
 /** A night turn: the previous turn's "time is up" line (not on the first turn), then this role's call. */
 export function turnSpeech(role: NightRole, first: boolean, meeting = false) {
   return speechSeconds([...(first ? [] : [classicVoice.turnEnd()]), meeting && role === "WEREWOLF" ? classicVoice.werewolfMeeting() : classicVoice.turnStart(role)]);
+}
+
+/** The longer of the two heartbreak variants. */
+function longestHeartbreak(): VoiceLine {
+  return [classicVoice.loversHeartbreak(() => 0), classicVoice.loversHeartbreak(() => 1)].reduce((longest, line) => (lineSeconds(line) > lineSeconds(longest) ? line : longest));
 }
 
 /** The longest of the three shot announcements (the one actually played is random). */
@@ -52,13 +62,17 @@ function morningLines(victimNames: readonly string[] | null, guardianInRoom: boo
 }
 
 /** Daybreak: the victims (when a night just ended), then the discussion opening. */
-export function daySpeech(victimNames: readonly string[] | null, guardianInRoom = false, hunterFired = false) {
-  return speechSeconds([...(hunterFired ? [longestHunterFire()] : []), ...morningLines(victimNames, guardianInRoom), classicVoice.dayStart()]);
+export function daySpeech(victimNames: readonly string[] | null, guardianInRoom = false, hunterFired = false, extras: { heartbreakShot?: boolean; loversNight?: boolean } = {}) {
+  return speechSeconds([
+    ...(hunterFired ? [longestHunterFire()] : []), ...(extras.heartbreakShot ? [longestHeartbreak()] : []),
+    ...morningLines(victimNames, guardianInRoom), ...(extras.loversNight && victimNames !== null ? [classicVoice.loversMorning()] : []),
+    classicVoice.dayStart(),
+  ]);
 }
 
 /** The Hunter's call, after the dawn announcement when the Hunter fell overnight. */
-export function hunterSpeech(hunterName: string, victimNames: readonly string[] | null, guardianInRoom = false) {
-  return speechSeconds([...morningLines(victimNames, guardianInRoom), classicVoice.hunter(hunterName)]);
+export function hunterSpeech(hunterName: string, victimNames: readonly string[] | null, guardianInRoom = false, loversNight = false) {
+  return speechSeconds([...morningLines(victimNames, guardianInRoom), ...(loversNight && victimNames !== null ? [classicVoice.loversMorning()] : []), classicVoice.hunter(hunterName)]);
 }
 
 export function votingSpeech() {
