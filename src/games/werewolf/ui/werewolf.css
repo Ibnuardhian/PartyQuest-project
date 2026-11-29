@@ -407,3 +407,7 @@ body:has(.ww-is-night) { background: #000; }
 .ww-button.ww-lock { border: 2px solid #38bdf8; color: #e0f2fe; font-weight: 700; min-height: 48px; }
 .ww-button.ww-lock:disabled:not(.is-locked) { border-color: #334155; color: #64748b; }
 .ww-button.ww-lock.is-locked { border-color: #22c55e; color: #bbf7d0; background: rgba(34, 197, 94, .12); opacity: 1; cursor: default; }
+
+/* Troublemaker: the second-vote button asks for a second tap before it fires. */
+.ww-second-vote { display: grid; gap: 8px; margin-top: 4px; }
+.ww-button.ww-lock.is-confirming { border-color: #facc15; color: #fef08a; }

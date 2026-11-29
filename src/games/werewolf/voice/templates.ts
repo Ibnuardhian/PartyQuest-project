@@ -174,6 +174,8 @@ const HUNTER_FIRE_KEYS = ["CLASSIC_HUNTER_FIRE_01", "CLASSIC_HUNTER_FIRE_02", "C
 const LOVERS_HEARTBREAK_KEYS = ["CLASSIC_LOVERS_HEARTBREAK_01", "CLASSIC_LOVERS_HEARTBREAK_02"] as const;
 
 export const classicVoice = {
+  /** The Troublemaker called a second vote (static, nameless clip). */
+  troublemakerDouble: () => packLine("CLASSIC_TROUBLEMAKER_DOUBLE"),
   /** Right after the morning announcement, when one of last night's dead was a lover and the partner followed. */
   loversMorning: () => packLine("CLASSIC_LOVERS_MORNING_01"),
   /** A lover was executed by the vote and the partner fell with them. */

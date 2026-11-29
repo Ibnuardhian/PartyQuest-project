@@ -237,6 +237,22 @@ function VoteMatrix({ reveal, nameOf }: { reveal: NonNullable<WerewolfSnapshot["
   return <ul className="ww-matrix" aria-label="Hasil voting terbuka">{abstainLast(reveal).map((vote) => <li key={vote.voterId} className={vote.targetId ? undefined : "is-abstain"}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>;
 }
 
+/**
+ * The Troublemaker's once-per-game ability, shown only to them during the first vote of a day: it calls a second vote
+ * that is played the same day after this execution. A second press confirms it, so a stray tap cannot spend it.
+ */
+function SecondVote({ view, busy, perform }: Pick<ViewProps, "view"> & { busy: boolean; perform: (action: Record<string, unknown>) => Promise<void> }) {
+  const [confirming, setConfirming] = useState(false);
+  if (!view.troublemaker || !view.you.alive) return null;
+  if (view.public.secondVoteQueued) return <p className="ww-result is-prince" role="status">Voting kedua sudah kamu panggil: dimainkan setelah eksekusi ini.</p>;
+  if (!view.troublemaker.available) return <p className="ww-muted">Kemampuan voting keduamu sudah terpakai.</p>;
+  return <div className="ww-second-vote">
+    <p className="ww-muted">Kemampuan Troublemaker (sekali dalam permainan): panggil voting kedua yang dimainkan hari ini setelah eksekusi pertama.</p>
+    <button type="button" className={`ww-button ww-lock${confirming ? " is-confirming" : ""}`} disabled={busy} onClick={() => { if (confirming) { setConfirming(false); void perform({ type: "second-vote" }); } else setConfirming(true); }}>{confirming ? "Tekan lagi untuk memastikan" : "Pakai voting kedua"}</button>
+    {confirming && <button type="button" className="ww-button" onClick={() => setConfirming(false)}>Batal</button>}
+  </div>;
+}
+
 function Voting({ view, busy, perform, nameOf }: ViewProps & { busy: boolean; perform: (action: Record<string, unknown>) => Promise<void> }) {
   const revote = view.public.phase === "TIE_REVOTE";
   const candidates = view.public.players.filter((player) => player.alive && player.id !== view.you.playerId && (!revote || view.public.tiedPlayerIds.includes(player.id)));
@@ -248,6 +264,7 @@ function Voting({ view, busy, perform, nameOf }: ViewProps & { busy: boolean; pe
     {canVote && <div className="ww-targets">
       {candidates.map((player) => <button key={player.id} type="button" className={`ww-target${view.you.myVote === player.id ? " is-selected" : ""}`} aria-pressed={view.you.myVote === player.id} disabled={busy} onClick={() => void perform({ type: "vote", targetId: player.id })}>{player.name}</button>)}
     </div>}
+    {!revote && <SecondVote view={view} busy={busy} perform={perform} />}
     {canVote && <button type="button" className={`ww-target ww-abstain${view.you.myVote === null ? " is-selected" : ""}`} aria-pressed={view.you.myVote === null} disabled={busy} onClick={() => void perform({ type: "vote", targetId: null })}>Tidak memilih</button>}
     <ul className="ww-voted" aria-label="Status voting">{eligible.map((player) => <li key={player.id} className={view.public.votedPlayerIds.includes(player.id) ? "is-voted" : ""}>{view.public.votedPlayerIds.includes(player.id) ? "✓" : "…"} {nameOf(player.id)}</li>)}</ul>
   </>;

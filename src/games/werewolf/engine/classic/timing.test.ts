@@ -354,3 +354,19 @@ describe("Cupid's lovers dying together", () => {
     expect(classicVoice.loversHeartbreak(() => 0).clip).not.toBe(classicVoice.loversHeartbreak(() => 0.9).clip);
   });
 });
+
+describe("the Troublemaker's second vote", () => {
+  it("is announced once (nameless) when called, and the Troublemaker's view says it is spent", async () => {
+    const { buildPlayerView } = await import("@/games/werewolf/server/view");
+    let state = readyAll(game(["WEREWOLF", "TROUBLEMAKER", "SEER", "VILLAGER", "VILLAGER"]));
+    for (let guard = 0; guard < 14 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt)) ?? state;
+    const voting = advanceClassic(state, at(state.public.phaseDeadlineAt))!;
+    expect(buildPlayerView(voting, { userId: "p2", isHost: false })?.troublemaker).toEqual({ available: true });
+    expect(buildPlayerView(voting, { userId: "p3", isHost: false })?.troublemaker).toBeNull();
+    const called = act(voting, "p2", { type: "second-vote" }, at(voting.public.phaseDeadlineAt) - 1000);
+    const lines = narrationLines(narrationKey(buildPublicView(voting)), buildPublicView(called));
+    expect(lines.map((line) => line.clip)).toEqual([classicVoice.troublemakerDouble().clip]);
+    expect(narrationLines(narrationKey(buildPublicView(called)), buildPublicView(called))).toEqual([]);
+    expect(buildPlayerView(called, { userId: "p2", isHost: false })?.troublemaker).toEqual({ available: false });
+  });
+});
