@@ -1,4 +1,4 @@
-// Generates the static Werewolf voice pack (53 MP3 lines) from src/games/werewolf/voice/voice-pack.json.
+// Generates the static Werewolf voice pack (63 MP3 lines) from src/games/werewolf/voice/voice-pack.json.
 //
 //   docker compose run --rm --no-deps web npm run voice:generate                         # ElevenLabs (default)
 //   docker compose run --rm --no-deps web npm run voice:generate -- --provider microsoft # Microsoft Edge Neural

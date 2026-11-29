@@ -157,7 +157,23 @@ const WIN_KEYS: Record<WinnerFaction, string> = {
   VILLAGER: "CLASSIC_WIN_VILLAGER", WEREWOLF: "CLASSIC_WIN_WEREWOLF", TANNER: "CLASSIC_WIN_TANNER", LOVERS: "CLASSIC_WIN_LOVERS", LONE_WOLF: "CLASSIC_WIN_LONE_WOLF", VAMPIRE: "CLASSIC_WIN_VAMPIRE",
 };
 
+/**
+ * The two morning announcements for a night's outcome. They never name anyone and, when the Guardian Angel is in
+ * the room at all (alive or already dead), the dead-victim versions mention the Guardian, so the line never reveals
+ * whether the Guardian is still alive. Zero victims: safe; one: single; two or more: several.
+ */
+export function morningKeys(victimCount: number, guardianInRoom: boolean): readonly [string, string] {
+  if (victimCount <= 0) return ["CLASSIC_MORNING_SAFE_01", "CLASSIC_MORNING_SAFE_02"];
+  const kind = victimCount === 1 ? "1DEAD" : "MULTIDEAD";
+  const who = guardianInRoom ? "GA" : "STD";
+  return [`CLASSIC_MORNING_${kind}_${who}_01`, `CLASSIC_MORNING_${kind}_${who}_02`];
+}
+
 export const classicVoice = {
+  /** Both morning variants for an outcome (used to size the wait before the discussion clock). */
+  morningVariants: (victimCount: number, guardianInRoom: boolean): VoiceLine[] => morningKeys(victimCount, guardianInRoom).map((key) => packLine(key)),
+  /** One morning announcement, picked at random between the two variants. */
+  morning: (victimCount: number, guardianInRoom: boolean, random: () => number = Math.random): VoiceLine => packLine(morningKeys(victimCount, guardianInRoom)[random() < 0.5 ? 0 : 1]),
   nightIntro: () => packLine("CLASSIC_NIGHT_INTRO"),
   /** Night 1 without attacks: the pack only meets (spoken instead of the hunting call). */
   werewolfMeeting: () => packLine("CLASSIC_TURN_WEREWOLF_MEET"),

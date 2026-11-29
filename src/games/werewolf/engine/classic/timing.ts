@@ -39,16 +39,21 @@ export function turnSpeech(role: NightRole, first: boolean, meeting = false) {
   return speechSeconds([...(first ? [] : [classicVoice.turnEnd()]), meeting && role === "WEREWOLF" ? classicVoice.werewolfMeeting() : classicVoice.turnStart(role)]);
 }
 
+/** The longer of the two morning variants for this outcome (nothing when no night just ended). */
+function morningLines(victimNames: readonly string[] | null, guardianInRoom: boolean): VoiceLine[] {
+  if (victimNames === null) return [];
+  const variants = classicVoice.morningVariants(victimNames.length, guardianInRoom);
+  return [variants.reduce((longest, line) => (lineSeconds(line) > lineSeconds(longest) ? line : longest))];
+}
+
 /** Daybreak: the victims (when a night just ended), then the discussion opening. */
-export function daySpeech(victimNames: readonly string[] | null) {
-  const dawn = victimNames === null ? [] : [victimNames.length === 0 ? classicVoice.dawnNoKill() : classicVoice.dawnKills([...victimNames])];
-  return speechSeconds([...dawn, classicVoice.dayStart()]);
+export function daySpeech(victimNames: readonly string[] | null, guardianInRoom = false) {
+  return speechSeconds([...morningLines(victimNames, guardianInRoom), classicVoice.dayStart()]);
 }
 
 /** The Hunter's call, after the dawn announcement when the Hunter fell overnight. */
-export function hunterSpeech(hunterName: string, victimNames: readonly string[] | null) {
-  const dawn = victimNames === null ? [] : [victimNames.length === 0 ? classicVoice.dawnNoKill() : classicVoice.dawnKills([...victimNames])];
-  return speechSeconds([...dawn, classicVoice.hunter(hunterName)]);
+export function hunterSpeech(hunterName: string, victimNames: readonly string[] | null, guardianInRoom = false) {
+  return speechSeconds([...morningLines(victimNames, guardianInRoom), classicVoice.hunter(hunterName)]);
 }
 
 export function votingSpeech() {

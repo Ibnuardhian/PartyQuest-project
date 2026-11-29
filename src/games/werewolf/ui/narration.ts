@@ -19,7 +19,7 @@ function sameKey(a: NarrationKey, b: NarrationKey) {
   return a.phase === b.phase && a.night === b.night && a.day === b.day && a.role === b.role;
 }
 
-export function narrationLines(prev: NarrationKey | null, next: PublicView): VoiceLine[] {
+export function narrationLines(prev: NarrationKey | null, next: PublicView, random: () => number = Math.random): VoiceLine[] {
   const key = narrationKey(next);
   if (prev && sameKey(prev, key)) return [];
   const lines: VoiceLine[] = [];
@@ -28,8 +28,9 @@ export function narrationLines(prev: NarrationKey | null, next: PublicView): Voi
   const fromNight = prev?.phase === "NIGHT_TURN" || prev?.phase === "NIGHT_INTRO";
   const dawnLine = () => {
     const dawn = [...next.log].reverse().find((entry) => entry.type === "DAWN");
-    const victims = dawn && dawn.type === "DAWN" ? dawn.deadPlayerIds.map(nameOf).filter(Boolean) : [];
-    return victims.length === 0 ? classicVoice.dawnNoKill() : classicVoice.dawnKills(victims);
+    const victimCount = dawn && dawn.type === "DAWN" ? dawn.deadPlayerIds.length : 0;
+    // Static, nameless variants: the dead are shown on screen, and the line never says whether the Guardian Angel lives.
+    return classicVoice.morning(victimCount, (next.composition.DOCTOR ?? 0) > 0, random);
   };
 
   // A vote just resolved (left OPEN_VOTING / TIE_REVOTE without another tie).

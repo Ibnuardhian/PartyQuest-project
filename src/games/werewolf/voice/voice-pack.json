@@ -345,6 +345,86 @@
       "elevenlabsText": "[ominous] Permainan berakhir! Malam tidak pernah benar-benar usai bagi sang pengisap darah... [laughs] Kemenangan tunggal diraih oleh Vampire!"
     },
     {
+      "key": "CLASSIC_MORNING_SAFE_01",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_safe_01.mp3",
+      "seconds": 11.2,
+      "text": "Matahari terbit dengan tenang di atas desa... Keajaiban terjadi semalam! Tidak ada darah yang tumpah, dan seluruh warga terbangun dengan selamat pagi ini!",
+      "elevenlabsText": "[relieved] Matahari terbit dengan tenang di atas desa... [happy] Keajaiban terjadi semalam! Tidak ada darah yang tumpah, dan seluruh warga terbangun dengan selamat pagi ini!"
+    },
+    {
+      "key": "CLASSIC_MORNING_SAFE_02",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_safe_02.mp3",
+      "seconds": 11.5,
+      "text": "Fajar menyingsing... membawa angin pagi yang sejuk. Ancaman kegelapan semalam berhasil dipatahkan! Hari ini, desa kita utuh tanpa kehilangan satu nyawa pun!",
+      "elevenlabsText": "[calm] Fajar menyingsing... membawa angin pagi yang sejuk. [confident] Ancaman kegelapan semalam berhasil dipatahkan! Hari ini, desa kita utuh tanpa kehilangan satu nyawa pun!"
+    },
+    {
+      "key": "CLASSIC_MORNING_1DEAD_STD_01",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_1dead_std_01.mp3",
+      "seconds": 11.4,
+      "text": "Matahari terbit di balik kabut tebal... membawa kabar duka bagi seluruh desa. Kegelapan semalam merenggut satu nyawa... Satu warga ditemukan tak bernyawa pagi ini!",
+      "elevenlabsText": "[somber] Matahari terbit di balik kabut tebal... membawa kabar duka bagi seluruh desa. [sad] Kegelapan semalam merenggut satu nyawa... Satu warga ditemukan tak bernyawa pagi ini!"
+    },
+    {
+      "key": "CLASSIC_MORNING_1DEAD_STD_02",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_1dead_std_02.mp3",
+      "seconds": 10.7,
+      "text": "Pagi tiba, namun suasana desa terasa mencekam. Para pemburu malam telah beraksi... Satu penduduk desa tidak akan pernah bangun lagi hari ini!",
+      "elevenlabsText": "[serious] Pagi tiba, namun suasana desa terasa mencekam. [darkly] Para pemburu malam telah beraksi... Satu penduduk desa tidak akan pernah bangun lagi hari ini!"
+    },
+    {
+      "key": "CLASSIC_MORNING_1DEAD_GA_01",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_1dead_ga_01.mp3",
+      "seconds": 12.6,
+      "text": "Fajar menyingsing... namun langit desa terasa kelam. Semalam, perisai Guardian Angel gagal menahan serangan dari kegelapan... Satu warga ditemukan tak bernyawa pagi ini!",
+      "elevenlabsText": "[somber] Fajar menyingsing... namun langit desa terasa kelam. [sad] Semalam, perisai Guardian Angel gagal menahan serangan dari kegelapan... Satu warga ditemukan tak bernyawa pagi ini!"
+    },
+    {
+      "key": "CLASSIC_MORNING_1DEAD_GA_02",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_1dead_ga_02.mp3",
+      "seconds": 11.9,
+      "text": "Matahari terbit, menyinari jejak tragedi di tengah desa. Penjagaan Guardian Angel belum cukup untuk menyelamatkan semua orang semalam... Satu nyawa kembali melayang!",
+      "elevenlabsText": "[serious] Matahari terbit, menyinari jejak tragedi di tengah desa. [regretful] Penjagaan Guardian Angel belum cukup untuk menyelamatkan semua orang semalam... Satu nyawa kembali melayang!"
+    },
+    {
+      "key": "CLASSIC_MORNING_MULTIDEAD_STD_01",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_multidead_std_01.mp3",
+      "seconds": 10.8,
+      "text": "Pagi ini... desa terbangun dalam kepanikan yang luar biasa! Malam tadi adalah pembantaian... Lebih dari satu warga ditemukan tewas mengenaskan!",
+      "elevenlabsText": "[shocked] Pagi ini... desa terbangun dalam kepanikan yang luar biasa! [darkly] Malam tadi adalah pembantaian... Lebih dari satu warga ditemukan tewas mengenaskan!"
+    },
+    {
+      "key": "CLASSIC_MORNING_MULTIDEAD_STD_02",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_multidead_std_02.mp3",
+      "seconds": 12,
+      "text": "Langit pagi tampak merah membara... pertanda malapetaka besar telah terjadi. Kegelapan mengamuk tanpa ampun semalam... Beberapa nyawa warga sekaligus telah melayang!",
+      "elevenlabsText": "[somber] Langit pagi tampak merah membara... pertanda malapetaka besar telah terjadi. [sad] Kegelapan mengamuk tanpa ampun semalam... Beberapa nyawa warga sekaligus telah melayang!"
+    },
+    {
+      "key": "CLASSIC_MORNING_MULTIDEAD_GA_01",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_multidead_ga_01.mp3",
+      "seconds": 11.4,
+      "text": "Pagi ini... desa diselimuti duka yang mendalam! Penjagaan Guardian Angel kewalahan menghadapi teror semalam... Lebih dari satu warga ditemukan tak bernyawa!",
+      "elevenlabsText": "[shocked] Pagi ini... desa diselimuti duka yang mendalam! [desperate] Penjagaan Guardian Angel kewalahan menghadapi teror semalam... Lebih dari satu warga ditemukan tak bernyawa!"
+    },
+    {
+      "key": "CLASSIC_MORNING_MULTIDEAD_GA_02",
+      "mode": "classic",
+      "file": "/audio/werewolf/morning/morning_multidead_ga_02.mp3",
+      "seconds": 12.5,
+      "text": "Fajar tiba membawa mimpi buruk bagi seluruh penduduk. Sayap pelindung Guardian Angel tak mampu membendung serangan bertubi-tubi semalam... Beberapa nyawa warga sekaligus melayang pagi ini!",
+      "elevenlabsText": "[serious] Fajar tiba membawa mimpi buruk bagi seluruh penduduk. [sad] Sayap pelindung Guardian Angel tak mampu membendung serangan bertubi-tubi semalam... Beberapa nyawa warga sekaligus melayang pagi ini!"
+    },
+    {
       "key": "ONUW_ONUW_INTRO",
       "mode": "onuw",
       "file": "/audio/werewolf/onuw/onuw_intro.mp3",

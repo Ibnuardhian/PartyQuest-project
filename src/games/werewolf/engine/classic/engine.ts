@@ -149,7 +149,7 @@ function enterPhase(draft: ClassicGameState, phase: "DAY_DISCUSSION" | "NIGHT_IN
   }
   draft.public.dayNumber = draft.public.nightNumber;
   draft.public.skipDiscussionIds = [];
-  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(dawnVictimNames(draft)), draft.settings.dayDiscussionSeconds, now);
+  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(dawnVictimNames(draft), (draft.settings.roles.DOCTOR ?? 0) > 0), draft.settings.dayDiscussionSeconds, now);
 }
 
 /** Hunter shots resolve before the win check, because a shot can change the outcome. */
@@ -158,7 +158,7 @@ function afterDeaths(draft: ClassicGameState, now: number, resume: "DAY_DISCUSSI
   if (pub.hunterQueue.length > 0) {
     pub.resumePhase = resume;
     const hunterName = pub.players.find((player) => player.id === pub.hunterQueue[0])?.name ?? "";
-    setSpokenPhase(draft, "HUNTER_REVENGE", hunterSpeech(hunterName, resume === "DAY_DISCUSSION" ? dawnVictimNames(draft) : null), PHASE_SECONDS.hunterRevenge, now);
+    setSpokenPhase(draft, "HUNTER_REVENGE", hunterSpeech(hunterName, resume === "DAY_DISCUSSION" ? dawnVictimNames(draft) : null, (draft.settings.roles.DOCTOR ?? 0) > 0), PHASE_SECONDS.hunterRevenge, now);
     return;
   }
   const winner = evaluateWinner(draft);
