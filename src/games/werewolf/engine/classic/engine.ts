@@ -104,7 +104,9 @@ function startNight(draft: ClassicGameState, now: number) {
   const pub = draft.public;
   pub.nightNumber += 1;
   // Fixed queue from the configured composition, so pacing never reveals who is dead.
-  pub.nightQueue = NIGHT_ORDER.filter((role) => turnConfigured(draft.settings, role) && (pub.nightNumber === 1 || !FIRST_NIGHT_ONLY.includes(role)));
+  // With no attack to guard against, the Guardian Angel is not called (unless a Vampire's bite could still be blocked).
+  const nothingToGuard = !isHuntingNight(draft) && (draft.settings.roles.VAMPIRE ?? 0) === 0;
+  pub.nightQueue = NIGHT_ORDER.filter((role) => turnConfigured(draft.settings, role) && (pub.nightNumber === 1 || !FIRST_NIGHT_ONLY.includes(role)) && !(role === "DOCTOR" && nothingToGuard));
   // The silence cast last night ended with the day.
   pub.silencedId = null;
   pub.nightTurnIndex = 0;

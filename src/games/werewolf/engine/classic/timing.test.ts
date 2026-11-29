@@ -212,3 +212,24 @@ describe("the Werewolves' first-night meeting call", () => {
     expect(huntingSaid).toEqual([classicVoice.turnStart("WEREWOLF").clip]);
   });
 });
+
+describe("the Guardian Angel on a first night without attacks", () => {
+  const withKill = (firstNightKill: boolean, list: ClassicRole[] = LIST) => {
+    const base = game(list);
+    return readyAll({ ...base, settings: { ...base.settings, firstNightKill } });
+  };
+
+  it("is not called on night 1 when the pack does not attack, but is when attacks are on", () => {
+    expect(withKill(false).public.nightQueue).not.toContain("DOCTOR");
+    expect(withKill(false).public.nightQueue).toContain("WEREWOLF");
+    expect(withKill(true).public.nightQueue).toContain("DOCTOR");
+  });
+
+  it("is called again from night 2, and stays when a Vampire's bite could still be blocked", () => {
+    expect(withKill(false, ["VAMPIRE", "WEREWOLF", "DOCTOR", "VILLAGER", "VILLAGER", "VILLAGER"]).public.nightQueue).toContain("DOCTOR");
+    const base = game(LIST);
+    const nightTwo = readyAll({ ...base, settings: { ...base.settings, firstNightKill: false }, public: { ...base.public, nightNumber: 1 } });
+    expect(nightTwo.public.nightNumber).toBe(2);
+    expect(nightTwo.public.nightQueue).toContain("DOCTOR");
+  });
+});
