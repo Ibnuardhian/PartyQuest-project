@@ -425,6 +425,30 @@
       "elevenlabsText": "[serious] Fajar tiba membawa mimpi buruk bagi seluruh penduduk. [sad] Sayap pelindung Guardian Angel tak mampu membendung serangan bertubi-tubi semalam... Beberapa nyawa warga sekaligus melayang pagi ini!"
     },
     {
+      "key": "CLASSIC_HUNTER_FIRE_01",
+      "mode": "classic",
+      "file": "/audio/werewolf/hunter/hunter_fire_01.mp3",
+      "seconds": 10.2,
+      "text": "Bidikan telah terkunci... pelatuk pun ditarik! Tembakan terakhir sang Pemburu tepat mengenai sasaran! Satu pemain lagi harus gugur hari ini!",
+      "elevenlabsText": "[determined] Bidikan telah terkunci... pelatuk pun ditarik! [shocked] Tembakan terakhir sang Pemburu tepat mengenai sasaran! Satu pemain lagi harus gugur hari ini!"
+    },
+    {
+      "key": "CLASSIC_HUNTER_FIRE_02",
+      "mode": "classic",
+      "file": "/audio/werewolf/hunter/hunter_fire_02.mp3",
+      "seconds": 8.2,
+      "text": "Pemburu tidak pernah pergi sendirian... Peluru terakhirnya melesat menembus kerumunan, dan menyeret satu nyawa bersamanya!",
+      "elevenlabsText": "[darkly] Pemburu tidak pernah pergi sendirian... [serious] Peluru terakhirnya melesat menembus kerumunan, dan menyeret satu nyawa bersamanya!"
+    },
+    {
+      "key": "CLASSIC_HUNTER_FIRE_03",
+      "mode": "classic",
+      "file": "/audio/werewolf/hunter/hunter_fire_03.mp3",
+      "seconds": 9.4,
+      "text": "Keputusan akhir telah dibuat! Suara tembakan menggema... Sang Pemburu telah memilih siapa yang akan menemaninya dalam kematian!",
+      "elevenlabsText": "[angry] Keputusan akhir telah dibuat! [shocked] Suara tembakan menggema... Sang Pemburu telah memilih siapa yang akan menemaninya dalam kematian!"
+    },
+    {
       "key": "ONUW_ONUW_INTRO",
       "mode": "onuw",
       "file": "/audio/werewolf/onuw/onuw_intro.mp3",

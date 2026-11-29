@@ -169,7 +169,12 @@ export function morningKeys(victimCount: number, guardianInRoom: boolean): reado
   return [`CLASSIC_MORNING_${kind}_${who}_01`, `CLASSIC_MORNING_${kind}_${who}_02`];
 }
 
+const HUNTER_FIRE_KEYS = ["CLASSIC_HUNTER_FIRE_01", "CLASSIC_HUNTER_FIRE_02", "CLASSIC_HUNTER_FIRE_03"] as const;
+
 export const classicVoice = {
+  /** The Hunter's shot has been fired (three dramatic variants, picked at random). */
+  hunterFire: (random: () => number = Math.random): VoiceLine => packLine(HUNTER_FIRE_KEYS[Math.min(HUNTER_FIRE_KEYS.length - 1, Math.floor(random() * HUNTER_FIRE_KEYS.length))]!),
+  hunterFireVariants: (): VoiceLine[] => HUNTER_FIRE_KEYS.map((key) => packLine(key)),
   /** Both morning variants for an outcome (used to size the wait before the discussion clock). */
   morningVariants: (victimCount: number, guardianInRoom: boolean): VoiceLine[] => morningKeys(victimCount, guardianInRoom).map((key) => packLine(key)),
   /** One morning announcement, picked at random between the two variants. */

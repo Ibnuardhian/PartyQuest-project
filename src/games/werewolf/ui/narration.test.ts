@@ -105,4 +105,21 @@ describe("narration", () => {
       "TTS: Sang Pemburu, Budi, gugur, namun ia sempat menarik pelatuk senjatanya! Budi... pilih satu targetmu di layar sekarang!",
     ]);
   });
+
+  it("announces the Hunter's shot (one of three variants) before the discussion opens", () => {
+    const intro = readyAll(game(["WEREWOLF", "HUNTER", "VILLAGER", "VILLAGER", "VILLAGER", "VILLAGER"]));
+    const hunter = expire(act(expire(intro), "p1", { type: "wolf-target", targetId: "p2" }));
+    expect(hunter.public.phase).toBe("HUNTER_REVENGE");
+    const shot = act(hunter, "p2", { type: "hunter-shot", targetId: "p3" });
+    const said = narrate([hunter, shot]).map(describeLines);
+    expect(said[1]![0]).toMatch(/^hunter_fire_0[123]\.mp3$/);
+    expect(said[1]![1]).toBe("day_discussion_start.mp3");
+    // A timed-out Hunter fires nothing, so nothing is announced as a shot.
+    const timedOut = expire(hunter);
+    expect(narrate([hunter, timedOut]).map(describeLines)[1]!.some((name) => name.startsWith("hunter_fire"))).toBe(false);
+    // The wait before the discussion clock covers the shot line too.
+    const shotSeconds = (Date.parse(shot.public.phaseDeadlineAt!) - Date.parse(shot.public.actionStartsAt!)) / 1000;
+    expect(shotSeconds).toBe(shot.settings.dayDiscussionSeconds);
+    expect(Date.parse(shot.public.actionStartsAt!) - (Date.parse(hunter.public.phaseDeadlineAt!) - 1000)).toBeGreaterThan(9000);
+  });
 });

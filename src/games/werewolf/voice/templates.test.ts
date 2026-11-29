@@ -7,9 +7,9 @@ import { indonesianVoices, splitSentences } from "@/games/werewolf/voice/narrato
 import { classicVoice, elevenLabsText, joinNames, NAME_LINES, nameLine, onuwVoice, packLine, renderLine, stripAudioTags, supportsAudioTags, VOICE_PACK } from "@/games/werewolf/voice/templates";
 
 describe("voice pack", () => {
-  it("has all 63 lines with a generated, non-empty MP3 in public/", () => {
-    expect(VOICE_PACK.items).toHaveLength(63);
-    expect(VOICE_PACK.items.filter((item) => item.mode === "classic")).toHaveLength(44);
+  it("has all 66 lines with a generated, non-empty MP3 in public/", () => {
+    expect(VOICE_PACK.items).toHaveLength(66);
+    expect(VOICE_PACK.items.filter((item) => item.mode === "classic")).toHaveLength(47);
     for (const item of VOICE_PACK.items) {
       const file = path.join(process.cwd(), "public", item.file);
       expect(statSync(file).size, item.file).toBeGreaterThan(1000);

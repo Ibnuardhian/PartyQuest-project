@@ -37,6 +37,8 @@ export function narrationLines(prev: NarrationKey | null, next: PublicView, rand
   if (prev && (prev.phase === "OPEN_VOTING" || prev.phase === "TIE_REVOTE") && key.phase !== "TIE_DEFENSE" && lastLog?.type === "EXECUTION") {
     lines.push(lastLog.playerId ? classicVoice.execution(nameOf(lastLog.playerId)) : classicVoice.noExecution());
   }
+  // The Hunter just fired: announce the shot before whatever comes next (the morning/night opening).
+  if (prev?.phase === "HUNTER_REVENGE" && key.phase !== "HUNTER_REVENGE" && lastLog?.type === "HUNTER" && lastLog.targetId) lines.push(classicVoice.hunterFire(random));
   switch (key.phase) {
     case "NIGHT_INTRO":
       lines.push(classicVoice.nightIntro());

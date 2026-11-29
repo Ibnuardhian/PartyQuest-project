@@ -31,6 +31,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Ditambahkan
 
+- **Narasi tembakan Hunter**: tiga klip (`public/audio/werewolf/hunter/hunter_fire_01..03.mp3`, dipilih acak, kedua penyuara) diputar saat Hunter menembak, sebelum pembukaan siang/malam berikutnya; tenggat fase berikutnya menunggu klip terpanjang. Tidak diputar bila waktu tembak habis tanpa tembakan.
 - **Dev sandbox: plot role pemain.** Panel "Plot role pemain" di bench Werewolf menyusun sendiri siapa memegang role apa; susunan diperiksa dengan aturan pengaturan asli (jumlah salinan, minimal satu Werewolf yang bangun, kawanan lebih sedikit dari pemain lain) dan ditolak dengan pesan bila mustahil.
 - **Dev sandbox: jeda waktu dan mundur langkah.** "Jeda waktu" menghentikan timer (Werewolf: seluruh tenggat digeser sehingga hitung mundur diam; Undercover: fase tidak lanjut). "Mundur 1/5 langkah" memulihkan keadaan sebelumnya dengan sisa waktu yang sama. Bench Werewolf juga punya opsi "Werewolf memangsa malam 1".
 - **Suara giliran perkenalan Werewolf** (malam pertama tanpa serangan): "Fase pengenalan Werewolf dimulai. Lihat layar ponsel masing-masing untuk mengetahui rekan sesama Werewolf kalian... dan pastikan ekspresi wajah kalian tetap datar." (ElevenLabs memakai tag [serious] dan [low voice]); menggantikan panggilan memangsa selama malam pertama. Pewaktu giliran ikut menghitung lama kalimat ini.

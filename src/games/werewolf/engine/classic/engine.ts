@@ -86,6 +86,12 @@ function setSpokenPhase(draft: ClassicGameState, phase: ClassicPhase, speechSeco
 }
 
 /** Names of the players who died at the dawn that has just been resolved, or null when no dawn is pending. */
+/** True when the last thing that happened was a Hunter's shot at someone (the narrator announces it first). */
+function hunterJustFired(draft: ClassicGameState): boolean {
+  const last = draft.public.log.at(-1);
+  return last?.type === "HUNTER" && last.targetId !== null;
+}
+
 function dawnVictimNames(draft: ClassicGameState): string[] | null {
   const last = draft.public.log.at(-1);
   if (last?.type !== "DAWN") return null;
@@ -116,7 +122,7 @@ function startNight(draft: ClassicGameState, now: number) {
   // The vote that just ended is announced before the night opens; wait for both.
   const last = pub.log.at(-1);
   const executedName = last?.type === "EXECUTION" && last.playerId ? pub.players.find((player) => player.id === last.playerId)?.name ?? null : null;
-  setPhase(draft, "NIGHT_INTRO", Math.max(PHASE_SECONDS.nightIntro, nightIntroSpeech(executedName)), now);
+  setPhase(draft, "NIGHT_INTRO", Math.max(PHASE_SECONDS.nightIntro, nightIntroSpeech(executedName, hunterJustFired(draft))), now);
 }
 
 function nextNightTurn(draft: ClassicGameState, now: number) {
@@ -149,7 +155,7 @@ function enterPhase(draft: ClassicGameState, phase: "DAY_DISCUSSION" | "NIGHT_IN
   }
   draft.public.dayNumber = draft.public.nightNumber;
   draft.public.skipDiscussionIds = [];
-  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(dawnVictimNames(draft), (draft.settings.roles.DOCTOR ?? 0) > 0), draft.settings.dayDiscussionSeconds, now);
+  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(dawnVictimNames(draft), (draft.settings.roles.DOCTOR ?? 0) > 0, hunterJustFired(draft)), draft.settings.dayDiscussionSeconds, now);
 }
 
 /** Hunter shots resolve before the win check, because a shot can change the outcome. */
