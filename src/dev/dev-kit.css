@@ -10,7 +10,7 @@
 .dev-grid button:hover { background: #334155; }
 .dev-note { margin: 8px 0 0; color: #fbbf24; font-size: 12px; }
 .dev-stage { display: flex; gap: 16px; align-items: flex-start; padding: 12px; }
-.dev-phone { flex: 0 0 420px; max-width: 100%; border: 1px solid #334155; border-radius: 14px; overflow: hidden; }
+.dev-phone { flex: 0 0 420px; max-width: 100%; border: 1px solid #334155; border-radius: 14px; overflow: clip; overflow-clip-margin: 0; }
 .dev-tv { flex: 1 1 640px; min-width: 0; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
 .dev-player .dev-phone { flex-basis: 520px; margin: 0 auto; }
 .dev-tv .dev-tv { flex-basis: 100%; }

@@ -26,6 +26,8 @@ export function narrationLines(prev: NarrationKey | null, next: PublicView, rand
   const nameOf = (id: string | null) => next.players.find((player) => player.id === id)?.name ?? "";
   const lastLog = next.log.at(-1);
   const fromNight = prev?.phase === "NIGHT_TURN" || prev?.phase === "NIGHT_INTRO";
+  // A first night without attacks has no outcome to announce: the day just opens.
+  const quietNight = !next.canHunt;
   const dawnLine = () => {
     const dawn = [...next.log].reverse().find((entry) => entry.type === "DAWN");
     const victimCount = dawn && dawn.type === "DAWN" ? dawn.deadPlayerIds.length : 0;
@@ -55,7 +57,7 @@ export function narrationLines(prev: NarrationKey | null, next: PublicView, rand
       if (next.hunterId) lines.push(classicVoice.hunter(nameOf(next.hunterId)));
       break;
     case "DAY_DISCUSSION":
-      if (fromNight) lines.push(dawnLine());
+      if (fromNight && !quietNight) lines.push(dawnLine());
       lines.push(classicVoice.dayStart());
       break;
     case "OPEN_VOTING":

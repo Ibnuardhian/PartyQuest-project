@@ -120,12 +120,15 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
       </>;
     }
     case "CUPID": {
-      const toggle = (id: string) => setCupidPick((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2));
+      // Once the pair is locked it cannot change: the tiles show the chosen couple and the button is disabled.
+      const locked = Boolean(view.lovers);
+      const pair = locked ? [...view.lovers!] : cupidPick;
+      const toggle = (id: string) => { if (!locked) setCupidPick((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2)); };
       return <>
         <p className="ww-night-hint">Pilih dua pemain yang akan menjadi sepasang kekasih (boleh dirimu sendiri).</p>
-        <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${cupidPick.includes(player.id) ? " is-selected" : ""}`} aria-pressed={cupidPick.includes(player.id)} disabled={busy} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
-        <button type="button" className="ww-button ww-primary" disabled={busy || cupidPick.length !== 2} onClick={() => void perform({ type: "night-action", actionType: "CUPID_LINK", targetId: cupidPick[0], secondaryTargetId: cupidPick[1] })}>Panah pasangan ini</button>
-        {skip}
+        <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${pair.includes(player.id) ? " is-selected" : ""}`} aria-pressed={pair.includes(player.id)} disabled={busy || locked} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
+        <button type="button" className={`ww-button ww-lock${locked ? " is-locked" : ""}`} disabled={busy || locked || cupidPick.length !== 2} onClick={() => void perform({ type: "night-action", actionType: "CUPID_LINK", targetId: cupidPick[0], secondaryTargetId: cupidPick[1] })}>{locked ? "Pasangan terkunci ✓" : "Panah pasangan ini"}</button>
+        {!locked && skip}
       </>;
     }
     case "MASON": {

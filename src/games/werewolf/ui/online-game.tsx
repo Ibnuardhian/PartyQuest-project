@@ -115,6 +115,9 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const view = snapshot;
   const phase = view?.public.phase;
   const night = phase ? isNightPhase(phase) : false;
+  /** The Hunter's own screen for the last shot (a dedicated view instead of the generic eliminated card). */
+  const hunterTurn = phase === "HUNTER_REVENGE" && view?.public.hunterId === view?.you.playerId;
+  const lastLog = view?.public.log.at(-1);
   const me = view?.public.players.find((player) => player.id === view.you.playerId);
   /** How many tiles the real night picker shows (everyone alive but me); the Fake Tap grid copies it. */
   const targetCount = view ? view.public.players.filter((player) => player.alive && player.id !== view.you.playerId).length : 0;
@@ -153,12 +156,23 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
             : <div key="fake" className="ww-fade"><FakeTap key={targetCount} size={targetCount} /></div>}
         </div>)}
 
-        {!night && phase !== "ROLE_REVEAL" && phase !== "GAME_OVER" && <div className="ww-panel">
+        {hunterTurn && <HunterShot
+          meId={view.you.playerId}
+          targets={view.public.players.filter((player) => player.alive && player.id !== view.you.playerId)}
+          votes={view.public.log.at(-1)?.type === "EXECUTION" ? view.public.lastVoteReveal : null}
+          nightResult={lastLog?.type === "DAWN" ? (lastLog.deadPlayerIds.length === 0 ? "Tidak ada korban semalam." : `Korban semalam: ${lastLog.deadPlayerIds.map(nameOf).join(", ")}.`) : null}
+          nameOf={nameOf}
+          busy={busy}
+          onShoot={(targetId) => perform({ type: "hunter-shot", targetId })}
+          secondsLeft={secondsLeft}
+          windowSeconds={view.public.phaseDeadlineAt && view.public.actionStartsAt ? Math.max(1, (Date.parse(view.public.phaseDeadlineAt) - Date.parse(view.public.actionStartsAt)) / 1000) : null}
+          speaking={narratorSpeaking}
+        />}
+
+        {!hunterTurn && !night && phase !== "ROLE_REVEAL" && phase !== "GAME_OVER" && <div className="ww-panel">
           {!view.you.alive && <DeadView view={view} nameOf={nameOf} />}
           <DayAnnouncement view={view} nameOf={nameOf} />
-          {phase === "HUNTER_REVENGE" && (view.public.hunterId === view.you.playerId
-            ? <HunterShot targets={view.public.players.filter((player) => player.alive && player.id !== view.you.playerId)} busy={busy} onShoot={(targetId) => perform({ type: "hunter-shot", targetId })} />
-            : <h2>Sang Pemburu sedang membidik…</h2>)}
+          {phase === "HUNTER_REVENGE" && <h2>Sang Pemburu sedang membidik…</h2>}
           {phase === "DAY_DISCUSSION" && <>
             <h2>Diskusikan secara langsung</h2>
             <p className="ww-muted">Bicarakan siapa yang mencurigakan. Voting dimulai saat waktu habis atau mayoritas setuju melewati diskusi.</p>

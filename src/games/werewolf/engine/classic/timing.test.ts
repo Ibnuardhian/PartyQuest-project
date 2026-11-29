@@ -253,3 +253,30 @@ describe("a dead Hunter before the shot", () => {
     expect(Object.keys(knownRolesFor(shot, "p2"))).toHaveLength(5);
   });
 });
+
+describe("the morning after a first night without attacks", () => {
+  it("opens the day straight away: no morning line is spoken or waited for", () => {
+    let state = readyAll(game(LIST));
+    const states = [state];
+    for (let guard = 0; guard < 12 && state.public.phase !== "DAY_DISCUSSION"; guard += 1) {
+      state = advanceClassic(state, at(state.public.overtimeEndsAt ?? state.public.phaseDeadlineAt))!;
+      states.push(state);
+    }
+    expect(state.public.phase).toBe("DAY_DISCUSSION");
+    const lines = narrationLines(narrationKey(buildPublicView(states.at(-2)!)), buildPublicView(state));
+    expect(lines.map((line) => line.clip)).toEqual([classicVoice.dayStart().clip]);
+    expect((at(state.public.actionStartsAt) - at(states.at(-2)!.public.overtimeEndsAt ?? states.at(-2)!.public.phaseDeadlineAt)) / 1000).toBe(daySpeech(null));
+  });
+});
+
+describe("Cupid locking the couple", () => {
+  it("accepts the pair once and refuses a second pick, so the lock is final", () => {
+    const base = game(["WEREWOLF", "CUPID", "SEER", "VILLAGER", "VILLAGER"]);
+    const cupid = toTurn(readyAll(base), "CUPID");
+    const when = at(cupid.public.actionStartsAt) + 1000;
+    const locked = act(cupid, "p2", { type: "night-action", actionType: "CUPID_LINK", targetId: "p3", secondaryTargetId: "p4" }, when);
+    expect(locked.secret.lovers).toEqual(["p3", "p4"]);
+    expect(() => act(locked, "p2", { type: "night-action", actionType: "CUPID_LINK", targetId: "p4", secondaryTargetId: "p5" }, when)).toThrow("dikunci");
+    expect(buildPublicView(locked)).toBeDefined();
+  });
+});

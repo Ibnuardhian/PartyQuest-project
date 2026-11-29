@@ -155,7 +155,7 @@ function enterPhase(draft: ClassicGameState, phase: "DAY_DISCUSSION" | "NIGHT_IN
   }
   draft.public.dayNumber = draft.public.nightNumber;
   draft.public.skipDiscussionIds = [];
-  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(dawnVictimNames(draft), (draft.settings.roles.DOCTOR ?? 0) > 0, hunterJustFired(draft)), draft.settings.dayDiscussionSeconds, now);
+  setSpokenPhase(draft, "DAY_DISCUSSION", daySpeech(isHuntingNight(draft) ? dawnVictimNames(draft) : null, (draft.settings.roles.DOCTOR ?? 0) > 0, hunterJustFired(draft)), draft.settings.dayDiscussionSeconds, now);
 }
 
 /** Hunter shots resolve before the win check, because a shot can change the outcome. */
@@ -458,6 +458,7 @@ export function applyClassicAction(state: ClassicGameState, actor: Actor, action
         }
         case "CUPID_LINK": {
           requireNightTurn(draft, "CUPID", actor.playerId);
+          if (secret.lovers) fail("Pasangan sudah dikunci.");
           const first = requireLivingTarget(draft, action.targetId, actor.playerId, true);
           const second = requireLivingTarget(draft, action.secondaryTargetId, actor.playerId, true);
           if (first === second) fail("Pilih dua pemain yang berbeda.");
