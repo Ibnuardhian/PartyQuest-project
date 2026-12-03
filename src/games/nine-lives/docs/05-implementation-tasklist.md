@@ -1,0 +1,63 @@
+# 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
+
+**Status: belum ada yang dikerjakan.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
+
+## Fase 0: Keputusan (wajib sebelum coding)
+- [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.
+- [x] **0.1b** K6–K10 diputuskan (jam habis: kartu terendah, TV opsional dengan panel setengah layar di HP, +1 pemenang, kocok ke Draw Pile, timer Rampas 9 sendiri).
+- [ ] **0.2** Setelah diputuskan, perbarui `02` §0 dan hapus baris yang sudah final.
+
+## Fase 1: Master data dan engine murni (tanpa UI, tanpa DB)
+- [ ] **1.1** `contract.ts` dan `deck.ts`: 29 varian kartu, 91 kartu, label Indonesia, warna (TASK-1.2). Validasi otomatis: 91 = 43 + 17 + 13 + 10 + 8.
+- [ ] **1.2** Token tema dan konfigurasi tampilan (TASK-1.1), konten statis panduan aturan (TASK-1.3).
+- [ ] **1.3** `engine/`: setup 2–8 pemain, kocok, bagi 4 + 4, Draw Pile, pencatat `Kartu ke-X dari Y` (TASK-2.1).
+- [ ] **1.4** Kalkulator total dan efek kartu (Putar Balik, Lewati, Rampas 9, SET KE 0/9) (TASK-2.2).
+- [ ] **1.5** Meledak dan rampas poin: standar 4 kartu + Discard Pile; Rampas 9 hingga 9 kartu dari lawan pilihan; reset total dan pembuka babak baru (TASK-2.3).
+- [ ] **1.5b** Jam catur di engine: sisa waktu per pemain, berhenti saat kartu dimainkan, perilaku saat habis (K6), tes edge (giliran dilewati, Putar Balik, babak baru).
+- [ ] **1.6** Akhir permainan dan pemenang: Draw Pile habis, meledak atau tangan habis, Juara Bersama (TASK-2.4).
+- [ ] **1.7** Vitest untuk semua aturan di atas, termasuk edge case `02` §4 dan celah R1–R10 (TASK-7.1): total negatif, korban poin < 4 atau < 9, Lewati dan Putar Balik pada 2 pemain, tangan habis.
+
+## Fase 2: Perluasan platform (file 04 §6)
+- [ ] **P-1** Migrasi: `game_key` mengizinkan `nine-lives`.
+- [ ] **P-2** Minimal pemain per game (Nine Lives 2) di constraint `max_players`/`seat_no`, `create_room`, dan `GameModule`; Werewolf (3) dan Undercover tidak berubah.
+- [ ] **P-3** Pilihan warna pemain per room (8 warna, tidak duplikat), untuk lobi dan TV.
+- [ ] **P-4** Tes DB untuk migrasi baru dan rute settings.
+
+## Fase 3: Adapter online
+- [ ] **3.1** `server/online.ts`: settings schema (`playerSeconds`, bawaan 180), `createRound`, intent `play-card`, `pick-steal-target`, `start`, `return-to-lobby`, `advance` untuk `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, dan jam catur yang habis (TASK-3.1, 3.2).
+- [ ] **3.2** `view` per pemain (tangan sendiri) dan `publicView` untuk TV tanpa kartu rahasia (TASK-3.2).
+- [ ] **3.3** Reconnect lewat cookie tamu dan aturan pemain terputus/dikeluarkan (TASK-3.3).
+- [ ] **3.4** Daftar di `online-registry.ts`; tes adapter: privasi, aktor palsu, bukan giliran, kartu bukan miliknya, target tidak sah.
+- [ ] **3.5** `roundPoints` untuk scoreboard room.
+- [ ] **3.6** **Sandbox `/dev` sejak awal:** `dev/bots.ts`, `dev/nine-lives-bench.tsx` memakai `AdapterBench`, daftar di `dev-games.ts` dan `dev-benches.tsx`, tes `dev/*.test.ts`. Seluruh fase UI berikutnya dicoba lewat `/dev`. Adapter memakai `now` dari konteks (jeda dan mundur langkah harus bekerja).
+
+## Fase 4: UI
+- [x] **4.1** Kartu katalog seragam dengan artwork CSS (TASK-4.1): sudah tampil di katalog sebagai "Segera hadir" (`GameModule.comingSoon`, `ui/catalog-card.tsx`, `ui/nine-lives.css`, branch `nine-lives-game`). Tombol main dan halaman setup menyusul; status berubah di tugas 6.4.
+- [ ] **4.2** Lobi dengan QR, kode room, daftar pemain, pilihan warna, aturan kilat 30 detik (TASK-4.2, 4.3).
+- [ ] **4.3** Layar TV: meteran total dinamis, pelacak Draw/Discard Pile, pod pemain melingkar, arah putaran, `SIAGA RAMPAS 9` (TASK-5.1–5.3).
+- [ ] **4.4** Layar HP: mini-HUD, banner giliran, 4 kartu, konfirmasi dua langkah (TASK-6.1–6.3).
+- [ ] **4.5** Modal pilih target Rampas 9 (hitung mundur 10 detik) dan layar hasil akhir (TASK-6.4).
+- [ ] **4.6** Modal "Cara Bermain" dari katalog, lobi, dan saat bermain.
+- [ ] **4.7** Panel meja setengah layar di HP (K7): bottom sheet dengan papan versi vertikal, tanpa daftar kartu yang sudah keluar.
+
+## Fase 5: Suara
+- [ ] **5.1** SFX statis, pemutar satu perangkat (TV atau HP Host), tombol bisu/aktif berikon (TASK-5.4).
+- [ ] **5.2** Detak jantung total 8/9, ledakan, rampas, fanfare; tes berkas ada untuk setiap SFX.
+
+## Fase 6: Sandbox, uji, dan rilis
+- [ ] **6.1** Perluas sandbox: bot nekat dan pembuat meledak, panel plot kartu (tangan, total, Draw Pile) dengan validasi dek 91 kartu, tampilan TV dengan prop `dev`.
+- [ ] **6.2** Simulasi sesi 2 sampai 8 pemain dengan TV dan beberapa HP (TASK-7.2).
+- [ ] **6.3** Poles visual: kontras, jarak, animasi, keterbacaan TV besar (TASK-7.3).
+- [ ] **6.4** Dokumen: `AGENTS.md`, `README.md`, `CHANGELOG.md`; ubah status katalog dari "Segera hadir" menjadi dapat dimainkan.
+
+## Pemetaan ke 24 task asli
+
+| Epic asli | Task | Masuk ke |
+| --- | --- | --- |
+| 1 Tema dan data | 1.1–1.3 | 1.1, 1.2 |
+| 2 Engine | 2.1–2.4 | 1.3–1.6 |
+| 3 Room dan real-time | 3.1–3.3 | P-1–P-4, 3.1–3.3 |
+| 4 Katalog dan join | 4.1–4.3 | 4.1, 4.2 |
+| 5 TV dan suara | 5.1–5.4 | 4.3, 5.1 |
+| 6 Kontroler HP | 6.1–6.4 | 4.4, 4.5 |
+| 7 Pengujian | 7.1–7.3 | 1.7, 6.2, 6.3 |

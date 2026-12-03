@@ -21,6 +21,6 @@ export default function GameCatalog() {
         {COMING_SOON.slice(0, Math.max(0, 3 - gameModules.length)).map((title, index) => <GameCatalogCard key={title} id={`coming-${index}`} comingSoon indexLabel="Segera hadir" title={title} tagline="Dalam pengembangan" genre="Game sosial" description="Lebih banyak permainan seru akan hadir di PartyQuest." accentColor="#64748b" artwork={<span className="catalog-coming-symbol">{index === 0 ? "◇" : "✳"}</span>} />)}
       </GameCatalogGrid>
     </section>
-    <SiteFooter left="MAIN BARENG, PILIH GAME" right={`${gameModules.map((game) => game.title).join(", ")} · tersedia di katalog`} />
+    <SiteFooter left="MAIN BARENG, PILIH GAME" right={`${gameModules.filter((game) => !game.comingSoon).map((game) => game.title).join(", ")} · tersedia di katalog`} />
   </main>;
 }

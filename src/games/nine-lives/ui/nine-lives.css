@@ -1,0 +1,19 @@
+/* Nine Lives "Putih Cerah & Penuh Warna" theme: only what the catalog card needs for now. */
+.gcc-coming .gcc-banner.nl-catalog-banner,
+.nl-catalog-banner { background: radial-gradient(circle at 12% 18%, #c4b5fd55 0, transparent 22%), radial-gradient(circle at 88% 78%, #fcd34d66 0, transparent 20%), radial-gradient(circle at 70% 12%, #6ee7b755 0, transparent 18%), linear-gradient(160deg, #ffffff, #f1f5f9 80%); border-bottom: 1px solid #e2e8f0; }
+.gcc-coming .nl-catalog-banner .gcc-banner-title, .nl-catalog-banner .gcc-banner-title { color: #0f172a; text-shadow: none; letter-spacing: .08em; }
+.nl-catalog-banner .gcc-tagline { color: #475569; }
+.nl-catalog-banner .gcc-eyebrow { border-color: #c4b5fd; background: #ede9fe; color: #6d28d9; }
+
+.nl-fan { position: absolute; right: 22px; top: 18px; width: 150px; height: 112px; }
+.nl-card { position: absolute; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 84px; border: 3px solid #ffffff; border-radius: 10px; box-shadow: 0 6px 16px #0f172a26; color: #ffffff; transition: transform .25s ease, box-shadow .25s ease; }
+.nl-card b { font: 700 26px/1 Georgia, serif; }
+.nl-card i { margin-top: 4px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.nl-card-left { left: 6px; background: #7c3aed; transform: rotate(-14deg); transform-origin: bottom right; }
+.nl-card-mid { left: 46px; background: linear-gradient(160deg, #eab308, #22c55e); transform: rotate(-2deg); }
+.nl-card-front { left: 86px; background: #581c87; transform: rotate(12deg); transform-origin: bottom left; }
+.gcc:hover .nl-card-left, .gcc:focus-within .nl-card-left { transform: rotate(-20deg) translateX(-6px); }
+.gcc:hover .nl-card-front, .gcc:focus-within .nl-card-front { transform: rotate(18deg) translateX(6px); }
+.nl-limit { position: absolute; right: -4px; top: -2px; padding: 3px 9px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .08em; box-shadow: 0 4px 10px #ef444455; }
+@media (prefers-reduced-motion: reduce) { .nl-card { transition: none; } }
+@media (max-width: 480px) { .nl-fan { right: 12px; transform: scale(.72); transform-origin: top right; } .nl-catalog-banner .gcc-banner-title { font-size: 22px; } }
