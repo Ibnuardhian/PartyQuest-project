@@ -17,6 +17,8 @@ export interface RoomSettingsEditorProps {
 export interface GameModule {
   key: string;
   title: string;
+  /** Catalog card only, not playable yet: the footer does not list it as available. */
+  comingSoon?: boolean;
   /** Setup page for the game (e.g. /games/<key>). */
   setupHref: string;
   /** CSS class for the game's visual theme; the platform lobby applies it so the lobby matches the catalog card. */

@@ -32,7 +32,7 @@
 - [ ] **3.6** **Sandbox `/dev` sejak awal:** `dev/bots.ts`, `dev/nine-lives-bench.tsx` memakai `AdapterBench`, daftar di `dev-games.ts` dan `dev-benches.tsx`, tes `dev/*.test.ts`. Seluruh fase UI berikutnya dicoba lewat `/dev`. Adapter memakai `now` dari konteks (jeda dan mundur langkah harus bekerja).
 
 ## Fase 4: UI
-- [ ] **4.1** Kartu katalog seragam dengan artwork CSS/SVG (TASK-4.1), tetap "Segera hadir" sampai fase 6.
+- [x] **4.1** Kartu katalog seragam dengan artwork CSS (TASK-4.1): sudah tampil di katalog sebagai "Segera hadir" (`GameModule.comingSoon`, `ui/catalog-card.tsx`, `ui/nine-lives.css`, branch `nine-lives-game`). Tombol main dan halaman setup menyusul; status berubah di tugas 6.4.
 - [ ] **4.2** Lobi dengan QR, kode room, daftar pemain, pilihan warna, aturan kilat 30 detik (TASK-4.2, 4.3).
 - [ ] **4.3** Layar TV: meteran total dinamis, pelacak Draw/Discard Pile, pod pemain melingkar, arah putaran, `SIAGA RAMPAS 9` (TASK-5.1–5.3).
 - [ ] **4.4** Layar HP: mini-HUD, banner giliran, 4 kartu, konfirmasi dua langkah (TASK-6.1–6.3).
