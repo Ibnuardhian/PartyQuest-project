@@ -268,7 +268,7 @@ function SecondVote({ view, busy, perform }: Pick<ViewProps, "view"> & { busy: b
   if (view.public.secondVoteQueued) return <p className="ww-result is-prince" role="status">Voting kedua sudah kamu panggil: dimainkan setelah eksekusi ini.</p>;
   if (!view.troublemaker.available) return <p className="ww-muted">Kemampuan voting keduamu sudah terpakai.</p>;
   return <div className="ww-second-vote">
-    <p className="ww-muted">Kemampuan Troublemaker (sekali dalam permainan): panggil voting kedua yang dimainkan hari ini setelah eksekusi pertama.</p>
+    <p className="ww-muted">Kemampuan Troublemaker (sekali dalam permainan): panggil voting kedua yang dimainkan hari ini setelah eksekusi pertama, sehingga dua pemain bisa tereliminasi dalam sehari. Kamu tidak memilih target di sini; seluruh desa yang memilih.</p>
     <button type="button" className={`ww-button ww-lock${confirming ? " is-confirming" : ""}`} disabled={busy} onClick={() => { if (confirming) { setConfirming(false); void perform({ type: "second-vote" }); } else setConfirming(true); }}>{confirming ? "Tekan lagi untuk memastikan" : "Pakai voting kedua"}</button>
     {confirming && <button type="button" className="ww-button" onClick={() => setConfirming(false)}>Batal</button>}
   </div>;

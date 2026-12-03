@@ -64,7 +64,7 @@ export const CLASSIC_ROLE_INFO: Record<ClassicRole, ClassicRoleInfo> = {
     description: "Kamu bangsawan desa yang kebal dari eksekusi voting satu kali. Saat suara terbanyak jatuh padamu, identitasmu terbongkar dan eksekusi hari itu dibatalkan; eksekusi berikutnya tetap membunuhmu.",
     artPrompt: "Dark gothic tarot card illustration of a young noble in a crimson cloak and a slender silver crown shielded by a pale golden ward, fine line art on obsidian background." },
   TROUBLEMAKER: { name: "Troublemaker", alignment: "VILLAGER", max: 1, minWhenPresent: 1, twist: true,
-    description: "Satu kali dalam permainan, saat voting siang, kamu dapat memicu kekacauan sehingga desa memilih dan mengeksekusi satu kali lagi pada hari yang sama setelah eksekusi pertama.",
+    description: "Satu kali dalam permainan, saat voting siang, kamu dapat memanggil voting kedua: setelah eksekusi pertama, desa memilih lagi dan mengeksekusi satu pemain lagi pada hari yang sama. Suaramu tidak bernilai ganda dan tidak ada target khusus.",
     artPrompt: "Dark gothic tarot card illustration of a grinning rogue tossing a cracked ballot into the air amid scattered torn papers, fine line art on obsidian background." },
   SPELLCASTER: { name: "Spellcaster", alignment: "VILLAGER", max: 1, minWhenPresent: 1, twist: true,
     description: "Setiap malam kamu memilih satu pemain untuk dibungkam sihir. Pemain itu dilarang berbicara selama diskusi siang berikutnya, tetapi tetap boleh memberikan suara.",
