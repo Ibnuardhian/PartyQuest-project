@@ -41,7 +41,7 @@ Nine Lives berjalan **online** di Online Room (tiap pemain memegang HP sendiri).
 5. **Permainan.** Giliran per pemain dengan jam catur: jam hanya berjalan di giliran pemain itu dan berhenti saat ia memainkan kartu. Babak baru setiap ada yang meledak.
 6. **Selesai.** Klasemen akhir dan Juara Bersama bila seri. Tombol main lagi mengembalikan room ke lobi (aturan rematch platform).
 
-**TV opsional.** Dengan TV, perangkat bersama menampilkan papan dan memutar suara. Tanpa TV, HUD di HP menampilkan total meja dan pemutar efek suara adalah HP Host. Ini mengikuti pola Werewolf.
+**TV opsional (K7).** Dengan TV, perangkat bersama menampilkan papan dan memutar suara. Tanpa TV, setiap HP bisa membuka **panel setengah layar** untuk melihat keadaan meja (lihat `03` §3), dan pemutar efek suara adalah HP Host. Ini mengikuti pola Werewolf.
 
 ## 4. Kelayakan di PartyQuest
 
@@ -50,7 +50,7 @@ Nine Lives berjalan **online** di Online Room (tiap pemain memegang HP sendiri).
 | Room, tamu, kehadiran | Ada | Minimal pemain 2 (constraint 3–16) |
 | State rahasia per pemain | Ada (`player_private_state`) | — |
 | Pairing TV read-only | Ada | — |
-| Timer berbasis server | Ada (deadline publik, `advance`) | Jam catur per pemain (sisa waktu per pemain), K6 |
+| Timer berbasis server | Ada (deadline publik, `advance`) | Jam catur per pemain (sisa waktu per pemain) |
 | Pilihan warna pemain | Belum ada | 8 warna per room (lihat `03` §1.4) |
 | Scoreboard room | Ada (`roundPoints`) | Aturan poin (K7) |
 | Efek suara | Ada pola narrator | SFX baru, bukan narasi |

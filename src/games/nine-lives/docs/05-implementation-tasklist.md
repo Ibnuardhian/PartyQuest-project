@@ -4,7 +4,7 @@
 
 ## Fase 0: Keputusan (wajib sebelum coding)
 - [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.
-- [ ] **0.1b** Jawab K6–K10 yang masih terbuka (waktu habis, TV opsional, poin scoreboard, pemain dikeluarkan, jam saat memilih target Rampas 9).
+- [x] **0.1b** K6–K10 diputuskan (jam habis: kartu terendah, TV opsional dengan panel setengah layar di HP, +1 pemenang, kocok ke Draw Pile, timer Rampas 9 sendiri).
 - [ ] **0.2** Setelah diputuskan, perbarui `02` §0 dan hapus baris yang sudah final.
 
 ## Fase 1: Master data dan engine murni (tanpa UI, tanpa DB)
@@ -29,6 +29,7 @@
 - [ ] **3.3** Reconnect lewat cookie tamu dan aturan pemain terputus/dikeluarkan (TASK-3.3).
 - [ ] **3.4** Daftar di `online-registry.ts`; tes adapter: privasi, aktor palsu, bukan giliran, kartu bukan miliknya, target tidak sah.
 - [ ] **3.5** `roundPoints` untuk scoreboard room.
+- [ ] **3.6** **Sandbox `/dev` sejak awal:** `dev/bots.ts`, `dev/nine-lives-bench.tsx` memakai `AdapterBench`, daftar di `dev-games.ts` dan `dev-benches.tsx`, tes `dev/*.test.ts`. Seluruh fase UI berikutnya dicoba lewat `/dev`. Adapter memakai `now` dari konteks (jeda dan mundur langkah harus bekerja).
 
 ## Fase 4: UI
 - [ ] **4.1** Kartu katalog seragam dengan artwork CSS/SVG (TASK-4.1), tetap "Segera hadir" sampai fase 6.
@@ -37,13 +38,14 @@
 - [ ] **4.4** Layar HP: mini-HUD, banner giliran, 4 kartu, konfirmasi dua langkah (TASK-6.1–6.3).
 - [ ] **4.5** Modal pilih target Rampas 9 (hitung mundur 10 detik) dan layar hasil akhir (TASK-6.4).
 - [ ] **4.6** Modal "Cara Bermain" dari katalog, lobi, dan saat bermain.
+- [ ] **4.7** Panel meja setengah layar di HP (K7): bottom sheet dengan papan versi vertikal, tanpa daftar kartu yang sudah keluar.
 
 ## Fase 5: Suara
 - [ ] **5.1** SFX statis, pemutar satu perangkat (TV atau HP Host), tombol bisu/aktif berikon (TASK-5.4).
 - [ ] **5.2** Detak jantung total 8/9, ledakan, rampas, fanfare; tes berkas ada untuk setiap SFX.
 
 ## Fase 6: Sandbox, uji, dan rilis
-- [ ] **6.1** Bench `/dev`: `AdapterBench` dengan bot (main aman, main acak), pause dan mundur langkah.
+- [ ] **6.1** Perluas sandbox: bot nekat dan pembuat meledak, panel plot kartu (tangan, total, Draw Pile) dengan validasi dek 91 kartu, tampilan TV dengan prop `dev`.
 - [ ] **6.2** Simulasi sesi 2 sampai 8 pemain dengan TV dan beberapa HP (TASK-7.2).
 - [ ] **6.3** Poles visual: kontras, jarak, animasi, keterbacaan TV besar (TASK-7.3).
 - [ ] **6.4** Dokumen: `AGENTS.md`, `README.md`, `CHANGELOG.md`; ubah status katalog dari "Segera hadir" menjadi dapat dimainkan.

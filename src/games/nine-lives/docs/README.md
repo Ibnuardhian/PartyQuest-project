@@ -43,7 +43,7 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 
 ## 5. Keputusan
 
-### Sudah diputuskan (pemilik produk, 3 Desember 2026)
+### Diputuskan (pemilik produk, 3 Desember 2026)
 
 | # | Keputusan | Dampak | Detail |
 | --- | --- | --- | --- |
@@ -53,16 +53,18 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 | K4 | **Penerima rampasan = pemain yang terakhir memainkan kartu** (bukan tetangga kursi), termasuk saat ada Putar Balik atau Lewati. | Mengikat `lastPlayedByPlayerId`. | `02` R1 |
 | K5 | **Mode Cepat 2 pemain ditunda** dari MVP. | Hanya dek standar 91 kartu; tidak ada `deckMode`. | `02` R6 |
 
-### Masih terbuka (belum dijawab; usulan jalan sebagai bawaan)
+| # | Keputusan | Detail |
+| --- | --- | --- |
+| K6 | **Jam habis:** giliran pemain itu dimainkan otomatis seketika dengan **kartu terendah** yang tidak membuat meledak (jika semua meledak, kartu terendah). Pemain tetap di permainan. Pemain offline lebih dari 45 detik pada gilirannya diperlakukan sama. | `02` R4 |
+| K7 | **TV opsional.** Tanpa TV, HP menampilkan **panel setengah layar** (bottom sheet) untuk melihat keadaan meja (total, kartu teratas Discard Pile, sisa Draw Pile, skor dan jam semua pemain, arah putaran). HP Host memutar SFX. | `01` §3, `03` §3 |
+| K8 | **Poin scoreboard:** pemenang +1; juara bersama masing-masing +1. | `02` R7 |
+| K9 | **Pemain dikeluarkan Host:** kartu tangan dan Tumpukan Poinnya dikocok ke Draw Pile, kursi dihapus, minimal 2 pemain tersisa. | `02` R5 |
+| K10 | **Memilih target Rampas 9:** timer 10 detik sendiri, tidak mengurangi jam pemain. | `02` §2.5 |
 
-| # | Pertanyaan | Usulan | Detail |
-| --- | --- | --- | --- |
-| K6 | **Apa yang terjadi saat jam seorang pemain habis?** | Setiap giliran berikutnya dimainkan otomatis seketika: kartu terendah yang tidak membuat meledak (jika semua meledak, kartu terendah). Pemain tetap di permainan. Pemain offline lebih dari 45 detik pada gilirannya diperlakukan sama. | `02` R4 |
-| K7 | TV wajib atau opsional? | Opsional; tanpa TV HUD HP menampilkan total meja dan HP Host memutar SFX. | `01` §3 |
-| K8 | Poin scoreboard room. | Pemenang +1; juara bersama masing-masing +1. | `02` R7 |
-| K9 | Pemain dikeluarkan Host di tengah game. | Kartu tangan dan Tumpukan Poinnya dikocok ke Draw Pile; kursi dihapus; minimal 2 pemain tersisa. | `02` R5 |
-| K10 | Jam saat fase memilih target Rampas 9. | Memakai timer 10 detik sendiri, tidak mengurangi jam pemain. | `02` §2.5 |
-| K11 | Versi PRD: judul dokumen v1.2, zip bernama v3. | Anggap isi zip sebagai versi terbaru ("v3"). | — |
+### Catatan
+
+- Versi PRD: judul dokumen v1.2, zip bernama v3. Isi zip dianggap versi terbaru ("v3"). Zip sudah dihapus setelah dilebur; salinan asli ada di `source/`.
+- **Perilaku pengkodean harus sama dengan game yang sudah ada, termasuk sandbox `/dev`** (adapter, registri, bench, bot, jeda waktu): lihat `04` §8 dan Fase 3 di `05`.
 
 ## 6. Catatan penyatuan dokumen
 

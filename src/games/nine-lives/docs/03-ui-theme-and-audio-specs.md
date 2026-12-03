@@ -117,7 +117,7 @@ Layar TV dirancang untuk resolusi **1920x1080 (Full HD)** maupun **4K** dengan t
 5. **Kartu Status Pemain (*Player Pods*):**
    - Tersusun melingkar mengikuti urutan duduk/giliran dengan latar putih bersih `#FFFFFF`, border warna pemain saat gilirannya aktif, ikon jumlah kartu di tangan (`🂠 x4`), dan angka besar **Tumpukan Poin (`🏆 X Kartu`)**.
 
-> **Adaptasi:** TV bersifat opsional di PartyQuest dan hanya membaca `publicView`. Tanpa TV, papan di atas dipadatkan menjadi HUD di HP (lihat bagian 3). Penentuan perangkat suara: TV jika terpasang, kalau tidak HP Host.
+> **Adaptasi:** TV bersifat opsional di PartyQuest (K7) dan hanya membaca `publicView`. Tanpa TV, papan di atas tersedia di HP sebagai panel setengah layar (lihat bagian 3). Penentuan perangkat suara: TV jika terpasang, kalau tidak HP Host.
 
 ---
 
@@ -141,6 +141,8 @@ Antarmuka HP dirancang *mobile-first* (orientasi portrait), berlatar putih bersi
      - Daftar seluruh lawan beserta jumlah *Tumpukan Poin* mereka saat ini.
      - *Countdown timer* **10 detik** (jika waktu habis, sistem otomatis memilih lawan dengan *Tumpukan Poin* terbanyak).
 
+> **Panel meja setengah layar (K7):** tombol `Lihat meja` di mini-HUD membuka bottom sheet setinggi sekitar setengah layar (dapat ditutup dengan geser ke bawah atau ketuk di luar), berisi papan TV versi vertikal: total meja dengan cincin warna bahaya, arah putaran, kartu teratas Discard Pile dan `Potensi Jarahan`, sisa Draw Pile dan `Kartu ke-X dari Y`, serta daftar pemain dengan jumlah kartu tangan, Tumpukan Poin, dan sisa jam. Tetap Mode Ketegangan: tidak ada daftar kartu yang sudah keluar. Saat TV terpasang, tombol ini tetap ada tetapi tidak wajib dipakai.
+>
 > **Adaptasi:** pratinjau hasil dihitung di klien dari tangan sendiri dan total publik; server tetap memvalidasi dan menghitung ulang saat intent `play-card`. Jam catur (K3): banner giliran menampilkan sisa waktu pemain itu (bawaan 3 menit total, host dapat mengubah). Jam hanya berjalan di gilirannya dan berhenti saat ia membuang kartu. Sisa waktu semua pemain tampil di pod TV dan HUD HP; di bawah 30 detik ada peringatan visual.
 
 ---

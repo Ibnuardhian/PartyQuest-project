@@ -58,6 +58,18 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 6. **Katalog:** kartu `nine-lives` lewat `GameCatalogCard` dengan artwork CSS/SVG (3 kartu kipas + lencana `BATAS: 9`). Status tetap "Segera hadir" sampai MVP lolos.
 7. **SFX:** satu perangkat pemutar (TV, atau HP Host) mengikuti pola narrator Werewolf. Tidak ada generator TTS; berkas SFX statis.
 
-## 7. Testing dan verifikasi
+## 7. Kesamaan dengan game yang sudah ada (termasuk `/dev`)
+
+Perilaku pengkodean mengikuti Undercover dan Werewolf:
+
+1. Satu adapter `OnlineGameServer` (`server/online.ts`) yang sama dipakai produksi dan sandbox `/dev`. Tidak ada tiruan aturan di sandbox.
+2. Semua logika waktu memakai `now` dari konteks intent (`{ userId, isHost, now, onlineUserIds }`), bukan `Date.now()`, supaya tombol **Jeda waktu** dan **Mundur 1/5 langkah** di sandbox mengendalikan jam catur dan timer Rampas 9.
+3. Pendaftaran: `registry.ts`, `online-registry.ts`, `dev-games.ts`, `dev-benches.tsx`.
+4. Folder `dev/` berisi `bots.ts` (pemain pengganti), `nine-lives-bench.tsx` (membungkus `AdapterBench` dengan judul, adapter, layar HP, bot, dan settings default), serta tes. Layar TV menerima prop `dev` seperti Werewolf.
+5. Bot minimal: pemain aman (kartu terendah yang tidak meledak), pemain nekat (acak), dan pemain yang sengaja membuat meledak, agar jalur Rampas 9 dan Juara Bersama bisa dicoba cepat.
+6. Opsional (seperti bench kustom Werewolf): panel **plot kartu** untuk mengatur tangan pemain, total meja, dan isi Draw Pile agar kasus ekstrem (total 9, Rampas 9, Draw Pile habis) bisa dicoba langsung. Bench ini wajib memvalidasi plot terhadap dek 91 kartu.
+7. `/dev` hanya aktif di development (404 di produksi kecuali `ENABLE_DEV_TOOLS=1`); platform tidak mengimpor aturan game.
+
+## 8. Testing dan verifikasi
 
 Vitest untuk engine (91 kartu, rampasan, kasus ekstrem), adapter (privasi, intent palsu, pemain bukan giliran), dan UI penting. Verifikasi dengan Docker: `docker compose run --rm web sh -c "npx tsc --noEmit && npx eslint . --quiet && npx vitest run"`.
