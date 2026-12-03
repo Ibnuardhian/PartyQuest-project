@@ -2,16 +2,16 @@
 
 Sumber: PRD §2–4, §9–10 (`source/PRD_Nine_Lives_Indonesia.md`). Isi aturan dan tabel kartu disalin apa adanya (sudah dicek: 91 kartu, 43 biasa + 17 Rampas 9 + 13 Lewati + 10 Putar Balik + 8 pengubah total). Bagian **0** di bawah menambahkan hal yang di PRD belum jelas; keputusan itu belum final sampai disetujui (lihat `README.md` §5).
 
-## 0. Celah aturan yang harus diputuskan sebelum coding
+## 0. Keputusan dan celah aturan (R1-R10)
 
-| # | Celah di PRD | Usulan |
+| # | Celah di PRD | Keputusan atau usulan |
 | --- | --- | --- |
-| R1 | "Pemain yang bermain tepat sebelum" yang meledak: ambigu saat ada Putar Balik atau Lewati. | Penerima rampasan = **pemain yang terakhir memainkan kartu** (`lastPlayedByPlayerId`), bukan tetangga kursi. |
+| R1 | Penerima rampasan saat ada Putar Balik atau Lewati. | **DIPUTUSKAN (K4):** pemain yang terakhir memainkan kartu (`lastPlayedByPlayerId`), bukan tetangga kursi. |
 | R2 | Apakah kartu yang membuat meledak ikut dalam sapu bersih *Discard Pile*? | Ya, ikut (kartu masuk Discard Pile dulu, baru disapu). |
 | R3 | Giliran pertama babak 1. | Pemain dengan kursi 1 (acak saat room dibuat). |
-| R4 | Tidak ada batas waktu giliran di PRD. | Batas giliran per room (`turnSeconds`, usul 45 dtk, bisa nonaktif). Habis waktu: kartu terendah yang tidak membuat meledak dimainkan otomatis; jika semua meledak, kartu terendah. Pemain offline > 45 dtk diperlakukan sama. |
+| R4 | Batas waktu. | **DIPUTUSKAN (K3):** bukan timer per giliran, tetapi jam catur. Tiap pemain punya total waktu (bawaan 3 menit, host dapat mengubah). Jam hanya berjalan di giliran pemain itu dan berhenti begitu ia selesai memainkan kartu. Waktu habis: **terbuka (K6)**, usulan: giliran berikutnya dimainkan otomatis seketika (kartu terendah yang tidak meledak; jika semua meledak, kartu terendah). Memilih target Rampas 9 punya timer 10 detik sendiri (K10). |
 | R5 | PRD §10 menyuruh kartu tangan pemain yang dikeluarkan Host "dikocok ke Draw Pile", tetapi tidak menyebut Tumpukan Poinnya. | Tumpukan Poin pemain itu ikut dikocok ke Draw Pile; kursinya dihapus dari urutan giliran; sisa pemain minimal 2, kalau kurang permainan berakhir. |
-| R6 | Mode Cepat 2 pemain "~55 kartu proporsional" tidak ditentukan. | Tunda dari MVP, atau buang tepat 36 kartu acak (91 → 55). Perlu keputusan. |
+| R6 | Mode Cepat 2 pemain. | **DITUNDA (K5):** tidak ada di MVP. |
 | R7 | Skor seri sudah ada (Juara Bersama), tetapi poin per-ronde scoreboard room belum ada. | Pemenang +1 per orang (juara bersama masing-masing +1), lewat `OnlineGameServer.roundPoints`. |
 | R8 | Total meja saat `SET KE 9` lalu pemain berikutnya menambah angka negatif/0. | Tidak ada aturan khusus: total dihitung biasa dari 9. |
 | R9 | Pemain yang kartu tangannya habis saat Draw Pile kosong. | Permainan berakhir seketika (PRD §4.6); pemain lain tidak dapat giliran lagi. |

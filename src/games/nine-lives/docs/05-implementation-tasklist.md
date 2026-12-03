@@ -3,7 +3,8 @@
 **Status: belum ada yang dikerjakan.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
 
 ## Fase 0: Keputusan (wajib sebelum coding)
-- [ ] **0.1** Putuskan K1–K8 di `README.md` §5 (minimal pemain, jumlah warna, Mode Cepat, batas waktu giliran, TV opsional, penerima rampasan, poin scoreboard, pemain dikeluarkan).
+- [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.
+- [ ] **0.1b** Jawab K6–K10 yang masih terbuka (waktu habis, TV opsional, poin scoreboard, pemain dikeluarkan, jam saat memilih target Rampas 9).
 - [ ] **0.2** Setelah diputuskan, perbarui `02` §0 dan hapus baris yang sudah final.
 
 ## Fase 1: Master data dan engine murni (tanpa UI, tanpa DB)
@@ -12,17 +13,18 @@
 - [ ] **1.3** `engine/`: setup 2–8 pemain, kocok, bagi 4 + 4, Draw Pile, pencatat `Kartu ke-X dari Y` (TASK-2.1).
 - [ ] **1.4** Kalkulator total dan efek kartu (Putar Balik, Lewati, Rampas 9, SET KE 0/9) (TASK-2.2).
 - [ ] **1.5** Meledak dan rampas poin: standar 4 kartu + Discard Pile; Rampas 9 hingga 9 kartu dari lawan pilihan; reset total dan pembuka babak baru (TASK-2.3).
+- [ ] **1.5b** Jam catur di engine: sisa waktu per pemain, berhenti saat kartu dimainkan, perilaku saat habis (K6), tes edge (giliran dilewati, Putar Balik, babak baru).
 - [ ] **1.6** Akhir permainan dan pemenang: Draw Pile habis, meledak atau tangan habis, Juara Bersama (TASK-2.4).
 - [ ] **1.7** Vitest untuk semua aturan di atas, termasuk edge case `02` §4 dan celah R1–R10 (TASK-7.1): total negatif, korban poin < 4 atau < 9, Lewati dan Putar Balik pada 2 pemain, tangan habis.
 
 ## Fase 2: Perluasan platform (file 04 §6)
 - [ ] **P-1** Migrasi: `game_key` mengizinkan `nine-lives`.
-- [ ] **P-2** Minimal pemain per game (Nine Lives 2) di `create_room` dan `GameModule`; Werewolf dan Undercover tidak berubah.
+- [ ] **P-2** Minimal pemain per game (Nine Lives 2) di constraint `max_players`/`seat_no`, `create_room`, dan `GameModule`; Werewolf (3) dan Undercover tidak berubah.
 - [ ] **P-3** Pilihan warna pemain per room (8 warna, tidak duplikat), untuk lobi dan TV.
 - [ ] **P-4** Tes DB untuk migrasi baru dan rute settings.
 
 ## Fase 3: Adapter online
-- [ ] **3.1** `server/online.ts`: settings schema (`deckMode`, `turnSeconds`), `createRound`, intent `play-card`, `pick-steal-target`, `start`, `return-to-lobby`, `advance` untuk `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, dan giliran kedaluwarsa (TASK-3.1, 3.2).
+- [ ] **3.1** `server/online.ts`: settings schema (`playerSeconds`, bawaan 180), `createRound`, intent `play-card`, `pick-steal-target`, `start`, `return-to-lobby`, `advance` untuk `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, dan jam catur yang habis (TASK-3.1, 3.2).
 - [ ] **3.2** `view` per pemain (tangan sendiri) dan `publicView` untuk TV tanpa kartu rahasia (TASK-3.2).
 - [ ] **3.3** Reconnect lewat cookie tamu dan aturan pemain terputus/dikeluarkan (TASK-3.3).
 - [ ] **3.4** Daftar di `online-registry.ts`; tes adapter: privasi, aktor palsu, bukan giliran, kartu bukan miliknya, target tidak sah.

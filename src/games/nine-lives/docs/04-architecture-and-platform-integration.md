@@ -25,7 +25,7 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 
 ## 3. Bentuk state
 
-- **Publik** (juga untuk TV): `phase` (`LOBBY`, `PLAYING`, `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, `GAME_OVER`), `players` (nama, warna, kursi, `handCount`, `scoreCount`, terhubung), `currentTurnIndex`, `direction`, `currentTotal`, `drawPileCount`, `initialDrawPileCount`, `cardsPlayedFromDeck`, `discardPileCount`, `topDiscardCard`, `activeSuperStealByPlayerId`, `lastPlayedByPlayerId`, `bustPlayerId`, `phaseDeadlineAt`.
+- **Publik** (juga untuk TV): `clocks` (sisa milidetik tiap pemain, pemain yang jamnya berjalan, dan `clockStartedAt`), `phase` (`LOBBY`, `PLAYING`, `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, `GAME_OVER`), `players` (nama, warna, kursi, `handCount`, `scoreCount`, terhubung), `currentTurnIndex`, `direction`, `currentTotal`, `drawPileCount`, `initialDrawPileCount`, `cardsPlayedFromDeck`, `discardPileCount`, `topDiscardCard`, `activeSuperStealByPlayerId`, `lastPlayedByPlayerId`, `bustPlayerId`, `phaseDeadlineAt`.
 - **Rahasia server:** urutan Draw Pile, isi Discard Pile, tangan tiap pemain, isi Tumpukan Poin (id kartu).
 - **View pemain:** tangan sendiri + state publik. Pratinjau "Total akan menjadi X" dihitung dari tangan sendiri; tidak perlu info rahasia lain.
 - **Public view TV:** hanya state publik.
@@ -39,7 +39,7 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 | `start` | Host | Lobi, minimal 2 pemain siap |
 | `return-to-lobby` | Pemain | Aturan rematch platform |
 
-`advance` (server, berbasis deadline): `SUPER_STEAL_SELECT` selesai 10 detik (pilih lawan dengan poin terbanyak, seri → acak), `BUST_ANIMATION` selesai otomatis, dan giliran yang kedaluwarsa (K4). Intent yang kompatibel urutan boleh `retryOnConflict`; `play-card` tidak boleh (urutan penting).
+`advance` (server, berbasis deadline). **Jam catur:** server menyimpan sisa waktu tiap pemain dan kapan jam pemain aktif mulai berjalan; deadline giliran = sekarang + sisa waktu pemain itu. Saat `play-card` diterima, sisa waktu dikurangi dan jam berhenti. Browser hanya menampilkan hitung mundur dari deadline server; refresh tidak mengulang jam. Waktu habis mengikuti keputusan K6. Fase lain yang diatur `advance`: `SUPER_STEAL_SELECT` selesai 10 detik (pilih lawan dengan poin terbanyak, seri → acak), `BUST_ANIMATION` selesai otomatis, dan giliran yang jamnya habis (K6). Intent yang kompatibel urutan boleh `retryOnConflict`; `play-card` tidak boleh (urutan penting).
 
 ## 5. Realtime, privasi, dan keamanan
 
@@ -51,9 +51,9 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 ## 6. Perubahan platform yang dibutuhkan
 
 1. **Migrasi** `game_key` mengizinkan `nine-lives`.
-2. **Minimal pemain per game.** Constraint `max_players between 3 and 16` melarang room 2 pemain. Perlu minimal pemain per game (Nine Lives 2) atau menurunkan batas ke 2; jangan mengubah perilaku Werewolf (min 3) dan Undercover. Lihat `create_room` dan `GameModule`.
-3. **Pilihan warna pemain** (belum ada di platform): simpan per room, 8 warna (K2), tidak ada duplikat. Boleh sebagai pengaturan pemain room-scoped.
-4. **Settings lobi game:** `deckMode` (`standard` | `quick`), `turnSeconds`. Memakai `RoomSettingsEditor` dan `PATCH /api/rooms/[code]/settings`.
+2. **Minimal pemain per game (diputuskan K1: 2 pemain).** Constraint `max_players between 3 and 16` dan `seat_no` perlu diubah per game: Nine Lives min 2, Werewolf tetap 3, Undercover tetap. Lihat `create_room` dan `GameModule`; jangan mengubah perilaku game lain.
+3. **Pilihan warna pemain (8 warna, K2)**: simpan per room, tidak ada duplikat. Boleh sebagai pengaturan pemain room-scoped.
+4. **Settings lobi game:** `playerSeconds` (total waktu bermain per pemain, bawaan 180 detik, host dapat mengubah; sama untuk semua pemain). Tidak ada `deckMode` (Mode Cepat ditunda). Memakai `RoomSettingsEditor` dan `PATCH /api/rooms/[code]/settings`.
 5. **Scoreboard:** `roundPoints` (K7).
 6. **Katalog:** kartu `nine-lives` lewat `GameCatalogCard` dengan artwork CSS/SVG (3 kartu kipas + lencana `BATAS: 9`). Status tetap "Segera hadir" sampai MVP lolos.
 7. **SFX:** satu perangkat pemutar (TV, atau HP Host) mengikuti pola narrator Werewolf. Tidak ada generator TTS; berkas SFX statis.

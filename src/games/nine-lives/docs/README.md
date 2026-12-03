@@ -41,21 +41,28 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 5. `05-implementation-tasklist.md` — daftar kerja bertahap (24 task PRD ditata ulang ke fase platform).
 6. `source/` — PRD dan TASKS asli dari zip, tidak diubah (rujukan; jangan diedit).
 
-## 5. Keputusan yang masih terbuka
+## 5. Keputusan
 
-Hal berikut belum jelas di PRD atau bentrok dengan platform. Usulan ada di file yang ditunjuk; belum final sampai disetujui.
+### Sudah diputuskan (pemilik produk, 3 Desember 2026)
 
-| # | Pertanyaan | Mengapa penting | Usulan | Detail |
-| --- | --- | --- | --- | --- |
-| K1 | Pemain minimal. PRD 2 pemain, tetapi constraint DB `max_players` 3–16. | Game 2 pemain tidak bisa dibuat tanpa migrasi. | Minimal pemain per game (2 untuk Nine Lives), tanpa menyentuh Werewolf/Undercover. | `04` §6 |
-| K2 | Pilihan warna hanya 6, tetapi pemain hingga 8. | Dua pemain tidak kebagian warna. | Tambah 2 warna (Cyan `#06B6D4`, Lime `#84CC16`); jangan pakai merah (dipakai tanda meledak). | `03` §1.4 |
-| K3 | Mode Cepat 2 pemain (~55 kartu) tidak terdefinisi. | Engine butuh angka pasti. | Tunda dari MVP, atau buang tepat 36 kartu acak. | `02` R6 |
-| K4 | Batas waktu giliran dan AFK tidak ada di PRD. | Satu pemain diam menahan seluruh room. | `turnSeconds` per room (45 dtk), main otomatis kartu teratas aman. | `02` R4 |
-| K5 | TV wajib atau opsional? PRD "TV + HP", platform TV opsional. | Menentukan HUD HP dan perangkat suara. | TV opsional; tanpa TV, HUD HP sudah menampilkan total meja dan pemutar SFX = HP Host. | `01` §3 |
-| K6 | Penerima rampasan saat ada Putar Balik/Lewati. | Hasil permainan bisa berbeda. | Pemain yang terakhir memainkan kartu. | `02` R1 |
-| K7 | Poin scoreboard room. | `roundPoints` wajib diisi. | Pemenang +1, juara bersama masing-masing +1. | `02` R7 |
-| K8 | Pemain dikeluarkan Host di tengah game. | Integritas dek dan Tumpukan Poin. | Kartu tangan dan Tumpukan Poinnya dikocok ke Draw Pile. | `02` R5 |
-| K9 | Versi PRD: judul dokumen tertulis v1.2, zip bernama v3. | Rujukan versi. | Anggap isi zip sebagai versi terbaru; tulis "v3" di sini. | — |
+| # | Keputusan | Dampak | Detail |
+| --- | --- | --- | --- |
+| K1 | **Game bisa dimainkan 2 pemain.** | Perlu minimal pemain per game (Nine Lives = 2) dan migrasi constraint `max_players` (saat ini 3–16). Werewolf dan Undercover tidak berubah. | `04` §6 |
+| K2 | **Tambah 2 warna pemain** (Cyan `#06B6D4`, Lime `#84CC16`; bukan merah) sehingga ada 8 warna. | Perlu pilihan warna per room di platform. | `03` §1.4 |
+| K3 | **Waktu bermain per game, bukan per giliran, seperti jam catur.** Tiap pemain punya total **3 menit** (host dapat mengubah). Hitungan mundur hanya berjalan di giliran pemain itu dan berhenti begitu ia selesai memainkan kartu. | Menggantikan timer per giliran. Engine dan view butuh sisa waktu per pemain. | `02` R4, `04` §3–4 |
+| K4 | **Penerima rampasan = pemain yang terakhir memainkan kartu** (bukan tetangga kursi), termasuk saat ada Putar Balik atau Lewati. | Mengikat `lastPlayedByPlayerId`. | `02` R1 |
+| K5 | **Mode Cepat 2 pemain ditunda** dari MVP. | Hanya dek standar 91 kartu; tidak ada `deckMode`. | `02` R6 |
+
+### Masih terbuka (belum dijawab; usulan jalan sebagai bawaan)
+
+| # | Pertanyaan | Usulan | Detail |
+| --- | --- | --- | --- |
+| K6 | **Apa yang terjadi saat jam seorang pemain habis?** | Setiap giliran berikutnya dimainkan otomatis seketika: kartu terendah yang tidak membuat meledak (jika semua meledak, kartu terendah). Pemain tetap di permainan. Pemain offline lebih dari 45 detik pada gilirannya diperlakukan sama. | `02` R4 |
+| K7 | TV wajib atau opsional? | Opsional; tanpa TV HUD HP menampilkan total meja dan HP Host memutar SFX. | `01` §3 |
+| K8 | Poin scoreboard room. | Pemenang +1; juara bersama masing-masing +1. | `02` R7 |
+| K9 | Pemain dikeluarkan Host di tengah game. | Kartu tangan dan Tumpukan Poinnya dikocok ke Draw Pile; kursi dihapus; minimal 2 pemain tersisa. | `02` R5 |
+| K10 | Jam saat fase memilih target Rampas 9. | Memakai timer 10 detik sendiri, tidak mengurangi jam pemain. | `02` §2.5 |
+| K11 | Versi PRD: judul dokumen v1.2, zip bernama v3. | Anggap isi zip sebagai versi terbaru ("v3"). | — |
 
 ## 6. Catatan penyatuan dokumen
 

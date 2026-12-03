@@ -64,7 +64,7 @@ Dirancang untuk **1 layar penuh tanpa *scroll*** dengan nuansa putih bersih dan 
 
 > **Adaptasi 1.2 / 1.4:** kartu katalog memakai `GameCatalogCard` platform (game hanya mengirim metadata, aksen, artwork). Tombol "Mainkan di TV" menjadi aksi buat room platform dan tetap tersembunyi selama status "Segera hadir". Layar masuk HP memakai alur join room yang sudah ada, bukan route `/play/[roomCode]` baru.
 >
-> **Adaptasi 1.4 (warna pemain):** PRD hanya memberi 6 warna, padahal pemain hingga 8. Usulan: tambahkan **Cyan `#06B6D4`** dan **Lime `#84CC16`** (merah dihindari karena menandakan meledak). Warna yang sudah dipakai pemain lain terkunci. Pilihan warna perlu perubahan platform (lihat `04` §6).
+> **Adaptasi 1.4 (warna pemain):** PRD hanya memberi 6 warna, padahal pemain hingga 8. Diputuskan (K2): tambahkan **Cyan `#06B6D4`** dan **Lime `#84CC16`** (merah dihindari karena menandakan meledak). Warna yang sudah dipakai pemain lain terkunci. Pilihan warna perlu perubahan platform (lihat `04` §6).
 
 ---
 
@@ -141,7 +141,7 @@ Antarmuka HP dirancang *mobile-first* (orientasi portrait), berlatar putih bersi
      - Daftar seluruh lawan beserta jumlah *Tumpukan Poin* mereka saat ini.
      - *Countdown timer* **10 detik** (jika waktu habis, sistem otomatis memilih lawan dengan *Tumpukan Poin* terbanyak).
 
-> **Adaptasi:** pratinjau hasil dihitung di klien dari tangan sendiri dan total publik; server tetap memvalidasi dan menghitung ulang saat intent `play-card`. Batas waktu giliran (usulan K4, 45 detik) perlu hitung mundur di banner giliran.
+> **Adaptasi:** pratinjau hasil dihitung di klien dari tangan sendiri dan total publik; server tetap memvalidasi dan menghitung ulang saat intent `play-card`. Jam catur (K3): banner giliran menampilkan sisa waktu pemain itu (bawaan 3 menit total, host dapat mengubah). Jam hanya berjalan di gilirannya dan berhenti saat ia membuang kartu. Sisa waktu semua pemain tampil di pod TV dan HUD HP; di bawah 30 detik ada peringatan visual.
 
 ---
 

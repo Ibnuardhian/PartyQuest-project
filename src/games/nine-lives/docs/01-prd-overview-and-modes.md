@@ -27,18 +27,18 @@ Adaptasi digital *second-screen* dari kartu taktis Nine Lives. Pemain berlomba m
 | 7 | 56 | 35 | 15–25 menit |
 | 8 | 64 | 27 | 15–25 menit |
 
-- Mode Cepat untuk 2 pemain (~55 kartu) belum terdefinisi: lihat `02` R6 / keputusan K3.
-- Pemain minimal 2 bertentangan dengan constraint DB saat ini (3–16): lihat `04` §6.
+- Mode Cepat untuk 2 pemain **ditunda dari MVP** (keputusan K5): hanya dek standar 91 kartu.
+- Minimal 2 pemain diputuskan (K1). Constraint DB saat ini (3–16) harus diubah per game: lihat `04` §6.
 
 ## 3. Alur sesi di PartyQuest
 
 Nine Lives berjalan **online** di Online Room (tiap pemain memegang HP sendiri). Tidak ada mode pass-and-play pada MVP, karena tangan pemain harus rahasia.
 
 1. **Katalog.** Kartu game (`GameCatalogCard`) dengan aksi buat room. Tidak ada tombol "Mainkan" sebelum game benar-benar siap.
-2. **Buat room.** Host membuat room; kode room platform (6 karakter). Host memilih opsi lobi (mode dek, batas waktu giliran).
+2. **Buat room.** Host membuat room; kode room platform (6 karakter). Host memilih waktu bermain per pemain (bawaan 3 menit).
 3. **Lobi.** QR dan kode room tampil di TV (jika dipasangkan) dan di HP Host. Pemain masuk lewat QR atau kolom kode di katalog. Nama pemain dan warna kartu dipilih di lobi.
 4. **Mulai.** Host menekan mulai bila minimal 2 pemain sudah siap.
-5. **Permainan.** Giliran per pemain, babak baru setiap ada yang meledak.
+5. **Permainan.** Giliran per pemain dengan jam catur: jam hanya berjalan di giliran pemain itu dan berhenti saat ia memainkan kartu. Babak baru setiap ada yang meledak.
 6. **Selesai.** Klasemen akhir dan Juara Bersama bila seri. Tombol main lagi mengembalikan room ke lobi (aturan rematch platform).
 
 **TV opsional.** Dengan TV, perangkat bersama menampilkan papan dan memutar suara. Tanpa TV, HUD di HP menampilkan total meja dan pemutar efek suara adalah HP Host. Ini mengikuti pola Werewolf.
@@ -50,7 +50,7 @@ Nine Lives berjalan **online** di Online Room (tiap pemain memegang HP sendiri).
 | Room, tamu, kehadiran | Ada | Minimal pemain 2 (constraint 3–16) |
 | State rahasia per pemain | Ada (`player_private_state`) | — |
 | Pairing TV read-only | Ada | — |
-| Timer berbasis server | Ada (deadline publik, `advance`) | Aturan AFK untuk game kartu |
+| Timer berbasis server | Ada (deadline publik, `advance`) | Jam catur per pemain (sisa waktu per pemain), K6 |
 | Pilihan warna pemain | Belum ada | 8 warna per room (lihat `03` §1.4) |
 | Scoreboard room | Ada (`roundPoints`) | Aturan poin (K7) |
 | Efek suara | Ada pola narrator | SFX baru, bukan narasi |
