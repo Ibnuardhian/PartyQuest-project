@@ -2,7 +2,7 @@
 
 Sumber: PRD dan daftar task "Nine Lives: Edisi Indonesia" (zip `PRD_Nine_Lives_Indonesia-v3.zip`, 3 Desember 2026; salinan asli ada di `source/`). Aturan, 91 kartu, tampilan, dan suara berasal dari PRD itu. Arsitektur dan stack mengikuti PartyQuest. Jika file spesifikasi bentrok dengan `AGENTS.md` di root, `AGENTS.md` yang menang.
 
-**Status: pra-implementasi. Belum ada kode.** Folder `src/games/nine-lives/` baru berisi `docs/`. Game belum didaftarkan di katalog (katalog tetap menampilkan "Segera hadir" sampai game benar-benar bisa dimainkan).
+**Status: Fase 1 selesai.** Master data 91 kartu (`deck.ts`), token tema (`theme.ts`), teks aturan (`rules.ts`), dan engine murni (`engine/engine.ts`, dengan Vitest) sudah ada. Adapter online, layar, dan sandbox `/dev` belum. Katalog tetap menampilkan "Segera hadir" sampai game benar-benar bisa dimainkan.
 
 Nama game: **Nine Lives** (folder `src/games/nine-lives/`, `game_key` dan slug katalog `nine-lives`).
 

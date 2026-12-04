@@ -1,6 +1,6 @@
 # 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
 
-**Status: belum ada yang dikerjakan.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
+**Status: Fase 1 selesai (engine murni dan master data). Fase 2 dan seterusnya belum.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
 
 ## Fase 0: Keputusan (wajib sebelum coding)
 - [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.
@@ -8,14 +8,23 @@
 - [ ] **0.2** Setelah diputuskan, perbarui `02` §0 dan hapus baris yang sudah final.
 
 ## Fase 1: Master data dan engine murni (tanpa UI, tanpa DB)
-- [ ] **1.1** `contract.ts` dan `deck.ts`: 29 varian kartu, 91 kartu, label Indonesia, warna (TASK-1.2). Validasi otomatis: 91 = 43 + 17 + 13 + 10 + 8.
-- [ ] **1.2** Token tema dan konfigurasi tampilan (TASK-1.1), konten statis panduan aturan (TASK-1.3).
-- [ ] **1.3** `engine/`: setup 2–8 pemain, kocok, bagi 4 + 4, Draw Pile, pencatat `Kartu ke-X dari Y` (TASK-2.1).
-- [ ] **1.4** Kalkulator total dan efek kartu (Putar Balik, Lewati, Rampas 9, SET KE 0/9) (TASK-2.2).
-- [ ] **1.5** Meledak dan rampas poin: standar 4 kartu + Discard Pile; Rampas 9 hingga 9 kartu dari lawan pilihan; reset total dan pembuka babak baru (TASK-2.3).
-- [ ] **1.5b** Jam catur di engine: sisa waktu per pemain, berhenti saat kartu dimainkan, perilaku saat habis (K6), tes edge (giliran dilewati, Putar Balik, babak baru).
-- [ ] **1.6** Akhir permainan dan pemenang: Draw Pile habis, meledak atau tangan habis, Juara Bersama (TASK-2.4).
-- [ ] **1.7** Vitest untuk semua aturan di atas, termasuk edge case `02` §4 dan celah R1–R10 (TASK-7.1): total negatif, korban poin < 4 atau < 9, Lewati dan Putar Balik pada 2 pemain, tangan habis.
+- [x] **1.1** `contract.ts` dan `deck.ts`: 29 varian kartu, 91 kartu, label Indonesia, warna (TASK-1.2). Validasi otomatis: 91 = 43 + 17 + 13 + 10 + 8.
+- [x] **1.2** Token tema dan konfigurasi tampilan (TASK-1.1, `theme.ts`), konten statis panduan aturan (TASK-1.3, `rules.ts`; komponen modalnya di 4.6).
+- [x] **1.3** `engine/`: setup 2–8 pemain, kocok, bagi 4 + 4, Draw Pile, pencatat `Kartu ke-X dari Y` (TASK-2.1).
+- [x] **1.4** Kalkulator total dan efek kartu (Putar Balik, Lewati, Rampas 9, SET KE 0/9) (TASK-2.2).
+- [x] **1.5** Meledak dan rampas poin: standar 4 kartu + Discard Pile; Rampas 9 hingga 9 kartu dari lawan pilihan; reset total dan pembuka babak baru (TASK-2.3).
+- [x] **1.5b** Jam catur di engine: sisa waktu per pemain, berhenti saat kartu dimainkan, perilaku saat habis (K6), tes edge (giliran dilewati, Putar Balik, babak baru).
+- [x] **1.6** Akhir permainan dan pemenang: Draw Pile habis, meledak atau tangan habis, Juara Bersama (TASK-2.4).
+- [x] **1.7** Vitest untuk semua aturan di atas, termasuk edge case `02` §4 dan celah R1–R10 (TASK-7.1): total negatif, korban poin < 4 atau < 9, Lewati dan Putar Balik pada 2 pemain, tangan habis.
+
+**Catatan Fase 1** (keputusan saat implementasi, sudah diuji):
+- Fase engine: `PLAYING`, `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, `GAME_OVER`. `LOBBY` milik platform, jadi game dimulai di `PLAYING`.
+- K6 "kartu terendah": diurutkan menurut angkanya, `SET KE 0` dihitung 0 dan `SET KE 9` dihitung 9; seri diurutkan menurut id kartu.
+- K4: penerima rampasan adalah `lastPlayedByPlayerId`; bila itu pemain yang meledak sendiri (Lewati pada 2 pemain), dipakai pemain lain terakhir yang bermain (`previousOtherPlayerId`), dan bila belum ada sama sekali, kursi sebelum pemain yang meledak.
+- Rampas 9 tanpa lawan yang punya poin: tidak ada fase pilih target, pemiliknya tetap menyapu Tumpukan Buangan.
+- Jeda setelah meledak 3 detik (`BUST_ANIMATION_MS`), lalu jam pemain yang meledak mulai berjalan. Selama memilih target Rampas 9 dan selama jeda, tidak ada jam yang berjalan.
+- Waktu habis dikerjakan di deadline-nya sendiri (bukan waktu request), sehingga langkah yang tertunda diputar ulang berurutan. Kartu yang dikirim setelah jam habis ditolak.
+- Pemain offline 45 detik (K6) dan pemain dikeluarkan (K9) ada di adapter (Fase 3.3), bukan di engine.
 
 ## Fase 2: Perluasan platform (file 04 §6)
 - [ ] **P-1** Migrasi: `game_key` mengizinkan `nine-lives`.
