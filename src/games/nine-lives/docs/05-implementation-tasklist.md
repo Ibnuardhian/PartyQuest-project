@@ -1,6 +1,6 @@
 # 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
 
-**Status: Fase 1 selesai (engine murni dan master data). Fase 2 dan seterusnya belum.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
+**Status: Fase 1 (engine murni dan master data) dan Fase 2 (perluasan platform) selesai. Fase 3 dan seterusnya belum.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
 
 ## Fase 0: Keputusan (wajib sebelum coding)
 - [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.
@@ -27,10 +27,15 @@
 - Pemain offline 45 detik (K6) dan pemain dikeluarkan (K9) ada di adapter (Fase 3.3), bukan di engine.
 
 ## Fase 2: Perluasan platform (file 04 §6)
-- [ ] **P-1** Migrasi: `game_key` mengizinkan `nine-lives`.
-- [ ] **P-2** Minimal pemain per game (Nine Lives 2) di constraint `max_players`/`seat_no`, `create_room`, dan `GameModule`; Werewolf (3) dan Undercover tidak berubah.
-- [ ] **P-3** Pilihan warna pemain per room (8 warna, tidak duplikat), untuk lobi dan TV.
-- [ ] **P-4** Tes DB untuk migrasi baru dan rute settings.
+- [x] **P-1** Migrasi: `game_key` mengizinkan `nine-lives`.
+- [x] **P-2** Minimal pemain per game (Nine Lives 2) di constraint `max_players`/`seat_no`, `create_room`, dan `GameModule`; Werewolf (3) dan Undercover tidak berubah.
+- [x] **P-3** Pilihan warna pemain per room (8 warna, tidak duplikat), untuk lobi dan TV.
+- [x] **P-4** Tes DB untuk migrasi baru dan rute settings.
+
+**Catatan Fase 2** (`db/migrations/202612050001_nine_lives_platform.sql`):
+- `game_rooms.min_players` (2–`max_players`) diisi dari `OnlineGameServer.minPlayers` saat room dibuat; `assert_session_players` memakainya. Room lama dan pemanggil tanpa nilai tetap 3. Efek samping yang disengaja: room Werewolf baru kini menyimpan minimal 5 (sama dengan pengecekan server yang sudah ada), sehingga tombol Mulai di lobi juga menampilkan "BUTUH MINIMAL 5 PEMAIN".
+- `room_members.color`: kunci warna huruf kecil, unik di antara anggota aktif room (indeks unik parsial); `set_member_color` hanya di lobi atau saat room selesai, hanya untuk anggota aktif, `null` menghapus warna. Warna yang tersedia ditentukan game lewat `OnlineGameServer.memberColors`; `POST /api/rooms/<kode>/color` menolak warna di luar palet itu. Pemain baru (host maupun yang bergabung) otomatis mendapat warna bebas pertama.
+- Pemilih warna di lobi (tampilan) masuk tugas 4.2. Nine Lives belum bisa dibuat room-nya sampai adapter Fase 3 terdaftar.
 
 ## Fase 3: Adapter online
 - [ ] **3.1** `server/online.ts`: settings schema (`playerSeconds`, bawaan 180), `createRound`, intent `play-card`, `pick-steal-target`, `start`, `return-to-lobby`, `advance` untuk `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, dan jam catur yang habis (TASK-3.1, 3.2).

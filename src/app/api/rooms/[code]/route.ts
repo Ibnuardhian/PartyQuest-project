@@ -38,8 +38,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
       }
     }
     return apiSuccess({
-      room: { id: room.id, code: room.code, gameKey: room.game_key, status: room.status, settings: room.settings, expiresAt: room.expires_at.toISOString(), maxPlayers: room.max_players },
+      room: { id: room.id, code: room.code, gameKey: room.game_key, status: room.status, settings: room.settings, expiresAt: room.expires_at.toISOString(), maxPlayers: room.max_players, minPlayers: room.min_players },
       members,
+      memberColors: game?.memberColors ?? null,
       scores: game?.roundPoints ? scores : null,
       session,
       tvConnected,

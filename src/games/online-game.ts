@@ -32,6 +32,11 @@ export interface OnlineGameServer {
   parseSettings(input: unknown): unknown;
   /** Default settings for a new room when the client sends none. */
   defaultSettings?(): unknown;
+  /**
+   * Color keys a member can pick in the lobby (lowercase, e.g. "ungu"), unique per room. Opt-in per game: the platform
+   * gives each new member the first free one and lets them change it; the game's UI maps keys to labels and hex.
+   */
+  memberColors?: readonly string[];
   /** The host may rename members in the lobby (stops a guest from passing as another player). Opt-in per game. */
   hostCanRenameMembers?: boolean;
   /** Deals a new round for the verified active members. */

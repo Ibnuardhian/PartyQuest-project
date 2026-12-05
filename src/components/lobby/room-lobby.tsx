@@ -9,10 +9,10 @@ import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
-interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; }
+interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
 interface RoomData {
-  room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number };
+  room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number; minPlayers?: number };
   members: Member[];
   scores: Record<string, number> | null;
   session: { id: string; round_no: number; status: string; state_version: number; phase: string } | null;
@@ -209,7 +209,8 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     if (showJoin && nameInput.current && window.matchMedia("(pointer: fine)").matches) nameInput.current.focus();
   }, [showJoin, roomGone, preview?.code]);
   const me = room?.members.find((member) => member.user_id === room.currentUserId);
-  const minPlayers = 3;
+  // Per game and stored on the room (Nine Lives plays with 2); older rooms fall back to 3.
+  const minPlayers = room?.room.minPlayers ?? 3;
   const readyCount = room?.members.filter((member) => member.is_ready).length ?? 0;
   const status = room?.room.status;
   const startBlocker = !room ? "" : settingsPending ? "MENYIMPAN PENGATURAN…" : room.members.length < minPlayers ? `BUTUH MINIMAL ${minPlayers} PEMAIN (${room.members.length}/${minPlayers})` : readyCount < room.members.length ? `MENUNGGU SEMUA SIAP (${readyCount}/${room.members.length})` : "";
