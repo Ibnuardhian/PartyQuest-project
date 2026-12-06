@@ -64,8 +64,11 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 8000);
     const onFocus = () => void load();
+    // Mobile browsers often skip "focus" when a phone is unlocked; visibilitychange catches it.
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
     window.addEventListener("focus", onFocus);
-    return () => { window.clearTimeout(first); window.clearInterval(poll); window.removeEventListener("focus", onFocus); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { window.clearTimeout(first); window.clearInterval(poll); window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
   const onEventStatus = useCallback((status: RoomEventStatus) => setConnection(status === "live" ? "Terhubung" : status === "connecting" ? "Menghubungkan…" : "Menyambungkan ulang…"), []);
   useRoomEvents(snapshot ? roomCode : null, load, onEventStatus);
@@ -86,6 +89,21 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const turnPlayer = pub?.players[pub.currentTurnIndex];
   const myTurn = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
   useEffect(() => { if (myTurn) navigator.vibrate?.(80); }, [myTurn]);
+
+  // Keep the screen on during a round: a sleeping phone stops its heartbeat and counts as offline after 45 s (K6).
+  const running = Boolean(pub && pub.phase !== "GAME_OVER");
+  useEffect(() => {
+    if (!running || !("wakeLock" in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      if (document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then((sentinel) => { if (cancelled) void sentinel.release(); else lock = sentinel; }).catch(() => { /* not allowed (battery saver, iframe): fine */ });
+    };
+    acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => { cancelled = true; document.removeEventListener("visibilitychange", acquire); void lock?.release(); };
+  }, [running]);
 
   async function perform(action: Record<string, unknown>) {
     if (!snapshot) return;

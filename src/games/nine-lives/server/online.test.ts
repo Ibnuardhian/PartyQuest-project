@@ -71,16 +71,49 @@ describe("Nine Lives online adapter", () => {
     expect(pub(next).lastPlayedByPlayerId).toBe(turnId);
   });
 
-  it("auto-plays for a player who is offline 45 seconds into their turn, and not before", () => {
+  it("auto-plays for a player unseen for 45 seconds of their own turn, and not before", () => {
     const session = newSession();
     const started = Date.parse(pub(session).clockStartedAt!);
     const turnId = pub(session).clockPlayerId!;
-    const online = ids.filter((id) => id !== turnId);
-    expect(nineLivesOnline.advance(session, started + OFFLINE_TURN_MS - 1, { onlineUserIds: online })).toBeNull();
-    expect(nineLivesOnline.advance(session, started + OFFLINE_TURN_MS, { onlineUserIds: ids })).toBeNull();
-    const advanced = nineLivesOnline.advance(session, started + OFFLINE_TURN_MS, { onlineUserIds: online });
-    expect(advanced).not.toBeNull();
+    const seen = (at: number) => ({ lastSeenAt: Object.fromEntries(ids.map((id) => [id, id === turnId ? at : started + OFFLINE_TURN_MS])) });
+    expect(nineLivesOnline.advance(session, started + OFFLINE_TURN_MS - 1, seen(0))).toBeNull();
+    const advanced = nineLivesOnline.advance(session, started + OFFLINE_TURN_MS, seen(0));
     expect((advanced!.publicState as unknown as NineLivesPublicState).lastPlayedByPlayerId).toBe(turnId);
+  });
+
+  it("counts the absence from the last heartbeat: online until 60 s in means 45 s more, not 30", () => {
+    const session = newSession();
+    const started = Date.parse(pub(session).clockStartedAt!);
+    const turnId = pub(session).clockPlayerId!;
+    const presence = { lastSeenAt: { [turnId]: started + 60_000 } };
+    expect(nineLivesOnline.advance(session, started + 60_000 + 32_000, presence)).toBeNull();
+    expect(nineLivesOnline.advance(session, started + 60_000 + OFFLINE_TURN_MS, presence)).not.toBeNull();
+  });
+
+  it("leaves the offline rule out without presence and outside a playing turn", () => {
+    const session = newSession();
+    const started = Date.parse(pub(session).clockStartedAt!);
+    expect(nineLivesOnline.advance(session, started + OFFLINE_TURN_MS + 1)).toBeNull();
+    const pausedState = restoreState(session);
+    const paused = { ...session, publicState: { ...pausedState.public, phase: "BUST_ANIMATION", phaseDeadlineAt: new Date(started + 10 * 60_000).toISOString() } };
+    expect(nineLivesOnline.advance(paused, started + OFFLINE_TURN_MS + 1, { lastSeenAt: {} })).toBeNull();
+  });
+
+  it("lets the Rampas 9 owner rob a listed target, and nobody act once the game is over", () => {
+    const state = restoreState(newSession());
+    const [owner, victim, bust] = ids as [string, string, string];
+    state.public = { ...state.public, phase: "SUPER_STEAL_SELECT", activeSuperStealByPlayerId: owner, stealTargetIds: [victim], bustPlayerId: bust, phaseDeadlineAt: new Date(Date.now() + 10_000).toISOString(), clockPlayerId: null, clockStartedAt: null,
+      lastBust: { bustPlayerId: bust, bustTotal: 11, receiverPlayerId: owner, victimPlayerId: null, stolenScoreCards: 0, sweptDiscardCards: 0, superSteal: true } };
+    const session: StoredSession = { publicState: state.public, secretState: state.secret, settings: state.settings };
+    expectError(() => apply(session, victim, { type: "pick-steal-target", targetPlayerId: owner }), "invalid_action");
+    expectError(() => apply(session, owner, { type: "pick-steal-target", targetPlayerId: bust }), "invalid_action");
+    expectError(() => apply(session, owner, { type: "pick-steal-target", targetPlayerId: victim }, Date.now() + 11_000), "invalid_action");
+    const before = secret(session).scorePiles[victim]!.length;
+    const robbed = apply(session, owner, { type: "pick-steal-target", targetPlayerId: victim });
+    expect(secret(robbed).scorePiles[victim]!.length).toBe(Math.max(0, before - 9));
+    expect(pub(robbed).lastBust?.victimPlayerId).toBe(victim);
+    const over = { ...session, publicState: { ...state.public, phase: "GAME_OVER" } };
+    expectError(() => apply(over, owner, { type: "pick-steal-target", targetPlayerId: victim }), "invalid_action");
   });
 
   it("advances an expired chess clock by itself", () => {

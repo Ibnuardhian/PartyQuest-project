@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUST_ANIMATION_MS, NineLivesRuleError, SUPER_STEAL_SELECT_MS, type Card, type NineLivesState } from "@/games/nine-lives/contract";
 import { buildDeck, CARD_VARIANTS, deckComposition, totalAfter, validateDeck } from "@/games/nine-lives/deck";
-import { advanceNineLives, applyNineLivesAction, autoPlayCard, countAllCards, createNineLivesGame, describeBust, drawCounterLabel, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
+import { advanceNineLives, applyNineLivesAction, autoPlayCard, autoPlayCurrentTurn, countAllCards, createNineLivesGame, describeBust, drawCounterLabel, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
 
 const T0 = Date.UTC(2026, 11, 5, 12);
 
@@ -405,4 +405,23 @@ describe("Nine Lives full games", () => {
       }
     }
   }, 60_000);
+});
+
+describe("auto-play for an offline turn (K6)", () => {
+  const players = [{ id: "a", name: "Ayu" }, { id: "b", name: "Budi" }];
+  it("plays the lowest safe card now, charges the clock, and passes the turn", () => {
+    const state = createNineLivesGame(players, { playerSeconds: 180 }, { now: 0, random: () => 0.3 });
+    const expected = autoPlayCard(state.secret.hands.a!, state.public.currentTotal)!;
+    const next = autoPlayCurrentTurn(state, { now: 50_000 })!;
+    expect(next.secret.hands.a!.some((card) => card.id === expected.id)).toBe(false);
+    expect(next.public.lastPlayedByPlayerId).toBe("a");
+    expect(next.public.players[0]!.clockRemainingMs).toBe(180_000 - 50_000);
+    expect(countAllCards(next)).toBe(91);
+  });
+  it("ends the game when the player has no card left, and does nothing outside PLAYING", () => {
+    const state = createNineLivesGame(players, { playerSeconds: 180 }, { now: 0, random: () => 0.3 });
+    state.secret.drawPile.push(...state.secret.hands.a!.splice(0));
+    expect(autoPlayCurrentTurn(state, { now: 1_000 })!.public.phase).toBe("GAME_OVER");
+    expect(autoPlayCurrentTurn({ ...state, public: { ...state.public, phase: "BUST_ANIMATION" } }, { now: 1_000 })).toBeNull();
+  });
 });

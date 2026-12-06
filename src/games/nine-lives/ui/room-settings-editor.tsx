@@ -15,16 +15,18 @@ export function NineLivesRoomSettingsEditor({ settings, disabled, onSave, onPend
   const [edited, setEdited] = useState(false);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  const initialRef = useRef(initial);
+  useEffect(() => { initialRef.current = initial; }, [initial]);
   const saveRef = useRef(onSave);
   const pendingRef = useRef(onPendingChange);
   useEffect(() => { saveRef.current = onSave; pendingRef.current = onPendingChange; }, [onSave, onPendingChange]);
   const dirty = playerSeconds !== initial;
-  const pending = saving || (edited && dirty && status !== "failed");
+  const pending = saving || (edited && dirty);
   useEffect(() => { pendingRef.current?.(pending); }, [pending]);
   useEffect(() => () => pendingRef.current?.(false), []);
 
   useEffect(() => {
-    if (!edited || !dirty || disabled || saving || status === "failed") return;
+    if (!edited || !dirty || disabled || saving) return;
     const timer = window.setTimeout(async () => {
       setSaving(true);
       try {
@@ -33,14 +35,16 @@ export function NineLivesRoomSettingsEditor({ settings, disabled, onSave, onPend
         setEdited(false);
       } catch {
         setStatus("failed");
+        setPlayerSeconds(initialRef.current);
+        setEdited(false);
       } finally {
         setSaving(false);
       }
     }, 400);
     return () => window.clearTimeout(timer);
-  }, [edited, dirty, disabled, saving, status, playerSeconds]);
+  }, [edited, dirty, disabled, saving, playerSeconds]);
 
-  const label = saving ? "Menyimpan…" : status === "failed" ? "Gagal menyimpan, coba pilih lagi" : dirty && edited ? "Menyimpan perubahan…" : status === "saved" ? "Tersimpan ✓" : "Perubahan tersimpan otomatis";
+  const label = saving ? "Menyimpan…" : status === "failed" ? "Gagal menyimpan; pilihan dikembalikan, coba lagi" : dirty && edited ? "Menyimpan perubahan…" : status === "saved" ? "Tersimpan ✓" : "Perubahan tersimpan otomatis";
 
   return <div className="lb-editor">
     <div className="lb-set-grid">

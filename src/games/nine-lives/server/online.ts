@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OnlineGameError, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
+import { OnlineGameError, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
 import {
   DEFAULT_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
   type Card, type NineLivesAction, type NineLivesPublicState, type NineLivesSecretState, type NineLivesSettings, type NineLivesState,
@@ -78,12 +78,15 @@ function toAction(intent: NineLivesIntent, userId: string): NineLivesAction {
     : { type: "pick-steal-target", playerId: userId, targetPlayerId: intent.targetPlayerId };
 }
 
-/** K6 offline rule: the current player is offline and their turn has run for OFFLINE_TURN_MS. */
-export function offlineTurnDue(state: NineLivesState, now: number, onlineUserIds: readonly string[]) {
+/**
+ * K6 offline rule: the current player has not been seen for OFFLINE_TURN_MS of their own turn, measured from the
+ * later of the turn start and their last heartbeat (a player who was online until a moment ago gets the full 45 s).
+ */
+export function offlineTurnDue(state: NineLivesState, now: number, presence: MemberPresence) {
   const pub = state.public;
   if (pub.phase !== "PLAYING" || !pub.clockPlayerId || !pub.clockStartedAt) return false;
-  if (onlineUserIds.includes(pub.clockPlayerId)) return false;
-  return now - Date.parse(pub.clockStartedAt) >= OFFLINE_TURN_MS;
+  const since = Math.max(Date.parse(pub.clockStartedAt), presence.lastSeenAt[pub.clockPlayerId] ?? 0);
+  return now - since >= OFFLINE_TURN_MS;
 }
 
 export const nineLivesOnline: OnlineGameServer = {
@@ -91,6 +94,7 @@ export const nineLivesOnline: OnlineGameServer = {
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   memberColors: NINE_LIVES_COLOR_KEYS,
+  usesPresence: true,
   defaultSettings: () => ({ playerSeconds: DEFAULT_PLAYER_SECONDS }),
   parseSettings(input) {
     const parsed = nineLivesSettingsSchema.safeParse(input ?? { playerSeconds: DEFAULT_PLAYER_SECONDS });
@@ -125,7 +129,7 @@ export const nineLivesOnline: OnlineGameServer = {
     let changed = false;
     const due = advanceNineLives(state, { now });
     if (due) { state = due; changed = true; }
-    if (presence && offlineTurnDue(state, now, presence.onlineUserIds)) {
+    if (presence && offlineTurnDue(state, now, presence)) {
       const played = autoPlayCurrentTurn(state, { now });
       if (played) { state = played; changed = true; }
     }
