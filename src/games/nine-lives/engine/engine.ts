@@ -41,7 +41,7 @@ export function validateNineLivesSettings(raw: unknown): NineLivesSettings {
 }
 
 /** TASK-2.1: shuffle 91 cards, deal 4 hidden + 4 score cards per player, the rest is the draw pile. Seat 1 starts (R3). */
-export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: string }>, rawSettings: unknown, ctx: NineLivesContext): NineLivesState {
+export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: string; color?: string | null }>, rawSettings: unknown, ctx: NineLivesContext): NineLivesState {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) fail(`Nine Lives dimainkan ${MIN_PLAYERS}–${MAX_PLAYERS} pemain.`);
   if (new Set(players.map((player) => player.id)).size !== players.length) fail("Id pemain harus unik.");
   const settings = validateNineLivesSettings(rawSettings);
@@ -60,7 +60,7 @@ export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: s
     secret: { drawPile: deck, discardPile: [], hands, scorePiles },
     public: {
       phase: "PLAYING",
-      players: players.map((player, seatIndex) => ({ id: player.id, name: player.name, seatIndex, handCount: 0, scoreCount: 0, clockRemainingMs: clockMs })),
+      players: players.map((player, seatIndex) => ({ id: player.id, name: player.name, seatIndex, color: player.color ?? null, handCount: 0, scoreCount: 0, clockRemainingMs: clockMs })),
       currentTurnIndex: 0,
       direction: 1,
       currentTotal: 0,
@@ -306,6 +306,20 @@ export function applyNineLivesAction(state: NineLivesState, action: NineLivesAct
 }
 
 /**
+ * K6 (offline): plays the current player's lowest safe card right now, as if their clock ran out, without waiting
+ * for the deadline. The adapter calls it when the player is offline on their turn. Null outside PLAYING.
+ */
+export function autoPlayCurrentTurn(state: NineLivesState, ctx: NineLivesContext): NineLivesState | null {
+  if (state.public.phase !== "PLAYING") return null;
+  const draft: NineLivesState = structuredClone(state);
+  const playerId = currentPlayerId(draft);
+  const card = autoPlayCard(draft.secret.hands[playerId]!, draft.public.currentTotal);
+  if (!card) endGame(draft, "hand-empty");
+  else playCard(draft, playerId, card.id, ctx.now);
+  return draft;
+}
+
+/**
  * Server-time housekeeping: an expired chess clock plays the lowest safe card (K6), an expired Rampas 9 pick robs the
  * opponent with the most points (ties random), and the bust pause opens the next round. Steps run at their own
  * deadline, so a late request replays them in order. Returns null when nothing is due.
@@ -359,7 +373,7 @@ export function countAllCards(state: NineLivesState) {
 }
 
 /** Bust summary sentence for screens. */
-export function describeBust(state: NineLivesState, bust: BustResult) {
+export function describeBust(state: Pick<NineLivesState, "public">, bust: BustResult) {
   const name = (id: string | null) => state.public.players.find((player) => player.id === id)?.name ?? "—";
   const total = `${bust.bustTotal}!`;
   if (bust.superSteal) {

@@ -64,6 +64,8 @@ export interface PublicPlayer {
   id: string;
   name: string;
   seatIndex: number;
+  /** Room color key picked in the lobby (e.g. "ungu"); null when the platform gave none. */
+  color: string | null;
   handCount: number;
   scoreCount: number;
   /** Chess-clock time left in milliseconds, not counting the turn that is running now. */

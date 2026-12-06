@@ -50,6 +50,11 @@ export const PLAYER_COLORS = [
 
 export type PlayerColorKey = (typeof PLAYER_COLORS)[number]["key"];
 
+/** Hex of a room color key; slate for a player without a color. */
+export function playerColorHex(key: string | null | undefined): string {
+  return PLAYER_COLORS.find((color) => color.key === key)?.hex ?? "#64748B";
+}
+
 /** CSS custom properties for the theme root; the platform UI kit only reads --game-accent / --game-accent-ink. */
 export function themeCssVariables(): Record<string, string> {
   return {
