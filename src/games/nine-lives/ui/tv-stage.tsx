@@ -3,6 +3,7 @@
 import "./nine-lives.css";
 import { useCallback, useEffect, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
 import { useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
@@ -53,6 +54,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
       <span className="nl-tv-title">NINE LIVES <small>• EDISI INDONESIA</small></span>
       <button type="button" className="nl-chip-button" onClick={() => setRules(true)}>? Aturan</button>
     </header>
+    {pub && <EffectToast pub={pub} viewerId={null} />}
     {pub ? <TableBoard pub={pub} now={now} variant="tv" /> : <section className="nl-tv-lobby">
       <div className="nl-tv-qr"><QrCode path={`/room/${code}`} label="Pindai untuk bergabung" /></div>
       <div>

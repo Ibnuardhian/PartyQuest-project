@@ -90,6 +90,16 @@ export interface BustResult {
   superSteal: boolean;
 }
 
+export interface TurnEffect {
+  seq: number;
+  kind: "SKIP" | "REVERSE";
+  byPlayerId: string;
+  /** The player whose turn was skipped (SKIP only). */
+  skippedPlayerId: string | null;
+  /** Direction of play after the effect. */
+  direction: Direction;
+}
+
 export interface NineLivesPublicState {
   phase: NineLivesPhase;
   /** Seat order; turn order walks this list in `direction`. */
@@ -111,6 +121,8 @@ export interface NineLivesPublicState {
   previousOtherPlayerId: string | null;
   bustPlayerId: string | null;
   lastBust: BustResult | null;
+  /** Latest Lewati / Putar Balik effect; `seq` grows with every effect so screens can toast each one once. Absent in older rooms. */
+  lastEffect?: TurnEffect | null;
   /** Whose chess clock is running and since when (ISO). Null outside PLAYING. */
   /** True in Santai mode: nobody has a chess clock. Absent in rooms created before the mode existed. */
   untimed?: boolean;

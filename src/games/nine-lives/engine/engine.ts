@@ -76,6 +76,7 @@ export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: s
       bustPlayerId: null,
       lastBust: null,
       untimed: settings.playerSeconds === UNTIMED_PLAYER_SECONDS,
+      lastEffect: null,
       clockPlayerId: null,
       clockStartedAt: null,
       phaseDeadlineAt: null,
@@ -258,6 +259,10 @@ function playCard(state: NineLivesState, playerId: string, cardId: string, at: n
     return;
   }
   if (card.effect === "REVERSE") pub.direction = pub.direction === 1 ? -1 : 1;
+  if (card.effect === "REVERSE" || card.effect === "SKIP") {
+    const skippedPlayerId = card.effect === "SKIP" ? pub.players[step(state, pub.currentTurnIndex, 1)]!.id : null;
+    pub.lastEffect = { seq: (pub.lastEffect?.seq ?? 0) + 1, kind: card.effect, byPlayerId: playerId, skippedPlayerId, direction: pub.direction };
+  }
   pub.currentTurnIndex = step(state, pub.currentTurnIndex, card.effect === "SKIP" ? 2 : 1);
   startClock(state, at);
 }

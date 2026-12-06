@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { BUST_LIMIT, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { describeBust } from "@/games/nine-lives/engine/engine";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
-import { CardFace, ReverseIcon } from "@/games/nine-lives/ui/card-face";
+import { CardFace, ReverseIcon, SkipIcon } from "@/games/nine-lives/ui/card-face";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/games/nine-lives/ui/clock";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "—";
@@ -53,7 +53,7 @@ export function TableBoard({ pub, now, variant, viewerId, showStatus = true }: {
       </div>
       <div className="nl-pile">
         {pub.topDiscardCard ? <CardFace card={pub.topDiscardCard} size="sm" /> : <span className="nl-pile-empty" aria-hidden="true" />}
-        <div><b>Discard Pile</b><span className="nl-loot">Potensi Jarahan: {pub.discardPileCount} kartu</span><small>{pub.topDiscardCard ? <>Terakhir: {pub.topDiscardCard.label}{pub.topDiscardCard.effect === "SKIP" ? " LEWATI" : pub.topDiscardCard.effect === "SUPER_STEAL" ? " RAMPAS 9" : ""}{pub.topDiscardCard.effect === "REVERSE" && <> <ReverseIcon size={14} /></>}</> : "Belum ada kartu"}</small></div>
+        <div><b>Discard Pile</b><span className="nl-loot">Potensi Jarahan: {pub.discardPileCount} kartu</span><small>{pub.topDiscardCard ? <>Terakhir: {pub.topDiscardCard.label}{pub.topDiscardCard.effect === "SUPER_STEAL" ? " RAMPAS 9" : ""}{pub.topDiscardCard.effect === "REVERSE" && <> <ReverseIcon size={14} /></>}{pub.topDiscardCard.effect === "SKIP" && <> <SkipIcon size={14} /></>}</> : "Belum ada kartu"}</small></div>
       </div>
     </div>
 

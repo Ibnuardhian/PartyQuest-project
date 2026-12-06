@@ -157,6 +157,7 @@ describe("Nine Lives turns and card effects (TASK-2.2)", () => {
     three = play(three, "p1");
     expect(three.public.direction).toBe(-1);
     expect(turnOf(three)).toBe("p3");
+    expect(three.public.lastEffect).toMatchObject({ seq: 1, kind: "REVERSE", byPlayerId: "p1", skippedPlayerId: null, direction: -1 });
     let two = plot(newGame(2), { hands: { p1: [V.REV0, V.ONE, V.ONE, V.ONE] } });
     two = play(two, "p1");
     expect(two.public.direction).toBe(-1);
@@ -167,10 +168,12 @@ describe("Nine Lives turns and card effects (TASK-2.2)", () => {
     let three = plot(newGame(3), { hands: { p1: [V.SKIP2, V.ONE, V.ONE, V.ONE] } });
     three = play(three, "p1");
     expect(turnOf(three)).toBe("p3");
+    expect(three.public.lastEffect).toEqual({ seq: 1, kind: "SKIP", byPlayerId: "p1", skippedPlayerId: "p2", direction: 1 });
     let two = plot(newGame(2), { hands: { p1: [V.SKIP1, V.ONE, V.ONE, V.ONE] } });
     two = play(two, "p1");
     expect(turnOf(two)).toBe("p1");
     expect(two.public.clockPlayerId).toBe("p1");
+    expect(two.public.lastEffect).toMatchObject({ kind: "SKIP", skippedPlayerId: "p2" });
   });
 
   it("allows a negative total and resets with SET KE 0", () => {

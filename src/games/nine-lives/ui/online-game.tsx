@@ -10,6 +10,7 @@ import { totalAfter } from "@/games/nine-lives/deck";
 import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
 import { CardFace } from "@/games/nine-lives/ui/card-face";
+import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
 import { statusLine, TableBoard } from "@/games/nine-lives/ui/table-board";
@@ -143,6 +144,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     <div className="nl-topline"><span className="topline-links"><button className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><CatalogLink /></span><span>NINE LIVES · ROOM {roomCode}</span></div>
 
     {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <>
+      <EffectToast pub={pub} viewerId={snapshot.playerId} />
       <section className="nl-hud" aria-label="Ringkasan meja">
         <span className={`nl-hud-total is-${zone}`} style={{ "--nl-zone": TOTAL_ZONES[zone].color, "--nl-zone-bg": TOTAL_ZONES[zone].background, "--nl-zone-ink": TOTAL_ZONES[zone].text } as CSSProperties}>Total: <b>{pub.currentTotal}</b> / {BUST_LIMIT}</span>
         <span className="nl-hud-item">Poin: <b>{me?.scoreCount ?? 0}</b></span>
