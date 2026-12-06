@@ -36,7 +36,8 @@ describe("Nine Lives online adapter", () => {
   it("rejects settings outside the clock range", () => {
     expectError(() => nineLivesOnline.parseSettings({ playerSeconds: 10 }), "invalid_input");
     expectError(() => nineLivesOnline.parseSettings({ playerSeconds: 180, extra: true }), "invalid_input");
-    expect(nineLivesOnline.parseSettings(undefined)).toEqual({ playerSeconds: 180 });
+    expect(nineLivesOnline.parseSettings(undefined)).toEqual({ playerSeconds: 0 });
+    expect(nineLivesOnline.parseSettings({ playerSeconds: 0 })).toEqual({ playerSeconds: 0 });
   });
 
   it("shows each player only their own hand, and the TV no card at all", () => {
@@ -99,7 +100,7 @@ describe("Nine Lives online adapter", () => {
     expect(nineLivesOnline.advance(paused, started + OFFLINE_TURN_MS + 1, { lastSeenAt: {} })).toBeNull();
   });
 
-  it("lets the Rampas 9 owner rob a listed target, and nobody act once the game is over", () => {
+  it("lets the Super Steal owner rob a listed target, and nobody act once the game is over", () => {
     const state = restoreState(newSession());
     const [owner, victim, bust] = ids as [string, string, string];
     state.public = { ...state.public, phase: "SUPER_STEAL_SELECT", activeSuperStealByPlayerId: owner, stealTargetIds: [victim], bustPlayerId: bust, phaseDeadlineAt: new Date(Date.now() + 10_000).toISOString(), clockPlayerId: null, clockStartedAt: null,
@@ -133,5 +134,14 @@ describe("Nine Lives online adapter", () => {
 
   it("keeps lobby colors, fixes doubles and unknown colors with the first free one", () => {
     expect(seatColors([{ userId: "x", color: "pink" }, { userId: "y", color: "pink" }, { userId: "z" }])).toEqual({ x: "pink", y: "ungu", z: "biru" });
+  });
+
+  it("lets only the host restart a running game", () => {
+    const session = newSession();
+    expectError(() => apply(session, ids[1]!, { type: "restart-game" }), "host_required");
+    const restarted = apply(session, ids[0]!, { type: "restart-game" });
+    expect(pub(restarted).phase).toBe("GAME_OVER");
+    expect(pub(restarted).endReason).toBe("host-restart");
+    expect(nineLivesOnline.roundPoints?.({ ...restarted, publicState: restarted.publicState, secretState: restarted.secretState, settings: session.settings })).toEqual({});
   });
 });

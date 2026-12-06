@@ -7,7 +7,7 @@ export type CardEffect = (typeof CARD_EFFECTS)[number];
 export interface CardVariant {
   /** Row number in the master table (1-29). */
   no: number;
-  /** Big label on the card: "-2" … "+8", "SET KE 0", "SET KE 9". */
+  /** Big label on the card: "-2" … "+8", "SET TO 0", "SET TO 9". */
   label: string;
   /** Number added to the table total; 0 for the two total setters. */
   value: number;
@@ -17,7 +17,7 @@ export interface CardVariant {
   colorName: string;
   /** One hex, or two for a gradient. */
   colors: readonly [string] | readonly [string, string];
-  /** Short Indonesian title shown under the label, e.g. "PUTAR BALIK" or "Tambah 3". */
+  /** Short Indonesian title shown under the label, e.g. "REVERSE" or "Tambah 3". */
   indonesianTitle: string;
   /** One-line Indonesian explanation of what the card does. */
   indonesianDesc: string;
@@ -32,7 +32,7 @@ export interface Card extends Omit<CardVariant, "copies" | "no"> {
 
 /**
  * Engine phases. The lobby belongs to the platform, so a game starts in PLAYING.
- * SUPER_STEAL_SELECT: the Rampas 9 owner picks a victim (own 10 s timer, no chess clock).
+ * SUPER_STEAL_SELECT: the Super Steal owner picks a victim (own 10 s timer, no chess clock).
  * BUST_ANIMATION: short pause after a bust before the bust player opens the next round (no chess clock).
  */
 export const NINE_LIVES_PHASES = ["PLAYING", "SUPER_STEAL_SELECT", "BUST_ANIMATION", "GAME_OVER"] as const;
@@ -41,11 +41,13 @@ export type NineLivesPhase = (typeof NINE_LIVES_PHASES)[number];
 export type Direction = 1 | -1;
 
 export interface NineLivesSettings {
-  /** Chess-clock budget per player for the whole game, in seconds (K3). Default 180; 0 = Santai (no clock). */
+  /** Chess-clock budget per player for the whole game, in seconds (K3). 0 = Santai (no clock, the default), 180 = Rapid. */
   playerSeconds: number;
 }
 
-export const DEFAULT_PLAYER_SECONDS = 180;
+/** Default is Santai (no clock); "Rapid" is the 3-minute chess clock. */
+export const DEFAULT_PLAYER_SECONDS = 0;
+export const RAPID_PLAYER_SECONDS = 180;
 /** Santai mode: no chess clock at all (a setting of 0). */
 export const UNTIMED_PLAYER_SECONDS = 0;
 export const MIN_PLAYER_SECONDS = 60;
@@ -57,7 +59,7 @@ export const STARTING_SCORE_CARDS = 4;
 export const BUST_LIMIT = 9;
 export const STANDARD_STEAL = 4;
 export const SUPER_STEAL_MAX = 9;
-/** K10: picking a Rampas 9 victim has its own timer and does not use the player's clock. */
+/** K10: picking a Super Steal victim has its own timer and does not use the player's clock. */
 export const SUPER_STEAL_SELECT_MS = 10_000;
 /** Pause after a bust so screens can show the explosion before the next round. */
 export const BUST_ANIMATION_MS = 3_000;
@@ -79,13 +81,23 @@ export interface BustResult {
   bustPlayerId: string;
   /** Total that caused the bust, e.g. 11. */
   bustTotal: number;
-  /** Who received the spoils: the last other player (K4) or the Rampas 9 owner. */
+  /** Who received the spoils: the last other player (K4) or the Super Steal owner. */
   receiverPlayerId: string;
   /** Whose score pile was raided; null when there was no victim with points (super steal with nobody to rob). */
   victimPlayerId: string | null;
   stolenScoreCards: number;
   sweptDiscardCards: number;
   superSteal: boolean;
+}
+
+export interface TurnEffect {
+  seq: number;
+  kind: "SKIP" | "REVERSE";
+  byPlayerId: string;
+  /** The player whose turn was skipped (SKIP only). */
+  skippedPlayerId: string | null;
+  /** Direction of play after the effect. */
+  direction: Direction;
 }
 
 export interface NineLivesPublicState {
@@ -102,25 +114,27 @@ export interface NineLivesPublicState {
   discardPileCount: number;
   /** Only the top discard is public (Mode Ketegangan: no list of played cards). */
   topDiscardCard: Card | null;
-  /** Player whose Rampas 9 is armed for the very next play. */
+  /** Player whose Super Steal is armed for the very next play. */
   activeSuperStealByPlayerId: string | null;
   lastPlayedByPlayerId: string | null;
-  /** The most recent player before `lastPlayedByPlayerId` who is a different person (for steals after a 2-player Lewati). */
+  /** The most recent player before `lastPlayedByPlayerId` who is a different person (for steals after a 2-player Skip). */
   previousOtherPlayerId: string | null;
   bustPlayerId: string | null;
   lastBust: BustResult | null;
+  /** Latest Skip / Reverse effect; `seq` grows with every effect so screens can toast each one once. Absent in older rooms. */
+  lastEffect?: TurnEffect | null;
   /** Whose chess clock is running and since when (ISO). Null outside PLAYING. */
   /** True in Santai mode: nobody has a chess clock. Absent in rooms created before the mode existed. */
   untimed?: boolean;
   clockPlayerId: string | null;
   clockStartedAt: string | null;
-  /** When the current timed step ends: turn clock, Rampas 9 pick, or bust pause. */
+  /** When the current timed step ends: turn clock, Super Steal pick, or bust pause. */
   phaseDeadlineAt: string | null;
   /** Players allowed to be robbed in SUPER_STEAL_SELECT. */
   stealTargetIds: string[];
   winnerIds: string[];
   /** Why the game ended. */
-  endReason: "bust-after-empty-pile" | "hand-empty" | "too-few-players" | null;
+  endReason: "bust-after-empty-pile" | "hand-empty" | "too-few-players" | "host-restart" | null;
 }
 
 export interface NineLivesSecretState {
@@ -145,6 +159,8 @@ export interface NineLivesContext {
 
 export type NineLivesAction =
   | { type: "play-card"; playerId: string; cardId: string }
-  | { type: "pick-steal-target"; playerId: string; targetPlayerId: string };
+  | { type: "pick-steal-target"; playerId: string; targetPlayerId: string }
+  /** Host only (checked by the server adapter): ends the running game without a winner so the room can start over. */
+  | { type: "restart-game"; playerId: string };
 
 export class NineLivesRuleError extends Error {}

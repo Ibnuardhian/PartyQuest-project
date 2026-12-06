@@ -9,7 +9,7 @@ function Fan() {
   return <div className="nl-fan">
     <span className="nl-card nl-card-left"><b>-2</b><i>Kurangi 2</i></span>
     <span className="nl-card nl-card-mid"><b>+4</b><i>Tambah 4</i></span>
-    <span className="nl-card nl-card-front"><b>9</b><i>SET KE 9</i></span>
+    <span className="nl-card nl-card-front"><b>9</b><i>SET TO 9</i></span>
     <span className="nl-limit">BATAS: 9</span>
   </div>;
 }

@@ -13,7 +13,7 @@ const scatter = (seed: number) => Math.abs(Math.sin(seed * 12.9898) * 43758.5453
 
 /**
  * Which card a bot plays: "aman" the lowest safe card (the K6 auto-play), "nekat" any card, "peledak" the card that
- * pushes the total highest (busts often, so Rampas 9 and the end of the game come quickly).
+ * pushes the total highest (busts often, so Super Steal and the end of the game come quickly).
  */
 export function chooseCard(hand: readonly Card[], total: number, style: BotStyle, seed: number): Card | null {
   if (hand.length === 0) return null;
