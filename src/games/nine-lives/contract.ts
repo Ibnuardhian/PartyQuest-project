@@ -41,13 +41,13 @@ export type NineLivesPhase = (typeof NINE_LIVES_PHASES)[number];
 export type Direction = 1 | -1;
 
 export interface NineLivesSettings {
-  /** Chess-clock budget per player for the whole game, in seconds (K3). 0 = Santai (no clock, the default), 180 = Rapi. */
+  /** Chess-clock budget per player for the whole game, in seconds (K3). 0 = Santai (no clock, the default), 180 = Rapid. */
   playerSeconds: number;
 }
 
-/** Default is Santai (no clock); "Rapi" is the 3-minute chess clock. */
+/** Default is Santai (no clock); "Rapid" is the 3-minute chess clock. */
 export const DEFAULT_PLAYER_SECONDS = 0;
-export const RAPI_PLAYER_SECONDS = 180;
+export const RAPID_PLAYER_SECONDS = 180;
 /** Santai mode: no chess clock at all (a setting of 0). */
 export const UNTIMED_PLAYER_SECONDS = 0;
 export const MIN_PLAYER_SECONDS = 60;

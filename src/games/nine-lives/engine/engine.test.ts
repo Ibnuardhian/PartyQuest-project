@@ -437,7 +437,7 @@ describe("Santai mode (no clock)", () => {
     const next = applyNineLivesAction(state, { type: "play-card", playerId: "p1", cardId: card.id }, { now: T0 + 3_600_000 });
     expect(next.public.phase === "PLAYING" || next.public.phase === "BUST_ANIMATION").toBe(true);
   });
-  it("is the default; Rapi keeps a 3-minute clock", () => {
+  it("is the default; Rapid keeps a 3-minute clock", () => {
     expect(newGame(3, {}).public.untimed).toBe(true);
     const state = newGame(3, { playerSeconds: 180 });
     expect(state.public.untimed).toBe(false);
