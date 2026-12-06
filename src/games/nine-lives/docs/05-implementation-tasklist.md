@@ -48,7 +48,7 @@
 **Catatan Fase 3** (`server/online.ts`, `dev/`):
 - Intent hanya `play-card { cardId }` dan `pick-steal-target { targetPlayerId }`; `start` dan `return-to-lobby` memakai alur platform. Tidak ada `retryOnConflict` (urutan kartu penting).
 - `players[].alive` selalu `true` di state tersimpan karena platform menyalinnya ke `room_members.is_alive`. Warna kursi diambil dari warna lobi (`RoundMember.color`); warna ganda atau tidak dikenal diganti warna bebas pertama.
-- K6 offline: `advance` menerima `onlineUserIds` dari route view; pemain giliran yang tidak online (terlihat dalam 30 detik) dan gilirannya sudah berjalan 45 detik langsung dimainkan kartu terendah amannya (`autoPlayCurrentTurn`). Reconnect cukup lewat cookie tamu: view selalu dibangun ulang dari state server.
+- K6 offline: adapter memakai `usesPresence`, jadi route view mengirim `lastSeenAt` tiap anggota ke `advance`. Pemain giliran yang tidak terlihat selama 45 detik, dihitung dari waktu yang lebih akhir antara awal giliran dan detak terakhirnya, langsung dimainkan kartu terendah amannya (`autoPlayCurrentTurn`). HP memakai Screen Wake Lock selama ronde dan memuat ulang saat layar kembali terlihat, supaya HP yang ditaruh saat menonton TV tetap terhitung online. Sandbox `/dev` menganggap semua pemain online, jadi aturan ini diuji lewat Vitest. Catatan: HP yang membuka halaman lobi tetap terhitung online. Reconnect cukup lewat cookie tamu: view selalu dibangun ulang dari state server.
 - K9 (host mengeluarkan pemain saat permainan berjalan) **ditunda**: platform belum punya aksi keluarkan pemain di tengah ronde.
 - Bot dev: gaya aman (K6), nekat, dan peledak dibagi per kursi; tes memainkan game penuh 2, 4, dan 8 pemain lewat adapter asli dan memastikan 91 kartu tetap utuh.
 
