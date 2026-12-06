@@ -5,7 +5,8 @@
  * State arrives as stored JSON written only by the server.
  */
 
-export interface RoundMember { userId: string; displayName: string }
+/** `color` is the member's room color key, for games that offer `memberColors`. */
+export interface RoundMember { userId: string; displayName: string; color?: string | null }
 export interface NewRound { publicState: { phase: string; players: Array<{ id: string; alive: boolean }> }; secretState: unknown; playerPrivate: Array<{ playerId: string }> }
 export interface StoredSession { publicState: unknown; secretState: unknown; settings: unknown }
 
@@ -48,8 +49,11 @@ export interface OnlineGameServer {
    * on the latest state after a version conflict instead of rejecting it.
    */
   retryOnConflict?(intent: unknown): boolean;
-  /** Server-time housekeeping (e.g. expired deadlines); null when nothing changes. */
-  advance(session: StoredSession, now: number): { publicState: NewRound["publicState"]; secretState?: unknown } | null;
+  /**
+   * Server-time housekeeping (e.g. expired deadlines); null when nothing changes. `presence` lists the active members
+   * seen recently, for rules about players who went offline on their turn.
+   */
+  advance(session: StoredSession, now: number, presence?: { onlineUserIds: readonly string[] }): { publicState: NewRound["publicState"]; secretState?: unknown } | null;
   /** The view authorized for one player, or null when they hold no seat. */
   view(session: StoredSession, viewer: Viewer): Record<string, unknown> | null;
   /**
