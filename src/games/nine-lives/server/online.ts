@@ -1,0 +1,156 @@
+import { z } from "zod";
+import { OnlineGameError, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
+import {
+  DEFAULT_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
+  type Card, type NineLivesAction, type NineLivesPublicState, type NineLivesSecretState, type NineLivesSettings, type NineLivesState,
+} from "@/games/nine-lives/contract";
+import { advanceNineLives, applyNineLivesAction, autoPlayCurrentTurn, createNineLivesGame, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
+import { PLAYER_COLORS } from "@/games/nine-lives/theme";
+
+/** Nine Lives adapter for Online Room (docs/04 §4). Pure functions: no database, no HTTP; time comes from the caller. */
+
+/** K6: a player who is offline this long into their own turn gets the automatic lowest safe card. */
+export const OFFLINE_TURN_MS = 45_000;
+export const NINE_LIVES_COLOR_KEYS: readonly string[] = PLAYER_COLORS.map((color) => color.key);
+
+export const nineLivesSettingsSchema = z.object({
+  playerSeconds: z.number().int().min(MIN_PLAYER_SECONDS).max(MAX_PLAYER_SECONDS),
+}).strict();
+
+export const nineLivesActionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("play-card"), cardId: z.string().regex(/^card_\d{2}$/) }).strict(),
+  z.object({ type: z.literal("pick-steal-target"), targetPlayerId: z.string().uuid() }).strict(),
+]);
+export type NineLivesIntent = z.infer<typeof nineLivesActionSchema>;
+
+/** What a phone receives: the public table plus only this player's own hand. */
+export interface NineLivesPlayerView extends Record<string, unknown> {
+  isHost: boolean;
+  playerId: string;
+  public: NineLivesPublicState;
+  hand: Card[];
+  /** Final standings (score counts are public anyway); null until GAME_OVER. */
+  standings: ReturnType<typeof standings> | null;
+}
+
+/** What the shared TV screen receives: public state only, never a card from a hand or a pile. */
+export interface NineLivesTvView extends Record<string, unknown> {
+  public: NineLivesPublicState;
+}
+
+/** Stored JSON was written by this server after engine validation. */
+export function restoreState(session: StoredSession): NineLivesState {
+  const pub = session.publicState as NineLivesPublicState;
+  return {
+    public: { ...pub, players: pub.players.map((player) => ({ ...player, color: player.color ?? null })) },
+    secret: session.secretState as NineLivesSecretState,
+    settings: session.settings as NineLivesSettings,
+  };
+}
+
+/** The platform keeps `room_members.is_alive` in sync from `players[].alive`; nobody is knocked out in Nine Lives. */
+function toStored(state: NineLivesState): { publicState: NewRound["publicState"]; secretState: NineLivesSecretState } {
+  const publicState = { ...state.public, players: state.public.players.map((player) => ({ ...player, alive: true })) };
+  return { publicState: publicState as unknown as NewRound["publicState"], secretState: state.secret };
+}
+
+/** Lobby colors become the seat colors; a missing, unknown, or doubled color gets the first free palette color. */
+export function seatColors(members: ReadonlyArray<{ userId: string; color?: string | null }>): Record<string, string> {
+  const taken = new Set<string>();
+  const result: Record<string, string> = {};
+  for (const member of members) {
+    if (member.color && NINE_LIVES_COLOR_KEYS.includes(member.color) && !taken.has(member.color)) {
+      result[member.userId] = member.color;
+      taken.add(member.color);
+    }
+  }
+  for (const member of members) {
+    if (result[member.userId]) continue;
+    const free = NINE_LIVES_COLOR_KEYS.find((key) => !taken.has(key));
+    if (free) { result[member.userId] = free; taken.add(free); }
+  }
+  return result;
+}
+
+function toAction(intent: NineLivesIntent, userId: string): NineLivesAction {
+  return intent.type === "play-card"
+    ? { type: "play-card", playerId: userId, cardId: intent.cardId }
+    : { type: "pick-steal-target", playerId: userId, targetPlayerId: intent.targetPlayerId };
+}
+
+/** K6 offline rule: the current player is offline and their turn has run for OFFLINE_TURN_MS. */
+export function offlineTurnDue(state: NineLivesState, now: number, onlineUserIds: readonly string[]) {
+  const pub = state.public;
+  if (pub.phase !== "PLAYING" || !pub.clockPlayerId || !pub.clockStartedAt) return false;
+  if (onlineUserIds.includes(pub.clockPlayerId)) return false;
+  return now - Date.parse(pub.clockStartedAt) >= OFFLINE_TURN_MS;
+}
+
+export const nineLivesOnline: OnlineGameServer = {
+  key: "nine-lives",
+  minPlayers: MIN_PLAYERS,
+  maxPlayers: MAX_PLAYERS,
+  memberColors: NINE_LIVES_COLOR_KEYS,
+  defaultSettings: () => ({ playerSeconds: DEFAULT_PLAYER_SECONDS }),
+  parseSettings(input) {
+    const parsed = nineLivesSettingsSchema.safeParse(input ?? { playerSeconds: DEFAULT_PLAYER_SECONDS });
+    if (!parsed.success) throw new OnlineGameError(400, "invalid_input", `Waktu per pemain harus ${MIN_PLAYER_SECONDS}–${MAX_PLAYER_SECONDS} detik.`);
+    return validateNineLivesSettings(parsed.data);
+  },
+  createRound(members, rawSettings) {
+    const colors = seatColors(members);
+    let state: NineLivesState;
+    try {
+      state = createNineLivesGame(members.map((member) => ({ id: member.userId, name: member.displayName, color: colors[member.userId] ?? null })), rawSettings, { now: Date.now() });
+    } catch (cause) {
+      throw new OnlineGameError(409, "invalid_settings", cause instanceof Error ? cause.message : "Permainan belum dapat dimulai.");
+    }
+    return { ...toStored(state), playerPrivate: members.map((member) => ({ playerId: member.userId })) };
+  },
+  applyIntent(session, rawIntent, ctx) {
+    const intent = nineLivesActionSchema.safeParse(rawIntent);
+    if (!intent.success) throw new OnlineGameError(400, "invalid_input", "Aksi permainan tidak valid.");
+    const state = restoreState(session);
+    if (!state.public.players.some((player) => player.id === ctx.userId)) throw new OnlineGameError(403, "not_a_player", "Kamu tidak memiliki kursi di permainan ini.");
+    try {
+      return toStored(applyNineLivesAction(state, toAction(intent.data, ctx.userId), { now: ctx.now }));
+    } catch (cause) {
+      if (cause instanceof NineLivesRuleError) throw new OnlineGameError(400, "invalid_action", cause.message);
+      throw cause;
+    }
+  },
+  // play-card order matters (each card changes the total), so no intent is retried after a version conflict.
+  advance(session, now, presence) {
+    let state = restoreState(session);
+    let changed = false;
+    const due = advanceNineLives(state, { now });
+    if (due) { state = due; changed = true; }
+    if (presence && offlineTurnDue(state, now, presence.onlineUserIds)) {
+      const played = autoPlayCurrentTurn(state, { now });
+      if (played) { state = played; changed = true; }
+    }
+    return changed ? toStored(state) : null;
+  },
+  view(session, { userId, isHost }) {
+    const state = restoreState(session);
+    if (!state.public.players.some((player) => player.id === userId)) return null;
+    const view: NineLivesPlayerView = {
+      isHost,
+      playerId: userId,
+      public: state.public,
+      hand: state.secret.hands[userId] ?? [],
+      standings: state.public.phase === "GAME_OVER" ? standings(state) : null,
+    };
+    return view;
+  },
+  publicView(session) {
+    const view: NineLivesTvView = { public: restoreState(session).public };
+    return view;
+  },
+  /** K8: every winner (joint champions included) scores +1. */
+  roundPoints(session) {
+    const state = restoreState(session);
+    if (state.public.phase !== "GAME_OVER") return null;
+    return Object.fromEntries(state.public.winnerIds.map((id) => [id, 1]));
+  },
+};
