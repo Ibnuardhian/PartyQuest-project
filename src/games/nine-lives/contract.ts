@@ -41,11 +41,13 @@ export type NineLivesPhase = (typeof NINE_LIVES_PHASES)[number];
 export type Direction = 1 | -1;
 
 export interface NineLivesSettings {
-  /** Chess-clock budget per player for the whole game, in seconds (K3). Default 180. */
+  /** Chess-clock budget per player for the whole game, in seconds (K3). Default 180; 0 = Santai (no clock). */
   playerSeconds: number;
 }
 
 export const DEFAULT_PLAYER_SECONDS = 180;
+/** Santai mode: no chess clock at all (a setting of 0). */
+export const UNTIMED_PLAYER_SECONDS = 0;
 export const MIN_PLAYER_SECONDS = 60;
 export const MAX_PLAYER_SECONDS = 900;
 export const MIN_PLAYERS = 2;
@@ -108,6 +110,8 @@ export interface NineLivesPublicState {
   bustPlayerId: string | null;
   lastBust: BustResult | null;
   /** Whose chess clock is running and since when (ISO). Null outside PLAYING. */
+  /** True in Santai mode: nobody has a chess clock. Absent in rooms created before the mode existed. */
+  untimed?: boolean;
   clockPlayerId: string | null;
   clockStartedAt: string | null;
   /** When the current timed step ends: turn clock, Rampas 9 pick, or bust pause. */
