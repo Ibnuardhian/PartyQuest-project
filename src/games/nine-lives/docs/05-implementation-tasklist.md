@@ -1,6 +1,6 @@
 # 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
 
-**Status: Fase 1 (engine murni dan master data) dan Fase 2 (perluasan platform) selesai. Fase 3 dan seterusnya belum.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
+**Status: Fase 1, 2, dan 3 selesai; Fase 4 (UI) MVP selesai. Fase 5 (suara) dan 6 (rilis) belum. Kartu katalog masih "Segera hadir"; halaman `/games/nine-lives` sudah bisa dibuka langsung.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
 
 ## Fase 0: Keputusan (wajib sebelum coding)
 - [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.
@@ -38,21 +38,30 @@
 - Pemilih warna di lobi (tampilan) masuk tugas 4.2. Nine Lives belum bisa dibuat room-nya sampai adapter Fase 3 terdaftar.
 
 ## Fase 3: Adapter online
-- [ ] **3.1** `server/online.ts`: settings schema (`playerSeconds`, bawaan 180), `createRound`, intent `play-card`, `pick-steal-target`, `start`, `return-to-lobby`, `advance` untuk `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, dan jam catur yang habis (TASK-3.1, 3.2).
-- [ ] **3.2** `view` per pemain (tangan sendiri) dan `publicView` untuk TV tanpa kartu rahasia (TASK-3.2).
-- [ ] **3.3** Reconnect lewat cookie tamu dan aturan pemain terputus/dikeluarkan (TASK-3.3).
-- [ ] **3.4** Daftar di `online-registry.ts`; tes adapter: privasi, aktor palsu, bukan giliran, kartu bukan miliknya, target tidak sah.
-- [ ] **3.5** `roundPoints` untuk scoreboard room.
-- [ ] **3.6** **Sandbox `/dev` sejak awal:** `dev/bots.ts`, `dev/nine-lives-bench.tsx` memakai `AdapterBench`, daftar di `dev-games.ts` dan `dev-benches.tsx`, tes `dev/*.test.ts`. Seluruh fase UI berikutnya dicoba lewat `/dev`. Adapter memakai `now` dari konteks (jeda dan mundur langkah harus bekerja).
+- [x] **3.1** `server/online.ts`: settings schema (`playerSeconds`, bawaan 180), `createRound`, intent `play-card`, `pick-steal-target`, `start`, `return-to-lobby`, `advance` untuk `SUPER_STEAL_SELECT`, `BUST_ANIMATION`, dan jam catur yang habis (TASK-3.1, 3.2).
+- [x] **3.2** `view` per pemain (tangan sendiri) dan `publicView` untuk TV tanpa kartu rahasia (TASK-3.2).
+- [x] **3.3** Reconnect lewat cookie tamu dan aturan pemain terputus/dikeluarkan (TASK-3.3).
+- [x] **3.4** Daftar di `online-registry.ts`; tes adapter: privasi, aktor palsu, bukan giliran, kartu bukan miliknya, target tidak sah.
+- [x] **3.5** `roundPoints` untuk scoreboard room.
+- [x] **3.6** **Sandbox `/dev` sejak awal:** `dev/bots.ts`, `dev/nine-lives-bench.tsx` memakai `AdapterBench`, daftar di `dev-games.ts` dan `dev-benches.tsx`, tes `dev/*.test.ts`. Seluruh fase UI berikutnya dicoba lewat `/dev`. Adapter memakai `now` dari konteks (jeda dan mundur langkah harus bekerja).
+
+**Catatan Fase 3** (`server/online.ts`, `dev/`):
+- Intent hanya `play-card { cardId }` dan `pick-steal-target { targetPlayerId }`; `start` dan `return-to-lobby` memakai alur platform. Tidak ada `retryOnConflict` (urutan kartu penting).
+- `players[].alive` selalu `true` di state tersimpan karena platform menyalinnya ke `room_members.is_alive`. Warna kursi diambil dari warna lobi (`RoundMember.color`); warna ganda atau tidak dikenal diganti warna bebas pertama.
+- K6 offline: `advance` menerima `onlineUserIds` dari route view; pemain giliran yang tidak online (terlihat dalam 30 detik) dan gilirannya sudah berjalan 45 detik langsung dimainkan kartu terendah amannya (`autoPlayCurrentTurn`). Reconnect cukup lewat cookie tamu: view selalu dibangun ulang dari state server.
+- K9 (host mengeluarkan pemain saat permainan berjalan) **ditunda**: platform belum punya aksi keluarkan pemain di tengah ronde.
+- Bot dev: gaya aman (K6), nekat, dan peledak dibagi per kursi; tes memainkan game penuh 2, 4, dan 8 pemain lewat adapter asli dan memastikan 91 kartu tetap utuh.
 
 ## Fase 4: UI
 - [x] **4.1** Kartu katalog seragam dengan artwork CSS (TASK-4.1): sudah tampil di katalog sebagai "Segera hadir" (`GameModule.comingSoon`, `ui/catalog-card.tsx`, `ui/nine-lives.css`, branch `nine-lives-game`). Tombol main dan halaman setup menyusul; status berubah di tugas 6.4.
-- [ ] **4.2** Lobi dengan QR, kode room, daftar pemain, pilihan warna, aturan kilat 30 detik (TASK-4.2, 4.3).
-- [ ] **4.3** Layar TV: meteran total dinamis, pelacak Draw/Discard Pile, pod pemain melingkar, arah putaran, `SIAGA RAMPAS 9` (TASK-5.1–5.3).
-- [ ] **4.4** Layar HP: mini-HUD, banner giliran, 4 kartu, konfirmasi dua langkah (TASK-6.1–6.3).
-- [ ] **4.5** Modal pilih target Rampas 9 (hitung mundur 10 detik) dan layar hasil akhir (TASK-6.4).
-- [ ] **4.6** Modal "Cara Bermain" dari katalog, lobi, dan saat bermain.
-- [ ] **4.7** Panel meja setengah layar di HP (K7): bottom sheet dengan papan versi vertikal, tanpa daftar kartu yang sudah keluar.
+- [x] **4.2** Lobi dengan QR, kode room, daftar pemain, pilihan warna, aturan kilat 30 detik (TASK-4.2, 4.3). Memakai lobi platform (QR dan kode sudah ada); pemilih warna platform lewat `GameModule.memberColorOptions`; aturan kilat di halaman setup dan modal aturan.
+- [x] **4.3** Layar TV: meteran total dinamis, pelacak Draw/Discard Pile, pod pemain melingkar, arah putaran, `SIAGA RAMPAS 9` (TASK-5.1–5.3).
+- [x] **4.4** Layar HP: mini-HUD, banner giliran, 4 kartu, konfirmasi dua langkah (TASK-6.1–6.3).
+- [x] **4.5** Modal pilih target Rampas 9 (hitung mundur 10 detik) dan layar hasil akhir (TASK-6.4).
+- [x] **4.6** Modal "Cara Bermain" dari katalog, lobi, dan saat bermain.
+- [x] **4.7** Panel meja setengah layar di HP (K7): bottom sheet dengan papan versi vertikal, tanpa daftar kartu yang sudah keluar.
+
+**Catatan Fase 4** (`ui/`): setup `/games/nine-lives`, editor jam di lobi (1, 2, 3, 5, 10 menit), layar HP `ui/online-game.tsx` (mini-HUD, banner giliran dengan jam catur, 4 kartu dengan konfirmasi dua langkah, modal Rampas 9 dengan hitung mundur, layar akhir dengan Juara Bersama), papan meja bersama `ui/table-board.tsx` untuk TV dan panel setengah layar HP, TV di `/games/nine-lives/tv` (pairing platform). HP meminta view lagi tepat setelah deadline agar jeda meledak dan jam habis langsung maju. Belum: geser-turun untuk menutup panel (ketuk di luar atau ✕ sudah bisa).
 
 ## Fase 5: Suara
 - [ ] **5.1** SFX statis, pemutar satu perangkat (TV atau HP Host), tombol bisu/aktif berikon (TASK-5.4).

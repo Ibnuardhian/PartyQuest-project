@@ -85,6 +85,7 @@ Buka `http://localhost:3100/dev` (port sesuai `WEB_PORT`) untuk mencoba layar ga
 
 - **Werewolf** (`/dev/werewolf`): mesin Classic sungguhan; layar pemain dan layar TV berdampingan; pilih jumlah pemain, role sendiri, mode lanjutan, dan "lihat sebagai" pemain mana pun; bot beraksi, lanjut satu langkah, **lompat ke fase atau giliran role** mana pun (termasuk pembelaan seri dan tembakan Hunter), dan putar otomatis sampai game selesai.
 - **Undercover** (`/dev/undercover`): adapter Online Room dengan layar online aslinya; bot, "maju waktu" (30 dtk / 2 mnt / 10 mnt) untuk fase berbatas waktu, putar otomatis, dan pengaturan ronde sebagai JSON.
+- **Nine Lives** (`/dev/nine-lives`): adapter Online Room dengan layar HP dan layar TV; bot bergaya aman, nekat, dan peledak (dibagi per kursi) agar ledakan dan Rampas 9 cepat muncul; jeda waktu dan mundur langkah ikut mengendalikan jam catur.
 - **Jeda waktu** (timer berhenti; di Werewolf hitung mundur di layar ikut diam) dan **Mundur 1 / 5 langkah** (riwayat aksi, gerakan bot, dan pergantian fase; sisa waktu fase dipulihkan) ada di kedua bench.
 - Halaman ini **hanya ada saat pengembangan**: build produksi mengembalikan 404 kecuali `ENABLE_DEV_TOOLS=1` di server.
 - Menambah game: letakkan bench di `src/games/<game>/dev/`. Game dengan adapter `OnlineGameServer` cukup memakai `AdapterBench` (`src/dev/adapter-bench.tsx`) dengan layar, pengaturan, dan (opsional) bot-nya; lalu daftarkan di `src/games/dev-games.ts` dan `src/games/dev-benches.tsx`. Inti bersama (adapter, jembatan `fetch`, kit tampilan) ada di `src/dev/`.
