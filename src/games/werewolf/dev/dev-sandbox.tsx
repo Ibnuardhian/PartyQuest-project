@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClassicAction, ClassicRole } from "@/games/werewolf/contract";
-import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, plotSandbox, runBots, SANDBOX_ROLES, shiftClock, step, tick, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
+import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, plotPick, plotSandbox, runBots, SANDBOX_ROLES, shiftClock, step, tick, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
 import { DevBar, DevButton, DevCheck, DevField, DevPage, DevStage, type DevLayout } from "@/dev/dev-kit";
 import { roleName } from "@/games/werewolf/ui/labels";
 import WerewolfOnlineGame from "@/games/werewolf/ui/online-game";
@@ -51,6 +51,7 @@ export default function DevSandbox() {
     setSteps(0);
     commit(createSandbox({ playerCount, advanced, viewerRole, firstNightKill, seed: Date.now() % 100000 }), { silent: true });
     setViewerId(HOST_ID);
+    setPlotEdits({});
     setNote("Game baru dimulai.");
   }, [advanced, commit, firstNightKill, playerCount, viewerRole]);
 
@@ -154,7 +155,7 @@ export default function DevSandbox() {
       <details className="dev-plot">
         <summary>Plot role pemain (susun sendiri siapa memegang role apa)</summary>
         <div className="dev-plot-grid">{players.map((player) => <label key={player.id}>{player.name}
-          <select value={plotEdits[player.id] ?? sandbox.state.secret.roles[player.id]} onChange={(event) => setPlotEdits((current) => ({ ...current, [player.id]: event.target.value as ClassicRole }))}>
+          <select value={plotEdits[player.id] ?? sandbox.state.secret.roles[player.id]} onChange={(event) => setPlotEdits((current) => plotPick({ ...sandbox.state.secret.roles, ...current }, player.id, event.target.value as ClassicRole))}>
             {SANDBOX_ROLES.map((role) => <option key={role} value={role}>{roleName(role)}</option>)}
           </select></label>)}</div>
         <DevButton onClick={applyPlot}>Terapkan plot &amp; mulai</DevButton>

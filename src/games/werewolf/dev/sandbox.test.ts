@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeNightRole } from "@/games/werewolf/engine/classic/engine";
-import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, plotSandbox, shiftClock, step, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
+import { createSandbox, HOST_ID, JUMP_PHASES, jumpTo, perform, playerSnapshot, plotPick, plotSandbox, shiftClock, step, tvData, type Sandbox } from "@/games/werewolf/dev/sandbox";
 
 const options = (overrides: Partial<Parameters<typeof createSandbox>[0]> = {}) => ({ playerCount: 8, advanced: false, viewerRole: "RANDOM" as const, seed: 1, ...overrides });
 
@@ -95,5 +95,23 @@ describe("plotting roles", () => {
     expect("error" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, plot(["VILLAGER", "VILLAGER", "VILLAGER", "VILLAGER", "VILLAGER"]))).toBe(true);
     expect("error" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, plot(["SEER", "SEER", "WEREWOLF", "VILLAGER", "VILLAGER"]))).toBe(true);
     expect("error" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, { p1: "SEER" } as never)).toBe(true);
+  });
+});
+
+describe("plot table picks", () => {
+  const table = { p1: "VILLAGER", p2: "SEER", p3: "WEREWOLF", p4: "VILLAGER", p5: "DOCTOR" } as const;
+
+  it("swaps a unique role with its holder instead of doubling it", () => {
+    expect(plotPick(table, "p1", "SEER")).toEqual({ ...table, p1: "SEER", p2: "VILLAGER" });
+  });
+
+  it("just sets a role that still has room", () => {
+    expect(plotPick(table, "p1", "WEREWOLF")).toEqual({ ...table, p1: "WEREWOLF" });
+    expect(plotPick(table, "p2", "VILLAGER")).toEqual({ ...table, p2: "VILLAGER" });
+  });
+
+  it("keeps a swapped table valid for plotSandbox", () => {
+    const picked = plotPick(table, "p4", "DOCTOR");
+    expect("sandbox" in plotSandbox({ playerCount: 5, advanced: true, seed: 1 }, picked)).toBe(true);
   });
 });
