@@ -5,7 +5,8 @@
  * State arrives as stored JSON written only by the server.
  */
 
-export interface RoundMember { userId: string; displayName: string }
+/** `color` is the member's room color key, for games that offer `memberColors`. */
+export interface RoundMember { userId: string; displayName: string; color?: string | null }
 export interface NewRound { publicState: { phase: string; players: Array<{ id: string; alive: boolean }> }; secretState: unknown; playerPrivate: Array<{ playerId: string }> }
 export interface StoredSession { publicState: unknown; secretState: unknown; settings: unknown }
 
@@ -17,6 +18,9 @@ export interface ActionContext extends Viewer {
   /** Active members seen recently (presence heartbeat). */
   onlineUserIds: readonly string[];
 }
+
+/** Last heartbeat (epoch ms) of each active member, keyed by user id. */
+export interface MemberPresence { lastSeenAt: Readonly<Record<string, number>> }
 
 export class OnlineGameError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
@@ -32,6 +36,11 @@ export interface OnlineGameServer {
   parseSettings(input: unknown): unknown;
   /** Default settings for a new room when the client sends none. */
   defaultSettings?(): unknown;
+  /**
+   * Color keys a member can pick in the lobby (lowercase, e.g. "ungu"), unique per room. Opt-in per game: the platform
+   * gives each new member the first free one and lets them change it; the game's UI maps keys to labels and hex.
+   */
+  memberColors?: readonly string[];
   /** The host may rename members in the lobby (stops a guest from passing as another player). Opt-in per game. */
   hostCanRenameMembers?: boolean;
   /** Deals a new round for the verified active members. */
@@ -43,8 +52,16 @@ export interface OnlineGameServer {
    * on the latest state after a version conflict instead of rejecting it.
    */
   retryOnConflict?(intent: unknown): boolean;
-  /** Server-time housekeeping (e.g. expired deadlines); null when nothing changes. */
-  advance(session: StoredSession, now: number): { publicState: NewRound["publicState"]; secretState?: unknown } | null;
+  /**
+   * Opt-in: the view route then passes `presence` to `advance` (one extra query per view request), for rules about
+   * players who went offline on their turn.
+   */
+  usesPresence?: boolean;
+  /**
+   * Server-time housekeeping (e.g. expired deadlines); null when nothing changes. `presence` (only for games with
+   * `usesPresence`) has each active member's last heartbeat in epoch ms.
+   */
+  advance(session: StoredSession, now: number, presence?: MemberPresence): { publicState: NewRound["publicState"]; secretState?: unknown } | null;
   /** The view authorized for one player, or null when they hold no seat. */
   view(session: StoredSession, viewer: Viewer): Record<string, unknown> | null;
   /**

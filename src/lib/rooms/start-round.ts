@@ -23,7 +23,7 @@ export async function handleStartRound(rawCode: string) {
     if (members.length < game.minPlayers || members.length > game.maxPlayers) return apiError(409, "invalid_player_count", `Permainan memerlukan ${game.minPlayers}–${game.maxPlayers} pemain aktif.`);
     if (new Set(members.map((member) => member.display_name.trim().toLocaleLowerCase("id-ID"))).size !== members.length) return apiError(409, "duplicate_name", "Nama pemain di room harus berbeda.");
     if (members.some((member) => !member.is_ready)) return apiError(409, "players_not_ready", "Semua pemain harus siap sebelum mulai.");
-    const round = game.createRound(members.map((member) => ({ userId: member.user_id, displayName: member.display_name })), room.settings);
+    const round = game.createRound(members.map((member) => ({ userId: member.user_id, displayName: member.display_name, color: member.color })), room.settings);
     const session = await startRound(room.id, guest.userId, round);
     if (!session) return apiError(failure.status, failure.code, failure.message);
     return apiSuccess({ sessionId: session.id, stateVersion: session.state_version }, 201);

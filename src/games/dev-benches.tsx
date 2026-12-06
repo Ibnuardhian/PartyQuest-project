@@ -8,6 +8,7 @@ import type { DevGameKey } from "@/games/dev-games";
 const BENCHES: Record<DevGameKey, ComponentType> = {
   werewolf: dynamic(() => import("@/games/werewolf/dev/dev-sandbox"), { ssr: false }),
   undercover: dynamic(() => import("@/games/undercover/dev/undercover-bench"), { ssr: false }),
+  "nine-lives": dynamic(() => import("@/games/nine-lives/dev/nine-lives-bench"), { ssr: false }),
 };
 
 export default function DevBench({ gameKey }: { gameKey: DevGameKey }) {

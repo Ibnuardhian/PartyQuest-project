@@ -3,15 +3,15 @@ import { query, queryOne } from "@/lib/db/pool";
 
 /** Platform-level room/session persistence. Game rules live in src/games/<game>/. */
 
-export interface RoomRow { id: string; code: string; host_user_id: string; game_key: string; status: string; settings: unknown; expires_at: Date; max_players: number }
-export interface MemberRow { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean }
+export interface RoomRow { id: string; code: string; host_user_id: string; game_key: string; status: string; settings: unknown; expires_at: Date; max_players: number; min_players: number }
+export interface MemberRow { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color: string | null }
 export interface SessionRow<TPublic = unknown> { id: string; room_id: string; round_no: number; status: string; phase: string; state_version: number; public_state: TPublic }
 export interface MutationResult { ok: boolean; state_version: number | null; error_code: string | null }
 
 /** A member counts as online when seen by a lobby/view request within this window. */
 export const PRESENCE_WINDOW_SECONDS = 30;
 
-const ROOM_COLUMNS = "id, code, host_user_id, game_key, status, settings, expires_at, max_players";
+const ROOM_COLUMNS = "id, code, host_user_id, game_key, status, settings, expires_at, max_players, min_players";
 const SESSION_COLUMNS = "id, room_id, round_no, status, phase, state_version, public_state";
 
 export async function ensureGuestUser(userId: string | null) {
@@ -52,7 +52,7 @@ export async function isActiveMember(roomId: string, userId: string) {
 
 export function listActiveMembers(roomId: string) {
   return query<MemberRow>(
-    `select user_id, display_name, seat_no, is_ready, is_alive,
+    `select user_id, display_name, seat_no, is_ready, is_alive, color,
        coalesce(last_seen_at > now() - make_interval(secs => ${PRESENCE_WINDOW_SECONDS}), false) as online,
        lobby_at >= coalesce((select max(s.finished_at) from game_sessions s where s.room_id = room_members.room_id), '-infinity'::timestamptz) as returned
      from room_members where room_id = $1 and left_at is null order by seat_no`,
@@ -88,11 +88,35 @@ export async function findSessionSecret<TSecret>(sessionId: string) {
   return row?.private_state ?? null;
 }
 
-export function createRoom(hostUserId: string, code: string, displayName: string, settings: unknown, gameKey: string, maxPlayers: number) {
+export function createRoom(hostUserId: string, code: string, displayName: string, settings: unknown, gameKey: string, maxPlayers: number, minPlayers = 3) {
   return queryOne<RoomRow>(
-    `select ${ROOM_COLUMNS} from create_room($1, $2, $3, $4::jsonb, $5, $6)`,
-    [hostUserId, code, displayName, JSON.stringify(settings), gameKey, maxPlayers],
+    `select ${ROOM_COLUMNS} from create_room($1, $2, $3, $4::jsonb, $5, $6, $7)`,
+    [hostUserId, code, displayName, JSON.stringify(settings), gameKey, maxPlayers, minPlayers],
   );
+}
+
+/** A member picks a color (or clears it with null); the database keeps colors unique among active members. */
+export async function setMemberColor(roomId: string, userId: string, color: string | null) {
+  const row = await queryOne<{ color: string | null }>("select set_member_color($1, $2, $3) as color", [roomId, userId, color]);
+  return row?.color ?? null;
+}
+
+/** Gives a member without a color the first free one of the game's palette; does nothing when all are taken. */
+export async function assignFreeColor(roomId: string, userId: string, palette: readonly string[]) {
+  const rows = await query<{ user_id: string; color: string | null }>("select user_id, color from room_members where room_id = $1 and left_at is null", [roomId]);
+  if (rows.find((row) => row.user_id === userId)?.color) return;
+  const taken = new Set(rows.map((row) => row.color).filter(Boolean));
+  for (const color of palette) {
+    if (taken.has(color)) continue;
+    try {
+      await setMemberColor(roomId, userId, color);
+      return;
+    } catch (error) {
+      // Another member grabbed it in the meantime: try the next one.
+      if (error instanceof Error && error.message.includes("color_taken")) continue;
+      throw error;
+    }
+  }
 }
 
 export function updateRoomSettings(roomId: string, hostUserId: string, settings: unknown) {
@@ -110,6 +134,12 @@ export async function listOnlineMemberIds(roomId: string) {
     [roomId],
   );
   return rows.map((row) => row.user_id);
+}
+
+/** Last heartbeat of each active member (epoch ms), for games whose rules look at presence. */
+export async function listMemberLastSeen(roomId: string) {
+  const rows = await query<{ user_id: string; last_seen_at: Date | null }>("select user_id, last_seen_at from room_members where room_id = $1 and left_at is null", [roomId]);
+  return Object.fromEntries(rows.map((row) => [row.user_id, row.last_seen_at ? row.last_seen_at.getTime() : 0]));
 }
 
 export function joinRoom(userId: string, code: string, displayName: string) {

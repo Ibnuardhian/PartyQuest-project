@@ -399,6 +399,87 @@ suite("PostgreSQL room functions", () => {
     });
   });
 
+  describe("Nine Lives platform extensions (P-1 to P-3)", () => {
+    async function nineLivesRoom(playerCount: number) {
+      const ids = [await guest()];
+      const room = (await client.query<{ id: string; code: string; min_players: number; max_players: number }>(
+        "select id, code, min_players, max_players from create_room($1, $2, 'Host', '{}'::jsonb, 'nine-lives', 8, 2)",
+        [ids[0], code()],
+      )).rows[0]!;
+      for (let index = 1; index < playerCount; index += 1) {
+        const id = await guest();
+        ids.push(id);
+        await client.query("select join_room($1, $2, $3)", [id, room.code, `Pemain ${index}`]);
+      }
+      for (const id of ids) await client.query("select set_room_ready($1, $2, true)", [room.id, id]);
+      return { room, ids };
+    }
+    const playersState = (ids: string[]) => JSON.stringify({ phase: "PLAYING", players: ids.map((id) => ({ id, alive: true })) });
+
+    it("allows the nine-lives game key and starts a 2-player round", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await nineLivesRoom(2);
+        expect(room).toMatchObject({ min_players: 2, max_players: 8 });
+        const session = await client.query("select id from start_game($1, $2, $3::jsonb, '{}'::jsonb, '[]'::jsonb)", [room.id, ids[0], playersState(ids)]);
+        expect(session.rowCount).toBe(1);
+      });
+    });
+
+    it("keeps the minimum of 3 for rooms created without one (Undercover and Werewolf)", async () => {
+      await inRollback(async () => {
+        const host = await guest();
+        const room = (await client.query<{ id: string; code: string; min_players: number }>("select id, code, min_players from create_room($1, $2, 'Host', '{}'::jsonb, 'undercover', 12)", [host, code()])).rows[0]!;
+        expect(room.min_players).toBe(3);
+        const other = await guest();
+        await client.query("select join_room($1, $2, 'Dua')", [other, room.code]);
+        for (const id of [host, other]) await client.query("select set_room_ready($1, $2, true)", [room.id, id]);
+        expect(await errorOf(client.query("select start_game($1, $2, $3::jsonb, '{}'::jsonb, '[]'::jsonb)", [room.id, host, playersState([host, other])]))).toContain("invalid_player_count");
+      });
+    });
+
+    it("refuses a minimum below 2 or above the maximum", async () => {
+      await inRollback(async () => {
+        await client.query("savepoint s");
+        expect(await errorOf(client.query("select create_room($1, $2, 'Host', '{}'::jsonb, 'nine-lives', 8, 1)", [await guest(), code()]))).toContain("invalid_player_count");
+        await client.query("rollback to savepoint s");
+        expect(await errorOf(client.query("select create_room($1, $2, 'Host', '{}'::jsonb, 'nine-lives', 8, 9)", [await guest(), code()]))).toContain("invalid_player_count");
+      });
+    });
+
+    it("keeps member colors unique among active members and frees a color when its member leaves", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await nineLivesRoom(3);
+        await client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[0]]);
+        await client.query("savepoint s");
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[1]]))).toContain("color_taken");
+        await client.query("rollback to savepoint s");
+        // Picking the same color again is fine for its owner; changing it frees the old one.
+        await client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[0]]);
+        await client.query("select set_member_color($1, $2, 'biru')", [room.id, ids[0]]);
+        await client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[1]]);
+        await client.query("select leave_room($1, $2)", [room.id, ids[0]]);
+        await client.query("select set_member_color($1, $2, 'biru')", [room.id, ids[2]]);
+        const colors = await client.query<{ color: string | null }>("select color from room_members where room_id = $1 and left_at is null order by seat_no", [room.id]);
+        expect(colors.rows.map((row) => row.color)).toEqual(["ungu", "biru"]);
+        // Clearing with null is allowed.
+        await client.query("select set_member_color($1, $2, null)", [room.id, ids[2]]);
+      });
+    });
+
+    it("refuses colors with a bad format, from non-members, and while a round runs", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await nineLivesRoom(2);
+        await client.query("savepoint s");
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'Ungu Tua!')", [room.id, ids[0]]))).toContain("invalid_color");
+        await client.query("rollback to savepoint s");
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'ungu')", [room.id, await guest()]))).toContain("not_a_member");
+        await client.query("rollback to savepoint s");
+        await client.query("select start_game($1, $2, $3::jsonb, '{}'::jsonb, '[]'::jsonb)", [room.id, ids[0], playersState(ids)]);
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[0]]))).toContain("room_not_in_lobby");
+      });
+    });
+  });
+
   it("ignores unknown ids without leaking a session", async () => {
     const result = await client.query("select ok, error_code from apply_game_action($1, $2, 0, '{}'::jsonb)", [randomUUID(), randomUUID()]);
     expect(result.rows[0]).toEqual({ ok: false, error_code: "session_not_found" });

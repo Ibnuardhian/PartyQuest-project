@@ -9,10 +9,10 @@ import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
-interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; }
+interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
 interface RoomData {
-  room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number };
+  room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number; minPlayers?: number };
   members: Member[];
   scores: Record<string, number> | null;
   session: { id: string; round_no: number; status: string; state_version: number; phase: string } | null;
@@ -21,6 +21,8 @@ interface RoomData {
   isHost: boolean;
   tvConnected: boolean;
   hostCanRenameMembers?: boolean;
+  /** Color keys the game offers (null when it uses none). */
+  memberColors?: string[] | null;
 }
 
 /** Platform lobby shared by every Online Room game. Game-specific labels come from the game module. */
@@ -209,7 +211,13 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     if (showJoin && nameInput.current && window.matchMedia("(pointer: fine)").matches) nameInput.current.focus();
   }, [showJoin, roomGone, preview?.code]);
   const me = room?.members.find((member) => member.user_id === room.currentUserId);
-  const minPlayers = 3;
+  // Colors only when both sides agree: the adapter offers the keys and the game module labels them.
+  const colorChoices = (game?.memberColorOptions ?? []).filter((choice) => room?.memberColors?.includes(choice.key));
+  const colorOf = (key: string | null | undefined) => game?.memberColorOptions?.find((choice) => choice.key === key)?.hex;
+  // Readable text on a swatch: dark on light colors (yellow, lime, cyan), white on dark ones.
+  const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)); return (r! * 299 + g! * 587 + b! * 114) / 1000 > 150 ? "#0f172a" : "#ffffff"; };
+  // Per game and stored on the room (Nine Lives plays with 2); older rooms fall back to 3.
+  const minPlayers = room?.room.minPlayers ?? 3;
   const readyCount = room?.members.filter((member) => member.is_ready).length ?? 0;
   const status = room?.room.status;
   const startBlocker = !room ? "" : settingsPending ? "MENYIMPAN PENGATURAN…" : room.members.length < minPlayers ? `BUTUH MINIMAL ${minPlayers} PEMAIN (${room.members.length}/${minPlayers})` : readyCount < room.members.length ? `MENUNGGU SEMUA SIAP (${readyCount}/${room.members.length})` : "";
@@ -274,7 +282,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
             </div> : <div className="lb-invite-main"><span className="section-kicker">KODE ROOM</span><strong className="lb-code">{room.room.code}</strong></div>}
             <p className="lb-count"><span>Pemain</span><b>{room.members.length}/{room.room.maxPlayers}</b></p>
             <div className="lb-roster">{room.members.map((member) => <div className="lb-row" key={member.user_id}>
-              <span className="lb-avatar">{member.display_name.slice(0, 1).toUpperCase()}<i className={member.online ? "lb-online on" : "lb-online"} role="img" aria-label={member.online ? "Online" : "Offline"} /></span>
+              <span className="lb-avatar" style={colorOf(member.color) ? { background: colorOf(member.color), color: inkOn(colorOf(member.color)!) } : undefined}>{member.display_name.slice(0, 1).toUpperCase()}<i className={member.online ? "lb-online on" : "lb-online"} role="img" aria-label={member.online ? "Online" : "Offline"} /></span>
               {renaming?.userId === member.user_id
                 ? <form className="lb-rename" onSubmit={(event) => { event.preventDefault(); void renameMember(member.user_id, renaming.value); }}>
                   <input className="lb-rename-input" value={renaming.value} maxLength={24} autoFocus aria-label={`Nama baru untuk ${member.display_name}`} onChange={(event) => setRenaming({ userId: member.user_id, value: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(null); }} />
@@ -289,6 +297,14 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
                 : <span className={member.is_ready ? "lb-pill ready" : "lb-pill"}>{member.is_ready ? "Siap ✓" : "Belum siap"}</span>}
             </div>)}
             {room.members.length < minPlayers && Array.from({ length: Math.min(2, minPlayers - room.members.length) }, (_, index) => <div className="lb-row lb-empty" key={`empty-${index}`}>Menunggu pemain lain…</div>)}</div>
+            {colorChoices.length > 0 && me && (status === "lobby" || status === "finished") && <div className="lb-colors" role="radiogroup" aria-label="Warna kartumu">
+              <span className="field-label">Warna kartumu</span>
+              <div className="lb-color-row">{colorChoices.map((choice) => {
+                const holder = room.members.find((member) => member.color === choice.key);
+                const mine = holder?.user_id === me.user_id;
+                return <button key={choice.key} type="button" role="radio" aria-checked={mine} className={mine ? "lb-color on" : "lb-color"} style={{ background: choice.hex, color: inkOn(choice.hex) }} disabled={busy || Boolean(holder && !mine)} aria-label={holder && !mine ? `${choice.label} (dipakai ${holder.display_name})` : choice.label} title={holder && !mine ? `Dipakai ${holder.display_name}` : choice.label} onClick={() => { if (!mine) void roomAction("color", { color: choice.key }); }}>{mine ? "✓" : holder ? "🔒" : ""}</button>;
+              })}</div>
+            </div>}
             <div className="lb-actions">
               {status === "lobby" && <button className={me?.is_ready ? "lb-btn lb-ready on" : "lb-btn lb-ready"} disabled={busy} onClick={() => void roomAction("ready", { ready: !me?.is_ready })}>{me?.is_ready ? "BATAL SIAP" : "TANDAI SIAP"}</button>}
               {room.isHost && status === "lobby" && <button className="lb-btn lb-start" disabled={busy || Boolean(startBlocker)} onClick={() => void roomAction("start")}>{startBlocker || "MULAI PERMAINAN →"}</button>}

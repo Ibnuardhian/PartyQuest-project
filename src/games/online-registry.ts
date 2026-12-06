@@ -1,4 +1,5 @@
 import type { OnlineGameServer } from "@/games/online-game";
+import { nineLivesOnline } from "@/games/nine-lives/server/online";
 import { undercoverOnline } from "@/games/undercover/server/online";
 import { werewolfOnline } from "@/games/werewolf/server/online";
 
@@ -6,6 +7,7 @@ import { werewolfOnline } from "@/games/werewolf/server/online";
 const onlineGames: Record<string, OnlineGameServer> = {
   [undercoverOnline.key]: undercoverOnline,
   [werewolfOnline.key]: werewolfOnline,
+  [nineLivesOnline.key]: nineLivesOnline,
 };
 
 export function getOnlineGame(key: string) {
