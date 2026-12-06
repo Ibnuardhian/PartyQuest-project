@@ -1,6 +1,6 @@
 # 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
 
-**Status: Fase 1, 2, dan 3 selesai; Fase 4 (UI) MVP selesai. Fase 5 (suara) dan 6 (rilis) belum. Kartu katalog masih "Segera hadir"; halaman `/games/nine-lives` sudah bisa dibuka langsung.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
+**Status: Fase 1, 2, dan 3 selesai; Fase 4 (UI) MVP selesai. Fase 5 (suara) dan 6 (rilis) belum. Kartu katalog sudah membuka halaman setup (status "Segera hadir" dicabut lebih awal atas permintaan, sebelum suara dan uji sesi 6.2).** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task di `source/TASKS_Nine_Lives_Indonesia.md` (24 task asli); task baru untuk platform diberi ID `P-x`.
 
 ## Fase 0: Keputusan (wajib sebelum coding)
 - [x] **0.1** K1–K5 diputuskan (2 pemain, 8 warna, jam catur 3 menit per pemain, penerima rampasan = pemain terakhir bermain, Mode Cepat ditunda). Lihat `README.md` §5.

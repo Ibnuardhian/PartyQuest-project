@@ -2,6 +2,7 @@
 
 import "./nine-lives.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
+import { NINE_LIVES_SETUP_PATH } from "@/games/nine-lives/paths";
 
 /** Three fanned cards in the deck's own colors, with the "BATAS: 9" pill (docs/03 §1.2). Pure CSS, no images. */
 function Fan() {
@@ -27,6 +28,6 @@ export function NineLivesCatalogCard() {
     accentInk="#ffffff"
     bannerClassName="nl-catalog-banner"
     artwork={<Fan />}
-    comingSoon
+    action={{ label: "Pilih game", href: NINE_LIVES_SETUP_PATH }}
   />;
 }

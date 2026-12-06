@@ -7,14 +7,13 @@ import NineLivesOnlineGame from "@/games/nine-lives/ui/online-game";
 import { formatPlayerSeconds, NineLivesRoomSettingsEditor } from "@/games/nine-lives/ui/room-settings-editor";
 
 /**
- * Nine Lives' entry point for the platform. Playable as an Online Room MVP (setup page, lobby clock setting and
- * colors, phone controller, optional TV); the catalog card stays "Segera hadir" until the release checks (docs/05 §6.4).
+ * Nine Lives' entry point for the platform: Online Room only (setup page, lobby clock setting and colors, phone
+ * controller, optional TV).
  */
 export const nineLivesModule: GameModule = {
   key: "nine-lives",
   title: "Nine Lives",
   setupHref: NINE_LIVES_SETUP_PATH,
-  comingSoon: true,
   themeClass: "nine-lives-theme",
   onlineSetupHref: NINE_LIVES_SETUP_PATH,
   tvSetupHref: NINE_LIVES_TV_PATH,
