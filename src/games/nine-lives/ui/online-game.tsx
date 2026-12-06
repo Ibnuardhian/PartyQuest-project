@@ -121,6 +121,13 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     }
   }
 
+  /** First tap previews a card; a second tap on the same card plays it (on your turn). */
+  function tapCard(cardId: string) {
+    if (cardId !== selectedId) { setSelectedId(cardId); return; }
+    if (myTurn && !busy) void perform({ type: "play-card", cardId });
+    else setSelectedId(null);
+  }
+
   const hand = snapshot?.hand ?? [];
   const selected = hand.find((card) => card.id === selectedId) ?? null;
   const preview = selected && pub ? previewOf(selected, pub.currentTotal) : null;
@@ -141,7 +148,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         <span className={`nl-hud-item${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>⏱ {formatClock(myClock)}</span>
         <span className="nl-hud-actions">
           <button type="button" className="nl-chip-button" onClick={() => setPanel("table")}>Lihat meja</button>
-          <button type="button" className="nl-icon-button" aria-label="Cara bermain" onClick={() => setPanel("rules")}>?</button>
+          <button type="button" className="nl-chip-button" onClick={() => setPanel("rules")}>📖 Aturan</button>
         </span>
       </section>
 
@@ -153,15 +160,15 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
       {pub.phase !== "GAME_OVER" && <section className="nl-hand" aria-label="Kartu di tanganmu">
         <div className="nl-hand-grid">
-          {hand.map((card) => <button key={card.id} type="button" className={`nl-hand-card${card.id === selectedId ? " is-selected" : ""}`} aria-pressed={card.id === selectedId} aria-label={`${card.label} ${card.indonesianTitle}`} onClick={() => setSelectedId(card.id === selectedId ? null : card.id)}><CardFace card={card} /></button>)}
+          {hand.map((card) => <button key={card.id} type="button" className={`nl-hand-card${card.id === selectedId ? " is-selected" : ""}`} aria-pressed={card.id === selectedId} disabled={busy} aria-label={card.id === selectedId && myTurn ? `Buang ${card.label} ${card.indonesianTitle}` : `${card.label} ${card.indonesianTitle}`} onClick={() => tapCard(card.id)}><CardFace card={card} /></button>)}
           {hand.length === 0 && <p className="nl-muted">Tanganmu kosong.</p>}
         </div>
         {selected && preview && <div className={`nl-preview is-${preview.busts ? "bust" : preview.zone}`} role="status">
           <p>Total akan menjadi <b>{preview.next}</b> ({preview.label})</p>
           <small>{selected.indonesianDesc}</small>
-          <button type="button" className="nl-play-button" disabled={!myTurn || busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>{myTurn ? "BUANG KARTU INI" : "Tunggu giliranmu"}</button>
+          <b className="nl-preview-next">{myTurn ? "Ketuk kartu ini sekali lagi untuk membuangnya." : "Belum giliranmu: kartu bisa dibuang saat giliranmu tiba."}</b>
         </div>}
-        {!selected && myTurn && <p className="nl-muted nl-hint">Ketuk kartu untuk melihat hasilnya, lalu ketuk “Buang kartu ini”.</p>}
+        {!selected && myTurn && <p className="nl-muted nl-hint">Ketuk kartu untuk melihat hasilnya, ketuk lagi untuk membuangnya.</p>}
       </section>}
 
       {pub.phase === "GAME_OVER" && snapshot.standings && <section className="nl-panel nl-final">
@@ -187,7 +194,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       {panel === "table" && <div className="nl-sheet-backdrop" onClick={() => setPanel("none")}>
         <section className="nl-sheet" role="dialog" aria-modal="true" aria-label="Keadaan meja" onClick={(event) => event.stopPropagation()}>
           <header className="nl-sheet-head"><b>{statusLine(pub, now, snapshot.playerId)}</b><button type="button" className="nl-icon-button" aria-label="Tutup panel meja" autoFocus onClick={() => setPanel("none")}>✕</button></header>
-          <div className="nl-sheet-body"><TableBoard pub={pub} now={now} variant="sheet" viewerId={snapshot.playerId} /></div>
+          <div className="nl-sheet-body"><TableBoard pub={pub} now={now} variant="sheet" viewerId={snapshot.playerId} showStatus={false} /></div>
         </section>
       </div>}
       {panel === "rules" && <RulesSheet onClose={() => setPanel("none")} />}

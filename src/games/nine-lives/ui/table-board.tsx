@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import { BUST_LIMIT, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { describeBust } from "@/games/nine-lives/engine/engine";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
-import { CardFace } from "@/games/nine-lives/ui/card-face";
+import { CardFace, ReverseIcon } from "@/games/nine-lives/ui/card-face";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/games/nine-lives/ui/clock";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "—";
@@ -25,7 +25,7 @@ export function statusLine(pub: NineLivesPublicState, now: number | null, viewer
  * The public table (docs/03 §2, Mode Ketegangan): total meter, direction, draw pile counter, top discard with the
  * loot on offer, and a pod per player. Only public state goes in, so the TV and every phone can draw it.
  */
-export function TableBoard({ pub, now, variant, viewerId }: { pub: NineLivesPublicState; now: number | null; variant: "tv" | "sheet"; viewerId?: string }) {
+export function TableBoard({ pub, now, variant, viewerId, showStatus = true }: { pub: NineLivesPublicState; now: number | null; variant: "tv" | "sheet"; viewerId?: string; showStatus?: boolean }) {
   const bust = pub.phase === "BUST_ANIMATION" && pub.lastBust;
   const zone = bust ? "bust" : totalZone(pub.currentTotal);
   const tone = TOTAL_ZONES[zone];
@@ -33,7 +33,7 @@ export function TableBoard({ pub, now, variant, viewerId }: { pub: NineLivesPubl
   const turnId = pub.phase === "PLAYING" ? pub.players[pub.currentTurnIndex]?.id : null;
 
   return <div className={`nl-board nl-board-${variant}`}>
-    <p className={`nl-status${bust ? " is-bust" : ""}`} role="status">{statusLine(pub, now, viewerId)}</p>
+    {showStatus && <p className={`nl-status${bust ? " is-bust" : ""}`} role="status">{statusLine(pub, now, viewerId)}</p>}
 
     <div className="nl-board-center">
       <div className={`nl-meter is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#B91C1C" : tone.text } as CSSProperties}>
@@ -42,9 +42,9 @@ export function TableBoard({ pub, now, variant, viewerId }: { pub: NineLivesPubl
         <strong>{shownTotal}</strong>
         <small>{bust ? "MELEDAK" : `Batas: ${BUST_LIMIT} · ${tone.label}`}</small>
       </div>
-      {pub.activeSuperStealByPlayerId && pub.phase === "PLAYING" && <p className="nl-steal-alert">⚡ SIAGA RAMPAS 9 (Milik {nameOf(pub, pub.activeSuperStealByPlayerId)})</p>}
-      {bust && <p className="nl-bust-text">{describeBust({ public: pub }, pub.lastBust!)}</p>}
     </div>
+    {pub.activeSuperStealByPlayerId && pub.phase === "PLAYING" && <p className="nl-steal-alert nl-board-note">⚡ SIAGA RAMPAS 9 (Milik {nameOf(pub, pub.activeSuperStealByPlayerId)})</p>}
+    {bust && <p className="nl-bust-text nl-board-note">{describeBust({ public: pub }, pub.lastBust!)}</p>}
 
     <div className="nl-piles">
       <div className="nl-pile">
@@ -53,7 +53,7 @@ export function TableBoard({ pub, now, variant, viewerId }: { pub: NineLivesPubl
       </div>
       <div className="nl-pile">
         {pub.topDiscardCard ? <CardFace card={pub.topDiscardCard} size="sm" /> : <span className="nl-pile-empty" aria-hidden="true" />}
-        <div><b>Discard Pile</b><span className="nl-loot">Potensi Jarahan: {pub.discardPileCount} kartu</span><small>{pub.topDiscardCard ? `Terakhir: ${pub.topDiscardCard.label}${pub.topDiscardCard.effect === "SKIP" ? " LEWATI" : pub.topDiscardCard.effect === "REVERSE" ? " PUTAR BALIK" : pub.topDiscardCard.effect === "SUPER_STEAL" ? " RAMPAS 9" : ""}` : "Belum ada kartu"}</small></div>
+        <div><b>Discard Pile</b><span className="nl-loot">Potensi Jarahan: {pub.discardPileCount} kartu</span><small>{pub.topDiscardCard ? <>Terakhir: {pub.topDiscardCard.label}{pub.topDiscardCard.effect === "SKIP" ? " LEWATI" : pub.topDiscardCard.effect === "SUPER_STEAL" ? " RAMPAS 9" : ""}{pub.topDiscardCard.effect === "REVERSE" && <> <ReverseIcon size={14} /></>}</> : "Belum ada kartu"}</small></div>
       </div>
     </div>
 
