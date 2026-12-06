@@ -2,6 +2,8 @@
  * Aturan permainan ("Cara Bermain").
  * Satu sumber konten untuk modal TV, bottom sheet HP, dan Aturan Kilat.
  */
+import { DECK_SIZE, EXPECTED_COMPOSITION } from "@/games/nine-lives/deck";
+
 export interface RuleSection {
   id: string;
   title: string;
@@ -16,6 +18,18 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     title: "Tujuan Permainan",
     items: [
       "Kumpulkan kartu poin sebanyak-banyaknya sampai permainan selesai! Jaga total nilai di meja agar tidak lebih dari 9. Kalau sampai 10 atau lebih, kamu MELEDAK! Hati-hati, pemain yang membuatmu meledak bisa mengambil kartu poinmu. Jadi, atur langkahmu dan buat lawan yang kena batunya!"
+    ],
+  },
+  {
+    id: "komposisi",
+    title: "Komposisi Kartu",
+    items: [
+      `Total ada ${DECK_SIZE} kartu dalam satu permainan.`,
+      `${EXPECTED_COMPOSITION.plain} kartu angka biasa: dari -2 sampai +7. Kartu minus justru menurunkan total meja!`,
+      `${EXPECTED_COMPOSITION.superSteal} kartu SUPER STEAL (nilai +0 sampai +5, dan +8).`,
+      `${EXPECTED_COMPOSITION.skip} kartu SKIP (nilai +1, +2, +3, +5, dan +6).`,
+      `${EXPECTED_COMPOSITION.reverse} kartu REVERSE (nilai +0 sampai +4).`,
+      `${EXPECTED_COMPOSITION.setTotal} kartu pengubah total: 4 kartu SET TO 0 dan 4 kartu SET TO 9.`
     ],
   },
   {

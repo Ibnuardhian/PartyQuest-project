@@ -30,7 +30,7 @@ describe("Nine Lives theme tokens (TASK-1.1)", () => {
 
 describe("Nine Lives rules content (TASK-1.3)", () => {
   it("covers goal, setup, turns, bust and steals, special cards, and game end", () => {
-    expect(RULE_SECTIONS.map((section) => section.id)).toEqual(["tujuan", "persiapan", "giliran", "meledak", "kartu-khusus", "super-steal", "akhir"]);
+    expect(RULE_SECTIONS.map((section) => section.id)).toEqual(["tujuan", "komposisi", "persiapan", "giliran", "meledak", "kartu-khusus", "super-steal", "akhir"]);
     for (const section of RULE_SECTIONS) expect(section.items.length).toBeGreaterThan(0);
     const specials = RULE_SECTIONS.find((section) => section.id === "kartu-khusus")!.items.join(" ");
     for (const name of ["REVERSE", "SKIP", "SET TO 0", "SET TO 9", "SUPER STEAL"]) expect(specials).toContain(name);
