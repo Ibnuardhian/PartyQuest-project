@@ -128,7 +128,8 @@ describe("Nine Lives setup (TASK-2.1)", () => {
     expect(() => createNineLivesGame([{ id: "a", name: "A" }, { id: "a", name: "B" }], {}, { now: T0 })).toThrow("unik");
     expect(validateNineLivesSettings(undefined)).toEqual({ playerSeconds: 180 });
     expect(validateNineLivesSettings({ playerSeconds: 300 })).toEqual({ playerSeconds: 300 });
-    for (const playerSeconds of [59, 901, 120.5, "180"]) expect(() => validateNineLivesSettings({ playerSeconds })).toThrow(NineLivesRuleError);
+    expect(validateNineLivesSettings({ playerSeconds: 0 })).toEqual({ playerSeconds: 0 });
+    for (const playerSeconds of [1, 59, 901, -60, 120.5, "180"]) expect(() => validateNineLivesSettings({ playerSeconds })).toThrow(NineLivesRuleError);
   });
 
   it("keeps hands and the draw order out of the public state", () => {
@@ -423,5 +424,22 @@ describe("auto-play for an offline turn (K6)", () => {
     state.secret.drawPile.push(...state.secret.hands.a!.splice(0));
     expect(autoPlayCurrentTurn(state, { now: 1_000 })!.public.phase).toBe("GAME_OVER");
     expect(autoPlayCurrentTurn({ ...state, public: { ...state.public, phase: "BUST_ANIMATION" } }, { now: 1_000 })).toBeNull();
+  });
+});
+
+describe("Santai mode (no clock)", () => {
+  it("has no deadline, never auto-plays, and still lets players act", () => {
+    const state = newGame(3, { playerSeconds: 0 });
+    expect(state.public.untimed).toBe(true);
+    expect(state.public.phaseDeadlineAt).toBeNull();
+    expect(advanceNineLives(state, { now: T0 + 3_600_000 })).toBeNull();
+    const card = state.secret.hands.p1![0]!;
+    const next = applyNineLivesAction(state, { type: "play-card", playerId: "p1", cardId: card.id }, { now: T0 + 3_600_000 });
+    expect(next.public.phase === "PLAYING" || next.public.phase === "BUST_ANIMATION").toBe(true);
+  });
+  it("Rapi default keeps a 3-minute clock", () => {
+    const state = newGame(3);
+    expect(state.public.untimed).toBe(false);
+    expect(state.public.phaseDeadlineAt).toBe(new Date(T0 + 180_000).toISOString());
   });
 });

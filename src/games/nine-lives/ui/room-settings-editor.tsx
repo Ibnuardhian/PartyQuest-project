@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { RoomSettingsEditorProps } from "@/games/types";
-import { DEFAULT_PLAYER_SECONDS } from "@/games/nine-lives/contract";
+import { DEFAULT_PLAYER_SECONDS, UNTIMED_PLAYER_SECONDS } from "@/games/nine-lives/contract";
 
 /** Clock lengths the host can pick (seconds per player for the whole game, K3); all inside 60–900. */
-export const PLAYER_SECONDS_OPTIONS = [60, 120, 180, 300, 600] as const;
-export const formatPlayerSeconds = (seconds: number) => `${seconds / 60} menit`;
+export const PLAYER_SECONDS_OPTIONS = [60, 120, 180, 300, 600, UNTIMED_PLAYER_SECONDS] as const;
+export const formatPlayerSeconds = (seconds: number) => seconds === UNTIMED_PLAYER_SECONDS ? "Santai (tanpa waktu)" : seconds === DEFAULT_PLAYER_SECONDS ? "Rapi (3 menit)" : `${seconds / 60} menit`;
 
 /** Host-only lobby editor: the chess-clock length per player. Saves by itself after a short pause, like the other games. */
 export function NineLivesRoomSettingsEditor({ settings, disabled, onSave, onPendingChange }: RoomSettingsEditorProps) {
@@ -53,7 +53,7 @@ export function NineLivesRoomSettingsEditor({ settings, disabled, onSave, onPend
         <select id="nl-player-seconds" value={playerSeconds} disabled={disabled} onChange={(event) => { setPlayerSeconds(Number(event.target.value)); setEdited(true); setStatus("idle"); }}>
           {PLAYER_SECONDS_OPTIONS.map((seconds) => <option key={seconds} value={seconds}>{formatPlayerSeconds(seconds)}</option>)}
         </select>
-        <small className="lb-hint">Seperti jam catur: hanya berjalan di giliran pemain itu. Habis = kartu terendah dimainkan otomatis.</small>
+        <small className="lb-hint">Seperti jam catur: hanya berjalan di giliran pemain itu. Habis = kartu terendah dimainkan otomatis. Pilih Santai kalau tidak mau ada jam.</small>
       </div>
     </div>
     <p className={status === "saved" && !dirty && !saving ? "lb-saved on" : "lb-saved"} role="status">{label}</p>

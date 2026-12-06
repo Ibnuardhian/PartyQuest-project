@@ -1,5 +1,5 @@
 import {
-  BUST_ANIMATION_MS, BUST_LIMIT, DEFAULT_PLAYER_SECONDS, HAND_SIZE, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS,
+  BUST_ANIMATION_MS, BUST_LIMIT, DEFAULT_PLAYER_SECONDS, HAND_SIZE, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS,
   NineLivesRuleError, STANDARD_STEAL, STARTING_SCORE_CARDS, SUPER_STEAL_MAX, SUPER_STEAL_SELECT_MS,
   type BustResult, type Card, type NineLivesAction, type NineLivesContext, type NineLivesSettings, type NineLivesState,
 } from "@/games/nine-lives/contract";
@@ -34,8 +34,9 @@ const iso = (ms: number) => new Date(ms).toISOString();
 export function validateNineLivesSettings(raw: unknown): NineLivesSettings {
   const input = (raw ?? {}) as Partial<NineLivesSettings>;
   const playerSeconds = input.playerSeconds ?? DEFAULT_PLAYER_SECONDS;
-  if (!Number.isInteger(playerSeconds) || playerSeconds < MIN_PLAYER_SECONDS || playerSeconds > MAX_PLAYER_SECONDS) {
-    fail(`Waktu per pemain harus ${MIN_PLAYER_SECONDS}–${MAX_PLAYER_SECONDS} detik.`);
+  const untimed = playerSeconds === UNTIMED_PLAYER_SECONDS;
+  if (!Number.isInteger(playerSeconds) || (!untimed && (playerSeconds < MIN_PLAYER_SECONDS || playerSeconds > MAX_PLAYER_SECONDS))) {
+    fail(`Waktu per pemain harus ${MIN_PLAYER_SECONDS}–${MAX_PLAYER_SECONDS} detik, atau 0 untuk mode Santai.`);
   }
   return { playerSeconds };
 }
@@ -74,6 +75,7 @@ export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: s
       previousOtherPlayerId: null,
       bustPlayerId: null,
       lastBust: null,
+      untimed: settings.playerSeconds === UNTIMED_PLAYER_SECONDS,
       clockPlayerId: null,
       clockStartedAt: null,
       phaseDeadlineAt: null,
@@ -121,7 +123,8 @@ function startClock(state: NineLivesState, at: number) {
   pub.phase = "PLAYING";
   pub.clockPlayerId = player.id;
   pub.clockStartedAt = iso(at);
-  pub.phaseDeadlineAt = iso(at + player.clockRemainingMs);
+  // Santai: the turn is tracked (offline rule) but has no deadline.
+  pub.phaseDeadlineAt = pub.untimed ? null : iso(at + player.clockRemainingMs);
 }
 
 /** Stops the running clock at `at` and books the time used. */

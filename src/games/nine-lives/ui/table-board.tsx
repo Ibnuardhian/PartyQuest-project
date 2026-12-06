@@ -65,7 +65,7 @@ export function TableBoard({ pub, now, variant, viewerId, showStatus = true }: {
         return <li key={player.id} className={`nl-pod${active ? " is-turn" : ""}${winner ? " is-winner" : ""}${pub.bustPlayerId === player.id && pub.phase === "BUST_ANIMATION" ? " is-bust" : ""}`} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties}>
           <span className="nl-pod-name">{player.name}{player.id === viewerId && <small> · kamu</small>}</span>
           <span className="nl-pod-stats"><span title="Kartu di tangan">🂠 ×{player.handCount}</span><span title="Tumpukan Poin">🏆 {player.scoreCount}</span></span>
-          <span className={`nl-pod-clock${left < CLOCK_WARNING_MS ? " is-low" : ""}${active ? " is-running" : ""}`}>⏱ {formatClock(left)}</span>
+          {!pub.untimed && <span className={`nl-pod-clock${left < CLOCK_WARNING_MS ? " is-low" : ""}${active ? " is-running" : ""}`}>⏱ {formatClock(left)}</span>}
         </li>;
       })}
     </ol>
