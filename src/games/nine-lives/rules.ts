@@ -1,11 +1,11 @@
 /**
- * In-app rules ("Cara Bermain") from docs/02 §2 (TASK-1.3), structured so the TV modal, the phone bottom
- * sheet, and the 30-second quick rules can render the same content. The modal component is task 4.6.
+ * Aturan permainan ("Cara Bermain").
+ * Satu sumber konten untuk modal TV, bottom sheet HP, dan Aturan Kilat.
  */
 export interface RuleSection {
   id: string;
   title: string;
-  /** Paragraphs or list items, in order. */
+  /** Berisi paragraf atau poin aturan sesuai urutan. */
   items: readonly string[];
   ordered?: boolean;
 }
@@ -14,69 +14,71 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
   {
     id: "tujuan",
     title: "Tujuan Permainan",
-    items: ["Kumpulkan kartu terbanyak di Tumpukan Poin hingga akhir permainan! Hindari membuat total nilai di meja melebihi angka 9 (MELEDAK!), dan paksa lawanmu meledak agar kamu bisa merampas kartu poin mereka."],
+    items: [
+      "Kumpulkan kartu poin sebanyak-banyaknya sampai permainan selesai! Jaga total nilai di meja agar tidak lebih dari 9. Kalau sampai 10 atau lebih, kamu MELEDAK! Hati-hati, pemain yang membuatmu meledak bisa mengambil kartu poinmu. Jadi, atur langkahmu dan buat lawan yang kena batunya!"
+    ],
   },
   {
     id: "persiapan",
-    title: "Persiapan",
+    title: "Persiapan Sebelum Main",
     ordered: true,
     items: [
-      "Sistem mengocok seluruh 91 kartu.",
-      "Setiap pemain menerima 4 kartu tertutup di layar HP masing-masing (rahasia).",
-      "Setiap pemain juga mendapatkan 4 kartu sebagai Tumpukan Poin Awal.",
-      "Sisa kartu diletakkan tertutup di tengah meja sebagai Tumpukan Tarik (Draw Pile).",
-      "Total nilai meja dimulai dari angka 0.",
+      "Semua 91 kartu akan dikocok secara otomatis oleh sistem.",
+      "Setiap pemain mendapat 4 kartu di HP masing-masing. Kartu ini hanya bisa dilihat oleh pemiliknya, jadi jangan kasih intip lawan!",
+      "Setiap pemain juga mendapat 4 kartu sebagai modal awal di Tumpukan Poin.",
+      "Sisa kartu ditaruh tertutup di tengah meja. Ini disebut Draw Pile (Kartu Tarik), tempat mengambil kartu baru.",
+      "Permainan dimulai dengan total nilai meja 0."
     ],
   },
   {
     id: "giliran",
-    title: "Alur Giliran",
+    title: "Cara Bermain & Giliran",
     ordered: true,
     items: [
-      "Buang 1 kartu: pilih dan mainkan 1 kartu dari tanganmu ke Tumpukan Buangan (Discard Pile).",
-      "Hitung total: total nilai meja otomatis berubah sesuai nilai atau efek kartu yang kamu mainkan.",
-      "Total masih 9 atau kurang? Kamu AMAN. Kamu menarik 1 kartu baru, lalu giliran berpindah.",
-      "Total lebih dari 9 (10 ke atas)? Kamu MELEDAK!",
-      "Setiap pemain punya jam sendiri seperti catur. Jam hanya berjalan di giliranmu. Jika habis, kartu terendahmu yang aman dimainkan otomatis.",
+      "Buang 1 kartu: pilih satu kartu dari tanganmu, lalu mainkan ke Tumpukan Buangan.",
+      "Hitung total: nilai meja akan otomatis berubah sesuai angka atau efek kartu yang kamu mainkan.",
+      "Total masih 9 atau kurang? AMAN! Ambil 1 kartu baru dari Draw Pile (Kartu Tarik), lalu giliran lanjut ke pemain berikutnya.",
+      "Total menjadi 10 atau lebih? WADUH, MELEDAK! Kamu terkena hukuman rampasan.",
+      "Setiap pemain punya waktu bermain sendiri, seperti jam catur. Waktu hanya berjalan saat giliranmu. Kalau waktunya habis, sistem otomatis memainkan kartu bernilai paling rendah yang aman dimainkan."
     ],
   },
   {
     id: "meledak",
-    title: "Meledak & Rampas Poin",
+    title: "MELEDAK! Saatnya Rampas Poin",
     ordered: true,
     items: [
-      "Pemain yang terakhir memainkan kartu sebelum kamu merampas 4 kartu dari Tumpukan Poinmu (jika kurang dari 4, semua yang tersisa).",
-      "Ia juga mengambil seluruh Tumpukan Buangan, termasuk kartu yang membuatmu meledak.",
-      "Total meja kembali ke 0. Kamu tetap menarik 1 kartu pengganti (jika Tumpukan Tarik masih ada) dan menjadi pembuka babak baru.",
+      "Pemain yang terakhir bermain kartu sebelum kamu akan mengambil 4 kartu dari Tumpukan Poin milikmu. Kalau kartumu kurang dari 4, ambil semuanya!",
+      "Bukan cuma itu, pemain tersebut juga mendapatkan seluruh kartu di Tumpukan Buangan, termasuk kartu yang membuatmu MELEDAK.",
+      "Setelah itu, total meja kembali ke 0. Kamu tetap mendapat 1 kartu pengganti dari Draw Pile (Kartu Tarik), selama kartu masih tersedia, lalu kamu menjadi pemain pertama di babak berikutnya."
     ],
   },
   {
     id: "kartu-khusus",
-    title: "Kartu Khusus",
+    title: "Kenali Kartu Spesial",
     items: [
-      "PUTAR BALIK: tambahkan nilainya ke total meja, lalu arah giliran berbalik.",
-      "LEWATI: tambahkan nilainya ke total meja, lalu giliran 1 pemain berikutnya dilewati. Dengan 2 pemain, giliran langsung kembali kepadamu.",
-      "SET KE 0: total meja langsung menjadi 0.",
-      "SET KE 9: total meja langsung menjadi 9. Pemain berikutnya berada di posisi kritis!",
-      "RAMPAS 9: tambahkan nilainya ke total meja dan aktifkan Siaga Rampas 9. Jika pemain berikutnya langsung meledak, kamu memilih 1 lawan dan merampas hingga 9 kartu poinnya ditambah seluruh Tumpukan Buangan (10 detik untuk memilih). Jika pemain berikutnya selamat, efeknya hangus.",
+      "PUTAR BALIK: nilai kartu tetap ditambahkan ke total meja, tapi arah giliran langsung berbalik. Yang tadinya main setelahmu, sekarang bisa jadi main sebelumnya!",
+      "LEWATI: nilai kartu ditambahkan ke total meja, lalu satu pemain berikutnya dilewati. Kalau hanya ada 2 pemain, giliran langsung kembali kepadamu.",
+      "SET KE 0: langsung reset total meja menjadi 0, berapa pun nilai sebelumnya.",
+      "SET KE 9: langsung ubah total meja menjadi 9. Pemain berikutnya harus ekstra hati-hati, karena sedikit saja salah langkah bisa MELEDAK!",
+      "RAMPAS 9: nilai kartu ditambahkan ke total meja dan mengaktifkan Siaga Rampas 9. Kalau pemain berikutnya langsung MELEDAK, kamu boleh memilih satu lawan untuk dirampas hingga 9 kartu poinnya, ditambah seluruh Tumpukan Buangan. Kamu punya waktu 10 detik untuk memilih. Tapi kalau pemain berikutnya berhasil selamat, efek Rampas 9 langsung hangus!"
     ],
   },
   {
     id: "akhir",
-    title: "Akhir Permainan",
+    title: "Kapan Permainan Berakhir?",
     ordered: true,
     items: [
-      "Saat Tumpukan Tarik habis, pemain tidak lagi menarik kartu baru.",
-      "Permainan berakhir saat ada pemain MELEDAK (rampasan dijalankan dulu) atau seorang pemain menghabiskan kartu terakhirnya dengan aman.",
-      "Pemenang: pemain dengan kartu terbanyak di Tumpukan Poin. Jika sama banyak, mereka Juara Bersama.",
+      "Kalau Draw Pile (Kartu Tarik) sudah habis, pemain tidak perlu mengambil kartu baru lagi.",
+      "Permainan berakhir ketika ada pemain yang MELEDAK (rampasan diselesaikan terlebih dahulu), atau ada pemain yang berhasil menghabiskan semua kartu di tangannya tanpa MELEDAK.",
+      "Pemain dengan kartu paling banyak di Tumpukan Poin menjadi PEMENANG! Kalau jumlah kartunya sama, berarti kalian Juara Bersama!"
     ],
   },
 ];
 
-/** "Aturan Kilat (30 Detik)" for the join screen bottom sheet. */
+/** Aturan Kilat (30 Detik) untuk bottom sheet di halaman bergabung. */
 export const QUICK_RULES: readonly string[] = [
-  "Buang 1 kartu tiap giliran. Total meja tidak boleh lebih dari 9.",
-  "Yang membuat total 10 ke atas MELEDAK, dan kartu poinnya dirampas.",
-  "Kartu khusus: Putar Balik, Lewati, Set ke 0/9, dan Rampas 9.",
-  "Kartu terbanyak di Tumpukan Poin saat permainan berakhir menang.",
+  "Mainkan 1 kartu setiap giliran. Jaga total meja jangan sampai lebih dari 9!",
+  "Total mencapai 10 atau lebih? MELEDAK! Pemain yang terakhir main kartu bisa merampas poinmu.",
+  "Ada kartu spesial: Putar Balik, Lewati, Set ke 0, Set ke 9, dan Rampas 9.",
+  "Kartu poin terbanyak saat permainan berakhir adalah PEMENANG!"
 ];
