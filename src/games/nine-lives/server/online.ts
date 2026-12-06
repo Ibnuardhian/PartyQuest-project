@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { OnlineGameError, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
 import {
-  DEFAULT_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
+  DEFAULT_PLAYER_SECONDS, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
   type Card, type NineLivesAction, type NineLivesPublicState, type NineLivesSecretState, type NineLivesSettings, type NineLivesState,
 } from "@/games/nine-lives/contract";
 import { advanceNineLives, applyNineLivesAction, autoPlayCurrentTurn, createNineLivesGame, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
@@ -14,7 +14,7 @@ export const OFFLINE_TURN_MS = 45_000;
 export const NINE_LIVES_COLOR_KEYS: readonly string[] = PLAYER_COLORS.map((color) => color.key);
 
 export const nineLivesSettingsSchema = z.object({
-  playerSeconds: z.number().int().min(MIN_PLAYER_SECONDS).max(MAX_PLAYER_SECONDS),
+  playerSeconds: z.number().int().refine((seconds) => seconds === UNTIMED_PLAYER_SECONDS || (seconds >= MIN_PLAYER_SECONDS && seconds <= MAX_PLAYER_SECONDS)),
 }).strict();
 
 export const nineLivesActionSchema = z.discriminatedUnion("type", [
@@ -98,7 +98,7 @@ export const nineLivesOnline: OnlineGameServer = {
   defaultSettings: () => ({ playerSeconds: DEFAULT_PLAYER_SECONDS }),
   parseSettings(input) {
     const parsed = nineLivesSettingsSchema.safeParse(input ?? { playerSeconds: DEFAULT_PLAYER_SECONDS });
-    if (!parsed.success) throw new OnlineGameError(400, "invalid_input", `Waktu per pemain harus ${MIN_PLAYER_SECONDS}–${MAX_PLAYER_SECONDS} detik.`);
+    if (!parsed.success) throw new OnlineGameError(400, "invalid_input", `Waktu per pemain harus ${MIN_PLAYER_SECONDS}–${MAX_PLAYER_SECONDS} detik, atau 0 untuk mode Santai.`);
     return validateNineLivesSettings(parsed.data);
   },
   createRound(members, rawSettings) {

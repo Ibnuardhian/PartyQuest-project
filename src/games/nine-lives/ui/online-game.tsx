@@ -145,7 +145,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       <section className="nl-hud" aria-label="Ringkasan meja">
         <span className={`nl-hud-total is-${zone}`} style={{ "--nl-zone": TOTAL_ZONES[zone].color, "--nl-zone-bg": TOTAL_ZONES[zone].background, "--nl-zone-ink": TOTAL_ZONES[zone].text } as CSSProperties}>Total: <b>{pub.currentTotal}</b> / {BUST_LIMIT}</span>
         <span className="nl-hud-item">Poin: <b>{me?.scoreCount ?? 0}</b></span>
-        <span className={`nl-hud-item${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>⏱ {formatClock(myClock)}</span>
+        {!pub.untimed && <span className={`nl-hud-item${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>⏱ {formatClock(myClock)}</span>}
         <span className="nl-hud-actions">
           <button type="button" className="nl-chip-button" onClick={() => setPanel("table")}>Lihat meja</button>
           <button type="button" className="nl-chip-button" onClick={() => setPanel("rules")}>📖 Aturan</button>
@@ -153,8 +153,8 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       </section>
 
       {pub.phase === "PLAYING" && (myTurn
-        ? <p className="nl-banner is-mine" role="status">GILIRAN KAMU! Pilih 1 kartu untuk dibuang <span className={myClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(myClock)}</span></p>
-        : <p className="nl-banner" role="status">Menunggu giliran <b style={{ color: playerColorHex(turnPlayer?.color) }}>{turnPlayer?.name}</b>… <span className={turnClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(turnClock)}</span></p>)}
+        ? <p className="nl-banner is-mine" role="status">GILIRAN KAMU! Pilih 1 kartu untuk dibuang {!pub.untimed && <span className={myClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(myClock)}</span>}</p>
+        : <p className="nl-banner" role="status">Menunggu giliran <b style={{ color: playerColorHex(turnPlayer?.color) }}>{turnPlayer?.name}</b>… {!pub.untimed && <span className={turnClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(turnClock)}</span>}</p>)}
       {pub.phase === "PLAYING" && pub.activeSuperStealByPlayerId && <p className="nl-steal-alert">⚡ SIAGA RAMPAS 9 (Milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}){myTurn ? ": kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu." : ""}</p>}
       {(pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <section className="nl-panel nl-bust-panel"><TableBoard pub={pub} now={now} variant="sheet" viewerId={snapshot.playerId} /></section>}
 
