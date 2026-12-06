@@ -297,6 +297,11 @@ export function applyNineLivesAction(state: NineLivesState, action: NineLivesAct
       playCard(next, action.playerId, action.cardId, ctx.now);
       return next;
     }
+    case "restart-game": {
+      endGame(next, "host-restart");
+      next.public.winnerIds = [];
+      return next;
+    }
     case "pick-steal-target": {
       if (pub.phase !== "SUPER_STEAL_SELECT") fail("Tidak ada Rampas 9 yang menunggu.");
       if (pub.activeSuperStealByPlayerId !== action.playerId) fail("Hanya pemilik Rampas 9 yang memilih target.");

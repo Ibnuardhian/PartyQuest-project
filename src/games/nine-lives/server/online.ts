@@ -20,6 +20,7 @@ export const nineLivesSettingsSchema = z.object({
 export const nineLivesActionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("play-card"), cardId: z.string().regex(/^card_\d{2}$/) }).strict(),
   z.object({ type: z.literal("pick-steal-target"), targetPlayerId: z.string().uuid() }).strict(),
+  z.object({ type: z.literal("restart-game") }).strict(),
 ]);
 export type NineLivesIntent = z.infer<typeof nineLivesActionSchema>;
 
@@ -73,9 +74,9 @@ export function seatColors(members: ReadonlyArray<{ userId: string; color?: stri
 }
 
 function toAction(intent: NineLivesIntent, userId: string): NineLivesAction {
-  return intent.type === "play-card"
-    ? { type: "play-card", playerId: userId, cardId: intent.cardId }
-    : { type: "pick-steal-target", playerId: userId, targetPlayerId: intent.targetPlayerId };
+  if (intent.type === "play-card") return { type: "play-card", playerId: userId, cardId: intent.cardId };
+  if (intent.type === "restart-game") return { type: "restart-game", playerId: userId };
+  return { type: "pick-steal-target", playerId: userId, targetPlayerId: intent.targetPlayerId };
 }
 
 /**
@@ -116,6 +117,7 @@ export const nineLivesOnline: OnlineGameServer = {
     if (!intent.success) throw new OnlineGameError(400, "invalid_input", "Aksi permainan tidak valid.");
     const state = restoreState(session);
     if (!state.public.players.some((player) => player.id === ctx.userId)) throw new OnlineGameError(403, "not_a_player", "Kamu tidak memiliki kursi di permainan ini.");
+    if (intent.data.type === "restart-game" && !ctx.isHost) throw new OnlineGameError(403, "host_required", "Hanya host yang dapat mengulang permainan.");
     try {
       return toStored(applyNineLivesAction(state, toAction(intent.data, ctx.userId), { now: ctx.now }));
     } catch (cause) {

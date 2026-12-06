@@ -41,11 +41,13 @@ export type NineLivesPhase = (typeof NINE_LIVES_PHASES)[number];
 export type Direction = 1 | -1;
 
 export interface NineLivesSettings {
-  /** Chess-clock budget per player for the whole game, in seconds (K3). Default 180; 0 = Santai (no clock). */
+  /** Chess-clock budget per player for the whole game, in seconds (K3). 0 = Santai (no clock, the default), 180 = Rapi. */
   playerSeconds: number;
 }
 
-export const DEFAULT_PLAYER_SECONDS = 180;
+/** Default is Santai (no clock); "Rapi" is the 3-minute chess clock. */
+export const DEFAULT_PLAYER_SECONDS = 0;
+export const RAPI_PLAYER_SECONDS = 180;
 /** Santai mode: no chess clock at all (a setting of 0). */
 export const UNTIMED_PLAYER_SECONDS = 0;
 export const MIN_PLAYER_SECONDS = 60;
@@ -120,7 +122,7 @@ export interface NineLivesPublicState {
   stealTargetIds: string[];
   winnerIds: string[];
   /** Why the game ended. */
-  endReason: "bust-after-empty-pile" | "hand-empty" | "too-few-players" | null;
+  endReason: "bust-after-empty-pile" | "hand-empty" | "too-few-players" | "host-restart" | null;
 }
 
 export interface NineLivesSecretState {
@@ -145,6 +147,8 @@ export interface NineLivesContext {
 
 export type NineLivesAction =
   | { type: "play-card"; playerId: string; cardId: string }
-  | { type: "pick-steal-target"; playerId: string; targetPlayerId: string };
+  | { type: "pick-steal-target"; playerId: string; targetPlayerId: string }
+  /** Host only (checked by the server adapter): ends the running game without a winner so the room can start over. */
+  | { type: "restart-game"; playerId: string };
 
 export class NineLivesRuleError extends Error {}

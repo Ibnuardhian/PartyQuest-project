@@ -38,6 +38,7 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 | `pick-steal-target { playerId }` | Pemilik Rampas 9 | Fase `SUPER_STEAL_SELECT`, target bukan diri sendiri dan punya poin |
 | `start` | Host | Lobi, minimal 2 pemain siap |
 | `return-to-lobby` | Pemain | Aturan rematch platform |
+| `restart-game` | Host | Menghentikan permainan berjalan tanpa pemenang (`host-restart`); semua kembali ke lobi |
 
 `advance` (server, berbasis deadline). **Jam catur:** server menyimpan sisa waktu tiap pemain dan kapan jam pemain aktif mulai berjalan; deadline giliran = sekarang + sisa waktu pemain itu. Saat `play-card` diterima, sisa waktu dikurangi dan jam berhenti. Browser hanya menampilkan hitung mundur dari deadline server; refresh tidak mengulang jam. Waktu habis mengikuti keputusan K6. Fase lain yang diatur `advance`: `SUPER_STEAL_SELECT` selesai 10 detik (pilih lawan dengan poin terbanyak, seri → acak), `BUST_ANIMATION` selesai otomatis, dan giliran yang jamnya habis (K6). Intent yang kompatibel urutan boleh `retryOnConflict`; `play-card` tidak boleh (urutan penting).
 

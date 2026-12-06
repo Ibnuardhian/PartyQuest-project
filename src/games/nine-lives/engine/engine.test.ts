@@ -16,7 +16,7 @@ function seeded(seed: number) {
 }
 
 const ids = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `p${index + 1}`, name: `Pemain ${index + 1}` }));
-const newGame = (count = 3, settings: unknown = {}, seed = 1) => createNineLivesGame(ids(count), settings, { now: T0, random: seeded(seed) });
+const newGame = (count = 3, settings: unknown = { playerSeconds: 180 }, seed = 1) => createNineLivesGame(ids(count), settings, { now: T0, random: seeded(seed) });
 
 /** Cards by master-table row number for plotted scenarios; ids are unique within a plot (not limited to the real copies). */
 function cardFactory() {
@@ -126,7 +126,7 @@ describe("Nine Lives setup (TASK-2.1)", () => {
     expect(() => newGame(1)).toThrow("2–8");
     expect(() => newGame(9)).toThrow("2–8");
     expect(() => createNineLivesGame([{ id: "a", name: "A" }, { id: "a", name: "B" }], {}, { now: T0 })).toThrow("unik");
-    expect(validateNineLivesSettings(undefined)).toEqual({ playerSeconds: 180 });
+    expect(validateNineLivesSettings(undefined)).toEqual({ playerSeconds: 0 });
     expect(validateNineLivesSettings({ playerSeconds: 300 })).toEqual({ playerSeconds: 300 });
     expect(validateNineLivesSettings({ playerSeconds: 0 })).toEqual({ playerSeconds: 0 });
     for (const playerSeconds of [1, 59, 901, -60, 120.5, "180"]) expect(() => validateNineLivesSettings({ playerSeconds })).toThrow(NineLivesRuleError);
@@ -437,9 +437,21 @@ describe("Santai mode (no clock)", () => {
     const next = applyNineLivesAction(state, { type: "play-card", playerId: "p1", cardId: card.id }, { now: T0 + 3_600_000 });
     expect(next.public.phase === "PLAYING" || next.public.phase === "BUST_ANIMATION").toBe(true);
   });
-  it("Rapi default keeps a 3-minute clock", () => {
-    const state = newGame(3);
+  it("is the default; Rapi keeps a 3-minute clock", () => {
+    expect(newGame(3, {}).public.untimed).toBe(true);
+    const state = newGame(3, { playerSeconds: 180 });
     expect(state.public.untimed).toBe(false);
     expect(state.public.phaseDeadlineAt).toBe(new Date(T0 + 180_000).toISOString());
+  });
+});
+
+describe("host restart", () => {
+  it("ends the running game without winners", () => {
+    const state = newGame(3, { playerSeconds: 180 });
+    const next = applyNineLivesAction(state, { type: "restart-game", playerId: "p1" }, { now: T0 + 1000 });
+    expect(next.public.phase).toBe("GAME_OVER");
+    expect(next.public.endReason).toBe("host-restart");
+    expect(next.public.winnerIds).toEqual([]);
+    expect(next.public.phaseDeadlineAt).toBeNull();
   });
 });

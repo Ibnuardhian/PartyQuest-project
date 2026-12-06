@@ -26,6 +26,7 @@ const END_REASONS: Record<string, string> = {
   "bust-after-empty-pile": "Ada pemain yang meledak setelah Draw Pile habis.",
   "hand-empty": "Seorang pemain menghabiskan kartu terakhirnya dengan aman.",
   "too-few-players": "Pemain yang tersisa kurang dari dua.",
+  "host-restart": "Host mengulang permainan. Semua kembali ke lobi; host bisa mengganti mode lalu mulai lagi.",
 };
 
 /** "Total akan menjadi X" preview for a card (docs/03 §3.1); computed from the own hand and the public total only. */
@@ -149,6 +150,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         <span className="nl-hud-actions">
           <button type="button" className="nl-chip-button" onClick={() => setPanel("table")}>Lihat meja</button>
           <button type="button" className="nl-chip-button" onClick={() => setPanel("rules")}>📖 Aturan</button>
+          {snapshot.isHost && pub.phase !== "GAME_OVER" && <button type="button" className="nl-chip-button" disabled={busy} onClick={() => { if (window.confirm("Ulang permainan? Permainan yang berjalan dihentikan dan semua kembali ke lobi.")) void perform({ type: "restart-game" }); }}>🔄 Ulang game</button>}
         </span>
       </section>
 
@@ -173,7 +175,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
       {pub.phase === "GAME_OVER" && snapshot.standings && <section className="nl-panel nl-final">
         <span className="section-kicker">PERMAINAN SELESAI</span>
-        <h2>{pub.winnerIds.length > 1 ? "Juara Bersama!" : `${pub.players.find((player) => player.id === pub.winnerIds[0])?.name ?? "—"} juara!`}</h2>
+        <h2>{pub.endReason === "host-restart" ? "Permainan diulang" : pub.winnerIds.length > 1 ? "Juara Bersama!" : `${pub.players.find((player) => player.id === pub.winnerIds[0])?.name ?? "—"} juara!`}</h2>
         <p className="nl-muted">{END_REASONS[pub.endReason ?? ""] ?? ""}</p>
         <ol className="nl-standings">{snapshot.standings.map((row) => <li key={row.playerId} className={pub.winnerIds.includes(row.playerId) ? "is-winner" : ""} style={{ "--nl-player": playerColorHex(pub.players.find((player) => player.id === row.playerId)?.color) } as CSSProperties}><span>#{row.rank}</span><b>{row.name}{row.playerId === snapshot.playerId ? " (kamu)" : ""}</b><span>🏆 {row.score} kartu</span></li>)}</ol>
         <button type="button" className="nl-play-button" onClick={() => router.push(`/room/${roomCode}`)}>Kembali ke lobi →</button>
