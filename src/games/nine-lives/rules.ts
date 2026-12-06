@@ -56,18 +56,18 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: "kartu-khusus",
     title: "Kenali Kartu Spesial",
     items: [
-      "PUTAR BALIK: nilai kartu tetap ditambahkan ke total meja, tapi arah giliran langsung berbalik. Yang tadinya main setelahmu, sekarang bisa jadi main sebelumnya!",
-      "LEWATI: nilai kartu ditambahkan ke total meja, lalu satu pemain berikutnya dilewati. Kalau hanya ada 2 pemain, giliran langsung kembali kepadamu.",
-      "SET KE 0: langsung reset total meja menjadi 0, berapa pun nilai sebelumnya.",
-      "SET KE 9: langsung ubah total meja menjadi 9. Pemain berikutnya harus ekstra hati-hati, karena sedikit saja salah langkah bisa MELEDAK!",
-      "RAMPAS 9: nilai kartu ditambahkan ke total meja dan mengaktifkan Siaga Rampas 9. Kalau pemain berikutnya langsung MELEDAK, kamu boleh memilih satu lawan yang punya kartu poin (lihat bagian di bawah) untuk dirampas hingga 9 kartu poinnya, ditambah seluruh Tumpukan Buangan. Kamu punya waktu 10 detik untuk memilih. Tapi kalau pemain berikutnya berhasil selamat, efek Rampas 9 langsung hangus!"
+      "REVERSE: nilai kartu tetap ditambahkan ke total meja, tapi arah giliran langsung berbalik. Yang tadinya main setelahmu, sekarang bisa jadi main sebelumnya!",
+      "SKIP: nilai kartu ditambahkan ke total meja, lalu satu pemain berikutnya di-skip. Kalau hanya ada 2 pemain, giliran langsung kembali kepadamu.",
+      "SET TO 0: langsung reset total meja menjadi 0, berapa pun nilai sebelumnya.",
+      "SET TO 9: langsung ubah total meja menjadi 9. Pemain berikutnya harus ekstra hati-hati, karena sedikit saja salah langkah bisa MELEDAK!",
+      "SUPER STEAL: nilai kartu ditambahkan ke total meja dan mengaktifkan Super Steal Alert. Kalau pemain berikutnya langsung MELEDAK, kamu boleh memilih satu lawan yang punya kartu poin (lihat bagian di bawah) untuk dirampas hingga 9 kartu poinnya, ditambah seluruh Tumpukan Buangan. Kamu punya waktu 10 detik untuk memilih. Tapi kalau pemain berikutnya berhasil selamat, efek Super Steal langsung hangus!"
     ],
   },
   {
-    id: "rampas-9",
-    title: "Rampas 9: Pilih Siapa yang Dirampas",
+    id: "super-steal",
+    title: "Super Steal: Pilih Siapa yang Dirampas",
     items: [
-      "Saat Rampas 9 berhasil, kamu bebas memilih lawan mana saja yang punya kartu poin. Bisa pemain yang MELEDAK, bisa juga pemain lain di meja. Jadi kalau ada 2 lawan atau lebih yang punya poin, kamu yang menentukan korbannya!",
+      "Saat Super Steal berhasil, kamu bebas memilih lawan mana saja yang punya kartu poin. Bisa pemain yang MELEDAK, bisa juga pemain lain di meja. Jadi kalau ada 2 lawan atau lebih yang punya poin, kamu yang menentukan korbannya!",
       "Kamu tidak bisa memilih dirimu sendiri, dan pemain yang Tumpukan Poin-nya kosong tidak muncul di daftar pilihan.",
       "Kamu punya waktu 10 detik untuk memilih. Kalau waktunya habis, sistem otomatis memilih lawan dengan kartu poin terbanyak. Kalau ada yang sama banyak, dipilih secara acak.",
       "Kalau semua lawan tidak punya kartu poin, tidak ada yang dirampas. Kamu tetap mendapat seluruh Tumpukan Buangan."
@@ -89,6 +89,6 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
 export const QUICK_RULES: readonly string[] = [
   "Mainkan 1 kartu setiap giliran. Jaga total meja jangan sampai lebih dari 9!",
   "Total mencapai 10 atau lebih? MELEDAK! Pemain yang terakhir main kartu bisa merampas poinmu.",
-  "Ada kartu spesial: Putar Balik, Lewati, Set ke 0, Set ke 9, dan Rampas 9.",
+  "Ada kartu spesial: Reverse, Skip, Set to 0, Set to 9, dan Super Steal.",
   "Kartu poin terbanyak saat permainan berakhir adalah PEMENANG!"
 ];

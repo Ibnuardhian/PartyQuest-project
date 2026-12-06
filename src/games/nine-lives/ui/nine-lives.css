@@ -91,7 +91,7 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 .nl-standings li.is-winner { background: #fefce8; border-color: #facc15; border-left-color: var(--nl-player); }
 @keyframes nl-pop { from { transform: scale(.96); opacity: .4; } to { transform: none; opacity: 1; } }
 
-/* ---------- sheets (table panel, rules, Rampas 9) ---------- */
+/* ---------- sheets (table panel, rules, Super Steal) ---------- */
 .nl-sheet-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: #0f172a66; }
 .nl-sheet { width: min(640px, 100%); max-height: 80vh; display: flex; flex-direction: column; border-radius: 20px 20px 0 0; background: #fff; box-shadow: 0 -12px 40px #0f172a40; animation: nl-up .25s ease; }
 .nl-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--nl-border); }

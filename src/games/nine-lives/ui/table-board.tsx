@@ -14,7 +14,7 @@ export function statusLine(pub: NineLivesPublicState, now: number | null, viewer
     case "PLAYING": return turn?.id === viewerId ? "GILIRAN KAMU" : `GILIRAN ${turn?.name.toUpperCase() ?? "—"}`;
     case "SUPER_STEAL_SELECT": {
       const seconds = secondsUntil(pub.phaseDeadlineAt, now);
-      return `${nameOf(pub, pub.activeSuperStealByPlayerId).toUpperCase()} MEMILIH TARGET RAMPAS 9${seconds !== null ? ` · ${seconds} dtk` : ""}`;
+      return `${nameOf(pub, pub.activeSuperStealByPlayerId).toUpperCase()} MEMILIH TARGET SUPER STEAL${seconds !== null ? ` · ${seconds} dtk` : ""}`;
     }
     case "BUST_ANIMATION": return `${nameOf(pub, pub.bustPlayerId).toUpperCase()} MELEDAK!`;
     case "GAME_OVER": return "PERMAINAN SELESAI";
@@ -43,7 +43,7 @@ export function TableBoard({ pub, now, variant, viewerId, showStatus = true }: {
         <small>{bust ? "MELEDAK" : `Batas: ${BUST_LIMIT} · ${tone.label}`}</small>
       </div>
     </div>
-    {pub.activeSuperStealByPlayerId && pub.phase === "PLAYING" && <p className="nl-steal-alert nl-board-note">⚡ SIAGA RAMPAS 9 (Milik {nameOf(pub, pub.activeSuperStealByPlayerId)})</p>}
+    {pub.activeSuperStealByPlayerId && pub.phase === "PLAYING" && <p className="nl-steal-alert nl-board-note">⚡ SUPER STEAL ALERT (Milik {nameOf(pub, pub.activeSuperStealByPlayerId)})</p>}
     {bust && <p className="nl-bust-text nl-board-note">{describeBust({ public: pub }, pub.lastBust!)}</p>}
 
     <div className="nl-piles">
@@ -53,7 +53,7 @@ export function TableBoard({ pub, now, variant, viewerId, showStatus = true }: {
       </div>
       <div className="nl-pile">
         {pub.topDiscardCard ? <CardFace card={pub.topDiscardCard} size="sm" /> : <span className="nl-pile-empty" aria-hidden="true" />}
-        <div><b>Discard Pile</b><span className="nl-loot">Potensi Jarahan: {pub.discardPileCount} kartu</span><small>{pub.topDiscardCard ? <>Terakhir: {pub.topDiscardCard.label}{pub.topDiscardCard.effect === "SUPER_STEAL" ? " RAMPAS 9" : ""}{pub.topDiscardCard.effect === "REVERSE" && <> <ReverseIcon size={14} /></>}{pub.topDiscardCard.effect === "SKIP" && <> <SkipIcon size={14} /></>}</> : "Belum ada kartu"}</small></div>
+        <div><b>Discard Pile</b><span className="nl-loot">Potensi Jarahan: {pub.discardPileCount} kartu</span><small>{pub.topDiscardCard ? <>Terakhir: {pub.topDiscardCard.label}{pub.topDiscardCard.effect === "SUPER_STEAL" ? " SUPER STEAL" : ""}{pub.topDiscardCard.effect === "REVERSE" && <> <ReverseIcon size={14} /></>}{pub.topDiscardCard.effect === "SKIP" && <> <SkipIcon size={14} /></>}</> : "Belum ada kartu"}</small></div>
       </div>
     </div>
 
