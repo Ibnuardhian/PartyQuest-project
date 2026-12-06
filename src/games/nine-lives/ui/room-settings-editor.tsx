@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { RoomSettingsEditorProps } from "@/games/types";
+import { DEFAULT_PLAYER_SECONDS } from "@/games/nine-lives/contract";
+
+/** Clock lengths the host can pick (seconds per player for the whole game, K3); all inside 60–900. */
+export const PLAYER_SECONDS_OPTIONS = [60, 120, 180, 300, 600] as const;
+export const formatPlayerSeconds = (seconds: number) => `${seconds / 60} menit`;
+
+/** Host-only lobby editor: the chess-clock length per player. Saves by itself after a short pause, like the other games. */
+export function NineLivesRoomSettingsEditor({ settings, disabled, onSave, onPendingChange }: RoomSettingsEditorProps) {
+  const initial = (settings as { playerSeconds?: number } | null)?.playerSeconds ?? DEFAULT_PLAYER_SECONDS;
+  const [playerSeconds, setPlayerSeconds] = useState(initial);
+  const [edited, setEdited] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [status, setStatus] = useState<"idle" | "saved" | "failed">("idle");
+  const saveRef = useRef(onSave);
+  const pendingRef = useRef(onPendingChange);
+  useEffect(() => { saveRef.current = onSave; pendingRef.current = onPendingChange; }, [onSave, onPendingChange]);
+  const dirty = playerSeconds !== initial;
+  const pending = saving || (edited && dirty && status !== "failed");
+  useEffect(() => { pendingRef.current?.(pending); }, [pending]);
+  useEffect(() => () => pendingRef.current?.(false), []);
+
+  useEffect(() => {
+    if (!edited || !dirty || disabled || saving || status === "failed") return;
+    const timer = window.setTimeout(async () => {
+      setSaving(true);
+      try {
+        await saveRef.current({ playerSeconds });
+        setStatus("saved");
+        setEdited(false);
+      } catch {
+        setStatus("failed");
+      } finally {
+        setSaving(false);
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [edited, dirty, disabled, saving, status, playerSeconds]);
+
+  const label = saving ? "Menyimpan…" : status === "failed" ? "Gagal menyimpan, coba pilih lagi" : dirty && edited ? "Menyimpan perubahan…" : status === "saved" ? "Tersimpan ✓" : "Perubahan tersimpan otomatis";
+
+  return <div className="lb-editor">
+    <div className="lb-set-grid">
+      <div className="form-field">
+        <label className="field-label" htmlFor="nl-player-seconds">Waktu bermain per pemain</label>
+        <select id="nl-player-seconds" value={playerSeconds} disabled={disabled} onChange={(event) => { setPlayerSeconds(Number(event.target.value)); setEdited(true); setStatus("idle"); }}>
+          {PLAYER_SECONDS_OPTIONS.map((seconds) => <option key={seconds} value={seconds}>{formatPlayerSeconds(seconds)}</option>)}
+        </select>
+        <small className="lb-hint">Seperti jam catur: hanya berjalan di giliran pemain itu. Habis = kartu terendah dimainkan otomatis.</small>
+      </div>
+    </div>
+    <p className={status === "saved" && !dirty && !saving ? "lb-saved on" : "lb-saved"} role="status">{label}</p>
+  </div>;
+}
