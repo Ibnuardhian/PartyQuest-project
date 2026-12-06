@@ -136,6 +136,12 @@ export async function listOnlineMemberIds(roomId: string) {
   return rows.map((row) => row.user_id);
 }
 
+/** Last heartbeat of each active member (epoch ms), for games whose rules look at presence. */
+export async function listMemberLastSeen(roomId: string) {
+  const rows = await query<{ user_id: string; last_seen_at: Date | null }>("select user_id, last_seen_at from room_members where room_id = $1 and left_at is null", [roomId]);
+  return Object.fromEntries(rows.map((row) => [row.user_id, row.last_seen_at ? row.last_seen_at.getTime() : 0]));
+}
+
 export function joinRoom(userId: string, code: string, displayName: string) {
   return queryOne<RoomRow>(`select ${ROOM_COLUMNS} from join_room($1, $2, $3)`, [userId, code, displayName]);
 }

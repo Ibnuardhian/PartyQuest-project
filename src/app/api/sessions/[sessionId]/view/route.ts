@@ -1,6 +1,6 @@
 import { apiError, apiSuccess } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
-import { applyGameAction, findSession, findSessionSecret, listOnlineMemberIds, touchMember } from "@/lib/rooms/repository";
+import { applyGameAction, findSession, findSessionSecret, listMemberLastSeen, touchMember } from "@/lib/rooms/repository";
 import { loadMemberSession } from "@/lib/rooms/session-context";
 import { isTvConnected } from "@/lib/rooms/tv";
 
@@ -20,7 +20,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ses
     await touchMember(room.id, guest.userId);
     if (session.status === "in_progress") {
       // Server-time deadlines advance through the same version-checked mutation as player actions.
-      const advanced = game.advance(stored, Date.now(), { onlineUserIds: await listOnlineMemberIds(room.id) });
+      const presence = game.usesPresence ? { lastSeenAt: await listMemberLastSeen(room.id) } : undefined;
+      const advanced = game.advance(stored, Date.now(), presence);
       if (advanced) {
         const mutation = await applyGameAction(session.id, guest.userId, session.state_version, advanced.publicState, advanced.secretState);
         if (mutation.ok && mutation.state_version !== null) {

@@ -53,7 +53,9 @@ export const isFinished = (sandbox: AdapterSandbox) => FINISHED_PHASES.has(sandb
 /** Server-time housekeeping, as the real view route does before it answers. Returns the same value when nothing is due. */
 export function advanceTime(sandbox: AdapterSandbox): AdapterSandbox {
   if (isFinished(sandbox)) return sandbox;
-  const next = sandbox.game.advance(stored(sandbox), nowOf(sandbox), { onlineUserIds: sandbox.members.map((member) => member.userId) });
+  // Every sandbox member counts as seen right now (the bench has no offline players).
+  const now = nowOf(sandbox);
+  const next = sandbox.game.advance(stored(sandbox), now, { lastSeenAt: Object.fromEntries(sandbox.members.map((member) => [member.userId, now])) });
   return next ? { ...sandbox, publicState: next.publicState, secretState: next.secretState ?? sandbox.secretState, version: sandbox.version + 1 } : sandbox;
 }
 

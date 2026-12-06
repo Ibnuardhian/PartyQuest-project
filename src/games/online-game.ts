@@ -19,6 +19,9 @@ export interface ActionContext extends Viewer {
   onlineUserIds: readonly string[];
 }
 
+/** Last heartbeat (epoch ms) of each active member, keyed by user id. */
+export interface MemberPresence { lastSeenAt: Readonly<Record<string, number>> }
+
 export class OnlineGameError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
     super(message);
@@ -50,10 +53,15 @@ export interface OnlineGameServer {
    */
   retryOnConflict?(intent: unknown): boolean;
   /**
-   * Server-time housekeeping (e.g. expired deadlines); null when nothing changes. `presence` lists the active members
-   * seen recently, for rules about players who went offline on their turn.
+   * Opt-in: the view route then passes `presence` to `advance` (one extra query per view request), for rules about
+   * players who went offline on their turn.
    */
-  advance(session: StoredSession, now: number, presence?: { onlineUserIds: readonly string[] }): { publicState: NewRound["publicState"]; secretState?: unknown } | null;
+  usesPresence?: boolean;
+  /**
+   * Server-time housekeeping (e.g. expired deadlines); null when nothing changes. `presence` (only for games with
+   * `usesPresence`) has each active member's last heartbeat in epoch ms.
+   */
+  advance(session: StoredSession, now: number, presence?: MemberPresence): { publicState: NewRound["publicState"]; secretState?: unknown } | null;
   /** The view authorized for one player, or null when they hold no seat. */
   view(session: StoredSession, viewer: Viewer): Record<string, unknown> | null;
   /**
