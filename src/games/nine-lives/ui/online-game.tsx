@@ -170,10 +170,11 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         {selected && preview && <div className={`nl-preview is-${preview.busts ? "bust" : preview.zone}`} role="status">
           <p>Total akan menjadi <b>{preview.next}</b> ({preview.label})</p>
           <small>{selected.indonesianDesc}</small>
-          <b className="nl-preview-next">{myTurn ? "Ketuk kartu ini sekali lagi untuk membuangnya." : "Belum giliranmu: kartu bisa dibuang saat giliranmu tiba."}</b>
+          <b className="nl-preview-next">{myTurn ? "Ketuk kartu ini sekali lagi atau tekan Konfirmasi untuk membuangnya." : "Belum giliranmu: kartu bisa dibuang saat giliranmu tiba."}</b>
         </div>}
-        {!selected && myTurn && <p className="nl-muted nl-hint">Ketuk kartu untuk melihat hasilnya, ketuk lagi untuk membuangnya.</p>}
+        {!selected && myTurn && <p className="nl-muted nl-hint">Ketuk kartu untuk melihat hasilnya, ketuk lagi atau tekan Konfirmasi untuk membuangnya.</p>}
       </section>}
+      {selected && myTurn && pub.phase === "PLAYING" && <div className="nl-confirm-bar"><button type="button" className="nl-confirm-button" disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Konfirmasi · Buang {selected.label}</button></div>}
 
       {pub.phase === "GAME_OVER" && snapshot.standings && <section className="nl-panel nl-final">
         <span className="section-kicker">PERMAINAN SELESAI</span>

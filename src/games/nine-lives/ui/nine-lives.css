@@ -194,3 +194,9 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 .nl-toast.is-reverse { background: linear-gradient(120deg, #4338ca, #2563eb); }
 .nl-tv .nl-toast { font-size: 28px; padding: 18px 30px; top: 24px; max-width: 80vw; }
 @media (prefers-reduced-motion: reduce) { .nl-toast { animation: none; } }
+
+.nl-confirm-bar { position: fixed; left: 0; right: 0; bottom: max(14px, calc(env(safe-area-inset-bottom) + 10px)); z-index: 40; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+.nl-confirm-button { pointer-events: auto; width: min(100%, 420px); min-height: 54px; border: 0; border-radius: 999px; background: linear-gradient(120deg, #7c3aed, #2563eb); color: #fff; font-size: 16px; font-weight: 800; letter-spacing: .03em; cursor: pointer; box-shadow: 0 12px 28px #4c1d9570; animation: nl-pop .25s ease; }
+.nl-confirm-button:disabled { background: #cbd5e1; color: #475569; box-shadow: none; cursor: not-allowed; }
+.nl-confirm-button:focus-visible { outline: 3px solid #7c3aed; outline-offset: 3px; }
+.nl-phone:has(.nl-confirm-bar) { padding-bottom: 96px; }
