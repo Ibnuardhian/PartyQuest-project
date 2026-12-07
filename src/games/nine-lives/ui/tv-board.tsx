@@ -101,7 +101,7 @@ export function TvBoard({ pub, now }: { pub: NineLivesPublicState; now: number |
           <TvSlot pub={pub} id={left.id} caption={forward ? prevCaption : "Berikutnya"} />
           <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
           <span className={`nl-total nl-total-tv is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#DC2626" : tone.text } as CSSProperties} role="img" aria-label={`Total meja ${shown}, batas ${BUST_LIMIT}, ${tone.label}`}>
-            {bust ? <><b>{shown}</b><i className="nl-ring-pill">MELEDAK</i></> : <><small>TOTAL MEJA</small><b>{shown}</b><small>{`Batas: ${BUST_LIMIT} · ${tone.label}`}</small></>}
+            {bust ? <><b>{shown}</b><i className="nl-ring-pill">MELEDAK</i></> : <><small>TOTAL MEJA</small><b>{shown}</b></>}
           </span>
           <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
           <TvSlot pub={pub} id={right.id} caption={forward ? "Berikutnya" : prevCaption} />
