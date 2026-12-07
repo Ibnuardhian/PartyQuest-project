@@ -78,7 +78,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const pub = snapshot?.public;
   const now = useServerNow(snapshot?.serverNow ?? null, receivedAt);
 
-  // The server moves timed steps on (clock out, Super Steal pick, bust pause) when asked: ask right after the deadline.
+  // The server moves timed steps on (clock out, Rampas 9 pick, bust pause) when asked: ask right after the deadline.
   const deadlineAt = pub?.phaseDeadlineAt ?? null;
   useEffect(() => {
     if (!deadlineAt || !snapshot) return;
@@ -159,7 +159,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       {pub.phase === "PLAYING" && (myTurn
         ? <p className="nl-banner is-mine" role="status">GILIRAN KAMU! Pilih 1 kartu untuk dibuang {!pub.untimed && <span className={myClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(myClock)}</span>}</p>
         : <p className="nl-banner" role="status">Menunggu giliran <b style={{ color: playerColorHex(turnPlayer?.color) }}>{turnPlayer?.name}</b>… {!pub.untimed && <span className={turnClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(turnClock)}</span>}</p>)}
-      {pub.phase === "PLAYING" && pub.activeSuperStealByPlayerId && <p className="nl-steal-alert">⚡ SUPER STEAL ALERT (Milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}){myTurn ? ": kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu." : ""}</p>}
+      {pub.phase === "PLAYING" && pub.activeSuperStealByPlayerId && <p className="nl-steal-alert">⚡ SIAGA RAMPAS 9 (Milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}){myTurn ? ": kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu." : ""}</p>}
       {(pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <section className="nl-panel nl-bust-panel"><TableBoard pub={pub} now={now} variant="sheet" viewerId={snapshot.playerId} /></section>}
 
       {pub.phase !== "GAME_OVER" && <section className="nl-hand" aria-label="Kartu di tanganmu">
@@ -187,8 +187,8 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       {error && <p className="nl-error" role="alert">{error}</p>}
 
       {stealOwner && <div className="nl-sheet-backdrop">
-        <section className="nl-sheet nl-steal" role="dialog" aria-modal="true" aria-label="Pilih target Super Steal">
-          <header className="nl-sheet-head nl-steal-head"><b>SUPER STEAL BERHASIL!</b>{stealSeconds !== null && <span>{stealSeconds} dtk</span>}</header>
+        <section className="nl-sheet nl-steal" role="dialog" aria-modal="true" aria-label="Pilih target Rampas 9">
+          <header className="nl-sheet-head nl-steal-head"><b>RAMPAS 9 BERHASIL!</b>{stealSeconds !== null && <span>{stealSeconds} dtk</span>}</header>
           <div className="nl-sheet-body">
             <p>Pilih 1 lawan untuk dirampas hingga 9 kartu poinnya. Kalau waktu habis, lawan dengan poin terbanyak dipilih otomatis.</p>
             <div className="nl-targets">{pub.stealTargetIds.map((id) => { const player = pub.players.find((item) => item.id === id); return player && <button key={id} type="button" className="nl-target" disabled={busy} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties} onClick={() => void perform({ type: "pick-steal-target", targetPlayerId: id })}><b>{player.name}</b><span>🏆 {player.scoreCount} kartu poin</span></button>; })}</div>

@@ -62,7 +62,7 @@ const turnOf = (state: NineLivesState) => state.public.players[state.public.curr
 const score = (state: NineLivesState, playerId: string) => state.secret.scorePiles[playerId]!.length;
 
 describe("Nine Lives deck (TASK-1.2)", () => {
-  it("has 29 kinds and exactly 91 cards: 43 plain, 17 Super Steal, 13 Skip, 10 Reverse, 8 total setters", () => {
+  it("has 29 kinds and exactly 91 cards: 43 plain, 17 Rampas 9, 13 Skip, 10 Reverse, 8 total setters", () => {
     expect(CARD_VARIANTS).toHaveLength(29);
     const deck = buildDeck();
     expect(validateDeck(deck)).toEqual({ total: 91, plain: 43, superSteal: 17, skip: 13, reverse: 10, setTotal: 8 });
@@ -84,19 +84,19 @@ describe("Nine Lives deck (TASK-1.2)", () => {
     expect(label(V.REV0)).toMatchObject({ label: "+0", indonesianTitle: "REVERSE", effect: "REVERSE" });
     expect(label(V.ZERO)).toMatchObject({ label: "+0", indonesianTitle: "Tahan Angka" });
     expect(label(V.SKIP1)).toMatchObject({ label: "+1", indonesianTitle: "SKIP" });
-    expect(label(V.STEAL8)).toMatchObject({ label: "+8", indonesianTitle: "SUPER STEAL", colors: ["#D946EF"] });
-    expect(label(V.SET0)).toMatchObject({ label: "SET TO 0", indonesianTitle: "Reset Total Jadi 0", value: 0 });
-    expect(label(V.SET9)).toMatchObject({ label: "SET TO 9", indonesianTitle: "Langsung Jadi 9!", value: 0 });
+    expect(label(V.STEAL8)).toMatchObject({ label: "+8", indonesianTitle: "RAMPAS 9", colors: ["#D946EF"] });
+    expect(label(V.SET0)).toMatchObject({ label: "SET KE 0", indonesianTitle: "Reset Total Jadi 0", value: 0 });
+    expect(label(V.SET9)).toMatchObject({ label: "SET KE 9", indonesianTitle: "Langsung Jadi 9!", value: 0 });
   });
 
-  it("computes the table total: add, subtract, negative, SET TO 0 and SET TO 9", () => {
+  it("computes the table total: add, subtract, negative, SET KE 0 and SET KE 9", () => {
     const deck = buildDeck();
     const of = (no: number) => deck.find((card) => card.variantNo === no)!;
     expect(totalAfter(3, of(V.FOUR))).toBe(7);
     expect(totalAfter(0, of(V.MINUS2))).toBe(-2);
     expect(totalAfter(8, of(V.SET0))).toBe(0);
     expect(totalAfter(-2, of(V.SET9))).toBe(9);
-    // R8: no special rule after SET TO 9.
+    // R8: no special rule after SET KE 9.
     expect(totalAfter(9, of(V.MINUS1))).toBe(8);
   });
 });
@@ -176,7 +176,7 @@ describe("Nine Lives turns and card effects (TASK-2.2)", () => {
     expect(two.public.lastEffect).toMatchObject({ kind: "SKIP", skippedPlayerId: "p2" });
   });
 
-  it("allows a negative total and resets with SET TO 0", () => {
+  it("allows a negative total and resets with SET KE 0", () => {
     let game = plot(newGame(2), { hands: { p1: [V.MINUS2, V.ONE, V.ONE, V.ONE], p2: [V.SET0, V.ONE, V.ONE, V.ONE] } });
     game = play(game, "p1");
     expect(game.public.currentTotal).toBe(-2);
@@ -227,11 +227,11 @@ describe("Nine Lives bust and steals (TASK-2.3)", () => {
     expect(game.public.lastBust).toMatchObject({ bustPlayerId: "p2", receiverPlayerId: "p1" });
   });
 
-  it("Super Steal: the next player's bust lets the owner rob up to 9 cards from any opponent they pick", () => {
+  it("Rampas 9: the next player's bust lets the owner rob up to 9 cards from any opponent they pick", () => {
     let game = plot(newGame(3), { hands: { p1: [V.STEAL1, V.ONE, V.ONE, V.ONE], p2: [V.SET9, V.ONE, V.ONE, V.ONE], p3: [V.ONE, V.ONE, V.ONE, V.ONE] }, scores: { p1: 4, p2: 4, p3: 12 }, total: 7 });
     game = play(game, "p1");
     expect(game.public.activeSuperStealByPlayerId).toBe("p1");
-    // p2 plays SET TO 9: safe, so p1's Super Steal expires.
+    // p2 plays SET KE 9: safe, so p1's Rampas 9 expires.
     game = play(game, "p2");
     expect(game.public.activeSuperStealByPlayerId).toBeNull();
 
@@ -240,7 +240,7 @@ describe("Nine Lives bust and steals (TASK-2.3)", () => {
     armed = play(armed, "p2", 0, T0 + 4000);
     expect(armed.public).toMatchObject({ phase: "SUPER_STEAL_SELECT", activeSuperStealByPlayerId: "p1", stealTargetIds: ["p2", "p3"], clockPlayerId: null });
     expect(Date.parse(armed.public.phaseDeadlineAt!)).toBe(T0 + 4000 + SUPER_STEAL_SELECT_MS);
-    expect(() => applyNineLivesAction(armed, { type: "pick-steal-target", playerId: "p2", targetPlayerId: "p3" }, { now: T0 + 5000 })).toThrow("pemilik Super Steal");
+    expect(() => applyNineLivesAction(armed, { type: "pick-steal-target", playerId: "p2", targetPlayerId: "p3" }, { now: T0 + 5000 })).toThrow("pemilik Rampas 9");
     expect(() => applyNineLivesAction(armed, { type: "pick-steal-target", playerId: "p1", targetPlayerId: "p1" }, { now: T0 + 5000 })).toThrow("Target tidak sah");
     const robbed = applyNineLivesAction(armed, { type: "pick-steal-target", playerId: "p1", targetPlayerId: "p3" }, { now: T0 + 5000 });
     expect(robbed.public.lastBust).toMatchObject({ superSteal: true, receiverPlayerId: "p1", victimPlayerId: "p3", stolenScoreCards: 9, sweptDiscardCards: 2 });
@@ -250,7 +250,7 @@ describe("Nine Lives bust and steals (TASK-2.3)", () => {
     expect(turnOf(robbed)).toBe("p2");
   });
 
-  it("Super Steal timeout robs the opponent with the most points; ties are random", () => {
+  it("Rampas 9 timeout robs the opponent with the most points; ties are random", () => {
     let game = plot(newGame(4), { hands: { p1: [V.STEAL0, V.ONE, V.ONE, V.ONE], p2: [V.SEVEN, V.ONE, V.ONE, V.ONE] }, scores: { p1: 1, p2: 3, p3: 6, p4: 6 }, total: 5 });
     game = play(game, "p1");
     game = play(game, "p2", 0, T0 + 3000);
@@ -262,7 +262,7 @@ describe("Nine Lives bust and steals (TASK-2.3)", () => {
     expect(first.public.lastBust?.stolenScoreCards).toBe(6);
   });
 
-  it("Super Steal with nobody to rob still sweeps the discard pile to its owner", () => {
+  it("Rampas 9 with nobody to rob still sweeps the discard pile to its owner", () => {
     let game = plot(newGame(2), { hands: { p1: [V.STEAL0, V.ONE, V.ONE, V.ONE], p2: [V.SET9, V.SEVEN, V.ONE, V.ONE] }, scores: { p1: 0, p2: 0 }, total: 5 });
     game = play(game, "p1");
     game = play(game, "p2", 1);
@@ -330,20 +330,20 @@ describe("Nine Lives chess clock (K3, K6, K10)", () => {
     expect(game.public.clockStartedAt).toBe(new Date(deadline).toISOString());
   });
 
-  it("picks the lowest card when every card busts, and treats SET TO 9 as 9", () => {
+  it("picks the lowest card when every card busts, and treats SET KE 9 as 9", () => {
     const make = cardFactory();
     const hand = [make(V.SEVEN), make(V.SIX), make(V.SET9)];
-    // At 9 only SET TO 9 keeps the total safe.
-    expect(autoPlayCard(hand, 9)!.label).toBe("SET TO 9");
+    // At 9 only SET KE 9 keeps the total safe.
+    expect(autoPlayCard(hand, 9)!.label).toBe("SET KE 9");
     expect(autoPlayCard(hand, 2)!.label).toBe("+6");
     // Every card busts: the lowest one.
     expect(autoPlayCard([make(V.SEVEN), make(V.SIX)], 9)!.label).toBe("+6");
-    // SET TO 9 ranks as 9, so a safe +7 comes first.
+    // SET KE 9 ranks as 9, so a safe +7 comes first.
     expect(autoPlayCard([make(V.SET9), make(V.SEVEN)], 0)!.label).toBe("+7");
     expect(autoPlayCard([], 0)).toBeNull();
   });
 
-  it("does not run any clock while a Super Steal victim is picked or during the bust pause", () => {
+  it("does not run any clock while a Rampas 9 victim is picked or during the bust pause", () => {
     let game = plot(newGame(3), { hands: { p1: [V.STEAL1, V.ONE, V.ONE, V.ONE], p2: [V.FIVE, V.ONE, V.ONE, V.ONE] }, scores: { p1: 4, p2: 4, p3: 4 }, total: 7 });
     game = play(game, "p1", 0, T0 + 1000);
     game = play(game, "p2", 0, T0 + 2000);
@@ -370,7 +370,7 @@ describe("Nine Lives invalid actions", () => {
     expect(() => applyNineLivesAction(game, { type: "play-card", playerId: "p2", cardId: p2Card }, { now: T0 })).toThrow("Bukan giliranmu");
     expect(() => applyNineLivesAction(game, { type: "play-card", playerId: "p1", cardId: p2Card }, { now: T0 })).toThrow("tidak ada di tanganmu");
     expect(() => applyNineLivesAction(game, { type: "play-card", playerId: "x", cardId: p2Card }, { now: T0 })).toThrow("tidak ditemukan");
-    expect(() => applyNineLivesAction(game, { type: "pick-steal-target", playerId: "p1", targetPlayerId: "p2" }, { now: T0 })).toThrow("Tidak ada Super Steal");
+    expect(() => applyNineLivesAction(game, { type: "pick-steal-target", playerId: "p1", targetPlayerId: "p2" }, { now: T0 })).toThrow("Tidak ada Rampas 9");
   });
 
   it("never mutates the input state", () => {

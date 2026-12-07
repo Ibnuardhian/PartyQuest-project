@@ -26,10 +26,10 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     items: [
       `Total ada ${DECK_SIZE} kartu dalam satu permainan.`,
       `${EXPECTED_COMPOSITION.plain} kartu angka biasa: dari -2 sampai +7. Kartu minus justru menurunkan total meja!`,
-      `${EXPECTED_COMPOSITION.superSteal} kartu SUPER STEAL (nilai +0 sampai +5, dan +8).`,
+      `${EXPECTED_COMPOSITION.superSteal} kartu RAMPAS 9 (nilai +0 sampai +5, dan +8).`,
       `${EXPECTED_COMPOSITION.skip} kartu SKIP (nilai +1, +2, +3, +5, dan +6).`,
       `${EXPECTED_COMPOSITION.reverse} kartu REVERSE (nilai +0 sampai +4).`,
-      `${EXPECTED_COMPOSITION.setTotal} kartu pengubah total: 4 kartu SET TO 0 dan 4 kartu SET TO 9.`
+      `${EXPECTED_COMPOSITION.setTotal} kartu pengubah total: 4 kartu SET KE 0 dan 4 kartu SET KE 9.`
     ],
   },
   {
@@ -72,16 +72,16 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     items: [
       "REVERSE: nilai kartu tetap ditambahkan ke total meja, tapi arah giliran langsung berbalik. Yang tadinya main setelahmu, sekarang bisa jadi main sebelumnya!",
       "SKIP: nilai kartu ditambahkan ke total meja, lalu satu pemain berikutnya di-skip. Kalau hanya ada 2 pemain, giliran langsung kembali kepadamu.",
-      "SET TO 0: langsung reset total meja menjadi 0, berapa pun nilai sebelumnya.",
-      "SET TO 9: langsung ubah total meja menjadi 9. Pemain berikutnya harus ekstra hati-hati, karena sedikit saja salah langkah bisa MELEDAK!",
-      "SUPER STEAL: nilai kartu ditambahkan ke total meja dan mengaktifkan Super Steal Alert. Kalau pemain berikutnya langsung MELEDAK, kamu boleh memilih satu lawan yang punya kartu poin (lihat bagian di bawah) untuk dirampas hingga 9 kartu poinnya, ditambah seluruh Tumpukan Buangan. Kamu punya waktu 10 detik untuk memilih. Tapi kalau pemain berikutnya berhasil selamat, efek Super Steal langsung hangus!"
+      "SET KE 0: langsung reset total meja menjadi 0, berapa pun nilai sebelumnya.",
+      "SET KE 9: langsung ubah total meja menjadi 9. Pemain berikutnya harus ekstra hati-hati, karena sedikit saja salah langkah bisa MELEDAK!",
+      "RAMPAS 9: nilai kartu ditambahkan ke total meja dan mengaktifkan Siaga Rampas 9. Kalau pemain berikutnya langsung MELEDAK, kamu boleh memilih satu lawan yang punya kartu poin (lihat bagian di bawah) untuk dirampas hingga 9 kartu poinnya, ditambah seluruh Tumpukan Buangan. Kamu punya waktu 10 detik untuk memilih. Tapi kalau pemain berikutnya berhasil selamat, efek Rampas 9 langsung hangus!"
     ],
   },
   {
-    id: "super-steal",
-    title: "Super Steal: Pilih Siapa yang Dirampas",
+    id: "rampas-9",
+    title: "Rampas 9: Pilih Siapa yang Dirampas",
     items: [
-      "Saat Super Steal berhasil, kamu bebas memilih lawan mana saja yang punya kartu poin. Bisa pemain yang MELEDAK, bisa juga pemain lain di meja. Jadi kalau ada 2 lawan atau lebih yang punya poin, kamu yang menentukan korbannya!",
+      "Saat Rampas 9 berhasil, kamu bebas memilih lawan mana saja yang punya kartu poin. Bisa pemain yang MELEDAK, bisa juga pemain lain di meja. Jadi kalau ada 2 lawan atau lebih yang punya poin, kamu yang menentukan korbannya!",
       "Kamu tidak bisa memilih dirimu sendiri, dan pemain yang Tumpukan Poin-nya kosong tidak muncul di daftar pilihan.",
       "Kamu punya waktu 10 detik untuk memilih. Kalau waktunya habis, sistem otomatis memilih lawan dengan kartu poin terbanyak. Kalau ada yang sama banyak, dipilih secara acak.",
       "Kalau semua lawan tidak punya kartu poin, tidak ada yang dirampas. Kamu tetap mendapat seluruh Tumpukan Buangan."
@@ -103,6 +103,6 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
 export const QUICK_RULES: readonly string[] = [
   "Mainkan 1 kartu setiap giliran. Jaga total meja jangan sampai lebih dari 9!",
   "Total mencapai 10 atau lebih? MELEDAK! Pemain yang terakhir main kartu bisa merampas poinmu.",
-  "Ada kartu spesial: Reverse, Skip, Set to 0, Set to 9, dan Super Steal.",
+  "Ada kartu spesial: Reverse, Skip, Set ke 0, Set ke 9, dan Rampas 9.",
   "Kartu poin terbanyak saat permainan berakhir adalah PEMENANG!"
 ];

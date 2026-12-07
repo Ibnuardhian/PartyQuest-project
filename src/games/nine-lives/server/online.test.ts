@@ -100,7 +100,7 @@ describe("Nine Lives online adapter", () => {
     expect(nineLivesOnline.advance(paused, started + OFFLINE_TURN_MS + 1, { lastSeenAt: {} })).toBeNull();
   });
 
-  it("lets the Super Steal owner rob a listed target, and nobody act once the game is over", () => {
+  it("lets the Rampas 9 owner rob a listed target, and nobody act once the game is over", () => {
     const state = restoreState(newSession());
     const [owner, victim, bust] = ids as [string, string, string];
     state.public = { ...state.public, phase: "SUPER_STEAL_SELECT", activeSuperStealByPlayerId: owner, stealTargetIds: [victim], bustPlayerId: bust, phaseDeadlineAt: new Date(Date.now() + 10_000).toISOString(), clockPlayerId: null, clockStartedAt: null,
