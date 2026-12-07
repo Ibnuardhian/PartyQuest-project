@@ -7,7 +7,7 @@ import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
 import { useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
-import { TableBoard } from "@/games/nine-lives/ui/table-board";
+import { DirectionPill, TvBoard } from "@/games/nine-lives/ui/tv-board";
 
 interface TvData {
   room: { code: string; status: string; gameKey: string };
@@ -25,6 +25,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
   const [receivedAt, setReceivedAt] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [rules, setRules] = useState(false);
+  const [qr, setQr] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -50,21 +51,29 @@ export default function NineLivesTvStage({ code }: { code: string }) {
 
   return <main className="nine-lives-theme nl-tv">
     <header className="nl-tv-head">
-      <span className="nl-tv-room">ROOM {code}</span>
-      <span className="nl-tv-title">NINE LIVES <small>• EDISI INDONESIA</small></span>
-      <button type="button" className="nl-chip-button" onClick={() => setRules(true)}>? Aturan</button>
+      <button type="button" className="nl-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>ROOM {code}</button>
+      <span className="nl-tv-titlebox"><span className="nl-tv-title">NINE LIVES <small>• EDISI INDONESIA</small></span>{pub && <DirectionPill direction={pub.direction} />}</span>
+      <button type="button" className="nl-chip-button nl-tv-rules" onClick={() => setRules(true)}>? Aturan</button>
     </header>
     {pub && <EffectToast pub={pub} viewerId={null} />}
-    {pub ? <TableBoard pub={pub} now={now} variant="tv" /> : <section className="nl-tv-lobby">
+    {pub ? <TvBoard pub={pub} now={now} /> : <section className="nl-tv-lobby">
       <div className="nl-tv-qr"><QrCode path={`/room/${code}`} label="Pindai untuk bergabung" /></div>
       <div>
         <p className="nl-tv-pill">NINE LIVES • EDISI INDONESIA</p>
         <strong className="nl-tv-code">{code}</strong>
         <p className="nl-muted">Scan QR pakai kamera HP untuk ambil 4 kartumu.</p>
-        <ul className="nl-tv-members">{(data?.members ?? []).map((member, index) => <li key={`${member.name}-${index}`}>{member.name}{member.ready ? " ✓" : ""}</li>)}</ul>
+        <ul className="nl-tv-members">{(data?.members ?? []).map((member, index) => <li key={`${member.name}-${index}`}>{member.name}{member.ready ? " (siap)" : ""}</li>)}</ul>
       </div>
     </section>}
     {error && <p className="nl-error" role="alert">{error}</p>}
     {rules && <RulesSheet onClose={() => setRules(false)} />}
+    {qr && <div className="nl-sheet-backdrop is-center" onClick={() => setQr(false)}>
+      <section className="nl-tv-qr-modal" role="dialog" aria-modal="true" aria-label="Kode QR untuk bergabung" onClick={(event) => event.stopPropagation()}>
+        <div className="nl-tv-qr"><QrCode path={`/room/${code}`} label="Pindai untuk bergabung" /></div>
+        <strong className="nl-tv-code">{code}</strong>
+        <p className="nl-muted">Pemain baru pindai QR ini dengan kamera HP.</p>
+        <button type="button" className="nl-chip-button" autoFocus onClick={() => setQr(false)}>Tutup</button>
+      </section>
+    </div>}
   </main>;
 }

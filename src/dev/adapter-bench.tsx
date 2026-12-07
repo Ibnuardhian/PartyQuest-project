@@ -20,6 +20,8 @@ export interface AdapterBenchProps {
   settings: unknown;
   /** Stand-in players; without them the bench still works, you just play every seat by hand ("Lihat sebagai"). */
   bots?: DevBots;
+  /** Optional game log: plain lines for what changed between two public states (`now` is the sandbox clock). */
+  describe?: (previous: unknown, next: unknown, now: number) => string[];
 }
 
 /**
@@ -27,7 +29,7 @@ export interface AdapterBenchProps {
  * the game screen's session requests itself, so the screen, the flow, and time-based phases can be tried without a
  * room, a database, or other phones. Per game you only supply the adapter, the screen, settings, and optional bots.
  */
-export default function AdapterBench({ title, game, Screen, Tv, settings, bots }: AdapterBenchProps) {
+export default function AdapterBench({ title, game, Screen, Tv, settings, bots, describe }: AdapterBenchProps) {
   const [settingsText, setSettingsText] = useState(() => JSON.stringify(settings, null, 1));
   const [playerCount, setPlayerCount] = useState(Math.min(game.maxPlayers, Math.max(game.minPlayers, 5)));
   const [sandbox, setSandbox] = useState<AdapterSandbox | null>(null);
@@ -40,19 +42,27 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
   const viewer = useRef(viewerId);
   const tvOn = useRef(false);
   /** Earlier states (newest last) for "Mundur"; `at` lets the restored state keep the time it had left. */
-  const history = useRef<Array<{ sandbox: AdapterSandbox; at: number }>>([]);
+  const history = useRef<Array<{ sandbox: AdapterSandbox; at: number; logLen: number }>>([]);
   const [steps, setSteps] = useState(0);
+  const [log, setLog] = useState<Array<{ id: number; text: string }>>([]);
+  const logRef = useRef<Array<{ id: number; text: string }>>([]);
+  const logId = useRef(0);
+  const setLogged = useCallback((entries: Array<{ id: number; text: string }>) => { logRef.current = entries; setLog(entries); }, []);
   const [paused, setPaused] = useState(false);
-  const commit = useCallback((next: AdapterSandbox | null, options: { silent?: boolean } = {}) => {
+  const commit = useCallback((next: AdapterSandbox | null, options: { silent?: boolean; log?: boolean } = {}) => {
     const previous = latest.current;
+    if (describe && next && options.log !== false && (!previous || previous.version !== next.version)) {
+      const lines = describe(previous?.publicState ?? null, next.publicState, Date.now() + next.clockOffset);
+      if (lines.length > 0) setLogged([...logRef.current, ...lines.map((text) => ({ id: (logId.current += 1), text }))].slice(-300));
+    }
     if (!options.silent && previous && next && next !== previous) {
-      history.current.push({ sandbox: previous, at: Date.now() });
+      history.current.push({ sandbox: previous, at: Date.now(), logLen: logRef.current.length });
       if (history.current.length > 300) history.current.shift();
       setSteps(history.current.length);
     }
     latest.current = next;
     setSandbox(next);
-  }, []);
+  }, [describe, setLogged]);
   /** A control changed the game from outside the screen: remount it so it loads the new state. */
   const refresh = useCallback((next: AdapterSandbox | null) => { commit(next); setEpoch((value) => value + 1); }, [commit]);
   const hasTv = Boolean(Tv && game.publicView);
@@ -68,9 +78,11 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
     setViewerId(DEV_HOST_ID);
     history.current = [];
     setSteps(0);
+    setLogged([]);
+    latest.current = null;
     refresh(created);
     setNote("Ronde baru dibagikan.");
-  }, [game, playerCount, refresh, settingsText]);
+  }, [game, playerCount, refresh, setLogged, settingsText]);
 
   // Create the first round on mount (after the fetch bridge below is in place).
   useEffect(() => {
@@ -115,11 +127,13 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
 
   /** Takes the game back `count` steps, with the same time left as at that moment. */
   function back(count: number) {
-    let target: { sandbox: AdapterSandbox; at: number } | undefined;
+    let target: { sandbox: AdapterSandbox; at: number; logLen: number } | undefined;
     for (let index = 0; index < count && history.current.length > 0; index += 1) target = history.current.pop();
     if (!target) { setNote("Belum ada langkah untuk dimundurkan."); return; }
     setSteps(history.current.length);
-    refresh({ ...target.sandbox, clockOffset: target.sandbox.clockOffset - (Date.now() - target.at) });
+    setLogged(logRef.current.slice(0, target.logLen));
+    latest.current = { ...target.sandbox, clockOffset: target.sandbox.clockOffset - (Date.now() - target.at) };
+    refresh(latest.current);
     setNote(`Mundur ${count} langkah.`);
   }
 
@@ -160,6 +174,10 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots }
       </select></DevField>}
       <DevField label="Pengaturan ronde (JSON)"><textarea rows={3} cols={34} value={settingsText} onChange={(event) => setSettingsText(event.target.value)} /></DevField>
     </DevBar>
+    {describe && <details className="dev-log" open>
+      <summary>Log permainan ({log.length})</summary>
+      {log.length === 0 ? <p>Belum ada kejadian.</p> : <ol reversed>{[...log].reverse().map((entry) => <li key={entry.id} className={entry.text.startsWith("BUST") || entry.text.startsWith("Skor") ? "is-key" : ""}>{entry.text}</li>)}</ol>}
+    </details>}
     {sandbox && <DevStage layout={layout === "tv" && !hasTv ? "player" : layout}
       player={<Screen key={`p-${viewerId}-${epoch}`} roomCode="DEV" sessionId="dev" />}
       tv={Tv ? <Tv key={`t-${epoch}`} code="DEV" /> : undefined} />}

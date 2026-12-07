@@ -257,3 +257,6 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-intro-card { position: relative; }
 .uc-intro-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 1px solid rgba(20, 25, 35, .3); background: transparent; color: #141923; font-size: 14px; line-height: 1; cursor: pointer; }
 .uc-intro-close:hover { background: rgba(20, 25, 35, .1); }
+
+.uc-online-stack .gx-tabs { --game-accent: #8b0000; --gx-tab-bg: #d2c8bc; --gx-tab-ink: #5c5247; --gx-tab-active-bg: #1b2740; --gx-tab-active-ink: #ffffff; border-radius: 2px; }
+.uc-online-stack .gx-tabs button { border-radius: 1px; letter-spacing: .12em; text-transform: uppercase; font-size: 10px; }

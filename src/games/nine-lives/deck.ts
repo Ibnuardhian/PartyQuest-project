@@ -14,14 +14,14 @@ function numberTitle(value: number) {
 const EFFECT_TEXT: Record<CardEffect, { title: (value: number) => string; desc: (value: number) => string }> = {
   NONE: { title: numberTitle, desc: (value) => value === 0 ? "Total meja tetap." : value < 0 ? `Total meja berkurang ${-value}.` : `Total meja bertambah ${value}.` },
   REVERSE: { title: () => "REVERSE", desc: (value) => `${value === 0 ? "Total meja tetap" : `Total meja bertambah ${value}`}, lalu arah giliran berbalik.` },
-  SKIP: { title: () => "SKIP", desc: (value) => `Total meja bertambah ${value}, lalu giliran 1 pemain berikutnya di-skip.` },
-  SUPER_STEAL: { title: () => "SUPER STEAL", desc: (value) => `${value === 0 ? "Total meja tetap" : `Total meja bertambah ${value}`}. Jika pemain berikutnya langsung meledak, rampas hingga 9 kartu poin dari lawan pilihanmu.` },
+  SKIP: { title: () => "SKIP", desc: (value) => `Total meja bertambah ${value}, lalu 1 pemain berikutnya dilewati.` },
+  SUPER_STEAL: { title: () => "RAMPAS 9", desc: (value) => `${value === 0 ? "Total meja tetap" : `Total meja bertambah ${value}`}. Jika pemain berikutnya langsung meledak, rampas hingga 9 kartu poin dari lawan pilihanmu.` },
   SET_TO_0: { title: () => "Reset Total Jadi 0", desc: () => "Total meja langsung menjadi 0." },
   SET_TO_9: { title: () => "Langsung Jadi 9!", desc: () => "Total meja langsung menjadi 9." },
 };
 
 function variant(no: number, value: number, effect: CardEffect, copies: number, colorName: string, colors: CardVariant["colors"]): CardVariant {
-  const label = effect === "SET_TO_0" ? "SET TO 0" : effect === "SET_TO_9" ? "SET TO 9" : value < 0 ? `${value}` : `+${value}`;
+  const label = effect === "SET_TO_0" ? "SET KE 0" : effect === "SET_TO_9" ? "SET KE 9" : value < 0 ? `${value}` : `+${value}`;
   return { no, label, value, effect, copies, colorName, colors, indonesianTitle: EFFECT_TEXT[effect].title(value), indonesianDesc: EFFECT_TEXT[effect].desc(value) };
 }
 
@@ -88,14 +88,14 @@ export function validateDeck(cards: readonly Card[] = buildDeck()) {
   return composition;
 }
 
-/** Table total after playing `card` on `total` (SET TO 0/9 ignore the old total). */
+/** Table total after playing `card` on `total` (SET KE 0/9 ignore the old total). */
 export function totalAfter(total: number, card: Pick<Card, "effect" | "value">): number {
   if (card.effect === "SET_TO_0") return 0;
   if (card.effect === "SET_TO_9") return 9;
   return total + card.value;
 }
 
-/** "Lowest card" for the K6 auto-play: number value, with SET TO 0 as 0 and SET TO 9 as 9. */
+/** "Lowest card" for the K6 auto-play: number value, with SET KE 0 as 0 and SET KE 9 as 9. */
 export function cardRank(card: Pick<Card, "effect" | "value">): number {
   if (card.effect === "SET_TO_9") return 9;
   return card.value;

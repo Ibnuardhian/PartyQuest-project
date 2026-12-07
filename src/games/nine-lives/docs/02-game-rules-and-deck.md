@@ -1,12 +1,12 @@
 # 02 — Aturan Permainan & Master Data 91 Kartu
 
-Sumber: PRD §2–4, §9–10 (`source/PRD_Nine_Lives_Indonesia.md`). Isi aturan dan tabel kartu disalin apa adanya (sudah dicek: 91 kartu, 43 biasa + 17 Rampas 9 + 13 Lewati + 10 Putar Balik + 8 pengubah total). Bagian **0** di bawah menambahkan hal yang di PRD belum jelas; keputusan itu belum final sampai disetujui (lihat `README.md` §5).
+Sumber: PRD §2–4, §9–10 (`source/PRD_Nine_Lives_Indonesia.md`). Isi aturan dan tabel kartu disalin apa adanya (sudah dicek: 91 kartu, 43 biasa + 17 Rampas 9 + 13 Skip + 10 Reverse + 8 pengubah total). Bagian **0** di bawah menambahkan hal yang di PRD belum jelas; keputusan itu belum final sampai disetujui (lihat `README.md` §5).
 
 ## 0. Keputusan dan celah aturan (R1-R10)
 
 | # | Celah di PRD | Keputusan atau usulan |
 | --- | --- | --- |
-| R1 | Penerima rampasan saat ada Putar Balik atau Lewati. | **DIPUTUSKAN (K4):** pemain yang terakhir memainkan kartu (`lastPlayedByPlayerId`), bukan tetangga kursi. |
+| R1 | Penerima rampasan saat ada Reverse atau Skip. | **DIPUTUSKAN (K4):** pemain yang terakhir memainkan kartu (`lastPlayedByPlayerId`), bukan tetangga kursi. |
 | R2 | Apakah kartu yang membuat meledak ikut dalam sapu bersih *Discard Pile*? | Ya, ikut (kartu masuk Discard Pile dulu, baru disapu). |
 | R3 | Giliran pertama babak 1. | Pemain dengan kursi 1 (acak saat room dibuat). |
 | R4 | Batas waktu. | **DIPUTUSKAN (K3, diimplementasikan di engine):** bukan timer per giliran, tetapi jam catur. Tiap pemain punya total waktu (bawaan 3 menit, host dapat mengubah). Jam hanya berjalan di giliran pemain itu dan berhenti begitu ia selesai memainkan kartu. Waktu habis (**K6, diputuskan**): giliran pemain itu dimainkan otomatis seketika dengan kartu terendah yang tidak membuat meledak; jika semua kartunya meledak, kartu terendah ("terendah" menurut angka kartu; `SET KE 0` = 0, `SET KE 9` = 9; seri menurut id kartu). Pemain tetap di permainan. Memilih target Rampas 9 punya timer 10 detik sendiri dan tidak mengurangi jam (K10, diputuskan). |
@@ -29,28 +29,28 @@ Deck standar terdiri dari **tepat 91 kartu** (83 kartu angka `-2` hingga `+8` se
 | :---: | :--- | :---: | :--- | :---: | :--- | :--- | :--- |
 | 1 | **KARTU -2** | `-2` | Tanpa efek tambahan | **4** | Ungu | `#7C3AED` | `-2` • *Kurangi 2* |
 | 2 | **KARTU -1** | `-1` | Tanpa efek tambahan | **4** | Ungu | `#8B5CF6` | `-1` • *Kurangi 1* |
-| 3 | **KARTU +0 (Reverse)** | `+0` | Reverse | **4** | Ungu / Biru | `#6366F1` ke `#3B82F6` | `+0` • **PUTAR BALIK** |
+| 3 | **KARTU +0 (Reverse)** | `+0` | Reverse | **4** | Ungu / Biru | `#6366F1` ke `#3B82F6` | `+0` • **REVERSE** |
 | 4 | **KARTU +0 (Super Steal)** | `+0` | Super Steal | **5** | Ungu / Biru | `#6366F1` ke `#3B82F6` | `+0` • **RAMPAS 9** |
 | 5 | **KARTU +0 (Biasa)** | `+0` | Tanpa efek tambahan | **2** | Ungu / Biru | `#6366F1` ke `#3B82F6` | `+0` • *Tahan Angka* |
-| 6 | **KARTU +1 (Reverse)** | `+1` | Reverse | **3** | Biru | `#2563EB` | `+1` • **PUTAR BALIK** |
-| 7 | **KARTU +1 (Skip)** | `+1` | Skip | **4** | Biru | `#2563EB` | `+1` • **LEWATI** |
+| 6 | **KARTU +1 (Reverse)** | `+1` | Reverse | **3** | Biru | `#2563EB` | `+1` • **REVERSE** |
+| 7 | **KARTU +1 (Skip)** | `+1` | Skip | **4** | Biru | `#2563EB` | `+1` • **SKIP** |
 | 8 | **KARTU +1 (Super Steal)** | `+1` | Super Steal | **4** | Biru | `#2563EB` | `+1` • **RAMPAS 9** |
 | 9 | **KARTU +1 (Biasa)** | `+1` | Tanpa efek tambahan | **6** | Biru | `#2563EB` | `+1` • *Tambah 1* |
-| 10 | **KARTU +2 (Reverse)** | `+2` | Reverse | **1** | Biru / Hijau | `#0284C7` ke `#10B981` | `+2` • **PUTAR BALIK** |
-| 11 | **KARTU +2 (Skip)** | `+2` | Skip | **3** | Biru / Hijau | `#0284C7` ke `#10B981` | `+2` • **LEWATI** |
+| 10 | **KARTU +2 (Reverse)** | `+2` | Reverse | **1** | Biru / Hijau | `#0284C7` ke `#10B981` | `+2` • **REVERSE** |
+| 11 | **KARTU +2 (Skip)** | `+2` | Skip | **3** | Biru / Hijau | `#0284C7` ke `#10B981` | `+2` • **SKIP** |
 | 12 | **KARTU +2 (Super Steal)** | `+2` | Super Steal | **4** | Biru / Hijau | `#0284C7` ke `#10B981` | `+2` • **RAMPAS 9** |
 | 13 | **KARTU +2 (Biasa)** | `+2` | Tanpa efek tambahan | **4** | Biru / Hijau | `#0284C7` ke `#10B981` | `+2` • *Tambah 2* |
-| 14 | **KARTU +3 (Reverse)** | `+3` | Reverse | **1** | Hijau | `#16A34A` | `+3` • **PUTAR BALIK** |
-| 15 | **KARTU +3 (Skip)** | `+3` | Skip | **4** | Hijau | `#16A34A` | `+3` • **LEWATI** |
+| 14 | **KARTU +3 (Reverse)** | `+3` | Reverse | **1** | Hijau | `#16A34A` | `+3` • **REVERSE** |
+| 15 | **KARTU +3 (Skip)** | `+3` | Skip | **4** | Hijau | `#16A34A` | `+3` • **SKIP** |
 | 16 | **KARTU +3 (Super Steal)** | `+3` | Super Steal | **1** | Hijau | `#16A34A` | `+3` • **RAMPAS 9** |
 | 17 | **KARTU +3 (Biasa)** | `+3` | Tanpa efek tambahan | **6** | Hijau | `#16A34A` | `+3` • *Tambah 3* |
-| 18 | **KARTU +4 (Reverse)** | `+4` | Reverse | **1** | Kuning / Hijau | `#EAB308` ke `#22C55E` | `+4` • **PUTAR BALIK** |
+| 18 | **KARTU +4 (Reverse)** | `+4` | Reverse | **1** | Kuning / Hijau | `#EAB308` ke `#22C55E` | `+4` • **REVERSE** |
 | 19 | **KARTU +4 (Super Steal)** | `+4` | Super Steal | **1** | Kuning / Hijau | `#EAB308` ke `#22C55E` | `+4` • **RAMPAS 9** |
 | 20 | **KARTU +4 (Biasa)** | `+4` | Tanpa efek tambahan | **6** | Kuning / Hijau | `#EAB308` ke `#22C55E` | `+4` • *Tambah 4* |
-| 21 | **KARTU +5 (Skip)** | `+5` | Skip | **1** | Oranye | `#F97316` | `+5` • **LEWATI** |
+| 21 | **KARTU +5 (Skip)** | `+5` | Skip | **1** | Oranye | `#F97316` | `+5` • **SKIP** |
 | 22 | **KARTU +5 (Super Steal)** | `+5` | Super Steal | **1** | Oranye | `#F97316` | `+5` • **RAMPAS 9** |
 | 23 | **KARTU +5 (Biasa)** | `+5` | Tanpa efek tambahan | **5** | Oranye | `#F97316` | `+5` • *Tambah 5* |
-| 24 | **KARTU +6 (Skip)** | `+6` | Skip | **1** | Merah Oranye | `#EA580C` | `+6` • **LEWATI** |
+| 24 | **KARTU +6 (Skip)** | `+6` | Skip | **1** | Merah Oranye | `#EA580C` | `+6` • **SKIP** |
 | 25 | **KARTU +6 (Biasa)** | `+6` | Tanpa efek tambahan | **3** | Merah Oranye | `#EA580C` | `+6` • *Tambah 6* |
 | 26 | **KARTU +7 (Biasa)** | `+7` | Tanpa efek tambahan | **3** | Merah Muda | `#EC4899` | `+7` • *Tambah 7* |
 | 27 | **KARTU +8 (Super Steal)** | `+8` | Super Steal | **1** | Pink Ungu | `#D946EF` | `+8` • **RAMPAS 9** |
@@ -61,8 +61,8 @@ Deck standar terdiri dari **tepat 91 kartu** (83 kartu angka `-2` hingga `+8` se
 ### 1.2 Rekapitulasi Distribusi Efek
 - **Kartu Biasa (Angka Murni `-2` s/d `+7`):** `4 + 4 + 2 + 6 + 4 + 6 + 6 + 5 + 3 + 3` = **43 Kartu**
 - **Kartu dengan Efek `RAMPAS 9` (*Super Steal*):** `5 + 4 + 4 + 1 + 1 + 1 + 1` = **17 Kartu**
-- **Kartu dengan Efek `LEWATI` (*Skip*):** `4 + 3 + 4 + 1 + 1` = **13 Kartu**
-- **Kartu dengan Efek `PUTAR BALIK` (*Reverse*):** `4 + 3 + 1 + 1 + 1` = **10 Kartu**
+- **Kartu dengan Efek `SKIP` (*Skip*):** `4 + 3 + 4 + 1 + 1` = **13 Kartu**
+- **Kartu dengan Efek `REVERSE` (*Reverse*):** `4 + 3 + 1 + 1 + 1` = **10 Kartu**
 - **Kartu Pengubah Total (`SET KE 0` & `SET KE 9`):** `4 + 4` = **8 Kartu**
 - **Total Keseluruhan:** `43 + 17 + 13 + 10 + 8` = **91 Kartu**
 
@@ -97,8 +97,8 @@ Jika seorang pemain **MELEDAK** (total nilai meja menjadi 10 atau lebih):
 3. **Mulai Babak Baru:** Total nilai meja di-reset kembali ke **0**, pemain yang baru saja meledak tetap menarik 1 kartu pengganti (jika *Tumpukan Tarik* masih ada), dan **pemain yang meledak menjadi pemain pertama** yang memulai babak baru.
 
 ### 2.5 Penjelasan Kartu Khusus
-- **PUTAR BALIK (*Reverse*):** Menambahkan nilai angka kartu ke total meja, lalu **membalik arah putaran giliran** (searah jarum jam berbalik menjadi berlawanan jarum jam, dan sebaliknya).
-- **LEWATI (*Skip*):** Menambahkan nilai angka kartu ke total meja, lalu **melewati giliran 1 pemain berikutnya**. *(Dalam permainan 2 pemain, giliran langsung kembali kepadamu).*
+- **REVERSE (*Reverse*):** Menambahkan nilai angka kartu ke total meja, lalu **membalik arah putaran giliran** (searah jarum jam berbalik menjadi berlawanan jarum jam, dan sebaliknya).
+- **SKIP (*Skip*):** Menambahkan nilai angka kartu ke total meja, lalu **melewati giliran 1 pemain berikutnya**. *(Dalam permainan 2 pemain, giliran langsung kembali kepadamu).*
 - **SET KE 0 (*New Total: Set to 0*):** Mengabaikan angka sebelumnya dan langsung mengubah total nilai meja menjadi **0**.
 - **SET KE 9 (*New Total: Set to 9*):** Mengabaikan angka sebelumnya dan langsung mengubah total nilai meja menjadi **9**. Pemain berikutnya berada dalam posisi kritis!
 - **RAMPAS 9 (*Super Steal*):** Menambahkan nilai angka kartu ke total meja dan mengaktifkan status **Siaga Rampas 9**. Jika pemain tepat setelahmu langsung **MELEDAK**, kamu berhak merampas hingga **9 kartu** dari *Tumpukan Poin* **siapa saja** (bebas pilih 1 lawan di layar HP-mu, bukan hanya dari pemain yang meledak!) ditambah seluruh *Tumpukan Buangan*. *(Jika pemain setelahmu selamat/tidak meledak, efek Siaga Rampas 9 hangus).*
@@ -151,7 +151,7 @@ Jika seorang pemain **MELEDAK** (total nilai meja menjadi 10 atau lebih):
 | :--- | :--- |
 | **Total menjadi negatif (`-1` atau `-2`)** | Diperbolehkan secara matematis (misal total `0` dimainkan `-2` menjadi `-2`). Pemain tetap aman karena kondisi meledak hanya jika total melebihi `9`. |
 | **Tumpukan Poin korban `< 4` (atau `< 9`)** | Sistem mengambil seluruh sisa kartu poin yang dimiliki korban tanpa menyebabkan error nilai negatif. |
-| **Kartu `LEWATI` (*Skip*) pada 2 Pemain** | Melewati lawan sehingga giliran langsung kembali ke pemain yang baru membuang kartu *Skip*. |
-| **Kartu `PUTAR BALIK` (*Reverse*) pada 2 Pemain** | Indikator arah di TV berbalik, dan giliran berpindah ke lawan seperti biasa (bukan *Skip*). |
+| **Kartu `SKIP` (*Skip*) pada 2 Pemain** | Melewati lawan sehingga giliran langsung kembali ke pemain yang baru membuang kartu *Skip*. |
+| **Kartu `REVERSE` (*Reverse*) pada 2 Pemain** | Indikator arah di TV berbalik, dan giliran berpindah ke lawan seperti biasa (bukan *Skip*). |
 | **Pemain Terputus / *Disconnect* di Tengah Game** | Kursi pemain ditandai *Menghubungkan Ulang* di TV. Jika dalam 45 detik tidak kembali, Host dapat mengeluarkan pemain (kartu tangannya dikembalikan & dikocok ke *Draw Pile*). |
 | **Skor Seri di Akhir Permainan (*Tie-Breaker*)** | Jika dua pemain atau lebih memiliki jumlah kartu *Tumpukan Poin* tertinggi yang sama, sistem menampilkan status **Juara Bersama**. |

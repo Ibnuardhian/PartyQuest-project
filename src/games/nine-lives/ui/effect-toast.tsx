@@ -11,7 +11,7 @@ export function effectMessage(pub: Pick<NineLivesPublicState, "players" | "lastE
   const effect = pub.lastEffect;
   if (!effect) return null;
   const name = (id: string | null) => (id && id === viewerId ? "Kamu" : pub.players.find((player) => player.id === id)?.name ?? "Pemain");
-  if (effect.kind === "SKIP") return `${name(effect.skippedPlayerId)} di-skip oleh ${name(effect.byPlayerId) === "Kamu" ? "kamu" : name(effect.byPlayerId)}!`;
+  if (effect.kind === "SKIP") return `${name(effect.skippedPlayerId)} dilewati oleh ${name(effect.byPlayerId) === "Kamu" ? "kamu" : name(effect.byPlayerId)}.`;
   return `Arah giliran berganti: sekarang ${effect.direction === 1 ? "searah" : "berlawanan"} jarum jam.`;
 }
 

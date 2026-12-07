@@ -9,7 +9,7 @@ function Fan() {
   return <div className="nl-fan">
     <span className="nl-card nl-card-left"><b>-2</b><i>Kurangi 2</i></span>
     <span className="nl-card nl-card-mid"><b>+4</b><i>Tambah 4</i></span>
-    <span className="nl-card nl-card-front"><b>9</b><i>SET TO 9</i></span>
+    <span className="nl-card nl-card-front"><b>9</b><i>SET KE 9</i></span>
     <span className="nl-limit">BATAS: 9</span>
   </div>;
 }
@@ -23,7 +23,7 @@ export function NineLivesCatalogCard() {
     genre="Kartu taktis"
     minPlayers={2}
     maxPlayers={8}
-    description="Buang kartu, jaga total meja tidak lewat 9, dan paksa lawan meledak untuk merampas kartu poinnya."
+    description="Mainkan kartu, jaga total meja tidak lewat 9, dan paksa lawan meledak untuk merampas kartu poinnya."
     accentColor="#7c3aed"
     accentInk="#ffffff"
     bannerClassName="nl-catalog-banner"
