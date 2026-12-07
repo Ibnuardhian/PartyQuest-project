@@ -11,6 +11,7 @@ import { createLocalGameSession, LOCAL_GAME_PATH, writeLocalGameSession } from "
 import { UNDERCOVER_ONLINE_SETUP_PATH, UNDERCOVER_SETUP_PATH } from "@/games/undercover/paths";
 import { CategorySelect } from "@/games/undercover/ui/category-select";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
+import { GameTabs } from "@/components/ui/game-ui";
 
 type SetupMode = "local" | "online";
 
@@ -28,6 +29,7 @@ export default function UndercoverSetup() {
   const [onlineReady, setOnlineReady] = useState(false);
   const [onlineWorking, setOnlineWorking] = useState(false);
   const [onlineMessage, setOnlineMessage] = useState("");
+  const [onlineTab, setOnlineTab] = useState<"create" | "join">("create");
 
   useEffect(() => {
     const syncMode = () => setSetupMode(new URLSearchParams(window.location.search).get("mode") === "online" ? "online" : "local");
@@ -76,6 +78,8 @@ export default function UndercoverSetup() {
   async function submitOnlineRoom(event: FormEvent<HTMLFormElement>, mode: "create" | "join") {
     event.preventDefault();
     setOnlineMessage("");
+    if (!onlineName.trim()) { setOnlineMessage("Isi nama tampilanmu dulu ya!"); document.getElementById("online-player-name")?.focus(); return; }
+    if (mode === "join" && onlineRoomCode.length !== 6) { setOnlineMessage("Kode room terdiri dari 6 karakter."); document.getElementById("online-join-code")?.focus(); return; }
     setOnlineWorking(true);
     try {
       await ensureBrowserGuest();
@@ -114,7 +118,7 @@ export default function UndercoverSetup() {
       </div>
 
       <section className="setup-card" aria-labelledby="setup-title">
-        <div className="card-heading"><div><span className="section-kicker">{setupMode === "local" ? "MODE LOKAL" : "MODE ONLINE"}</span><h2 id="setup-title">{setupMode === "local" ? "Siapkan permainan" : "Buat atau gabung"}</h2></div><span className="card-icon">{setupMode === "local" ? "♧" : "⌁"}</span></div>
+        <div className="card-heading"><div><span className="section-kicker">{setupMode === "local" ? "MODE LOKAL" : "MODE ONLINE"}</span><h2 id="setup-title">{setupMode === "local" ? "Siapkan permainan" : "Main bareng teman"}</h2></div><span className="card-icon">{setupMode === "local" ? "♧" : "⌁"}</span></div>
         <div className="setup-mode-switch" data-mode={setupMode} role="group" aria-label="Pilih mode permainan"><span className="mode-pill" aria-hidden="true" /><button type="button" className={setupMode === "local" ? "mode-option active" : "mode-option"} aria-pressed={setupMode === "local"} onClick={() => changeSetupMode("local")}>Pass-and-Play</button><button type="button" className={setupMode === "online" ? "mode-option active" : "mode-option"} aria-pressed={setupMode === "online"} onClick={() => changeSetupMode("online")}>Online Room</button></div>
         <div key={setupMode} className="uc-mode-body">{setupMode === "local" ? <>
           <label className="field-label" htmlFor="player-names">Nama pemain <span>· satu nama per baris</span></label>
@@ -129,10 +133,13 @@ export default function UndercoverSetup() {
           {error && <p className="error-message" role="alert">{error}</p>}
           <p className="privacy-note"><span aria-hidden="true">◉</span> Kata akan dibuka bergiliran di perangkat ini. Pastikan pemain lain tidak mengintip.</p>
         </> : <div className="uc-online-stack">
-          <div className="uc-field"><label className="field-label" htmlFor="online-player-name">Nama tampilan</label><input className="text-input online-text-input" id="online-player-name" maxLength={24} value={onlineName} onChange={(event) => setOnlineName(event.target.value)} placeholder="Nama yang dilihat teman" /></div>
-          <form className="uc-online-stack" onSubmit={(event) => void submitOnlineRoom(event, "create")}><p className="uc-caption">Atur kategori &amp; role di lobi setelah room dibuat.</p><button className="primary-button" disabled={!onlineReady || onlineWorking || !onlineName.trim()}>Buat room <span>→</span></button></form>
-          <div className="divider-label"><span />ATAU<span /></div>
-          <form className="uc-field" onSubmit={(event) => void submitOnlineRoom(event, "join")}><label className="field-label" htmlFor="online-join-code">Kode room</label><div className="join-row"><input className="text-input online-text-input code-input" id="online-join-code" maxLength={6} autoCapitalize="characters" autoComplete="off" value={onlineRoomCode} onChange={(event) => setOnlineRoomCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, ""))} placeholder="ABC234" /><button className={`secondary-button${onlineRoomCode.length === 6 ? " is-ready" : ""}`} disabled={!onlineReady || onlineWorking || onlineRoomCode.length !== 6 || !onlineName.trim()}>Gabung</button></div></form>
+          <div className="uc-field"><label className="field-label" htmlFor="online-player-name">Nama tampilan</label><input className="text-input online-text-input" id="online-player-name" maxLength={24} value={onlineName} onChange={(event) => { setOnlineName(event.target.value); setOnlineMessage(""); }} placeholder="Nama yang dilihat teman" /></div>
+          <GameTabs id="uc-online" label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={onlineTab} onChange={(next) => { setOnlineTab(next); setOnlineMessage(""); }} />
+          <div id="uc-online-panel" role="tabpanel" aria-labelledby={`uc-online-${onlineTab}`} className="uc-online-stack">
+            {onlineTab === "create"
+              ? <form className="uc-online-stack" onSubmit={(event) => void submitOnlineRoom(event, "create")}><p className="uc-caption">Atur kategori &amp; role di lobi setelah room dibuat.</p><button className="primary-button" disabled={!onlineReady || onlineWorking}>Buat room <span>→</span></button></form>
+              : <form className="uc-online-stack" onSubmit={(event) => void submitOnlineRoom(event, "join")}><div className="uc-field"><label className="field-label" htmlFor="online-join-code">Kode room</label><input className="text-input online-text-input code-input" id="online-join-code" maxLength={6} autoCapitalize="characters" autoComplete="off" value={onlineRoomCode} onChange={(event) => { setOnlineRoomCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setOnlineMessage(""); }} placeholder="ABC234" /></div><button className="primary-button" disabled={!onlineReady || onlineWorking}>Gabung ke room <span>→</span></button></form>}
+          </div>
           {!onlineReady && !onlineMessage && <p className="status-note">Menghubungkan sesi tamu…</p>}{onlineMessage && <p className="error-message" role="alert">{onlineMessage}</p>}
           <p className="privacy-note">Sesi tamu tidak memakai email atau kata sandi.</p>
         </div>}</div>
