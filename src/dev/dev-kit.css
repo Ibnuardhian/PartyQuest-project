@@ -22,3 +22,8 @@
 .dev-plot { flex-basis: 100%; }
 .dev-plot summary { cursor: pointer; color: #fbbf24; font-size: 13px; }
 .dev-plot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; margin: 8px 0; }
+.dev-log { background: #0b1220; color: #e2e8f0; border-bottom: 1px solid #334155; padding: 8px 12px; font-size: 12px; }
+.dev-log summary { cursor: pointer; font-weight: 600; color: #fbbf24; }
+.dev-log ol { margin: 6px 0 0; padding-left: 28px; max-height: 190px; overflow: auto; display: grid; gap: 3px; }
+.dev-log li.is-key { color: #fca5a5; }
+.dev-log p { margin: 6px 0 0; color: #94a3b8; }
