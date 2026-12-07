@@ -107,3 +107,10 @@ export function ValidationBanner({ status, children, detail }: { status: "ok" | 
     {detail && <span className="gx-banner-detail">{detail}</span>}
   </div>;
 }
+
+/** Segmented control for two or more panels (e.g. "Buat Room" / "Gabung Room"); pair with a `role="tabpanel"` labelled by `${id}-${value}`. */
+export function GameTabs<T extends string>({ id, label, tabs, value, onChange }: { id: string; label: string; tabs: ReadonlyArray<{ key: T; label: string }>; value: T; onChange: (next: T) => void }) {
+  return <div className="gx-tabs" role="tablist" aria-label={label}>
+    {tabs.map((tab) => <button key={tab.key} type="button" role="tab" id={`${id}-${tab.key}`} aria-selected={value === tab.key} aria-controls={`${id}-panel`} className={value === tab.key ? "is-active" : ""} onClick={() => onChange(tab.key)}>{tab.label}</button>)}
+  </div>;
+}
