@@ -21,6 +21,16 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     ],
   },
   {
+    id: "poin",
+    title: "Apa Itu Poin?",
+    items: [
+      "Poin = jumlah kartu di Tumpukan Poin-mu. Setiap kartu bernilai 1 poin, apa pun angka atau warnanya.",
+      "Semua pemain mulai dengan 4 poin dari modal awal di Tumpukan Poin.",
+      "Poin hanya bertambah dengan merampas: saat lawan MELEDAK, kartu rampasan masuk ke Tumpukan Poin-mu. Poinmu berkurang kalau kamu yang MELEDAK atau jadi korban Rampas 9.",
+      "Kartu di tanganmu bukan poin. Jumlah poin semua pemain terlihat di meja, tapi kartu tangan tetap rahasia."
+    ],
+  },
+  {
     id: "komposisi",
     title: "Komposisi Kartu",
     items: [
@@ -93,8 +103,9 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     ordered: true,
     items: [
       "Kalau Draw Pile (Kartu Tarik) sudah habis, pemain tidak perlu mengambil kartu baru lagi.",
-      "Permainan berakhir ketika ada pemain yang MELEDAK (rampasan diselesaikan terlebih dahulu), atau ada pemain yang berhasil menghabiskan semua kartu di tangannya tanpa MELEDAK.",
-      "Pemain dengan kartu paling banyak di Tumpukan Poin menjadi PEMENANG! Kalau jumlah kartunya sama, berarti kalian Juara Bersama!"
+      "Setelah Draw Pile habis, permainan berakhir begitu ada pemain yang MELEDAK (rampasan diselesaikan terlebih dahulu), atau begitu ada pemain yang berhasil menghabiskan semua kartu di tangannya tanpa MELEDAK.",
+      "Pemain dengan poin paling banyak (kartu terbanyak di Tumpukan Poin) menjadi PEMENANG! Kartu yang masih di tangan tidak dihitung. Kalau jumlahnya sama, berarti kalian Juara Bersama!",
+      "Di papan skor room, setiap pemenang (termasuk Juara Bersama) mendapat +1."
     ],
   },
 ];
