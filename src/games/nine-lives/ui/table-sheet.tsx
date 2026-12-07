@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BUST_LIMIT, type NineLivesPublicState, type PublicPlayer } from "@/games/nine-lives/contract";
+import { BUST_ANIMATION_MS, BUST_LIMIT, type NineLivesPublicState, type PublicPlayer } from "@/games/nine-lives/contract";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
 import { cardBackground } from "@/games/nine-lives/ui/card-face";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/games/nine-lives/ui/clock";
-import { BurstIcon, CardsIcon, chipText, CrownIcon, TrophyIcon } from "@/games/nine-lives/ui/phone-parts";
+import { BurstIcon, CardsIcon, chipText, CrownIcon, PlusIcon, TrophyIcon } from "@/games/nine-lives/ui/phone-parts";
 import { turnRoleIds } from "@/games/nine-lives/ui/turn-flow";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";
@@ -69,7 +69,7 @@ export function TableSheetBody({ pub, viewerId, now }: { pub: NineLivesPublicSta
   const forward = pub.direction === 1;
   return <div className="nl-tsheet">
     <div className="nl-tsheet-top"><TotalRing pub={pub} /><PileCards pub={pub} /></div>
-    <p className={`nl-dir-strip ${forward ? "is-cw" : "is-ccw"}`}>{forward ? "↻ URUTAN GILIRAN: KE BAWAH (Searah Jarum Jam)" : "↺ PUTAR BALIK: URUTAN KE ATAS (Berlawanan Arah)"}</p>
+    <p className={`nl-dir-strip ${forward ? "is-cw" : "is-ccw"}`}>{forward ? "↻ URUTAN GILIRAN: KE BAWAH (Searah Jarum Jam)" : "↺ REVERSE: URUTAN KE ATAS (Berlawanan Arah)"}</p>
     <PlayerRows pub={pub} viewerId={viewerId} now={now} />
   </div>;
 }
@@ -81,40 +81,95 @@ export function turnPill(pub: NineLivesPublicState, viewerId: string) {
   return turn?.id === viewerId ? { mine: true, text: "GILIRAN KAMU" } : { mine: false, text: `Menunggu ${turn?.name ?? "pemain"}` };
 }
 
-/** The bust event: hero card, loot transfer, deck and pot, and the scores with their change. */
+/** Score change per player after a bust: the victim loses what was stolen, the receiver gains stolen cards plus the Pot. */
+export function bustDeltas(pub: NineLivesPublicState): Record<string, number> {
+  const bust = pub.lastBust;
+  const delta: Record<string, number> = {};
+  if (!bust || pub.phase === "SUPER_STEAL_SELECT") return delta;
+  if (bust.victimPlayerId && bust.stolenScoreCards) delta[bust.victimPlayerId] = -bust.stolenScoreCards;
+  const gain = bust.stolenScoreCards + bust.sweptDiscardCards;
+  if (gain) delta[bust.receiverPlayerId] = (delta[bust.receiverPlayerId] ?? 0) + gain;
+  return delta;
+}
+
+/** One sentence for the transaction: who took how many points from whom, plus the Pot. */
+export function bustSummary(pub: NineLivesPublicState, viewerId: string | null): string {
+  const bust = pub.lastBust;
+  if (!bust) return "";
+  const who = (id: string | null) => id !== null && id === viewerId ? "Kamu" : nameOf(pub, id);
+  const stolen = bust.stolenScoreCards;
+  const swept = bust.sweptDiscardCards;
+  const receiver = who(bust.receiverPlayerId);
+  const pot = swept ? ` + ${swept} kartu Pot` : "";
+  if (stolen > 0 && bust.victimPlayerId) return `${receiver} merampas ${stolen} poin ${who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
+  return swept ? `${receiver} mengambil ${swept} kartu Pot (Total +${swept} Poin)` : `${receiver} tidak mendapat poin`;
+}
+
+/** Red ring with only the bust total inside; the word MELEDAK sits on its lower lip so nothing overflows the circle. */
+export function BustRing({ total }: { total: number }) {
+  return <span className="nl-bust-ring" role="img" aria-label={`Meledak di ${total}`}><b>{total}!</b><i>MELEDAK</i></span>;
+}
+
+/** Progress bar and text counting down to the next round. */
+export function BustCountdown({ pub, now, name }: { pub: NineLivesPublicState; now: number | null; name: string }) {
+  const seconds = secondsUntil(pub.phaseDeadlineAt, now);
+  const remaining = now === null || !pub.phaseDeadlineAt ? BUST_ANIMATION_MS : Math.max(0, Date.parse(pub.phaseDeadlineAt) - now);
+  const pct = Math.min(100, Math.round((remaining / BUST_ANIMATION_MS) * 100));
+  return <div className="nl-countdown">
+    <p>Babak baru dimulai dari <b>{name}</b>{seconds !== null ? ` dalam ${seconds}d...` : " sebentar lagi"}</p>
+    <span className="nl-countdown-track" aria-hidden="true"><span style={{ width: `${pct}%` }} /></span>
+  </div>;
+}
+
+export function DeltaPill({ value }: { value: number }) {
+  return <small className={`nl-delta-pill ${value > 0 ? "is-up" : "is-down"}`}>{value > 0 ? <PlusIcon /> : <BurstIcon />}{value > 0 ? `+${value}` : value}</small>;
+}
+
+/** Players as a compact two-column grid: name and badge on top, hand count and points (with the change) below. */
+function PlayerGrid({ pub, viewerId, delta, startsRoundId }: { pub: NineLivesPublicState; viewerId: string; delta: Record<string, number>; startsRoundId: string | null }) {
+  const rank = (player: PublicPlayer) => 1 + pub.players.filter((other) => other.scoreCount > player.scoreCount).length;
+  return <ol className="nl-grid" aria-label="Pemain">
+    {pub.players.map((player) => {
+      const change = delta[player.id];
+      const badge = startsRoundId === player.id ? "Babak Baru" : player.id === viewerId ? "Kamu" : `#${rank(player)}`;
+      return <li key={player.id} className={`nl-gcard${startsRoundId === player.id ? " is-start" : ""}`}>
+        <span className="nl-gcard-top"><span className="nl-gcard-name"><i className="nl-dot" style={{ background: playerColorHex(player.color) }} /><span>{player.name}</span></span><em className="nl-gcard-badge">{badge}</em></span>
+        <span className="nl-gcard-bottom"><span className="nl-row-stat" title="Kartu di tangan"><CardsIcon /><b>{player.handCount}</b></span><span className="nl-row-stat" title="Tumpukan Poin"><TrophyIcon /><b>{player.scoreCount}</b>{change ? <DeltaPill value={change} /> : null}</span></span>
+      </li>;
+    })}
+  </ol>;
+}
+
+/** The bust event: ring, transaction summary, countdown, before/after scores, piles, and the player grid. */
 export function BustPanel({ pub, viewerId, now }: { pub: NineLivesPublicState; viewerId: string; now: number | null }) {
   const bust = pub.lastBust;
   if (!bust) return null;
   const busted = nameOf(pub, bust.bustPlayerId);
   const choosing = pub.phase === "SUPER_STEAL_SELECT";
   const seconds = secondsUntil(pub.phaseDeadlineAt, now);
-  const gain = bust.stolenScoreCards + bust.sweptDiscardCards;
-  const delta: Record<string, number> = {};
-  if (!choosing) {
-    if (bust.victimPlayerId && bust.stolenScoreCards) delta[bust.victimPlayerId] = -bust.stolenScoreCards;
-    if (gain) delta[bust.receiverPlayerId] = (delta[bust.receiverPlayerId] ?? 0) + gain;
-  }
+  const delta = bustDeltas(pub);
   const you = (id: string | null) => id === viewerId ? "Kamu" : nameOf(pub, id);
-  const victim = bust.victimPlayerId;
+  const changes = [bust.victimPlayerId && delta[bust.victimPlayerId] ? bust.victimPlayerId : null, delta[bust.receiverPlayerId] ? bust.receiverPlayerId : null].filter((id): id is string => id !== null);
   return <section className="nl-bust" aria-label="Pemain meledak">
-    <div className="nl-bust-hero" role="status">
-      <TotalRing pub={pub} bust />
-      <div className="nl-bust-copy">
-        <h2><BurstIcon /> {busted.toUpperCase()} MELEDAK!</h2>
-        <p>{choosing ? `${nameOf(pub, pub.activeSuperStealByPlayerId)} sedang memilih siapa yang dirampas${seconds !== null ? ` (${seconds} dtk)` : ""}.` : `Total melewati batas 9. Babak baru dimulai dari ${busted}.`}</p>
+    <div className="nl-bust-card" role="status">
+      <div className="nl-bust-top">
+        <BustRing total={bust.bustTotal} />
+        <div className="nl-bust-copy">
+          <h2><BurstIcon /> {busted.toUpperCase()} MELEDAK!</h2>
+          <p>{choosing ? `${nameOf(pub, pub.activeSuperStealByPlayerId)} sedang memilih siapa yang dirampas${seconds !== null ? ` (${seconds} dtk)` : ""}.` : bustSummary(pub, viewerId)}</p>
+        </div>
       </div>
+      {!choosing && <BustCountdown pub={pub} now={now} name={busted} />}
     </div>
-    {!choosing && <div className="nl-loot" aria-label="Perpindahan rampasan">
+    {!choosing && changes.length > 0 && <div className="nl-delta" aria-label="Perubahan poin">
       {bust.superSteal && <span className="nl-loot-badge">RAMPAS 9</span>}
-      <div className="nl-loot-flow">
-        <span className="nl-loot-box is-loss"><b>{victim ? you(victim) : "Tidak ada korban"}</b><small>{victim ? `-${bust.stolenScoreCards} Poin` : "Tanpa rampasan poin"}</small></span>
-        <span className="nl-loot-plus" aria-hidden="true">+</span>
-        <span className="nl-loot-box"><b>Pot</b><small>+{bust.sweptDiscardCards} Kartu</small></span>
-        <span className="nl-flow-arrow" aria-hidden="true" />
-        <span className="nl-loot-box is-gain"><b>{you(bust.receiverPlayerId)}</b><small>+{gain} Poin</small></span>
-      </div>
+      {changes.map((id) => {
+        const player = pub.players.find((item) => item.id === id);
+        const after = player?.scoreCount ?? 0;
+        return <div key={id} className={`nl-delta-card ${delta[id]! > 0 ? "is-gain" : "is-loss"}`}><b>{you(id)}</b><span>{`${after - delta[id]!} → ${after} Poin`}</span><DeltaPill value={delta[id]!} /></div>;
+      })}
     </div>}
     <PileCards pub={pub} potNote={choosing ? undefined : "Baru dikosongkan"} />
-    <PlayerRows pub={pub} viewerId={viewerId} now={now} delta={delta} startsRoundId={choosing ? null : bust.bustPlayerId} />
+    <PlayerGrid pub={pub} viewerId={viewerId} delta={delta} startsRoundId={choosing ? null : bust.bustPlayerId} />
   </section>;
 }

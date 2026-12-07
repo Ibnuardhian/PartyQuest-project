@@ -27,16 +27,21 @@ describe("TableSheetBody", () => {
 });
 
 describe("BustPanel", () => {
-  const bustPub = (): NineLivesPublicState => ({ ...base(), phase: "BUST_ANIMATION", bustPlayerId: "p2", discardPileCount: 0, lastBust: { bustPlayerId: "p2", bustTotal: 14, receiverPlayerId: "p3", victimPlayerId: "p2", stolenScoreCards: 4, sweptDiscardCards: 9, superSteal: false } });
+  const bustPub = (): NineLivesPublicState => ({ ...base(), players: base().players.map((player) => player.id === "p2" ? { ...player, scoreCount: 0 } : player.id === "p3" ? { ...player, scoreCount: 17 } : player), phase: "BUST_ANIMATION", bustPlayerId: "p2", discardPileCount: 0, lastBust: { bustPlayerId: "p2", bustTotal: 14, receiverPlayerId: "p3", victimPlayerId: "p2", stolenScoreCards: 4, sweptDiscardCards: 9, superSteal: false } });
 
-  it("shows the hero, the loot flow, and the score changes", () => {
-    const html = renderToStaticMarkup(<BustPanel pub={bustPub()} viewerId="p1" now={null} />);
+  it("shows the ring, the transaction line, the countdown, and before/after scores", () => {
+    const html = renderToStaticMarkup(<BustPanel pub={{ ...bustPub(), phaseDeadlineAt: new Date(8_000).toISOString() }} viewerId="p1" now={1_000} />);
     expect(html).toContain("BUDI MELEDAK!");
     expect(html).toContain("14!");
-    expect(html).toContain("-4 Poin");
-    expect(html).toContain("+9 Kartu");
-    expect(html).toContain("+13 Poin");
-    expect(html).toContain("MULAI BABAK BARU");
+    expect(html).toContain("Citra merampas 4 poin Budi + 9 kartu Pot (Total +13 Poin)");
+    expect(html).toContain("Babak baru dimulai dari <b>Budi</b> dalam 7d...");
+    expect(html).toContain("nl-countdown-track");
+    expect(html).toContain("4 → 0 Poin");
+    expect(html).toContain("-4");
+    expect(html).toContain("+13");
+    expect(html).toContain("4 → 17 Poin");
+    expect(html).toContain("Babak Baru");
+    expect(html).not.toContain("Total melewati batas");
     expect(html).not.toContain("RAMPAS 9</span>");
   });
 

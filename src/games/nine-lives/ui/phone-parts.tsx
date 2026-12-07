@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BUST_LIMIT, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
-import { cardBackground } from "@/games/nine-lives/ui/card-face";
+import { cardBackground, ReverseIcon, SkipIcon } from "@/games/nine-lives/ui/card-face";
 import { flowPlayers } from "@/games/nine-lives/ui/turn-flow";
 
 /** Small line icons for the phone controller (aria-hidden: the text next to them carries the meaning). */
@@ -15,8 +15,8 @@ export const WarnIcon = () => icon(<><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h1
 /** Effect name shown on a card; plain number cards have none. */
 export function effectName(card: Pick<Card, "effect">): string | null {
   switch (card.effect) {
-    case "REVERSE": return "PUTAR BALIK";
-    case "SKIP": return "LEWATI";
+    case "REVERSE": return "REVERSE";
+    case "SKIP": return "SKIP";
     case "SUPER_STEAL": return "RAMPAS 9";
     case "SET_TO_0": return "SET KE 0";
     case "SET_TO_9": return "SET KE 9";
@@ -40,13 +40,25 @@ export function microDesc(card: Pick<Card, "effect" | "value">): string {
   }
 }
 
-/** The card's value part for the "last played" chip, e.g. "+2 · PUTAR BALIK". */
+/** The card's value part for the "last played" chip, e.g. "+2 · REVERSE". */
 export const chipText = (card: Pick<Card, "effect" | "label">) => {
   const name = effectName(card);
   return card.effect === "SET_TO_0" || card.effect === "SET_TO_9" || !name ? card.label : `${card.label} · ${name}`;
 };
 
 /** A hand card: corner indexes, big number, and the effect pill with a one-line function. It never shows the resulting total. */
+/** Short pill under the big number: an icon plus at most one word, so a card reads at a glance (the full text lives in aria-label). */
+function EffectPill({ card }: { card: Card }) {
+  switch (card.effect) {
+    case "REVERSE": return <i className="nl-pc-pill"><ReverseIcon size={13} label="" />Reverse</i>;
+    case "SKIP": return <i className="nl-pc-pill"><SkipIcon size={12} label="" />Skip</i>;
+    case "SUPER_STEAL": return <i className="nl-pc-pill is-steal"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14" /></svg>9</i>;
+    case "SET_TO_0":
+    case "SET_TO_9": return <i className="nl-pc-pill">SET</i>;
+    default: return null;
+  }
+}
+
 /** Fan pose per hand size: angle in degrees and the drop (px) that bends the fan into an arc. */
 export const FAN_POSES: Record<number, Array<{ angle: number; y: number }>> = {
   1: [{ angle: 0, y: 0 }],
@@ -56,11 +68,10 @@ export const FAN_POSES: Record<number, Array<{ angle: number; y: number }>> = {
 };
 
 export function HandCard({ card, selected, disabled, onTap, ariaLabel, pose = { angle: 0, y: 0 }, order = 0 }: { card: Card; selected: boolean; disabled: boolean; onTap: () => void; ariaLabel: string; pose?: { angle: number; y: number }; order?: number }) {
-  const name = effectName(card);
   const corner = cornerOf(card);
   return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap}>
     <span className="nl-pc-corner nl-pc-tl" aria-hidden="true">{corner}</span>
-    <span className="nl-pc-center"><b className="nl-pc-num">{bigNumberOf(card)}</b>{name && <i className="nl-pc-pill">{name}</i>}<small>{microDesc(card)}</small></span>
+    <span className="nl-pc-center"><b className="nl-pc-num">{bigNumberOf(card)}</b><EffectPill card={card} /></span>
     <span className="nl-pc-corner nl-pc-br" aria-hidden="true">{corner}</span>
   </button>;
 }
@@ -90,7 +101,7 @@ export function TableCard({ pub, viewerId }: { pub: NineLivesPublicState; viewer
 
   let strip: ReactNode;
   if (pub.discardPileCount === 0 && pub.lastBust) strip = <span className="nl-last-text"><WarnIcon /> {nameOf(pub, pub.lastBust.bustPlayerId, viewerId)} meledak! Pot disapu {nameOf(pub, pub.lastBust.receiverPlayerId, viewerId)}</span>;
-  else if (!last) strip = <span className="nl-last-text">Belum ada kartu dibuang · Total mulai dari 0</span>;
+  else if (!last) strip = <span className="nl-last-text">Belum ada kartu dimainkan · Total mulai dari 0</span>;
   else {
     const byId = pub.lastPlayedByPlayerId;
     const by = pub.players.find((player) => player.id === byId);
@@ -99,7 +110,7 @@ export function TableCard({ pub, viewerId }: { pub: NineLivesPublicState; viewer
 
   return <section className="nl-table" aria-label="Status meja">
     <header className="nl-table-head">
-      <span className={`nl-dir ${forward ? "is-cw" : "is-ccw"}`}>{forward ? "↻ SEARAH JARUM JAM" : "↺ PUTAR BALIK"}</span>
+      <span className={`nl-dir ${forward ? "is-cw" : "is-ccw"}`}>{forward ? "↻ SEARAH JARUM JAM" : "↺ REVERSE"}</span>
       <span className="nl-piles-line">Sisa Deck: <b>{pub.drawPileCount}</b> · Pot: <b>{pub.discardPileCount}</b></span>
     </header>
     <div className="nl-flow">
@@ -118,3 +129,4 @@ export const CrownIcon = () => icon(<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z
 export const CardsIcon = () => icon(<><rect x="3" y="5" width="12" height="16" rx="2" /><path d="M9 3h10a2 2 0 0 1 2 2v12" /></>, 14);
 export const BoltIcon = () => icon(<path d="M13 2 4 14h7l-1 8 9-12h-7z" />);
 export const BurstIcon = () => icon(<path d="M12 2l2.2 5.3L20 6l-2.4 5.2L22 14l-5.5.8L15 21l-3-4.6L8 21l-.8-6.2L2 14l4.4-2.8L4 6l5.8 1.3z" />);
+export const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />, 12);

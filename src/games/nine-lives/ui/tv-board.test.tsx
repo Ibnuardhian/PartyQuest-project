@@ -14,7 +14,7 @@ describe("TvBoard", () => {
     expect(html).toContain("Kartu Tersisa");
     expect(html).toContain("TOTAL MEJA");
     expect(html).toContain("Pot Jarahan");
-    expect(html).toContain("Belum ada kartu dibuang");
+    expect(html).toContain("Belum ada kartu dimainkan");
     expect(html).toContain("GILIRAN AYU");
     expect(html.match(/class="nl-pcard[ "]/g)).toHaveLength(3);
     expect(html.match(/nl-tv-conn/g)).toHaveLength(2);
@@ -32,12 +32,12 @@ describe("TvBoard", () => {
     expect(html).toContain("is-bust");
     expect(html).toContain("14!");
     expect(html).toContain("Budi meledak!");
-    expect(html).toContain("merampas 4 kartu poin");
-    expect(html).toContain("9 kartu Pot");
+    expect(html).toContain("Citra merampas 4 poin Budi + 9 kartu Pot (Total +13 Poin)");
+    expect(html).toContain("MELEDAK</i>");
   });
 
   it("names the direction in the header pill", () => {
     expect(renderToStaticMarkup(<DirectionPill direction={1} />)).toContain("SEARAH JARUM JAM");
-    expect(renderToStaticMarkup(<DirectionPill direction={-1} />)).toContain("PUTAR BALIK AKTIF");
+    expect(renderToStaticMarkup(<DirectionPill direction={-1} />)).toContain("REVERSE AKTIF");
   });
 });

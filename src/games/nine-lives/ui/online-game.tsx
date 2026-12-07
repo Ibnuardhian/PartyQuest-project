@@ -12,7 +12,7 @@ import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme
 import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
-import { BookIcon, effectName, FAN_POSES, GearIcon, WarnIcon, HandCard, microDesc, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
+import { BookIcon, effectName, FAN_POSES, GearIcon, HandCard, microDesc, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
 import { BustPanel, TableSheetBody, turnPill } from "@/games/nine-lives/ui/table-sheet";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
@@ -162,21 +162,21 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       <TableCard pub={pub} viewerId={snapshot.playerId} />
 
       {pub.phase === "PLAYING" && (myTurn
-        ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dibuang</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
+        ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
         : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>)}
       {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Rampas 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu.</p>}
       {(pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <BustPanel pub={pub} viewerId={snapshot.playerId} now={now} />}
 
-      {pub.phase !== "GAME_OVER" && <section className="nl-hand" aria-label="Kartu di tanganmu">
-        <div className="nl-fan">
-          {hand.map((card, index) => <HandCard key={card.id} card={card} order={index} pose={(FAN_POSES[hand.length] ?? FAN_POSES[4])[index]} selected={card.id === selectedId} disabled={busy} onTap={() => tapCard(card.id)} ariaLabel={`${card.label}${effectName(card) ? ` ${effectName(card)}` : ""}: ${microDesc(card)}. ${card.id === selectedId ? (myTurn ? "Ketuk lagi untuk membuang." : "Belum giliranmu.") : "Ketuk untuk melihat dampaknya."}`} />)}
+      {pub.phase !== "GAME_OVER" && pub.phase !== "BUST_ANIMATION" && pub.phase !== "SUPER_STEAL_SELECT" && <section className="nl-hand" aria-label="Kartu di tanganmu">
+        <div className="nl-hand-fan">
+          {hand.map((card, index) => <HandCard key={card.id} card={card} order={index} pose={(FAN_POSES[hand.length] ?? FAN_POSES[4])[index]} selected={card.id === selectedId} disabled={busy} onTap={() => tapCard(card.id)} ariaLabel={`${card.label}${effectName(card) ? ` ${effectName(card)}` : ""}: ${microDesc(card)}. ${card.id === selectedId ? (myTurn ? "Ketuk lagi untuk memainkan." : "Belum giliranmu.") : "Ketuk untuk melihat dampaknya."}`} />)}
           {hand.length === 0 && <p className="nl-muted">Tanganmu kosong.</p>}
         </div>
         <div className="nl-tray">
           {selected && preview && myTurn && pub.phase === "PLAYING"
-            ? <><p className={`nl-tray-total${preview.busts ? " is-bust" : preview.zone === "safe" ? "" : " is-warn"}`} role="status">{preview.busts && <WarnIcon />}<span>Total: <b>{pub.currentTotal}</b> → <b>{preview.next}</b> {preview.busts ? "(MELEDAK!)" : "(Aman)"}</span></p>
-              <button type="button" className={`nl-confirm-button${preview.busts ? " is-bust" : ""}`} disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Buang Kartu</button></>
-            : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dibuang saat giliranmu tiba." : myTurn ? "Ketuk kartu untuk melihat dampaknya pada total meja" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
+            ? <><p className="nl-tray-total" role="status"><b>{effectName(selected) ?? selected.label}</b><span>{microDesc(selected)}</span></p>
+              <button type="button" className="nl-confirm-button" disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Mainkan Kartu</button></>
+            : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dimainkan saat giliranmu tiba." : myTurn ? "Ketuk kartu untuk melihat dampaknya pada total meja" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
         </div>
       </section>}
 
