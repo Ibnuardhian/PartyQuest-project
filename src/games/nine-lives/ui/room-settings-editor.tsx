@@ -44,7 +44,7 @@ export function NineLivesRoomSettingsEditor({ settings, disabled, onSave, onPend
     return () => window.clearTimeout(timer);
   }, [edited, dirty, disabled, saving, playerSeconds]);
 
-  const label = saving ? "Menyimpan…" : status === "failed" ? "Gagal menyimpan; pilihan dikembalikan, coba lagi" : dirty && edited ? "Menyimpan perubahan…" : status === "saved" ? "Tersimpan ✓" : "Perubahan tersimpan otomatis";
+  const label = saving ? "Menyimpan…" : status === "failed" ? "Gagal menyimpan; pilihan dikembalikan, coba lagi" : dirty && edited ? "Menyimpan perubahan…" : status === "saved" ? "Tersimpan" : "Perubahan tersimpan otomatis";
 
   return <div className="lb-editor">
     <div className="lb-set-grid">

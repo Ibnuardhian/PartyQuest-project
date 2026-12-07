@@ -388,10 +388,9 @@ export function countAllCards(state: NineLivesState) {
 /** Bust summary sentence for screens. */
 export function describeBust(state: Pick<NineLivesState, "public">, bust: BustResult) {
   const name = (id: string | null) => state.public.players.find((player) => player.id === id)?.name ?? "—";
-  const total = `${bust.bustTotal}!`;
   if (bust.superSteal) {
     const from = bust.victimPlayerId ? ` dari ${name(bust.victimPlayerId)}` : "";
-    return `${name(bust.bustPlayerId)} MELEDAK (${total}). RAMPAS 9: ${name(bust.receiverPlayerId)} mengambil ${bust.stolenScoreCards} kartu poin${from} dan ${bust.sweptDiscardCards} kartu buangan.`;
+    return `${name(bust.bustPlayerId)} meledak di ${bust.bustTotal}. Lewat Rampas 9, ${name(bust.receiverPlayerId)} mengambil ${bust.stolenScoreCards} kartu poin${from} dan ${bust.sweptDiscardCards} kartu dari Pot.`;
   }
-  return `${name(bust.bustPlayerId)} MELEDAK (${total}). ${name(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} kartu poin dan ${bust.sweptDiscardCards} kartu buangan.`;
+  return `${name(bust.bustPlayerId)} meledak di ${bust.bustTotal}. ${name(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} kartu poin dan ${bust.sweptDiscardCards} kartu dari Pot.`;
 }

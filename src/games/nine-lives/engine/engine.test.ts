@@ -81,9 +81,9 @@ describe("Nine Lives deck (TASK-1.2)", () => {
     const deck = buildDeck();
     const label = (no: number) => deck.find((card) => card.variantNo === no)!;
     expect(label(V.MINUS2)).toMatchObject({ label: "-2", indonesianTitle: "Kurangi 2" });
-    expect(label(V.REV0)).toMatchObject({ label: "+0", indonesianTitle: "REVERSE", effect: "REVERSE" });
+    expect(label(V.REV0)).toMatchObject({ label: "+0", indonesianTitle: "PUTAR BALIK", effect: "REVERSE" });
     expect(label(V.ZERO)).toMatchObject({ label: "+0", indonesianTitle: "Tahan Angka" });
-    expect(label(V.SKIP1)).toMatchObject({ label: "+1", indonesianTitle: "SKIP" });
+    expect(label(V.SKIP1)).toMatchObject({ label: "+1", indonesianTitle: "LEWATI" });
     expect(label(V.STEAL8)).toMatchObject({ label: "+8", indonesianTitle: "RAMPAS 9", colors: ["#D946EF"] });
     expect(label(V.SET0)).toMatchObject({ label: "SET KE 0", indonesianTitle: "Reset Total Jadi 0", value: 0 });
     expect(label(V.SET9)).toMatchObject({ label: "SET KE 9", indonesianTitle: "Langsung Jadi 9!", value: 0 });
@@ -201,7 +201,7 @@ describe("Nine Lives bust and steals (TASK-2.3)", () => {
     expect(game.public.discardPileCount).toBe(0);
     expect(game.secret.hands.p2).toHaveLength(4);
     expect(game.public.clockPlayerId).toBeNull();
-    expect(describeBust(game, game.public.lastBust!)).toContain("MELEDAK (10!)");
+    expect(describeBust(game, game.public.lastBust!)).toContain("meledak di 10");
     // After the pause the bust player starts the next round with their clock running.
     expect(advanceNineLives(game, { now: T0 + 2000 + BUST_ANIMATION_MS - 1 })).toBeNull();
     game = advanceNineLives(game, { now: T0 + 2000 + BUST_ANIMATION_MS })!;

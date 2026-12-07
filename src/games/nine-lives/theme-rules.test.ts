@@ -33,7 +33,7 @@ describe("Nine Lives rules content (TASK-1.3)", () => {
     expect(RULE_SECTIONS.map((section) => section.id)).toEqual(["tujuan", "poin", "komposisi", "persiapan", "giliran", "meledak", "kartu-khusus", "rampas-9", "akhir"]);
     for (const section of RULE_SECTIONS) expect(section.items.length).toBeGreaterThan(0);
     const specials = RULE_SECTIONS.find((section) => section.id === "kartu-khusus")!.items.join(" ");
-    for (const name of ["REVERSE", "SKIP", "SET KE 0", "SET KE 9", "RAMPAS 9"]) expect(specials).toContain(name);
+    for (const name of ["PUTAR BALIK", "LEWATI", "SET KE 0", "SET KE 9", "RAMPAS 9"]) expect(specials).toContain(name);
     expect(QUICK_RULES.length).toBeLessThanOrEqual(5);
   });
 });
