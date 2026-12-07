@@ -9,11 +9,11 @@ import { BUST_LIMIT, type Card } from "@/games/nine-lives/contract";
 import { totalAfter } from "@/games/nine-lives/deck";
 import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
-import { CardFace } from "@/games/nine-lives/ui/card-face";
 import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
-import { statusLine, TableBoard } from "@/games/nine-lives/ui/table-board";
+import { BookIcon, effectName, FAN_POSES, GearIcon, WarnIcon, HandCard, microDesc, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
+import { BustPanel, TableSheetBody, turnPill } from "@/games/nine-lives/ui/table-sheet";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
 interface ViewResponse extends NineLivesPlayerView {
@@ -24,7 +24,7 @@ interface ViewResponse extends NineLivesPlayerView {
 interface ApiPayload { data?: ViewResponse; error?: { message?: string } }
 
 const END_REASONS: Record<string, string> = {
-  "bust-after-empty-pile": "Ada pemain yang meledak setelah Draw Pile habis.",
+  "bust-after-empty-pile": "Ada pemain yang meledak setelah Deck habis.",
   "hand-empty": "Seorang pemain menghabiskan kartu terakhirnya dengan aman.",
   "too-few-players": "Pemain yang tersisa kurang dari dua.",
   "host-restart": "Host mengulang permainan. Semua kembali ke lobi; host bisa mengganti mode lalu mulai lagi.",
@@ -34,7 +34,7 @@ const END_REASONS: Record<string, string> = {
 export function previewOf(card: Pick<Card, "effect" | "value">, total: number) {
   const next = totalAfter(total, card);
   const zone = totalZone(next);
-  return { next, zone, busts: next > BUST_LIMIT, label: next > BUST_LIMIT ? "⚠️ KAMU AKAN MELEDAK!" : TOTAL_ZONES[zone].label };
+  return { next, zone, busts: next > BUST_LIMIT, label: next > BUST_LIMIT ? "Kamu akan meledak" : TOTAL_ZONES[zone].label };
 }
 
 /** Nine Lives phone controller (docs/03 §3): mini HUD, turn banner with the chess clock, the hand, and the table panel. */
@@ -43,7 +43,8 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const [snapshot, setSnapshot] = useState<ViewResponse | null>(null);
   const [receivedAt, setReceivedAt] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"none" | "table" | "rules">("none");
+  const [panel, setPanel] = useState<"none" | "table" | "rules" | "host">("none");
+  const [hostConfirm, setHostConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Menghubungkan…");
@@ -133,52 +134,55 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const hand = snapshot?.hand ?? [];
   const selected = hand.find((card) => card.id === selectedId) ?? null;
   const preview = selected && pub ? previewOf(selected, pub.currentTotal) : null;
-  const zone = pub ? totalZone(pub.currentTotal) : "safe";
   const myClock = pub && me ? clockLeftMs(pub, me, now) : 0;
   const turnClock = pub && turnPlayer ? clockLeftMs(pub, turnPlayer, now) : 0;
   const stealOwner = pub?.phase === "SUPER_STEAL_SELECT" && pub.activeSuperStealByPlayerId === snapshot?.playerId;
   const stealSeconds = pub ? secondsUntil(pub.phaseDeadlineAt, now) : null;
 
-  return <main className="page-shell nine-lives-theme nl-phone">
-    <header className="topbar"><Link className="brand" href="/"><span className="brand-mark">P</span>partyquest</Link><span className="topbar-note"><span className="live-dot" />{connection}</span></header>
-    <div className="nl-topline"><span className="topline-links"><button className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><CatalogLink /></span><span>NINE LIVES · ROOM {roomCode}</span></div>
 
-    {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <>
+  return <main className="nine-lives-theme nl-phone">
+    <header className="nl-nav">
+      <Link className="brand" href="/"><span className="brand-mark">P</span>partyquest</Link>
+      <span className="nl-nav-right">
+        <span className={`nl-conn${connection === "Terhubung" ? " is-ok" : ""}`}><i aria-hidden="true" />{connection}</span>
+        {snapshot?.isHost && <button type="button" className="nl-host-button" onClick={() => setPanel("host")}><GearIcon /> Host</button>}
+      </span>
+    </header>
+    <div className="nl-sub"><span className="nl-sub-links"><button type="button" className="nl-link" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><CatalogLink /></span><span>NINE LIVES · ROOM {roomCode}</span></div>
+
+    {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
       <EffectToast pub={pub} viewerId={snapshot.playerId} />
-      <section className="nl-hud" aria-label="Ringkasan meja">
-        <span className={`nl-hud-total is-${zone}`} style={{ "--nl-zone": TOTAL_ZONES[zone].color, "--nl-zone-bg": TOTAL_ZONES[zone].background, "--nl-zone-ink": TOTAL_ZONES[zone].text } as CSSProperties}>Total: <b>{pub.currentTotal}</b> / {BUST_LIMIT}</span>
-        <span className="nl-hud-item">Poin: <b>{me?.scoreCount ?? 0}</b></span>
-        {!pub.untimed && <span className={`nl-hud-item${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>⏱ {formatClock(myClock)}</span>}
-        <span className="nl-hud-actions">
-          <button type="button" className="nl-chip-button" onClick={() => setPanel("table")}>Lihat meja</button>
-          <button type="button" className="nl-chip-button" onClick={() => setPanel("rules")}>📖 Aturan</button>
-          {snapshot.isHost && pub.phase !== "GAME_OVER" && <button type="button" className="nl-chip-button" disabled={busy} onClick={() => { if (window.confirm("Ulang permainan? Permainan yang berjalan dihentikan dan semua kembali ke lobi.")) void perform({ type: "restart-game" }); }}>🔄 Ulang game</button>}
-        </span>
-      </section>
+      {pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
+      <div className="nl-util">
+        <button type="button" className="nl-util-button" onClick={() => setPanel("rules")}><BookIcon /> Aturan</button>
+        <button type="button" className="nl-util-button" onClick={() => setPanel("table")}><TvIcon /> Lihat Meja</button>
+        <span className="nl-score"><TrophyIcon /> Poin Kamu: <b>{me?.scoreCount ?? 0}</b></span>
+      </div>
+
+      <TableCard pub={pub} viewerId={snapshot.playerId} />
 
       {pub.phase === "PLAYING" && (myTurn
-        ? <p className="nl-banner is-mine" role="status">GILIRAN KAMU! Pilih 1 kartu untuk dibuang {!pub.untimed && <span className={myClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(myClock)}</span>}</p>
-        : <p className="nl-banner" role="status">Menunggu giliran <b style={{ color: playerColorHex(turnPlayer?.color) }}>{turnPlayer?.name}</b>… {!pub.untimed && <span className={turnClock < CLOCK_WARNING_MS ? "is-low" : ""}>⏱ {formatClock(turnClock)}</span>}</p>)}
-      {pub.phase === "PLAYING" && pub.activeSuperStealByPlayerId && <p className="nl-steal-alert">⚡ SIAGA RAMPAS 9 (Milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}){myTurn ? ": kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu." : ""}</p>}
-      {(pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <section className="nl-panel nl-bust-panel"><TableBoard pub={pub} now={now} variant="sheet" viewerId={snapshot.playerId} /></section>}
+        ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dibuang</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
+        : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>)}
+      {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Rampas 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu.</p>}
+      {(pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <BustPanel pub={pub} viewerId={snapshot.playerId} now={now} />}
 
       {pub.phase !== "GAME_OVER" && <section className="nl-hand" aria-label="Kartu di tanganmu">
-        <div className="nl-hand-grid">
-          {hand.map((card) => <button key={card.id} type="button" className={`nl-hand-card${card.id === selectedId ? " is-selected" : ""}`} aria-pressed={card.id === selectedId} disabled={busy} aria-label={card.id === selectedId && myTurn ? `Buang ${card.label} ${card.indonesianTitle}` : `${card.label} ${card.indonesianTitle}`} onClick={() => tapCard(card.id)}><CardFace card={card} /></button>)}
+        <div className="nl-fan">
+          {hand.map((card, index) => <HandCard key={card.id} card={card} order={index} pose={(FAN_POSES[hand.length] ?? FAN_POSES[4])[index]} selected={card.id === selectedId} disabled={busy} onTap={() => tapCard(card.id)} ariaLabel={`${card.label}${effectName(card) ? ` ${effectName(card)}` : ""}: ${microDesc(card)}. ${card.id === selectedId ? (myTurn ? "Ketuk lagi untuk membuang." : "Belum giliranmu.") : "Ketuk untuk melihat dampaknya."}`} />)}
           {hand.length === 0 && <p className="nl-muted">Tanganmu kosong.</p>}
         </div>
-        {selected && preview && <div className={`nl-preview is-${preview.busts ? "bust" : preview.zone}`} role="status">
-          <p>Total akan menjadi <b>{preview.next}</b> ({preview.label})</p>
-          <small>{selected.indonesianDesc}</small>
-          <b className="nl-preview-next">{myTurn ? "Ketuk kartu ini sekali lagi atau tekan Konfirmasi untuk membuangnya." : "Belum giliranmu: kartu bisa dibuang saat giliranmu tiba."}</b>
-        </div>}
-        {!selected && myTurn && <p className="nl-muted nl-hint">Ketuk kartu untuk melihat hasilnya, ketuk lagi atau tekan Konfirmasi untuk membuangnya.</p>}
+        <div className="nl-tray">
+          {selected && preview && myTurn && pub.phase === "PLAYING"
+            ? <><p className={`nl-tray-total${preview.busts ? " is-bust" : preview.zone === "safe" ? "" : " is-warn"}`} role="status">{preview.busts && <WarnIcon />}<span>Total: <b>{pub.currentTotal}</b> → <b>{preview.next}</b> {preview.busts ? "(MELEDAK!)" : "(Aman)"}</span></p>
+              <button type="button" className={`nl-confirm-button${preview.busts ? " is-bust" : ""}`} disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Buang Kartu</button></>
+            : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dibuang saat giliranmu tiba." : myTurn ? "Ketuk kartu untuk melihat dampaknya pada total meja" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
+        </div>
       </section>}
-      {selected && myTurn && pub.phase === "PLAYING" && <div className="nl-confirm-bar"><button type="button" className="nl-confirm-button" disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Konfirmasi · Buang {selected.label}</button></div>}
 
       {pub.phase === "GAME_OVER" && snapshot.standings && <section className="nl-panel nl-final">
         <span className="section-kicker">PERMAINAN SELESAI</span>
-        <h2>{pub.endReason === "host-restart" ? "Permainan diulang" : pub.winnerIds.length > 1 ? "Juara Bersama!" : `${pub.players.find((player) => player.id === pub.winnerIds[0])?.name ?? "—"} juara!`}</h2>
+        <h2>{pub.endReason === "host-restart" ? "Permainan diulang" : pub.winnerIds.length > 1 ? "Juara bersama" : `${pub.players.find((player) => player.id === pub.winnerIds[0])?.name ?? "Pemain"} menang`}</h2>
         <p className="nl-muted">{END_REASONS[pub.endReason ?? ""] ?? ""}</p>
         <ol className="nl-standings">{snapshot.standings.map((row) => <li key={row.playerId} className={pub.winnerIds.includes(row.playerId) ? "is-winner" : ""} style={{ "--nl-player": playerColorHex(pub.players.find((player) => player.id === row.playerId)?.color) } as CSSProperties}><span>#{row.rank}</span><b>{row.name}{row.playerId === snapshot.playerId ? " (kamu)" : ""}</b><span>🏆 {row.score} kartu</span></li>)}</ol>
         <button type="button" className="nl-play-button" onClick={() => router.push(`/room/${roomCode}`)}>Kembali ke lobi →</button>
@@ -188,22 +192,34 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
       {stealOwner && <div className="nl-sheet-backdrop">
         <section className="nl-sheet nl-steal" role="dialog" aria-modal="true" aria-label="Pilih target Rampas 9">
-          <header className="nl-sheet-head nl-steal-head"><b>RAMPAS 9 BERHASIL!</b>{stealSeconds !== null && <span>{stealSeconds} dtk</span>}</header>
+          <header className="nl-sheet-head nl-steal-head"><b>Rampas 9 berhasil</b>{stealSeconds !== null && <span>{stealSeconds} dtk</span>}</header>
           <div className="nl-sheet-body">
-            <p>Pilih 1 lawan untuk dirampas hingga 9 kartu poinnya. Kalau waktu habis, lawan dengan poin terbanyak dipilih otomatis.</p>
-            <div className="nl-targets">{pub.stealTargetIds.map((id) => { const player = pub.players.find((item) => item.id === id); return player && <button key={id} type="button" className="nl-target" disabled={busy} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties} onClick={() => void perform({ type: "pick-steal-target", targetPlayerId: id })}><b>{player.name}</b><span>🏆 {player.scoreCount} kartu poin</span></button>; })}</div>
+            <p>Pilih 1 lawan untuk dirampas hingga 9 kartu poinnya. Kalau waktu habis, sistem memilih lawan dengan poin terbanyak.</p>
+            <div className="nl-targets">{pub.stealTargetIds.map((id) => { const player = pub.players.find((item) => item.id === id); return player && <button key={id} type="button" className="nl-target" disabled={busy} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties} onClick={() => void perform({ type: "pick-steal-target", targetPlayerId: id })}><b>{player.name}</b><span>{player.scoreCount} kartu poin</span></button>; })}</div>
           </div>
         </section>
       </div>}
 
       {panel === "table" && <div className="nl-sheet-backdrop" onClick={() => setPanel("none")}>
-        <section className="nl-sheet" role="dialog" aria-modal="true" aria-label="Keadaan meja" onClick={(event) => event.stopPropagation()}>
-          <header className="nl-sheet-head"><b>{statusLine(pub, now, snapshot.playerId)}</b><button type="button" className="nl-icon-button" aria-label="Tutup panel meja" autoFocus onClick={() => setPanel("none")}>✕</button></header>
-          <div className="nl-sheet-body"><TableBoard pub={pub} now={now} variant="sheet" viewerId={snapshot.playerId} showStatus={false} /></div>
+        <section className="nl-sheet" role="dialog" aria-modal="true" aria-label="Papan Meja" onClick={(event) => event.stopPropagation()}>
+          <header className="nl-sheet-head"><b className="nl-sheet-title">Papan Meja</b>{(() => { const pill = turnPill(pub, snapshot.playerId); return pill && <span className={`nl-turn-pill${pill.mine ? " is-mine" : ""}`}>{pill.mine && <i className="nl-blink" aria-hidden="true" />}{pill.text}</span>; })()}<button type="button" className="nl-icon-button" aria-label="Tutup Papan Meja" autoFocus onClick={() => setPanel("none")}>✕</button></header>
+          <div className="nl-sheet-body"><TableSheetBody pub={pub} viewerId={snapshot.playerId} now={now} /></div>
         </section>
       </div>}
       {panel === "rules" && <RulesSheet onClose={() => setPanel("none")} />}
-    </>}
-    <footer className="footer"><span>PARTYQUEST <span className="footer-star">✦</span> NINE LIVES</span><span>Kartu lawan tidak pernah dikirim ke HP-mu</span></footer>
+      {panel === "host" && <div className="nl-sheet-backdrop" onClick={() => { setPanel("none"); setHostConfirm(false); }}>
+        <section className="nl-sheet" role="dialog" aria-modal="true" aria-label="Menu host" onClick={(event) => event.stopPropagation()}>
+          <header className="nl-sheet-head"><b>Menu Host</b><button type="button" className="nl-icon-button" aria-label="Tutup menu host" autoFocus onClick={() => { setPanel("none"); setHostConfirm(false); }}>✕</button></header>
+          <div className="nl-sheet-body nl-host-body">
+            {pub.phase === "GAME_OVER" ? <p className="nl-muted">Permainan sudah selesai. Kembali ke lobi untuk mulai lagi.</p> : !hostConfirm
+              ? <button type="button" className="nl-host-action" onClick={() => setHostConfirm(true)}><b>Ulang game</b><small>Hentikan permainan ini dan kembalikan semua pemain ke lobi.</small></button>
+              : <div className="nl-host-confirm" role="alertdialog" aria-label="Konfirmasi ulang game">
+                <p><b>Ulang permainan?</b> Skor ronde ini hilang dan semua pemain kembali ke lobi. Host bisa mengganti mode lalu mulai lagi.</p>
+                <div className="nl-host-confirm-row"><button type="button" className="nl-chip-button" onClick={() => setHostConfirm(false)}>Batal</button><button type="button" className="nl-danger-button" disabled={busy} onClick={() => { setHostConfirm(false); setPanel("none"); void perform({ type: "restart-game" }); }}>Ya, ulang game</button></div>
+              </div>}
+          </div>
+        </section>
+      </div>}
+    </div>}
   </main>;
 }
