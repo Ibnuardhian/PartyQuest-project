@@ -13,8 +13,8 @@ function numberTitle(value: number) {
 
 const EFFECT_TEXT: Record<CardEffect, { title: (value: number) => string; desc: (value: number) => string }> = {
   NONE: { title: numberTitle, desc: (value) => value === 0 ? "Total meja tetap." : value < 0 ? `Total meja berkurang ${-value}.` : `Total meja bertambah ${value}.` },
-  REVERSE: { title: () => "PUTAR BALIK", desc: (value) => `${value === 0 ? "Total meja tetap" : `Total meja bertambah ${value}`}, lalu arah giliran berbalik.` },
-  SKIP: { title: () => "LEWATI", desc: (value) => `Total meja bertambah ${value}, lalu 1 pemain berikutnya dilewati.` },
+  REVERSE: { title: () => "REVERSE", desc: (value) => `${value === 0 ? "Total meja tetap" : `Total meja bertambah ${value}`}, lalu arah giliran berbalik.` },
+  SKIP: { title: () => "SKIP", desc: (value) => `Total meja bertambah ${value}, lalu 1 pemain berikutnya dilewati.` },
   SUPER_STEAL: { title: () => "RAMPAS 9", desc: (value) => `${value === 0 ? "Total meja tetap" : `Total meja bertambah ${value}`}. Jika pemain berikutnya langsung meledak, rampas hingga 9 kartu poin dari lawan pilihanmu.` },
   SET_TO_0: { title: () => "Reset Total Jadi 0", desc: () => "Total meja langsung menjadi 0." },
   SET_TO_9: { title: () => "Langsung Jadi 9!", desc: () => "Total meja langsung menjadi 9." },

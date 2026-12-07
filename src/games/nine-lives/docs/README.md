@@ -50,7 +50,7 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 | K1 | **Game bisa dimainkan 2 pemain.** | Perlu minimal pemain per game (Nine Lives = 2) dan migrasi constraint `max_players` (saat ini 3–16). Werewolf dan Undercover tidak berubah. | `04` §6 |
 | K2 | **Tambah 2 warna pemain** (Cyan `#06B6D4`, Lime `#84CC16`; bukan merah) sehingga ada 8 warna. | Perlu pilihan warna per room di platform. | `03` §1.4 |
 | K3 | **Waktu bermain per game, bukan per giliran, seperti jam catur.** Tiap pemain punya total **3 menit** (host dapat mengubah). Hitungan mundur hanya berjalan di giliran pemain itu dan berhenti begitu ia selesai memainkan kartu. | Menggantikan timer per giliran. Engine dan view butuh sisa waktu per pemain. | `02` R4, `04` §3–4 |
-| K4 | **Penerima rampasan = pemain yang terakhir memainkan kartu** (bukan tetangga kursi), termasuk saat ada Putar Balik atau Lewati. | Mengikat `lastPlayedByPlayerId`. | `02` R1 |
+| K4 | **Penerima rampasan = pemain yang terakhir memainkan kartu** (bukan tetangga kursi), termasuk saat ada Reverse atau Skip. | Mengikat `lastPlayedByPlayerId`. | `02` R1 |
 | K5 | **Mode Cepat 2 pemain ditunda** dari MVP. | Hanya dek standar 91 kartu; tidak ada `deckMode`. | `02` R6 |
 
 | # | Keputusan | Detail |

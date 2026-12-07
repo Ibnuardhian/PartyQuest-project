@@ -62,7 +62,7 @@ export const SUPER_STEAL_MAX = 9;
 /** K10: picking a Rampas 9 victim has its own timer and does not use the player's clock. */
 export const SUPER_STEAL_SELECT_MS = 10_000;
 /** Pause after a bust so screens can show the explosion before the next round. */
-export const BUST_ANIMATION_MS = 3_000;
+export const BUST_ANIMATION_MS = 7_000;
 
 export interface PublicPlayer {
   id: string;

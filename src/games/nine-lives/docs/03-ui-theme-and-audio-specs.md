@@ -89,7 +89,7 @@ Layar TV dirancang untuk resolusi **1920x1080 (Full HD)** maupun **4K** dengan t
 |   Tumpukan Poin: 9                 |                   |           Tumpukan Poin: 2|
 |                              [DRAW PILE]         [DISCARD PILE]                   |
 |                              Sisa: 38 Kartu      Jarahan: 6 Kartu                 |
-|   [PEMAIN 5]                 Kartu ke-21/59      Terakhir: +3 LEWATI              |
+|   [PEMAIN 5]                 Kartu ke-21/59      Terakhir: +3 SKIP              |
 |   Kartu Tangan: 4                                                  [PEMAIN 4]     |
 |   Tumpukan Poin: 4               [BANNER STATUS: GILIRAN RAKA]     Kartu Tangan: 4|
 |                                                                    Tumpukan Poin: 8|
@@ -112,7 +112,7 @@ Layar TV dirancang untuk resolusi **1920x1080 (Full HD)** maupun **4K** dengan t
    - Menampilkan visual **1 kartu teratas** yang baru saja dimainkan (lengkap dengan warna asli cerah, bingkai putih, angka, dan label efeknya).
    - Menampilkan pil warna-warni mencolok **"Potensi Jarahan: X Kartu"** di atas tumpukan buangan.
 4. **Indikator Arah Putaran & Status Aktif:**
-   - Cincin panah melingkar di sekitar meteran angka yang berputar searah jarum jam (`↻`) atau berbalik arah secara dramatis (`↺`) saat kartu **PUTAR BALIK** dimainkan.
+   - Cincin panah melingkar di sekitar meteran angka yang berputar searah jarum jam (`↻`) atau berbalik arah secara dramatis (`↺`) saat kartu **REVERSE** dimainkan.
    - Jika kartu **RAMPAS 9** baru saja dimainkan dan masih aktif untuk giliran saat ini, muncul pil peringatan warna ungu-emas: **`⚡ SIAGA RAMPAS 9 (Milik [Nama Pemain])`**.
 5. **Kartu Status Pemain (*Player Pods*):**
    - Tersusun melingkar mengikuti urutan duduk/giliran dengan latar putih bersih `#FFFFFF`, border warna pemain saat gilirannya aktif, ikon jumlah kartu di tangan (`🂠 x4`), dan angka besar **Tumpukan Poin (`🏆 X Kartu`)**.
@@ -133,7 +133,7 @@ Antarmuka HP dirancang *mobile-first* (orientasi portrait), berlatar putih bersi
    - Saat giliran sendiri: Banner warna cerah kontras tinggi **"GILIRAN KAMU! Pilih 1 kartu untuk dibuang"** disertai getaran *haptic* singkat di HP.
 3. **Area 4 Kartu Tangan (*Rendered Colorful Card Hand*):**
    - Menampilkan hingga 4 kartu milik pemain dalam tata letak grid 2x2 atau kipas yang mudah dijangkau jempol.
-   - Setiap kartu memiliki bingkai luar putih bersih dan isi kartu warna-warni cerah sesuai palet dek asli (Ungu, Biru, Hijau, Kuning, Oranye, Merah Oranye, Merah Muda, Pink Ungu), angka besar di sudut dan tengah, serta label efek Bahasa Indonesia (`PUTAR BALIK`, `LEWATI`, `RAMPAS 9`, `SET KE 0`, `SET KE 9`).
+   - Setiap kartu memiliki bingkai luar putih bersih dan isi kartu warna-warni cerah sesuai palet dek asli (Ungu, Biru, Hijau, Kuning, Oranye, Merah Oranye, Merah Muda, Pink Ungu), angka besar di sudut dan tengah, serta label efek Bahasa Indonesia (`REVERSE`, `SKIP`, `RAMPAS 9`, `SET KE 0`, `SET KE 9`).
    - **Konfirmasi 2-Langkah (*Tap to Preview* lalu *Tap "Buang Kartu Ini"*):** Saat kartu diketuk sekali, kartu terangkat dan menampilkan kotak pratinjau hasil (misal: *"Total akan menjadi **9** (Aman)"* berlatar hijau/kuning pastel, atau *"Total akan menjadi **11** (⚠️ KAMU AKAN MELEDAK!)"* berlatar merah pastel), lalu tombol **"BUANG KARTU INI"** muncul untuk mengeksekusi.
 4. **Modal Pemilihan Target *RAMPAS 9* (*Super Steal Modal*):**
    - Ketika pemain berstatus *Siaga Rampas 9* berhasil membuat pemain berikutnya meledak, muncul modal putih bersih dengan header ungu-emas di HP pemilik *Rampas 9*:
@@ -154,8 +154,8 @@ Seluruh efek suara diputar terpusat melalui **speaker TV** dengan tombol *Mute/U
 | Momen / Kejadian | Efek Suara (*SFX*) | Tujuan Pengalaman Pemain |
 | :--- | :--- | :--- |
 | **Kartu Biasa Dimainkan** | *Card flick / crisp snap* | Memberi umpan balik taktil setiap giliran berjalan. |
-| **PUTAR BALIK (*Reverse*)** | *Record rewind / whoosh balik* | Menegaskan perubahan arah putaran secara instan. |
-| **LEWATI (*Skip*)** | *Jump / boing taktis* | Memberi sinyal audio bahwa 1 pemain dilewati. |
+| **REVERSE (*Reverse*)** | *Record rewind / whoosh balik* | Menegaskan perubahan arah putaran secara instan. |
+| **SKIP (*Skip*)** | *Jump / boing taktis* | Memberi sinyal audio bahwa 1 pemain dilewati. |
 | **SET KE 0 / SET KE 9** | *Power down (0)* / *Alarm chime (9)* | Menandai perubahan total angka yang drastis. |
 | **RAMPAS 9 Dipasang** | *Electric charge / tension hum* | Meningkatkan ketegangan untuk pemain berikutnya. |
 | **Total Meja = 8** | *Heartbeat* pelan (60 BPM) | Memicu detak jantung pemain saat mendekati batas. |

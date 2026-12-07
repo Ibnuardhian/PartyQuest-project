@@ -18,7 +18,7 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: "tujuan",
     title: "Tujuan Permainan",
     items: [
-      "Kumpulkan kartu poin sebanyak mungkin sampai permainan selesai. Setiap giliran kamu membuang satu kartu, dan total di meja harus tetap 9 atau kurang. Kalau total menjadi 10 atau lebih, kamu meledak, dan pemain yang main tepat sebelum kamu mengambil kartu poinmu."
+      "Kumpulkan kartu poin sebanyak mungkin sampai permainan selesai. Setiap giliran kamu memainkan satu kartu, dan total di meja harus tetap 9 atau kurang. Kalau total menjadi 10 atau lebih, kamu meledak, dan pemain yang main tepat sebelum kamu mengambil kartu poinmu."
     ],
   },
   {
@@ -38,8 +38,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       `Satu permainan memakai ${DECK_SIZE} kartu.`,
       `${EXPECTED_COMPOSITION.plain} kartu angka biasa, dari -2 sampai +7. Kartu minus menurunkan total meja.`,
       `${EXPECTED_COMPOSITION.superSteal} kartu RAMPAS 9 (nilai +0 sampai +5, dan +8).`,
-      `${EXPECTED_COMPOSITION.skip} kartu LEWATI (nilai +1, +2, +3, +5, dan +6).`,
-      `${EXPECTED_COMPOSITION.reverse} kartu PUTAR BALIK (nilai +0 sampai +4).`,
+      `${EXPECTED_COMPOSITION.skip} kartu SKIP (nilai +1, +2, +3, +5, dan +6).`,
+      `${EXPECTED_COMPOSITION.reverse} kartu REVERSE (nilai +0 sampai +4).`,
       `${EXPECTED_COMPOSITION.setTotal} kartu pengubah total: 4 kartu SET KE 0 dan 4 kartu SET KE 9.`
     ],
   },
@@ -81,8 +81,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: "kartu-khusus",
     title: "Daftar 5 Kartu Spesial",
     items: [
-      "PUTAR BALIK: nilai kartu masuk ke total meja, lalu arah giliran berbalik. Pemain yang tadinya main setelahmu sekarang main sebelummu.",
-      "LEWATI: nilai kartu masuk ke total meja, lalu satu pemain berikutnya dilewati. Dalam permainan 2 orang, giliran kembali kepadamu.",
+      "REVERSE: nilai kartu masuk ke total meja, lalu arah giliran berbalik. Pemain yang tadinya main setelahmu sekarang main sebelummu.",
+      "SKIP: nilai kartu masuk ke total meja, lalu satu pemain berikutnya dilewati. Dalam permainan 2 orang, giliran kembali kepadamu.",
       "SET KE 0: total meja langsung menjadi 0, berapa pun sebelumnya.",
       "SET KE 9: total meja langsung menjadi 9. Pemain berikutnya hanya bisa aman dengan kartu bernilai 0 atau minus.",
       "RAMPAS 9: nilai kartu masuk ke total meja dan mengaktifkan Siaga Rampas 9. Kalau pemain berikutnya langsung meledak, kamu memilih satu lawan untuk dirampas hingga 9 kartu poinnya, ditambah seluruh isi Pot. Kalau pemain berikutnya selamat, efeknya hangus."
@@ -113,8 +113,8 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
 
 /** Aturan Kilat (30 Detik) untuk bottom sheet di halaman bergabung. */
 export const QUICK_RULES: readonly string[] = [
-  "Buang 1 kartu tiap giliran dan jaga total meja di 9 atau kurang.",
+  "Mainkan 1 kartu tiap giliran dan jaga total meja di 9 atau kurang.",
   "Total 10 atau lebih berarti meledak: pemain sebelummu merampas 4 kartu poinmu dan seluruh isi Pot.",
-  "Kartu spesial: PUTAR BALIK, LEWATI, SET KE 0, SET KE 9, dan RAMPAS 9.",
+  "Kartu spesial: REVERSE, SKIP, SET KE 0, SET KE 9, dan RAMPAS 9.",
   "Pemilik kartu terbanyak di Tumpukan Poin saat permainan berakhir menang."
 ];

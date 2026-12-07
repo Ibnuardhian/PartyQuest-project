@@ -6,14 +6,14 @@ import { BoltIcon, BookIcon, BurstIcon, CardsIcon, TrophyIcon } from "@/games/ni
 
 /** Real card colors for the special-card chips (deck master data). */
 const SPECIAL_COLORS: Record<string, string> = {
-  "PUTAR BALIK": "#2563EB",
-  "LEWATI": "#EA580C",
+  "REVERSE": "#2563EB",
+  "SKIP": "#EA580C",
   "SET KE 0": "#6D28D9",
   "SET KE 9": "#581C87",
   "RAMPAS 9": "#D946EF",
 };
 const QUICK_ICONS = [<CardsIcon key="c" />, <BurstIcon key="b" />, <BoltIcon key="z" />, <TrophyIcon key="t" />];
-const EMPHASIS = /(9 atau kurang|10 atau lebih|meledak|4 kartu poin|Pot|PUTAR BALIK|LEWATI|SET KE 0|SET KE 9|RAMPAS 9|Tumpukan Poin|menang)/g;
+const EMPHASIS = /(9 atau kurang|10 atau lebih|meledak|4 kartu poin|Pot|REVERSE|SKIP|SET KE 0|SET KE 9|RAMPAS 9|Tumpukan Poin|menang)/g;
 
 /** Bolds the key terms of a short rule so the sheet can be scanned. */
 function emphasize(text: string): ReactNode[] {
