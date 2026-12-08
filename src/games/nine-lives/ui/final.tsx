@@ -68,8 +68,17 @@ export function trackRecord(pub: Pick<NineLivesPublicState, "players" | "stats">
   return lines;
 }
 
+/** Most telling first: category leaders, then the bust streak and a clean game, then the ordinary lines. */
+const BADGE_ORDER = ["Perampok", "Raja Copet", "Raja Petasan", "Langganan Meledak", "Kucing Sakti", "Pemburu Pot", "Tangan Panjang", "Sumbu Pendek"];
+
+/** The one badge a player gets: their most telling track-record line. */
+export function trackBadge(pub: Pick<NineLivesPublicState, "players" | "stats">, playerId: string): TrackLine | null {
+  const rank = (line: TrackLine) => BADGE_ORDER.indexOf(line.title);
+  return [...trackRecord(pub, playerId)].sort((a, b) => rank(a) - rank(b))[0] ?? null;
+}
+
 export function TrackBadges({ pub, playerId }: { pub: Pick<NineLivesPublicState, "players" | "stats">; playerId: string }) {
-  const lines = trackRecord(pub, playerId);
-  if (lines.length === 0) return null;
-  return <span className="nl-track-badges">{lines.map((line) => <span key={line.title} className={`nl-track-badge is-${line.kind}`} title={line.text}><b>{line.title}</b><span>{line.text}</span></span>)}</span>;
+  const line = trackBadge(pub, playerId);
+  if (!line) return null;
+  return <span className="nl-track-badges"><span className={`nl-track-badge is-${line.kind}`}><b>{line.title}</b><span>{line.text}</span></span></span>;
 }

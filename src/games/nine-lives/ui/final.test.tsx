@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { NineLivesPublicState, PlayerStats } from "@/games/nine-lives/contract";
 import { createNineLivesGame } from "@/games/nine-lives/engine/engine";
-import { finalTitle, rankPlayers, trackRecord, TvLeaderboard } from "@/games/nine-lives/ui/final";
+import { finalTitle, rankPlayers, trackBadge, trackRecord, TvLeaderboard } from "@/games/nine-lives/ui/final";
 import { TvBoard } from "@/games/nine-lives/ui/tv-board";
 
 const players = [{ id: "p1", name: "Ayu" }, { id: "p2", name: "Budi" }, { id: "p3", name: "Citra" }];
@@ -35,13 +35,21 @@ describe("final standings", () => {
     expect(trackRecord({ ...over(), stats: undefined }, "p1")).toEqual([]);
   });
 
+  it("gives each player exactly one badge, the most telling one", () => {
+    expect(trackBadge(over(), "p1")?.title).toBe("Raja Petasan");
+    expect(trackBadge(over(), "p2")?.title).toBe("Perampok");
+    expect(trackBadge(over(), "p3")?.title).toBe("Kucing Sakti");
+    const html = renderToStaticMarkup(<TvLeaderboard pub={over()} />);
+    expect(html.match(/class="nl-track-badge /g)).toHaveLength(3);
+  });
+
   it("shows the leaderboard on the TV at game over", () => {
     const html = renderToStaticMarkup(<TvBoard pub={over()} now={null} />);
     expect(html).toContain("PERMAINAN SELESAI");
     expect(html).toContain("Citra menang!");
-    expect(html).toContain("Langganan Meledak");
-    expect(html).toContain("Meledak 3x berturut-turut");
+    expect(html).toContain("Raja Petasan");
     expect(html).toContain("Perampok");
+    expect(html).not.toContain("Langganan Meledak");
     expect(html).toContain("(Tertinggi)");
     expect(html).toContain("is-winner");
     expect(renderToStaticMarkup(<TvLeaderboard pub={over()} />)).not.toContain("nl-tv-arena");
