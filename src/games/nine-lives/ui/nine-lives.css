@@ -243,7 +243,11 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-tray .nl-hint { flex: 1; padding: 8px 12px; border-radius: 999px; background: #ffffffe6; box-shadow: 0 1px 3px #0f172a1f; }
 .nl-tray-total { flex: 1; min-width: 0; height: 48px; margin: 0; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 14px; background: #f1f5f9; color: #0f172a; font-size: 13px; font-weight: 700; line-height: 1.2; }
 .nl-tray-total > b { flex: none; padding: 2px 8px; border-radius: 999px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 800; }
-.nl-tray-total > span { min-width: 0; }
+.nl-tray-total > span { min-width: 0; flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* What the selected card makes the table total (the only place the phone shows it, also with a TV). */
+.nl-tray-next { flex: none; padding: 3px 8px; border-radius: 999px; font-style: normal; font-size: 12px; font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; background: #ecfdf5; color: #047857; }
+.nl-tray-next.is-warning { background: #fffbeb; color: #b45309; } .nl-tray-next.is-critical { background: #fff7ed; color: #c2410c; }
+.nl-tray-next.is-danger { background: #fef2f2; color: #b91c1c; } .nl-tray-next.is-bust { background: #ef4444; color: #fff; }
 .nl-tray-total b { font-weight: 900; font-variant-numeric: tabular-nums; }
 .nl-pc-center { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-width: 0; text-align: center; }
 .nl-pc-num { font-size: clamp(32px, 10cqw, 44px); font-weight: 900; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px #0003; }

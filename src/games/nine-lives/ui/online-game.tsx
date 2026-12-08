@@ -199,7 +199,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         </div>
         <div className="nl-tray">
           {selected && preview && myTurn && pub.phase === "PLAYING"
-            ? <><p className="nl-tray-total" role="status"><b>{effectName(selected) ?? selected.label}</b><span>{microDesc(selected)}</span></p>
+            ? <><p className="nl-tray-total" role="status"><b>{effectName(selected) ?? selected.label}</b><span>{microDesc(selected)}</span><em className={`nl-tray-next is-${preview.busts ? "bust" : preview.zone}`}>{preview.busts ? `Total ${preview.next}, meledak` : `Total jadi ${preview.next}`}</em></p>
               <button type="button" className="nl-confirm-button" disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Mainkan Kartu</button></>
             : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dimainkan saat giliranmu tiba." : myTurn ? "Ketuk kartu untuk melihat dampaknya pada total meja" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
         </div>
