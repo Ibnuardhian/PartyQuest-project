@@ -23,6 +23,8 @@
    device-like height and scrolls inside, so those overlays sit over what is visible, as on a real device. */
 .dev-frame { position: relative; contain: layout paint; min-height: 0; }
 .dev-screen { height: 100%; overflow: auto; overscroll-behavior: contain; container-type: size; }
+/* A game screen sized to the window (min-height: 100dvh) fills the frame instead, so nothing scrolls past its content. */
+.dev-frame .dev-screen > * { min-height: 100%; }
 @media (max-width: 1100px) { .dev-sandbox { height: auto; } .dev-frame { flex: none; height: 82dvh; } }
 .dev-index { max-width: 640px; margin: 48px auto; padding: 0 16px; color: #e2e8f0; display: grid; gap: 10px; }
 .dev-index a { display: block; padding: 14px 16px; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; text-decoration: none; background: #111a2d; }
