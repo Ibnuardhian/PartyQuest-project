@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { parsePreference, resolveTheme, THEME_STORAGE_KEY, type ThemePreference } from "@/lib/theme";
 
 const LIGHT_QUERY = "(prefers-color-scheme: light)";
@@ -28,7 +28,10 @@ const OPTIONS: Array<{ value: ThemePreference; label: string; icon: ReactNode }>
   { value: "system", label: "Ikuti sistem", icon: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg> },
 ];
 
-/** Light / dark / system switch for the platform pages; the choice is remembered on this device. */
+/** Light → dark → system → light. */
+const NEXT: Record<ThemePreference, ThemePreference> = { light: "dark", dark: "system", system: "light" };
+
+/** One button that cycles light, dark, and system for the platform pages; the choice is remembered on this device. */
 export function ThemeSwitch() {
   const preference = useSyncExternalStore(subscribe, readPreference, () => "system" as ThemePreference);
 
@@ -41,23 +44,15 @@ export function ThemeSwitch() {
     return () => query.removeEventListener("change", onChange);
   }, [preference]);
 
-  function choose(value: ThemePreference) {
+  function cycle() {
+    const value = NEXT[preference];
     try { localStorage.setItem(THEME_STORAGE_KEY, value); } catch { /* private mode: still applies for this visit */ }
     apply(value);
   }
 
-  // Radio-group keys: arrows move and select, Tab enters on the checked option only.
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const index = OPTIONS.findIndex((option) => option.value === preference);
-    const next = OPTIONS[(index + step + OPTIONS.length) % OPTIONS.length];
-    choose(next.value);
-    event.currentTarget.querySelector<HTMLButtonElement>(`[data-value="${next.value}"]`)?.focus();
-  }
-
-  return <div className="theme-switch" role="radiogroup" aria-label="Tema tampilan" onKeyDown={onKeyDown}>
-    {OPTIONS.map((option) => <button key={option.value} type="button" role="radio" data-value={option.value} aria-checked={preference === option.value} tabIndex={preference === option.value ? 0 : -1} aria-label={option.label} title={option.label} className="theme-switch-option" onClick={() => choose(option.value)}>{option.icon}</button>)}
-  </div>;
+  const current = OPTIONS.find((option) => option.value === preference) ?? OPTIONS[2]!;
+  const next = OPTIONS.find((option) => option.value === NEXT[preference])!;
+  return <button type="button" className="theme-switch" aria-label={`Tema: ${current.label}. Ketuk untuk beralih ke ${next.label}`} title={`Tema: ${current.label} (ketuk untuk ${next.label})`} onClick={cycle}>
+    {current.icon}<span className="theme-switch-label">{current.label}</span>
+  </button>;
 }
