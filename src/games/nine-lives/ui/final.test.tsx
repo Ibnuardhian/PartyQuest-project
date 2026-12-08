@@ -29,9 +29,9 @@ describe("final standings", () => {
 
   it("gives every track-record line a nickname, the strongest one to the category leader", () => {
     const lines = (id: string) => trackRecord(over(), id).map((line) => `${line.title}: ${line.text}`);
-    expect(lines("p1")).toEqual(["Raja Petasan: Meledak 5x, paling sering", "Langganan Meledak: Meledak 3x berturut-turut", "Pemburu Pot: Rampasan terbesar 6 poin dalam 1 giliran"]);
-    expect(lines("p2")).toEqual(["Sumbu Pendek: Meledak 1x", "Perampok: Rampasan terbesar 25 poin dalam 1 giliran (Tertinggi)", "Raja Copet: Mencuri 9 poin lawan"]);
-    expect(lines("p3")).toEqual(["Kucing Sakti: Tidak pernah meledak", "Pemburu Pot: Rampasan terbesar 13 poin dalam 1 giliran", "Tangan Panjang: Mencuri 4 poin lawan"]);
+    expect(lines("p1")).toEqual(["Raja Petasan: Meledak 5x, paling sering", "Langganan Meledak: Meledak 3x berturut-turut", "Pemburu Pot: Curian terbesar 6 poin dalam 1 giliran"]);
+    expect(lines("p2")).toEqual(["Sumbu Pendek: Meledak 1x", "Perampok: Curian terbesar 25 poin dalam 1 giliran (Tertinggi)", "Raja Copet: Mencuri 9 poin lawan"]);
+    expect(lines("p3")).toEqual(["Kucing Sakti: Tidak pernah meledak", "Pemburu Pot: Curian terbesar 13 poin dalam 1 giliran", "Tangan Panjang: Mencuri 4 poin lawan"]);
     expect(trackRecord({ ...over(), stats: undefined }, "p1")).toEqual([]);
   });
 

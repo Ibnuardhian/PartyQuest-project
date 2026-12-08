@@ -20,10 +20,10 @@ describe("TvBoard", () => {
     expect(html.match(/nl-tv-conn/g)).toHaveLength(2);
   });
 
-  it("points the connectors back after a reverse and names the Rampas 9 owner", () => {
+  it("points the connectors back after a reverse and names the Curi 9 owner", () => {
     const html = renderToStaticMarkup(<TvBoard pub={{ ...base(), direction: -1, activeSuperStealByPlayerId: "p3" }} now={null} />);
     expect(html).toContain("nl-tv-conn is-back");
-    expect(html).toContain("SIAGA RAMPAS 9 · MILIK CITRA");
+    expect(html).toContain("SIAGA CURI 9 · MILIK CITRA");
   });
 
   it("turns the circle red and explains the loot on a bust", () => {
@@ -32,7 +32,7 @@ describe("TvBoard", () => {
     expect(html).toContain("is-bust");
     expect(html).toContain("14!");
     expect(html).toContain("Budi meledak!");
-    expect(html).toContain("Citra merampas 4 poin Budi + 9 kartu Pot (Total +13 Poin)");
+    expect(html).toContain("Citra mencuri 4 poin Budi + 9 kartu Pot (Total +13 Poin)");
     expect(html).toContain("MELEDAK</i>");
   });
 

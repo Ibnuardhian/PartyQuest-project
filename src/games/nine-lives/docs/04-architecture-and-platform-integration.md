@@ -35,7 +35,7 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 | Intent | Siapa | Syarat |
 | --- | --- | --- |
 | `play-card { cardId }` | Pemain giliran aktif | Fase `PLAYING`, kartu ada di tangannya |
-| `pick-steal-target { playerId }` | Pemilik Rampas 9 | Fase `SUPER_STEAL_SELECT`, target bukan diri sendiri dan punya poin |
+| `pick-steal-target { playerId }` | Pemilik Curi 9 | Fase `SUPER_STEAL_SELECT`, target bukan diri sendiri dan punya poin |
 | `start` | Host | Lobi, minimal 2 pemain siap |
 | `return-to-lobby` | Pemain | Aturan rematch platform |
 | `restart-game` | Host | Menghentikan permainan berjalan tanpa pemenang (`host-restart`); semua kembali ke lobi |
@@ -64,13 +64,13 @@ Pendaftaran: `src/games/registry.ts` (UI), `src/games/online-registry.ts` (adapt
 Perilaku pengkodean mengikuti Undercover dan Werewolf:
 
 1. Satu adapter `OnlineGameServer` (`server/online.ts`) yang sama dipakai produksi dan sandbox `/dev`. Tidak ada tiruan aturan di sandbox.
-2. Semua logika waktu memakai `now` dari konteks intent (`{ userId, isHost, now, onlineUserIds }`), bukan `Date.now()`, supaya tombol **Jeda waktu** dan **Mundur 1/5 langkah** di sandbox mengendalikan jam catur dan timer Rampas 9.
+2. Semua logika waktu memakai `now` dari konteks intent (`{ userId, isHost, now, onlineUserIds }`), bukan `Date.now()`, supaya tombol **Jeda waktu** dan **Mundur 1/5 langkah** di sandbox mengendalikan jam catur dan timer Curi 9.
 3. Pendaftaran: `registry.ts`, `online-registry.ts`, `dev-games.ts`, `dev-benches.tsx`.
 4. Folder `dev/` berisi `bots.ts` (pemain pengganti), `nine-lives-bench.tsx` (membungkus `AdapterBench` dengan judul, adapter, layar HP, bot, dan settings default), serta tes. Layar TV menerima prop `dev` seperti Werewolf.
-5. Bot minimal: pemain aman (kartu terendah yang tidak meledak), pemain nekat (acak), dan pemain yang sengaja membuat meledak, agar jalur Rampas 9 dan Juara Bersama bisa dicoba cepat.
-6. Opsional (seperti bench kustom Werewolf): panel **plot kartu** untuk mengatur tangan pemain, total meja, dan isi Draw Pile agar kasus ekstrem (total 9, Rampas 9, Draw Pile habis) bisa dicoba langsung. Bench ini wajib memvalidasi plot terhadap dek 91 kartu.
+5. Bot minimal: pemain aman (kartu terendah yang tidak meledak), pemain nekat (acak), dan pemain yang sengaja membuat meledak, agar jalur Curi 9 dan Juara Bersama bisa dicoba cepat.
+6. Opsional (seperti bench kustom Werewolf): panel **plot kartu** untuk mengatur tangan pemain, total meja, dan isi Draw Pile agar kasus ekstrem (total 9, Curi 9, Draw Pile habis) bisa dicoba langsung. Bench ini wajib memvalidasi plot terhadap dek 91 kartu.
 7. `/dev` aktif di development; di produksi 404 kecuali `ENABLE_DEV_TOOLS=1` atau `DEV_TOOLS_PASSWORD` diisi (di balik halaman password); platform tidak mengimpor aturan game.
 
 ## 8. Testing dan verifikasi
 
-Vitest untuk engine (91 kartu, rampasan, kasus ekstrem), adapter (privasi, intent palsu, pemain bukan giliran), dan UI penting. Verifikasi dengan Docker: `docker compose run --rm web sh -c "npx tsc --noEmit && npx eslint . --quiet && npx vitest run"`.
+Vitest untuk engine (91 kartu, curian, kasus ekstrem), adapter (privasi, intent palsu, pemain bukan giliran), dan UI penting. Verifikasi dengan Docker: `docker compose run --rm web sh -c "npx tsc --noEmit && npx eslint . --quiet && npx vitest run"`.

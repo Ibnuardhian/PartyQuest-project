@@ -133,9 +133,9 @@ export function LootScene({ pub, viewerId }: { pub: NineLivesPublicState; viewer
   const chips = Math.min(bust.stolenScoreCards, 9) + Math.min(bust.sweptDiscardCards, 10);
   return <div className="nl-scene" role="status" aria-label={`${name(bust.receiverPlayerId)} mendapat ${gain} poin`}>
     <div className="nl-scene-stage">
-      {bust.superSteal && <span className="nl-scene-tag">RAMPAS 9</span>}
+      {bust.superSteal && <span className="nl-scene-tag">CURI 9</span>}
       <div className="nl-scene-sources">
-        {victim && <div ref={victimRef} className="nl-scene-card is-loss" style={{ "--nl-player": colorOf(victim) } as CSSProperties}><span className="nl-scene-name"><i className="nl-dot" />{name(victim)}</span><b>-{bust.stolenScoreCards}</b><small>poin dirampas</small></div>}
+        {victim && <div ref={victimRef} className="nl-scene-card is-loss" style={{ "--nl-player": colorOf(victim) } as CSSProperties}><span className="nl-scene-name"><i className="nl-dot" />{name(victim)}</span><b>-{bust.stolenScoreCards}</b><small>poin dicuri</small></div>}
         {bust.sweptDiscardCards > 0 && <div ref={potRef} className="nl-scene-card is-pot"><span className="nl-scene-name">Pot</span><b>+{bust.sweptDiscardCards}</b><small>kartu disapu</small></div>}
       </div>
       <div ref={receiverRef} className="nl-scene-card is-gain" style={{ "--nl-player": colorOf(bust.receiverPlayerId) } as CSSProperties}>

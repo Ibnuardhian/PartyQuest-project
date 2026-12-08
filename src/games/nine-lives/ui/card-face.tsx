@@ -26,7 +26,7 @@ export function SkipIcon({ size = 20, label = "Skip" }: { size?: number; label?:
 /** Short effect badge (docs/03 §3.1); plain number cards and REVERSE (an icon) have none. */
 export function effectBadge(card: Pick<Card, "effect">) {
   switch (card.effect) {
-    case "SUPER_STEAL": return "RAMPAS 9";
+    case "SUPER_STEAL": return "CURI 9";
     default: return null;
   }
 }

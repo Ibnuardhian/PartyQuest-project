@@ -65,7 +65,7 @@ export default function NineLivesSetup() {
           <span className="nl-mini-fan" aria-hidden="true"><span className="nl-mini nl-mini-a"><b>-2</b></span><span className="nl-mini nl-mini-b"><b>+4</b></span><span className="nl-mini nl-mini-c"><b>9</b><i>BATAS: 9</i></span></span>
           <h1>Hitung sampai 9, <em>jangan sampai meledak!</em></h1>
         </div>
-        <p className="nl-muted">Mainkan satu kartu tiap giliran dan jaga total meja tetap 9 ke bawah. Yang membuat total lewat 9 meledak, dan kartu poinnya dirampas.</p>
+        <p className="nl-muted">Mainkan satu kartu tiap giliran dan jaga total meja tetap 9 ke bawah. Yang membuat total lewat 9 meledak, dan kartu poinnya dicuri.</p>
         <ul className="nl-facts"><li>2–8 Pemain</li><li>15–20 Menit</li><li>Satu HP per pemain</li><li>91 Kartu Taktis</li></ul>
         <ol className="nl-quick">{QUICK_RULES.map((rule, index) => <li key={rule}><span className={`nl-quick-icon nl-tone-${RULE_TONES[index] ?? "blue"}`} aria-hidden="true">{index + 1}</span><span>{rule}</span></li>)}</ol>
         <button type="button" className="nl-chip-button nl-rules-button" onClick={() => setRules(true)}>Baca aturan lengkap</button>

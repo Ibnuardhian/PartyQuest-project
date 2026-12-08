@@ -18,7 +18,7 @@ export function effectName(card: Pick<Card, "effect">): string | null {
   switch (card.effect) {
     case "REVERSE": return "REVERSE";
     case "SKIP": return "SKIP";
-    case "SUPER_STEAL": return "RAMPAS 9";
+    case "SUPER_STEAL": return "CURI 9";
     case "SET_TO_0": return "SET KE 0";
     case "SET_TO_9": return "SET KE 9";
     default: return null;
@@ -111,7 +111,7 @@ export function TableCard({ pub, viewerId }: { pub: NineLivesPublicState; viewer
   else {
     const byId = pub.lastPlayedByPlayerId;
     const by = pub.players.find((player) => player.id === byId);
-    strip = <><span className="nl-last-text">Terakhir: <b className="nl-chip" style={{ "--nl-card-bg": cardBackground(last) } as CSSProperties}>{chipText(last)}</b> oleh <i className="nl-dot" style={{ background: playerColorHex(by?.color) }} /><b>{nameOf(pub, byId, viewerId)}</b>{skipped && <> ({nameOf(pub, skipped, viewerId)} dilewati)</>}</span>{steal && <span className="nl-steal-pill">SIAGA RAMPAS</span>}</>;
+    strip = <><span className="nl-last-text">Terakhir: <b className="nl-chip" style={{ "--nl-card-bg": cardBackground(last) } as CSSProperties}>{chipText(last)}</b> oleh <i className="nl-dot" style={{ background: playerColorHex(by?.color) }} /><b>{nameOf(pub, byId, viewerId)}</b>{skipped && <> ({nameOf(pub, skipped, viewerId)} dilewati)</>}</span>{steal && <span className="nl-steal-pill">SIAGA CURI</span>}</>;
   }
 
   return <section className="nl-table" aria-label="Status meja">

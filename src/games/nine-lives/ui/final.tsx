@@ -59,7 +59,7 @@ export function trackRecord(pub: Pick<NineLivesPublicState, "players" | "stats">
   if (stats.bestBustStreak >= 2) lines.push({ title: "Langganan Meledak", text: `Meledak ${stats.bestBustStreak}x berturut-turut`, kind: "bust" });
   if (stats.biggestGain > 0) {
     const top = stats.biggestGain === most((item) => item.biggestGain);
-    lines.push({ title: top ? "Perampok" : "Pemburu Pot", text: `Rampasan terbesar ${stats.biggestGain} poin dalam 1 giliran${top ? " (Tertinggi)" : ""}`, kind: top ? "top" : "plain" });
+    lines.push({ title: top ? "Perampok" : "Pemburu Pot", text: `Curian terbesar ${stats.biggestGain} poin dalam 1 giliran${top ? " (Tertinggi)" : ""}`, kind: top ? "top" : "plain" });
   }
   if (stats.pointsStolen > 0) {
     const top = stats.pointsStolen === most((item) => item.pointsStolen);

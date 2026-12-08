@@ -24,7 +24,7 @@ function TvSlot({ pub, id, caption }: { pub: NineLivesPublicState; id: string; c
   return <span className="nl-tv-slot"><span className="nl-tv-slot-name"><i className="nl-dot" style={{ background: colorOf(pub, id) }} />{nameOf(pub, id)}</span><small>{caption}</small></span>;
 }
 
-/** The one line under the arena: Rampas 9 alert, bust explanation, or a reserved empty slot so nothing jumps. */
+/** The one line under the arena: Curi 9 alert, bust explanation, or a reserved empty slot so nothing jumps. */
 function EventBanner({ pub, now }: { pub: NineLivesPublicState; now: number | null }) {
   const bust = pub.lastBust;
   let content: ReactNode = null;
@@ -32,7 +32,7 @@ function EventBanner({ pub, now }: { pub: NineLivesPublicState; now: number | nu
   if (pub.phase === "SUPER_STEAL_SELECT" && bust) {
     const seconds = secondsUntil(pub.phaseDeadlineAt, now);
     kind = "is-bust";
-    content = <><BurstIcon /> <b>{nameOf(pub, bust.bustPlayerId)} meledak!</b> <BoltIcon /> {nameOf(pub, pub.activeSuperStealByPlayerId)} mengaktifkan Rampas 9 dan memilih target di HP{seconds !== null ? ` (${seconds} dtk)` : ""}.</>;
+    content = <><BurstIcon /> <b>{nameOf(pub, bust.bustPlayerId)} meledak!</b> <BoltIcon /> {nameOf(pub, pub.activeSuperStealByPlayerId)} mengaktifkan Curi 9 dan memilih target di HP{seconds !== null ? ` (${seconds} dtk)` : ""}.</>;
   } else if (pub.phase === "BUST_ANIMATION" && bust) {
     kind = "is-bust";
     const seconds = secondsUntil(pub.phaseDeadlineAt, now);
@@ -41,7 +41,7 @@ function EventBanner({ pub, now }: { pub: NineLivesPublicState; now: number | nu
   } else if (pub.phase === "PLAYING" && pub.activeSuperStealByPlayerId) {
     const owner = nameOf(pub, pub.activeSuperStealByPlayerId);
     kind = "is-steal";
-    content = <><BoltIcon /> <b>SIAGA RAMPAS 9 · MILIK {owner.toUpperCase()}</b> (kalau {nameOf(pub, pub.players[pub.currentTurnIndex]?.id ?? null)} meledak)</>;
+    content = <><BoltIcon /> <b>SIAGA CURI 9 · MILIK {owner.toUpperCase()}</b> (kalau {nameOf(pub, pub.players[pub.currentTurnIndex]?.id ?? null)} meledak)</>;
   }
   return <div className="nl-tv-event-slot">{content && <p className={`nl-tv-event ${kind}`} role="status">{content}</p>}</div>;
 }
@@ -56,7 +56,7 @@ function TurnTrack({ pub, viewerId, now }: { pub: NineLivesPublicState; viewerId
     {pub.players.map((player, index) => {
       const left = clockLeftMs(pub, player, now);
       const winner = pub.phase === "GAME_OVER" && pub.winnerIds.includes(player.id);
-      const role = pub.phase === "PLAYING" ? (player.id === turnId ? <i className="nl-role is-active">AKTIF</i> : player.id === nextId ? <i className="nl-role is-next">BERIKUTNYA</i> : player.id === lastId ? (pub.activeSuperStealByPlayerId === player.id ? <i className="nl-role is-steal">SIAGA RAMPAS</i> : <i className="nl-role is-prev">MAIN TERAKHIR</i>) : player.id === skippedId ? <i className="nl-role is-skip">DILEWATI</i> : null)
+      const role = pub.phase === "PLAYING" ? (player.id === turnId ? <i className="nl-role is-active">AKTIF</i> : player.id === nextId ? <i className="nl-role is-next">BERIKUTNYA</i> : player.id === lastId ? (pub.activeSuperStealByPlayerId === player.id ? <i className="nl-role is-steal">SIAGA CURI</i> : <i className="nl-role is-prev">MAIN TERAKHIR</i>) : player.id === skippedId ? <i className="nl-role is-skip">DILEWATI</i> : null)
         : pub.phase !== "GAME_OVER" && pub.bustPlayerId === player.id ? <i className="nl-role is-start">MELEDAK</i> : null;
       return <li key={player.id} className="nl-track-item">
         <div data-nl-player={player.id} className={`nl-pcard${player.id === turnId ? " is-turn" : ""}${winner ? " is-winner" : ""}`} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties}>
