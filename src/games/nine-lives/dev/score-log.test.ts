@@ -16,19 +16,19 @@ describe("describeNineLives", () => {
     const before = base();
     const after: NineLivesPublicState = { ...withPlayers(before, [4, 0, 13]), lastBust: { bustPlayerId: "p2", bustTotal: 11, receiverPlayerId: "p3", victimPlayerId: "p2", stolenScoreCards: 4, sweptDiscardCards: 9, superSteal: false } };
     const lines = describeNineLives(before, after, 0);
-    expect(lines.some((line) => line.startsWith("BUST Budi di 11: rampasan biasa") && line.includes("Poin diambil 4, Pot disapu 9"))).toBe(true);
+    expect(lines.some((line) => line.startsWith("BUST Budi di 11: curian biasa") && line.includes("Poin diambil 4, Pot disapu 9"))).toBe(true);
     expect(lines.some((line) => line.startsWith("Skor: Budi 4 -> 0 (-4), Citra 4 -> 13 (+9)"))).toBe(true);
   });
 
-  it("flags a Rampas 9 pick the server made after the 10 s ran out", () => {
+  it("flags a Curi 9 pick the server made after the 10 s ran out", () => {
     const select: NineLivesPublicState = { ...base(), phase: "SUPER_STEAL_SELECT", activeSuperStealByPlayerId: "p1", phaseDeadlineAt: new Date(10_000).toISOString(), stealTargetIds: ["p2", "p3"] };
     const done: NineLivesPublicState = { ...base(), phase: "BUST_ANIMATION", lastBust: { bustPlayerId: "p2", bustTotal: 12, receiverPlayerId: "p1", victimPlayerId: "p3", stolenScoreCards: 4, sweptDiscardCards: 2, superSteal: true } };
     expect(describeNineLives(select, done, 11_000).find((line) => line.startsWith("BUST"))).toContain("waktu habis, dipilih otomatis");
     expect(describeNineLives(select, done, 5_000).find((line) => line.startsWith("BUST"))).toContain("dipilih pemain");
   });
 
-  it("notes when Rampas 9 expires", () => {
+  it("notes when Curi 9 expires", () => {
     const armed: NineLivesPublicState = { ...base(), activeSuperStealByPlayerId: "p1" };
-    expect(describeNineLives(armed, { ...base(), activeSuperStealByPlayerId: null }, 0)).toContain("Siaga Rampas 9 milik Ayu hangus (pemain berikutnya selamat).");
+    expect(describeNineLives(armed, { ...base(), activeSuperStealByPlayerId: null }, 0)).toContain("Siaga Curi 9 milik Ayu hangus (pemain berikutnya selamat).");
   });
 });

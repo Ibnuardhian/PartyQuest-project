@@ -4,7 +4,7 @@ const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.fin
 const scores = (pub: NineLivesPublicState) => pub.players.map((player) => `${player.name} ${player.scoreCount}`).join(", ");
 
 /**
- * Dev sandbox log: what changed between two public states, in plain Indonesian lines (cards played, Rampas 9 armed or
+ * Dev sandbox log: what changed between two public states, in plain Indonesian lines (cards played, Curi 9 armed or
  * expired, busts with the exact points moved, who got to pick, and score changes). `now` is the sandbox clock, used
  * to tell a pick made in time from one the server made after the 10 s ran out.
  */
@@ -22,21 +22,21 @@ export function describeNineLives(previous: unknown, next: unknown, now: number)
   }
 
   if (after.activeSuperStealByPlayerId && after.activeSuperStealByPlayerId !== before.activeSuperStealByPlayerId && after.phase === "PLAYING") {
-    lines.push(`Siaga Rampas 9 aktif milik ${nameOf(after, after.activeSuperStealByPlayerId)}. Berlaku hanya untuk ${nameOf(after, after.players[after.currentTurnIndex]?.id ?? null)}.`);
+    lines.push(`Siaga Curi 9 aktif milik ${nameOf(after, after.activeSuperStealByPlayerId)}. Berlaku hanya untuk ${nameOf(after, after.players[after.currentTurnIndex]?.id ?? null)}.`);
   } else if (before.activeSuperStealByPlayerId && !after.activeSuperStealByPlayerId && after.phase === "PLAYING") {
-    lines.push(`Siaga Rampas 9 milik ${nameOf(after, before.activeSuperStealByPlayerId)} hangus (pemain berikutnya selamat).`);
+    lines.push(`Siaga Curi 9 milik ${nameOf(after, before.activeSuperStealByPlayerId)} hangus (pemain berikutnya selamat).`);
   }
 
   if (after.phase === "SUPER_STEAL_SELECT" && before.phase !== "SUPER_STEAL_SELECT") {
     const targets = after.stealTargetIds.map((id) => `${nameOf(after, id)} (${after.players.find((player) => player.id === id)?.scoreCount ?? 0})`).join(", ");
-    lines.push(`${nameOf(after, after.lastBust?.bustPlayerId ?? null)} meledak di ${after.lastBust?.bustTotal}. ${nameOf(after, after.activeSuperStealByPlayerId)} memilih target Rampas 9 (10 dtk). Pilihan: ${targets}.`);
+    lines.push(`${nameOf(after, after.lastBust?.bustPlayerId ?? null)} meledak di ${after.lastBust?.bustTotal}. ${nameOf(after, after.activeSuperStealByPlayerId)} memilih target Curi 9 (10 dtk). Pilihan: ${targets}.`);
   }
 
   const bust = after.lastBust;
   const bustChanged = bust && JSON.stringify(bust) !== JSON.stringify(before.lastBust) && (after.phase !== "SUPER_STEAL_SELECT");
   if (bust && bustChanged) {
     const timedOut = before.phase === "SUPER_STEAL_SELECT" && before.phaseDeadlineAt !== null && now >= Date.parse(before.phaseDeadlineAt);
-    const how = bust.superSteal ? `RAMPAS 9 oleh ${nameOf(after, bust.receiverPlayerId)}${bust.victimPlayerId ? `, korban ${nameOf(after, bust.victimPlayerId)}${timedOut ? " (waktu habis, dipilih otomatis: poin terbanyak)" : " (dipilih pemain)"}` : ", tidak ada korban yang punya poin"}` : `rampasan biasa (maks 4) ke ${nameOf(after, bust.receiverPlayerId)}, korban ${nameOf(after, bust.victimPlayerId)}`;
+    const how = bust.superSteal ? `CURI 9 oleh ${nameOf(after, bust.receiverPlayerId)}${bust.victimPlayerId ? `, korban ${nameOf(after, bust.victimPlayerId)}${timedOut ? " (waktu habis, dipilih otomatis: poin terbanyak)" : " (dipilih pemain)"}` : ", tidak ada korban yang punya poin"}` : `curian biasa (maks 4) ke ${nameOf(after, bust.receiverPlayerId)}, korban ${nameOf(after, bust.victimPlayerId)}`;
     lines.push(`BUST ${nameOf(after, bust.bustPlayerId)} di ${bust.bustTotal}: ${how}. Poin diambil ${bust.stolenScoreCards}, Pot disapu ${bust.sweptDiscardCards}.`);
   }
 

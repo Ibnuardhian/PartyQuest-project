@@ -1,7 +1,7 @@
 -- Device-code TV pairing (the way YouTube or Netflix pair a TV): the TV shows a short code and a QR code, the host
 -- types or scans it on the phone, and the TV picks up a read-only room token on its next poll. Nothing is typed on
--- the TV. The TV proves it is the same device with a random secret in an HttpOnly cookie; only its SHA-256 hash is
--- stored here, and the room token it receives is stored only as a hash in room_tv_screens (202611230002).
+-- the TV. The TV proves it is the same device with a random secret it got with its code and keeps in page memory; only
+-- its SHA-256 hash is stored here, and the room token it receives is stored only as a hash in room_tv_screens (202611230002).
 
 create table public.tv_link_requests (
   secret_hash text primary key check (secret_hash ~ '^[0-9a-f]{64}$'),

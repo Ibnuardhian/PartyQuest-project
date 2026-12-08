@@ -8,7 +8,7 @@ Nama game: **Nine Lives** (folder `src/games/nine-lives/`, `game_key` dan slug k
 
 ## 1. Ringkasan
 
-Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga total nilai meja tidak melewati **9**. Yang membuat total menjadi 10 atau lebih **meledak**, dan kartu poinnya dirampas pemain sebelumnya. Pemenang adalah pemegang kartu terbanyak di Tumpukan Poin saat permainan berakhir. Tiap pemain memegang kartu di HP-nya sendiri. Layar TV bersama (opsional di PartyQuest) menampilkan total meja, tumpukan, dan skor tanpa membocorkan kartu yang sudah keluar ("Mode Ketegangan"). Tema visual putih cerah dan penuh warna.
+Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga total nilai meja tidak melewati **9**. Yang membuat total menjadi 10 atau lebih **meledak**, dan kartu poinnya dicuri pemain sebelumnya. Pemenang adalah pemegang kartu terbanyak di Tumpukan Poin saat permainan berakhir. Tiap pemain memegang kartu di HP-nya sendiri. Layar TV bersama (opsional di PartyQuest) menampilkan total meja, tumpukan, dan skor tanpa membocorkan kartu yang sudah keluar ("Mode Ketegangan"). Tema visual putih cerah dan penuh warna.
 
 ## 2. Pemetaan stack PRD ke PartyQuest
 
@@ -26,7 +26,7 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 ## 3. Prinsip (dari PRD, disesuaikan)
 
 1. **Engine murni.** Aturan kartu ada di `engine/` tanpa import React, database, atau jaringan; dipakai Vitest dan adapter online.
-2. **Server-authoritative.** Browser hanya mengirim *intent* (buang kartu id X, pilih target rampasan). Server memvalidasi giliran, fase, dan kepemilikan kartu. Browser tidak pernah mengirim state, total, atau id pemain.
+2. **Server-authoritative.** Browser hanya mengirim *intent* (buang kartu id X, pilih target curian). Server memvalidasi giliran, fase, dan kepemilikan kartu. Browser tidak pernah mengirim state, total, atau id pemain.
 3. **Tanpa kebocoran.** Urutan Draw Pile, isi Discard Pile, dan tangan pemain lain adalah state rahasia server. TV dan pemain lain hanya menerima jumlah kartu dan satu kartu teratas Discard Pile. Pratinjau hasil ("Total akan menjadi 11") dihitung dari tangan sendiri dan total publik.
 4. **Mode Ketegangan.** Tidak ada daftar kartu yang sudah keluar di tampilan mana pun (TV maupun HP).
 5. **Satu sumber audio.** Hanya TV (bila terpasang) atau HP Host yang memutar SFX.
@@ -50,7 +50,7 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 | K1 | **Game bisa dimainkan 2 pemain.** | Perlu minimal pemain per game (Nine Lives = 2) dan migrasi constraint `max_players` (saat ini 3–16). Werewolf dan Undercover tidak berubah. | `04` §6 |
 | K2 | **Tambah 2 warna pemain** (Cyan `#06B6D4`, Lime `#84CC16`; bukan merah) sehingga ada 8 warna. | Perlu pilihan warna per room di platform. | `03` §1.4 |
 | K3 | **Waktu bermain per game, bukan per giliran, seperti jam catur.** Tiap pemain punya total **3 menit** (host dapat mengubah). Hitungan mundur hanya berjalan di giliran pemain itu dan berhenti begitu ia selesai memainkan kartu. | Menggantikan timer per giliran. Engine dan view butuh sisa waktu per pemain. | `02` R4, `04` §3–4 |
-| K4 | **Penerima rampasan = pemain yang terakhir memainkan kartu** (bukan tetangga kursi), termasuk saat ada Reverse atau Skip. | Mengikat `lastPlayedByPlayerId`. | `02` R1 |
+| K4 | **Penerima curian = pemain yang terakhir memainkan kartu** (bukan tetangga kursi), termasuk saat ada Reverse atau Skip. | Mengikat `lastPlayedByPlayerId`. | `02` R1 |
 | K5 | **Mode Cepat 2 pemain ditunda** dari MVP. | Hanya dek standar 91 kartu; tidak ada `deckMode`. | `02` R6 |
 
 | # | Keputusan | Detail |
@@ -59,7 +59,7 @@ Game kartu taktis 2–8 pemain. Pemain bergiliran membuang 1 kartu dan menjaga t
 | K7 | **TV opsional.** Tanpa TV, HP menampilkan **panel setengah layar** (bottom sheet) untuk melihat keadaan meja (total, kartu teratas Discard Pile, sisa Draw Pile, skor dan jam semua pemain, arah putaran). HP Host memutar SFX. | `01` §3, `03` §3 |
 | K8 | **Poin scoreboard:** pemenang +1; juara bersama masing-masing +1. | `02` R7 |
 | K9 | **Pemain dikeluarkan Host:** kartu tangan dan Tumpukan Poinnya dikocok ke Draw Pile, kursi dihapus, minimal 2 pemain tersisa. | `02` R5 |
-| K10 | **Memilih target Rampas 9:** timer 10 detik sendiri, tidak mengurangi jam pemain. | `02` §2.5 |
+| K10 | **Memilih target Curi 9:** timer 10 detik sendiri, tidak mengurangi jam pemain. | `02` §2.5 |
 
 ### Catatan
 

@@ -241,3 +241,11 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .tv-link-input:focus-visible { outline: 3px solid var(--game-accent, var(--green)); outline-offset: 2px; }
 .lb-btn.tv-link-submit { width: auto; min-height: 48px; padding: 0 18px; }
 .tv-link-alt { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: 12px; text-align: left; text-decoration: underline; opacity: .8; cursor: pointer; }
+/* The in-page QR scanner in the host lobby: a square camera view with a target box, closed with one tap. */
+.tv-scan-open { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.tv-scan { display: grid; gap: 10px; }
+.tv-scan-view { position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; justify-self: center; overflow: hidden; border-radius: 16px; background: #0f172a; }
+.tv-scan-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tv-scan-target { position: absolute; inset: 18%; border: 3px solid #fff; border-radius: 14px; box-shadow: 0 0 0 999px #0f172a66; pointer-events: none; }
+.tv-scan-hint { margin: 0; font-size: 13px; text-align: center; }
+.tv-scan-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13px; }

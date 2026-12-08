@@ -8,7 +8,8 @@ import { TV_COOKIE_NAME, tvShowsLastRound, verifyTvToken } from "@/lib/rooms/tv"
 export const runtime = "nodejs";
 
 /**
- * Read-only stage data for a paired TV: room status, member list, and the game's public view.
+ * Read-only stage data for a paired TV: room status and capacity, member list (name, presence, ready, lobby color,
+ * host flag; the same facts every lobby phone shows), and the game's public view.
  * Never includes roles, words, night picks, or hidden votes. Each request refreshes TV presence.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
@@ -28,8 +29,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
       }
     }
     return apiSuccess({
-      room: { code: room.code, status: room.status, gameKey: room.game_key },
-      members: members.map((member) => ({ name: member.display_name, online: member.online, ready: member.is_ready })),
+      room: { code: room.code, status: room.status, gameKey: room.game_key, minPlayers: room.min_players, maxPlayers: room.max_players },
+      members: members.map((member) => ({ name: member.display_name, online: member.online, ready: member.is_ready, color: member.color, isHost: member.user_id === room.host_user_id })),
       session,
       serverNow: Date.now(),
     });

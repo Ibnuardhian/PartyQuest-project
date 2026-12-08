@@ -32,7 +32,7 @@ export interface Card extends Omit<CardVariant, "copies" | "no"> {
 
 /**
  * Engine phases. The lobby belongs to the platform, so a game starts in PLAYING.
- * SUPER_STEAL_SELECT: the Rampas 9 owner picks a victim (own 10 s timer, no chess clock).
+ * SUPER_STEAL_SELECT: the Curi 9 owner picks a victim (own 10 s timer, no chess clock).
  * BUST_ANIMATION: short pause after a bust before the bust player opens the next round (no chess clock).
  */
 export const NINE_LIVES_PHASES = ["PLAYING", "SUPER_STEAL_SELECT", "BUST_ANIMATION", "GAME_OVER"] as const;
@@ -59,7 +59,7 @@ export const STARTING_SCORE_CARDS = 4;
 export const BUST_LIMIT = 9;
 export const STANDARD_STEAL = 4;
 export const SUPER_STEAL_MAX = 9;
-/** K10: picking a Rampas 9 victim has its own timer and does not use the player's clock. */
+/** K10: picking a Curi 9 victim has its own timer and does not use the player's clock. */
 export const SUPER_STEAL_SELECT_MS = 10_000;
 /** Pause after a bust so screens can show the explosion before the next round. */
 export const BUST_ANIMATION_MS = 7_000;
@@ -81,7 +81,7 @@ export interface BustResult {
   bustPlayerId: string;
   /** Total that caused the bust, e.g. 11. */
   bustTotal: number;
-  /** Who received the spoils: the last other player (K4) or the Rampas 9 owner. */
+  /** Who received the spoils: the last other player (K4) or the Curi 9 owner. */
   receiverPlayerId: string;
   /** Whose score pile was raided; null when there was no victim with points (super steal with nobody to rob). */
   victimPlayerId: string | null;
@@ -126,7 +126,7 @@ export interface NineLivesPublicState {
   discardPileCount: number;
   /** Only the top discard is public (Mode Ketegangan: no list of played cards). */
   topDiscardCard: Card | null;
-  /** Player whose Rampas 9 is armed for the very next play. */
+  /** Player whose Curi 9 is armed for the very next play. */
   activeSuperStealByPlayerId: string | null;
   lastPlayedByPlayerId: string | null;
   /** The most recent player before `lastPlayedByPlayerId` who is a different person (for steals after a 2-player Skip). */
@@ -140,7 +140,7 @@ export interface NineLivesPublicState {
   untimed?: boolean;
   clockPlayerId: string | null;
   clockStartedAt: string | null;
-  /** When the current timed step ends: turn clock, Rampas 9 pick, or bust pause. */
+  /** When the current timed step ends: turn clock, Curi 9 pick, or bust pause. */
   phaseDeadlineAt: string | null;
   /** Players allowed to be robbed in SUPER_STEAL_SELECT. */
   stealTargetIds: string[];

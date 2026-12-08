@@ -23,7 +23,7 @@ export function NineLivesCatalogCard() {
     genre="Kartu taktis"
     minPlayers={2}
     maxPlayers={8}
-    description="Mainkan kartu, jaga total meja tidak lewat 9, dan paksa lawan meledak untuk merampas kartu poinnya."
+    description="Mainkan kartu, jaga total meja tidak lewat 9, dan paksa lawan meledak untuk mencuri kartu poinnya."
     accentColor="#7c3aed"
     accentInk="#ffffff"
     bannerClassName="nl-catalog-banner"

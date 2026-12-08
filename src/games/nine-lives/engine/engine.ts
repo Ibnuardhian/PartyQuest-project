@@ -228,7 +228,7 @@ function standardReceiver(state: NineLivesState, bustPlayerId: string, lastPlaye
   return pub.players[(indexOf(state, bustPlayerId) - pub.direction + count) % count]!.id;
 }
 
-/** Opponents a Rampas 9 owner may rob: anyone else with at least one score card. */
+/** Opponents a Curi 9 owner may rob: anyone else with at least one score card. */
 function stealTargets(state: NineLivesState, ownerId: string) {
   return state.public.players.filter((player) => player.id !== ownerId && (state.secret.scorePiles[player.id]?.length ?? 0) > 0).map((player) => player.id);
 }
@@ -278,7 +278,7 @@ function playCard(state: NineLivesState, playerId: string, cardId: string, at: n
     return;
   }
 
-  // AMAN: draw back to 4, arm or expire Rampas 9, apply Reverse / Skip.
+  // AMAN: draw back to 4, arm or expire Curi 9, apply Reverse / Skip.
   pub.currentTotal = newTotal;
   draw(state, playerId);
   pub.activeSuperStealByPlayerId = card.effect === "SUPER_STEAL" ? playerId : null;
@@ -304,7 +304,7 @@ function pickTarget(state: NineLivesState, targetId: string, at: number) {
   closeRound(state, at);
 }
 
-/** Deadline of the current timed step, in ms (turn clock, Rampas 9 pick, or bust pause). */
+/** Deadline of the current timed step, in ms (turn clock, Curi 9 pick, or bust pause). */
 export function phaseDeadline(state: NineLivesState): number | null {
   return state.public.phaseDeadlineAt ? Date.parse(state.public.phaseDeadlineAt) : null;
 }
@@ -337,8 +337,8 @@ export function applyNineLivesAction(state: NineLivesState, action: NineLivesAct
       return next;
     }
     case "pick-steal-target": {
-      if (pub.phase !== "SUPER_STEAL_SELECT") fail("Tidak ada Rampas 9 yang menunggu.");
-      if (pub.activeSuperStealByPlayerId !== action.playerId) fail("Hanya pemilik Rampas 9 yang memilih target.");
+      if (pub.phase !== "SUPER_STEAL_SELECT") fail("Tidak ada Curi 9 yang menunggu.");
+      if (pub.activeSuperStealByPlayerId !== action.playerId) fail("Hanya pemilik Curi 9 yang memilih target.");
       if (deadline !== null && ctx.now >= deadline) fail("Waktu memilih target sudah habis.");
       if (!pub.stealTargetIds.includes(action.targetPlayerId)) fail("Target tidak sah: pilih lawan yang punya kartu poin.");
       pickTarget(next, action.targetPlayerId, ctx.now);
@@ -362,7 +362,7 @@ export function autoPlayCurrentTurn(state: NineLivesState, ctx: NineLivesContext
 }
 
 /**
- * Server-time housekeeping: an expired chess clock plays the lowest safe card (K6), an expired Rampas 9 pick robs the
+ * Server-time housekeeping: an expired chess clock plays the lowest safe card (K6), an expired Curi 9 pick robs the
  * opponent with the most points (ties random), and the bust pause opens the next round. Steps run at their own
  * deadline, so a late request replays them in order. Returns null when nothing is due.
  */
@@ -419,7 +419,7 @@ export function describeBust(state: Pick<NineLivesState, "public">, bust: BustRe
   const name = (id: string | null) => state.public.players.find((player) => player.id === id)?.name ?? "—";
   if (bust.superSteal) {
     const from = bust.victimPlayerId ? ` dari ${name(bust.victimPlayerId)}` : "";
-    return `${name(bust.bustPlayerId)} meledak di ${bust.bustTotal}. Lewat Rampas 9, ${name(bust.receiverPlayerId)} mengambil ${bust.stolenScoreCards} kartu poin${from} dan ${bust.sweptDiscardCards} kartu dari Pot.`;
+    return `${name(bust.bustPlayerId)} meledak di ${bust.bustTotal}. Lewat Curi 9, ${name(bust.receiverPlayerId)} mengambil ${bust.stolenScoreCards} kartu poin${from} dan ${bust.sweptDiscardCards} kartu dari Pot.`;
   }
-  return `${name(bust.bustPlayerId)} meledak di ${bust.bustTotal}. ${name(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} kartu poin dan ${bust.sweptDiscardCards} kartu dari Pot.`;
+  return `${name(bust.bustPlayerId)} meledak di ${bust.bustTotal}. ${name(bust.receiverPlayerId)} mencuri ${bust.stolenScoreCards} kartu poin dan ${bust.sweptDiscardCards} kartu dari Pot.`;
 }

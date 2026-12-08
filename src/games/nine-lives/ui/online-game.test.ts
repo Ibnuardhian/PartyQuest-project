@@ -22,21 +22,21 @@ describe("controllerNote (phone with a TV connected)", () => {
   });
 
   it("tells the bust player what they lost", () => {
-    expect(controllerNote(bust(), "p2")).toEqual({ text: "Kamu meledak di 12. Ayu merampas 4 poinmu.", tone: "loss" });
+    expect(controllerNote(bust(), "p2")).toEqual({ text: "Kamu meledak di 12. Ayu mencuri 4 poinmu.", tone: "loss" });
     expect(controllerNote(bust({ stolenScoreCards: 0 }), "p2")).toEqual({ text: "Kamu meledak di 12.", tone: "loss" });
   });
 
-  it("tells a Rampas 9 victim who is not the bust player", () => {
-    expect(controllerNote(bust({ victimPlayerId: "p3", stolenScoreCards: 9, superSteal: true }), "p3")).toEqual({ text: "Ayu merampas 9 poinmu.", tone: "loss" });
+  it("tells a Curi 9 victim who is not the bust player", () => {
+    expect(controllerNote(bust({ victimPlayerId: "p3", stolenScoreCards: 9, superSteal: true }), "p3")).toEqual({ text: "Ayu mencuri 9 poinmu.", tone: "loss" });
   });
 
   it("points everyone else to the TV", () => {
     expect(controllerNote(bust(), "p3")).toEqual({ text: "Budi meledak. Lihat TV.", tone: "info" });
   });
 
-  it("names who is picking a Rampas 9 target, except to the picker", () => {
+  it("names who is picking a Curi 9 target, except to the picker", () => {
     const picking: NineLivesPublicState = { ...base(), phase: "SUPER_STEAL_SELECT", activeSuperStealByPlayerId: "p3" };
-    expect(controllerNote(picking, "p1")).toEqual({ text: "Citra sedang memilih target Rampas 9. Lihat TV.", tone: "info" });
+    expect(controllerNote(picking, "p1")).toEqual({ text: "Citra sedang memilih target Curi 9. Lihat TV.", tone: "info" });
     expect(controllerNote(picking, "p3")).toBeNull();
   });
 });

@@ -46,11 +46,11 @@ describe("TableCard", () => {
     expect(html.indexOf("Berikutnya")).toBeLessThan(html.indexOf("Sebelumnya"));
   });
 
-  it("shows who played the last card, the skipped player, and the Rampas alert", () => {
+  it("shows who played the last card, the skipped player, and the Curi alert", () => {
     const html = renderToStaticMarkup(<TableCard pub={withPublic({ topDiscardCard: cardOf("SKIP", 1), discardPileCount: 1, lastPlayedByPlayerId: "p1", lastEffect: { seq: 1, kind: "SKIP", byPlayerId: "p1", skippedPlayerId: "p2", direction: 1 }, activeSuperStealByPlayerId: "p1" })} viewerId="p1" />);
     expect(html).toContain("+1 · SKIP");
     expect(html).toContain("Kamu");
     expect(html).toContain("Budi dilewati");
-    expect(html).toContain("SIAGA RAMPAS");
+    expect(html).toContain("SIAGA CURI");
   });
 });

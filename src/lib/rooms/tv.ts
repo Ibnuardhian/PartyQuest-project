@@ -74,8 +74,6 @@ export function tvShowsLastRound(roomStatus: string) {
 
 /* Device-code pairing (migration 202612080001): the TV shows a code, the host claims it, the TV redeems a token. */
 
-export const TV_LINK_COOKIE_NAME = "pq_tv_link";
-export const TV_LINK_COOKIE_PATH = "/api/tv/link";
 export const TV_LINK_MINUTES = 10;
 const LINK_CODE_PATTERN = /^[0-9]{6}$/;
 
@@ -86,7 +84,7 @@ export function isLinkCodeShape(code: unknown): code is string {
   return typeof code === "string" && LINK_CODE_PATTERN.test(code);
 }
 
-/** Creates a waiting request for a TV of `gameKey`. The secret goes to the TV's HttpOnly cookie; the code is shown on screen. */
+/** Creates a waiting request for a TV of `gameKey`. The TV keeps the secret with its code and polls with it; only its hash is stored. */
 export async function createTvLink(gameKey: string) {
   for (let attempt = 0; attempt < 5; attempt += 1) {
     const secret = newTvToken();

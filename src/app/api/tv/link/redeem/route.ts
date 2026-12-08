@@ -1,17 +1,20 @@
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api";
-import { redeemTvLink, TV_COOKIE_NAME, TV_LINK_COOKIE_NAME, TV_LINK_COOKIE_PATH, tvCookieOptions } from "@/lib/rooms/tv";
+import { redeemTvLink, TV_COOKIE_NAME, tvCookieOptions } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
 
-/** The waiting TV polls here. Once the host claimed its code, it gets the read-only room token as an HttpOnly cookie. */
-export async function POST() {
-  const cookieStore = await cookies();
+const bodySchema = z.object({ secret: z.string().max(64) }).strict();
+
+/** The waiting TV polls with the secret it got with its code. Once the host claimed it, the TV gets the room token cookie. */
+export async function POST(request: Request) {
+  const body = bodySchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) return apiError(400, "invalid_input", "Permintaan TV tidak valid.");
   try {
-    const { result, roomCode, token } = await redeemTvLink(cookieStore.get(TV_LINK_COOKIE_NAME)?.value);
+    const { result, roomCode, token } = await redeemTvLink(body.data.secret);
     if (result === "paired" && token && roomCode) {
-      cookieStore.set(TV_COOKIE_NAME, token, tvCookieOptions());
-      cookieStore.set(TV_LINK_COOKIE_NAME, "", { path: TV_LINK_COOKIE_PATH, maxAge: 0 });
+      (await cookies()).set(TV_COOKIE_NAME, token, tvCookieOptions());
       return apiSuccess({ status: "paired" as const, roomCode });
     }
     return apiSuccess({ status: result });

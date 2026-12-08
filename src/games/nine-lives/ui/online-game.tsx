@@ -36,21 +36,21 @@ export function previewOf(card: Pick<Card, "effect" | "value">, total: number) {
 }
 
 /**
- * With a TV the table lives on the TV, so a bust or a Rampas 9 pick shows on the phone only as one line about you
+ * With a TV the table lives on the TV, so a bust or a Curi 9 pick shows on the phone only as one line about you
  * (task 4.8): what you lost or won, or that someone else is up and the story is on the TV.
  */
 export function controllerNote(pub: NineLivesPublicState, viewerId: string): { text: string; tone: "loss" | "gain" | "info" } | null {
   const nameOf = (id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";
   if (pub.phase === "SUPER_STEAL_SELECT") {
-    return pub.activeSuperStealByPlayerId === viewerId ? null : { text: `${nameOf(pub.activeSuperStealByPlayerId)} sedang memilih target Rampas 9. Lihat TV.`, tone: "info" };
+    return pub.activeSuperStealByPlayerId === viewerId ? null : { text: `${nameOf(pub.activeSuperStealByPlayerId)} sedang memilih target Curi 9. Lihat TV.`, tone: "info" };
   }
   const bust = pub.phase === "BUST_ANIMATION" ? pub.lastBust : null;
   if (!bust) return null;
   const gain = bust.stolenScoreCards + bust.sweptDiscardCards;
   const robbed = bust.victimPlayerId === viewerId && bust.stolenScoreCards > 0;
   if (bust.receiverPlayerId === viewerId) return { text: `Kamu dapat +${gain} poin dari ledakan ${nameOf(bust.bustPlayerId)}.`, tone: "gain" };
-  if (bust.bustPlayerId === viewerId) return { text: robbed ? `Kamu meledak di ${bust.bustTotal}. ${nameOf(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} poinmu.` : `Kamu meledak di ${bust.bustTotal}.`, tone: "loss" };
-  if (robbed) return { text: `${nameOf(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} poinmu.`, tone: "loss" };
+  if (bust.bustPlayerId === viewerId) return { text: robbed ? `Kamu meledak di ${bust.bustTotal}. ${nameOf(bust.receiverPlayerId)} mencuri ${bust.stolenScoreCards} poinmu.` : `Kamu meledak di ${bust.bustTotal}.`, tone: "loss" };
+  if (robbed) return { text: `${nameOf(bust.receiverPlayerId)} mencuri ${bust.stolenScoreCards} poinmu.`, tone: "loss" };
   return { text: `${nameOf(bust.bustPlayerId)} meledak. Lihat TV.`, tone: "info" };
 }
 
@@ -98,7 +98,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const pub = snapshot?.public;
   const now = useServerNow(snapshot?.serverNow ?? null, receivedAt);
 
-  // The server moves timed steps on (clock out, Rampas 9 pick, bust pause) when asked: ask right after the deadline.
+  // The server moves timed steps on (clock out, Curi 9 pick, bust pause) when asked: ask right after the deadline.
   const deadlineAt = pub?.phaseDeadlineAt ?? null;
   useEffect(() => {
     if (!deadlineAt || !snapshot) return;
@@ -235,7 +235,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       {pub.phase === "PLAYING" && (myTurn || !tvMode) && (myTurn
         ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
         : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>)}
-      {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Rampas 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu.</p>}
+      {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Curi 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dicuri hingga 9 kartu.</p>}
       {note && <p className={`nl-controller-note is-${note.tone}`} role="status">{note.text}</p>}
       {pub.phase === "PLAYING" && myTurn && (tvMode || drag || dropped) && <div ref={zoneRef} className={`nl-drop-zone${tvMode ? "" : " is-floating"}${drag ? " is-armed" : ""}${drag?.over || dropped ? " is-over" : ""}`} role="status" aria-label={`Total meja ${pub.currentTotal}`}>
         {(() => {
@@ -276,10 +276,10 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       {error && <p className="nl-error" role="alert">{error}</p>}
 
       {stealOwner && <div className="nl-sheet-backdrop">
-        <section className="nl-sheet nl-steal" role="dialog" aria-modal="true" aria-label="Pilih target Rampas 9">
-          <header className="nl-sheet-head nl-steal-head"><b>Rampas 9 berhasil</b>{stealSeconds !== null && <span>{stealSeconds} dtk</span>}</header>
+        <section className="nl-sheet nl-steal" role="dialog" aria-modal="true" aria-label="Pilih target Curi 9">
+          <header className="nl-sheet-head nl-steal-head"><b>Curi 9 berhasil</b>{stealSeconds !== null && <span>{stealSeconds} dtk</span>}</header>
           <div className="nl-sheet-body">
-            <p>Pilih 1 lawan untuk dirampas hingga 9 kartu poinnya. Kalau waktu habis, sistem memilih lawan dengan poin terbanyak.</p>
+            <p>Pilih 1 lawan untuk dicuri hingga 9 kartu poinnya. Kalau waktu habis, sistem memilih lawan dengan poin terbanyak.</p>
             <div className="nl-targets">{pub.stealTargetIds.map((id) => { const player = pub.players.find((item) => item.id === id); return player && <button key={id} type="button" className="nl-target" disabled={busy} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties} onClick={() => void perform({ type: "pick-steal-target", targetPlayerId: id })}><b>{player.name}</b><span>{player.scoreCount} kartu poin</span></button>; })}</div>
           </div>
         </section>

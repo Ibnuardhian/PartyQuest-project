@@ -2,7 +2,7 @@ import { CLASSIC_ROLES, NIGHT_ORDER, type ClassicAction, type ClassicGameState, 
 import { activeNightRole, advanceClassic, applyClassicAction, createClassicGame, turnRoles } from "@/games/werewolf/engine/classic/engine";
 import { validateClassicSettings } from "@/games/werewolf/engine/classic/settings";
 import { isDoubleAttackNight, isHuntingNight, isPackRole } from "@/games/werewolf/engine/classic/resolve";
-import { recommendedAdvancedComposition, recommendedComposition } from "@/games/werewolf/roles";
+import { CLASSIC_ROLE_INFO, recommendedAdvancedComposition, recommendedComposition } from "@/games/werewolf/roles";
 import { buildPlayerView, buildPublicView } from "@/games/werewolf/server/view";
 import { roleName, type WerewolfSnapshot } from "@/games/werewolf/ui/labels";
 
@@ -81,6 +81,21 @@ export function plotSandbox(options: Omit<SandboxOptions, "viewerRole">, assignm
     base.state.secret.originalRoles[player.id] = assignments[player.id]!;
   }
   return { sandbox: base };
+}
+
+/**
+ * Dev only: one change in the plot table. Picking a role that is already at its copy limit (Seer, Guardian Angel,
+ * a fourth Werewolf...) swaps it: one current holder takes over this player's old role, so the table stays legal
+ * instead of being rejected later with "maksimal 1".
+ */
+export function plotPick(assignments: Readonly<Record<string, ClassicRole>>, playerId: string, role: ClassicRole): Record<string, ClassicRole> {
+  const next = { ...assignments };
+  const previous = next[playerId];
+  if (!previous || previous === role) return next;
+  const holders = Object.keys(next).filter((id) => id !== playerId && next[id] === role);
+  next[playerId] = role;
+  if (holders.length >= CLASSIC_ROLE_INFO[role].max) next[holders[holders.length - 1]!] = previous;
+  return next;
 }
 
 /** Dev only: hands `role` to a player by swapping with its holder, or by overwriting when nobody holds it. */

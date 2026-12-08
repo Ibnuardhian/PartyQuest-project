@@ -18,11 +18,11 @@ describe("TableSheetBody", () => {
     expect(html).toContain("Sisa Deck");
   });
 
-  it("flips the strip and arrows after a reverse, and turns the last role into a Rampas alert", () => {
+  it("flips the strip and arrows after a reverse, and turns the last role into a Curi alert", () => {
     const html = renderToStaticMarkup(<TableSheetBody pub={{ ...base(), direction: -1, lastPlayedByPlayerId: "p2", activeSuperStealByPlayerId: "p2" }} viewerId="p1" now={null} />);
     expect(html).toContain("URUTAN KE ATAS");
     expect(html).toContain("↑");
-    expect(html).toContain("SIAGA RAMPAS 9");
+    expect(html).toContain("SIAGA CURI 9");
   });
 });
 
@@ -33,7 +33,7 @@ describe("BustPanel", () => {
     const html = renderToStaticMarkup(<BustPanel pub={{ ...bustPub(), phaseDeadlineAt: new Date(8_000).toISOString() }} viewerId="p1" now={1_000} />);
     expect(html).toContain("BUDI MELEDAK!");
     expect(html).toContain("14!");
-    expect(html).toContain("Citra merampas 4 poin Budi + 9 kartu Pot (Total +13 Poin)");
+    expect(html).toContain("Citra mencuri 4 poin Budi + 9 kartu Pot (Total +13 Poin)");
     expect(html).toContain("Babak baru dimulai dari <b>Budi</b> dalam 7d...");
     expect(html).toContain("nl-countdown-track");
     expect(html).toContain("4 → 0 Poin");
@@ -42,10 +42,10 @@ describe("BustPanel", () => {
     expect(html).toContain("4 → 17 Poin");
     expect(html).toContain("Babak Baru");
     expect(html).not.toContain("Total melewati batas");
-    expect(html).not.toContain("RAMPAS 9</span>");
+    expect(html).not.toContain("CURI 9</span>");
   });
 
-  it("badges a Rampas 9 transfer", () => {
+  it("badges a Curi 9 transfer", () => {
     const pub = bustPub();
     const html = renderToStaticMarkup(<BustPanel pub={{ ...pub, lastBust: { ...pub.lastBust!, superSteal: true } }} viewerId="p1" now={null} />);
     expect(html).toContain("nl-loot-badge");

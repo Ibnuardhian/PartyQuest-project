@@ -69,7 +69,7 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 .nl-standings li.is-winner { background: #fefce8; border-color: #facc15; border-left-color: var(--nl-player); }
 @keyframes nl-pop { from { transform: scale(.96); opacity: .4; } to { transform: none; opacity: 1; } }
 
-/* ---------- sheets (table panel, rules, Rampas 9) ---------- */
+/* ---------- sheets (table panel, rules, Curi 9) ---------- */
 .nl-sheet-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; background: #0f172a66; }
 .nl-sheet { width: min(640px, 100%); max-height: 80vh; display: flex; flex-direction: column; border-radius: 20px 20px 0 0; background: #fff; box-shadow: 0 -12px 40px #0f172a40; animation: nl-up .25s ease; }
 .nl-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--nl-border); }
@@ -99,9 +99,7 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 @keyframes nl-spin-back { from { transform: rotate(180deg); } to { transform: none; } }
 
 /* ---------- TV ---------- */
-.nl-tv-lobby { display: flex; gap: 48px; align-items: center; justify-content: center; }
 .nl-tv-qr { padding: 18px; border-radius: 24px; background: #fff; border: 8px solid transparent; border-image: linear-gradient(135deg, #7c3aed, #2563eb, #16a34a, #f59e0b, #ef4444) 1; }
-.nl-tv-pill { display: inline-block; padding: 6px 14px; border-radius: 999px; background: linear-gradient(90deg, #ede9fe, #dbeafe, #dcfce7, #fef3c7); font-weight: 800; letter-spacing: .08em; }
 .nl-tv-code { display: block; margin: 12px 0; font: 800 clamp(48px, 7cqw, 110px)/1 ui-monospace, monospace; letter-spacing: .1em; }
 .nl-tv-members { display: flex; flex-wrap: wrap; gap: 10px; padding: 0; list-style: none; font-size: 20px; font-weight: 700; }
 .nl-tv-members li { padding: 8px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--nl-border); border-top: 5px solid #7c3aed; }
@@ -594,3 +592,15 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-drop-total.is-critical > b, .nl-drop-total em.is-critical { color: #c2410c; }
 .nl-drop-total.is-danger > b, .nl-drop-total em.is-danger, .nl-drop-total em.is-bust { color: #dc2626; }
 .nl-drop-total em.is-safe { color: #047857; }
+
+/* ---------- TV waiting lobby (before a round): square join QR left, room and seats right ---------- */
+.nl-tv-badge { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #f5f3ff; color: #4c1d95; font-weight: 800; font-size: clamp(14px, 1.2cqw, 18px); letter-spacing: .08em; }
+/* TV waiting lobby: the shared TvWaitingLobby in this game's bright colours, plus the fan cards and 0/9 corners. */
+.nine-lives-theme .tvl { --tvl-frame: linear-gradient(135deg, #7c3aed, #2563eb 30%, #16a34a 55%, #eab308 78%, #ef4444); --tvl-qr-shadow: 0 14px 34px #4c1d9529; --tvl-capacity-bg: linear-gradient(90deg, #ede9fe, #dbeafe, #dcfce7, #fef3c7); --tvl-font: var(--nl-sans); }
+/* Two cards of the fan peek out behind the QR card: the game's look, kept behind the code so scanning is untouched. */
+.nl-tvl-fan { position: absolute; top: calc(var(--qr) * .06); left: 50%; width: calc(var(--qr) * .88); margin-left: calc(var(--qr) * -.44); aspect-ratio: 1; border-radius: 26px; z-index: 0; }
+.nl-tvl-fan.is-a { background: #2563eb; transform: translateX(-13%) rotate(-11deg); }
+.nl-tvl-fan.is-b { background: #f59e0b; transform: translate(13%, -4%) rotate(11deg); }
+.nl-tvl-corner { position: absolute; z-index: 2; display: grid; place-items: center; width: clamp(40px, 3.4cqw, 56px); aspect-ratio: 1; border-radius: 50%; background: #fff; font: 800 clamp(20px, 1.8cqw, 28px)/1 var(--nl-sans); }
+.nl-tvl-corner.is-tl { top: -14px; left: -14px; border: 4px solid #7c3aed; color: #7c3aed; }
+.nl-tvl-corner.is-br { right: -14px; bottom: -14px; border: 4px solid #ef4444; color: #ef4444; }

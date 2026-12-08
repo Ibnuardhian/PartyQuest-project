@@ -4,8 +4,8 @@ import "./werewolf.css";
 import "./tv.css";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { QrCode } from "@/components/site/qr-code";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
+import { TvWaitingLobby, type TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
 import { FACTION_LABELS, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
@@ -18,8 +18,8 @@ import { VoteArrows } from "@/games/werewolf/ui/vote-arrows";
 import { abstainLast } from "@/games/werewolf/ui/vote-order";
 
 export interface TvData {
-  room: { code: string; status: string; gameKey: string };
-  members: Array<{ name: string; online: boolean; ready: boolean }>;
+  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number };
+  members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; status: string; view: WerewolfView["public"] } | null;
   serverNow: number;
   receivedAt: number;
@@ -147,11 +147,14 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
   const phaseLabel = view ? `${PHASE_LABELS[view.phase]}${view.activeNightRole && view.phase === "NIGHT_TURN" ? ` · ${roleName(view.activeNightRole)}` : ""}` : "Lobi";
 
   return <main className={`page-shell werewolf-theme ww-tv is-${theme}${view && night ? " ww-is-night" : ""}`}>
-    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> TV · ROOM {code}</span></SiteHeader>
+    <SiteHeader icon="werewolf">{data && !view
+      // Before a round the lobby itself shows the room; the top bar keeps the sound switch so the TV can become the narrator.
+      ? <span className="ww-tvl-bar"><span className="topbar-note"><span className="live-dot" /> LOBI TV</span><SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} /></span>
+      : <span className="topbar-note"><span className="live-dot" /> TV · ROOM {code}</span>}</SiteHeader>
     <section className="tv-stage">
       {error && !data && <div className="tv-panel"><p className="ww-alert" role="alert">{error}</p><Link className="ww-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</Link></div>}
       {data && <>
-        <header className="tv-top">
+        {view && <header className="tv-top">
           <span className="tv-code">{data.room.code}</span>
           <div className="tv-phase">
             <span className={`tv-badge is-${theme}`}>{night ? <MoonIcon /> : <SunIcon />}{view ? (night ? `MALAM ${Math.max(1, view.nightNumber)}` : `HARI ${view.dayNumber}`) : "LOBI"}</span>
@@ -161,9 +164,11 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
             ? <span className="tv-timer is-wait">Narator berbicara…</span>
             : <time className={`tv-timer${urgent ? " is-urgent" : ""}`}>{formatSeconds(secondsLeft)}</time>)}
           <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />
-        </header>
+        </header>}
 
-        {!view && <div className="tv-panel"><h2>Menunggu pemain</h2>{data.room.status === "lobby" && <QrCode className="ww-tv-qr" path={`/room/${data.room.code}`} label={`Pindai untuk bergabung · kode ${data.room.code}`} />}<ul className="tv-roster">{data.members.map((member) => <li key={member.name} className={`tv-card is-alive${member.ready ? " has-voted" : ""}`}><strong className="tv-name">{member.name}</strong><span className="tv-pill is-alive">{member.ready ? "Siap" : member.online ? "Online" : "Offline"}</span></li>)}</ul></div>}
+        {!view && <TvWaitingLobby code={data.room.code} members={data.members} minPlayers={data.room.minPlayers} maxPlayers={data.room.maxPlayers}
+          caption="Pindai QR pakai kamera HP untuk bergabung ke desa"
+          decor={{ frame: <span className="ww-tvl-moon" aria-hidden="true"><MoonIcon /></span> }} />}
 
         {view && view.phase === "GAME_OVER" && view.winner && <GameOver view={view} deaths={deaths} nameOf={nameOf} code={data.room.code} />}
 

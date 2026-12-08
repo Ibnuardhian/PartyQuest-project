@@ -32,7 +32,7 @@ function PlayerRows({ pub, viewerId, now, delta, startsRoundId }: { pub: NineLiv
     if (startsRoundId === player.id) return <i className="nl-role is-start">MULAI BABAK BARU</i>;
     if (player.id === turnId) return <i className="nl-role is-active">AKTIF</i>;
     if (player.id === nextId) return <i className="nl-role is-next">BERIKUTNYA</i>;
-    if (player.id === lastId) return pub.activeSuperStealByPlayerId === player.id ? <i className="nl-role is-steal">SIAGA RAMPAS 9</i> : <i className="nl-role is-prev">MAIN TERAKHIR</i>;
+    if (player.id === lastId) return pub.activeSuperStealByPlayerId === player.id ? <i className="nl-role is-steal">SIAGA CURI 9</i> : <i className="nl-role is-prev">MAIN TERAKHIR</i>;
     if (player.id === skippedId) return <i className="nl-role is-skip">DILEWATI</i>;
     return null;
   };
@@ -102,7 +102,7 @@ export function bustSummary(pub: NineLivesPublicState, viewerId: string | null):
   const swept = bust.sweptDiscardCards;
   const receiver = who(bust.receiverPlayerId);
   const pot = swept ? ` + ${swept} kartu Pot` : "";
-  if (stolen > 0 && bust.victimPlayerId) return `${receiver} merampas ${stolen} poin ${who(bust.victimPlayerId) === "Kamu" ? "kamu" : who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
+  if (stolen > 0 && bust.victimPlayerId) return `${receiver} mencuri ${stolen} poin ${who(bust.victimPlayerId) === "Kamu" ? "kamu" : who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
   return swept ? `${receiver} mengambil ${swept} kartu Pot (Total +${swept} Poin)` : `${receiver} tidak mendapat poin`;
 }
 
@@ -157,13 +157,13 @@ export function BustPanel({ pub, viewerId, now }: { pub: NineLivesPublicState; v
         <BustRing total={bust.bustTotal} />
         <div className="nl-bust-copy">
           <h2><BurstIcon /> {busted.toUpperCase()} MELEDAK!</h2>
-          <p>{choosing ? `${nameOf(pub, pub.activeSuperStealByPlayerId)} sedang memilih siapa yang dirampas${seconds !== null ? ` (${seconds} dtk)` : ""}.` : bustSummary(pub, viewerId)}</p>
+          <p>{choosing ? `${nameOf(pub, pub.activeSuperStealByPlayerId)} sedang memilih siapa yang dicuri${seconds !== null ? ` (${seconds} dtk)` : ""}.` : bustSummary(pub, viewerId)}</p>
         </div>
       </div>
       {!choosing && <BustCountdown pub={pub} now={now} name={busted} />}
     </div>
     {!choosing && changes.length > 0 && <div className="nl-delta" aria-label="Perubahan poin">
-      {bust.superSteal && <span className="nl-loot-badge">RAMPAS 9</span>}
+      {bust.superSteal && <span className="nl-loot-badge">CURI 9</span>}
       {changes.map((id) => {
         const player = pub.players.find((item) => item.id === id);
         const after = player?.scoreCount ?? 0;
