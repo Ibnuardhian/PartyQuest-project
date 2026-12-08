@@ -102,7 +102,7 @@ export function bustSummary(pub: NineLivesPublicState, viewerId: string | null):
   const swept = bust.sweptDiscardCards;
   const receiver = who(bust.receiverPlayerId);
   const pot = swept ? ` + ${swept} kartu Pot` : "";
-  if (stolen > 0 && bust.victimPlayerId) return `${receiver} merampas ${stolen} poin ${who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
+  if (stolen > 0 && bust.victimPlayerId) return `${receiver} merampas ${stolen} poin ${who(bust.victimPlayerId) === "Kamu" ? "kamu" : who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
   return swept ? `${receiver} mengambil ${swept} kartu Pot (Total +${swept} Poin)` : `${receiver} tidak mendapat poin`;
 }
 

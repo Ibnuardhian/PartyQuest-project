@@ -3,7 +3,7 @@
 import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
-import { EffectBurst, LootFlight, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
+import { EffectBurst, LootScene, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
 import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
@@ -67,7 +67,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
       </span>
     </header>
     {pub && <EffectBurst pub={pub} viewerId={null} />}
-    {pub && <LootFlight pub={pub} scope={rootRef} />}
+    {pub && <LootScene pub={pub} viewerId={null} />}
     {pub && <PlayDrawFlight pub={pub} scope={rootRef} />}
     {pub ? <TvBoard pub={pub} now={now} /> : <section className="nl-tv-lobby">
       <div className="nl-tv-qr"><QrCode path={`/room/${code}`} label="Pindai untuk bergabung" /></div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { NineLivesPublicState } from "@/games/nine-lives/contract";
 import { playerColorHex } from "@/games/nine-lives/theme";
 import { ReverseIcon, SkipIcon } from "@/games/nine-lives/ui/card-face";
@@ -40,65 +40,106 @@ const center = (element: Element) => {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, visible: rect.width > 0 && rect.height > 0 };
 };
 
+const SCENE_MS = 3200;
+
+/** Counts from 0 up to `to` after `delay` ms (used once per scene, so it starts from zero on mount). */
+function CountUp({ to, delay, ms = 700 }: { to: number; delay: number; ms?: number }) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const timer = window.setTimeout(() => {
+      const start = performance.now();
+      const duration = reducedMotion() ? 0 : ms;
+      const step = (time: number) => {
+        const progress = duration === 0 ? 1 : Math.min(1, (time - start) / duration);
+        setShown(Math.round(to * (1 - (1 - progress) ** 3)));
+        if (progress < 1) frame = window.requestAnimationFrame(step);
+      };
+      frame = window.requestAnimationFrame(step);
+    }, delay);
+    return () => { window.clearTimeout(timer); window.cancelAnimationFrame(frame); };
+  }, [to, delay, ms]);
+  return <>{shown}</>;
+}
+
 /**
- * On each new bust, chips fly from the robbed player (their color) and from the Pot (gold) into the receiver, then the
- * receiver pulses. Targets are found inside `scope` by `data-nl-player` / `data-nl-pot`, so the phone and the TV can
- * share one page (the dev bench). Uses the Web Animations API: no React re-render per frame.
+ * The loot transfer as its own scene in the middle of the screen, once per bust: the robbed player and the Pot sit on
+ * top with what they lose, chips are drawn from both into the receiver in the center, and the receiver's gain counts up.
  */
-export function LootFlight({ pub, scope }: { pub: NineLivesPublicState; scope: RefObject<HTMLElement | null> }) {
+export function LootScene({ pub, viewerId }: { pub: NineLivesPublicState; viewerId: string | null }) {
   const bust = pub.phase === "BUST_ANIMATION" ? pub.lastBust : null;
-  const key = bust ? `${bust.bustPlayerId}@${pub.phaseDeadlineAt ?? ""}` : null;
+  const key = bust && bust.stolenScoreCards + bust.sweptDiscardCards > 0 ? `${bust.bustPlayerId}@${pub.phaseDeadlineAt ?? ""}` : null;
   const [baseline] = useState(key);
-  const played = useRef<string | null>(baseline);
+  const [done, setDone] = useState(baseline);
+  const victimRef = useRef<HTMLDivElement>(null);
+  const potRef = useRef<HTMLDivElement>(null);
+  const receiverRef = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
+  const active = key !== null && key !== done;
 
   useEffect(() => {
-    if (!bust || !key || played.current === key) return;
-    played.current = key;
-    const root = scope.current;
-    const host = layer.current;
-    if (!root || !host || reducedMotion()) return;
-    const find = (selector: string) => [...root.querySelectorAll(selector)].find((element) => center(element).visible) ?? null;
-    const receiver = find(`[data-nl-player="${bust.receiverPlayerId}"]`);
-    if (!receiver) return;
-    const to = center(receiver);
-    const victim = bust.victimPlayerId && bust.stolenScoreCards > 0 ? find(`[data-nl-player="${bust.victimPlayerId}"]`) : null;
-    const pot = bust.sweptDiscardCards > 0 ? find("[data-nl-pot]") : null;
-    const victimColor = playerColorHex(pub.players.find((player) => player.id === bust.victimPlayerId)?.color);
-    const flights: Array<{ from: { x: number; y: number }; color: string }> = [];
-    if (victim) for (let index = 0; index < Math.min(bust.stolenScoreCards, 9); index += 1) flights.push({ from: center(victim), color: victimColor });
-    if (pot) for (let index = 0; index < Math.min(bust.sweptDiscardCards, 10); index += 1) flights.push({ from: center(pot), color: "#f59e0b" });
-    if (flights.length === 0) return;
+    if (!active || !key) return;
+    const timer = window.setTimeout(() => setDone(key), SCENE_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, key]);
 
-    const DURATION = 850;
-    const GAP = 90;
-    const START = 450;
-    victim?.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 360, delay: START - 200, iterations: 2 });
-    flights.forEach(({ from, color }, index) => {
+  useEffect(() => {
+    if (!active || !bust || reducedMotion()) return;
+    const host = layer.current;
+    const receiver = receiverRef.current;
+    if (!host || !receiver) return;
+    const to = center(receiver);
+    const color = playerColorHex(pub.players.find((player) => player.id === bust.victimPlayerId)?.color);
+    const flights: Array<{ from: { x: number; y: number }; color: string }> = [];
+    if (victimRef.current) for (let index = 0; index < Math.min(bust.stolenScoreCards, 9); index += 1) flights.push({ from: center(victimRef.current), color });
+    if (potRef.current) for (let index = 0; index < Math.min(bust.sweptDiscardCards, 10); index += 1) flights.push({ from: center(potRef.current), color: "#f59e0b" });
+    const START = 550;
+    const GAP = 85;
+    const DURATION = 700;
+    flights.forEach(({ from, color: background }, index) => {
       const chip = document.createElement("span");
       chip.className = "nl-flight-chip";
       chip.style.left = `${from.x}px`;
       chip.style.top = `${from.y}px`;
-      chip.style.background = color;
+      chip.style.background = background;
       chip.textContent = "+1";
       host.appendChild(chip);
       const dx = to.x - from.x;
       const dy = to.y - from.y;
-      const lift = Math.min(160, 60 + Math.abs(dx) * 0.15);
       const animation = chip.animate([
         { transform: "translate(-50%, -50%) scale(.4)", opacity: 0 },
-        { transform: "translate(-50%, -50%) scale(1.1)", opacity: 1, offset: 0.12 },
-        { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - lift}px)) scale(1)`, opacity: 1, offset: 0.55 },
-        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.55)`, opacity: 0.2 },
+        { transform: "translate(-50%, -50%) scale(1.1)", opacity: 1, offset: 0.15 },
+        { transform: `translate(calc(-50% + ${dx * 0.5}px), calc(-50% + ${dy * 0.5 - 30}px)) scale(1)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.5)`, opacity: 0.1 },
       ], { duration: DURATION, delay: START + index * GAP, easing: "cubic-bezier(.45,0,.25,1)", fill: "both" });
       animation.onfinish = () => chip.remove();
       animation.oncancel = () => chip.remove();
     });
-    const landed = START + (flights.length - 1) * GAP + DURATION;
-    receiver.animate([{ transform: "scale(1)" }, { transform: "scale(1.07)" }, { transform: "scale(1)" }], { duration: 420, delay: landed - 200, easing: "ease-out" });
-  }, [bust, key, pub.players, scope]);
+    const landed = START + Math.max(0, flights.length - 1) * GAP + DURATION;
+    receiver.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)" }, { transform: "scale(1)" }], { duration: 420, delay: landed - 150, easing: "ease-out" });
+  }, [active, bust, pub.players]);
 
-  return <div ref={layer} className="nl-flight-layer" aria-hidden="true" />;
+  if (!active || !bust) return null;
+  const name = (id: string | null) => (id && id === viewerId ? "Kamu" : pub.players.find((player) => player.id === id)?.name ?? "Pemain");
+  const colorOf = (id: string | null) => playerColorHex(pub.players.find((player) => player.id === id)?.color);
+  const gain = bust.stolenScoreCards + bust.sweptDiscardCards;
+  const victim = bust.victimPlayerId && bust.stolenScoreCards > 0 ? bust.victimPlayerId : null;
+  const chips = Math.min(bust.stolenScoreCards, 9) + Math.min(bust.sweptDiscardCards, 10);
+  return <div className="nl-scene" role="status" aria-label={`${name(bust.receiverPlayerId)} mendapat ${gain} poin`}>
+    <div className="nl-scene-stage">
+      {bust.superSteal && <span className="nl-scene-tag">RAMPAS 9</span>}
+      <div className="nl-scene-sources">
+        {victim && <div ref={victimRef} className="nl-scene-card is-loss" style={{ "--nl-player": colorOf(victim) } as CSSProperties}><span className="nl-scene-name"><i className="nl-dot" />{name(victim)}</span><b>-{bust.stolenScoreCards}</b><small>poin dirampas</small></div>}
+        {bust.sweptDiscardCards > 0 && <div ref={potRef} className="nl-scene-card is-pot"><span className="nl-scene-name">Pot</span><b>+{bust.sweptDiscardCards}</b><small>kartu disapu</small></div>}
+      </div>
+      <div ref={receiverRef} className="nl-scene-card is-gain" style={{ "--nl-player": colorOf(bust.receiverPlayerId) } as CSSProperties}>
+        <span className="nl-scene-name"><i className="nl-dot" />{name(bust.receiverPlayerId)}</span>
+        <b>+<CountUp to={gain} delay={550 + Math.max(0, chips - 1) * 85 + 300} /></b>
+        <small>Poin</small>
+      </div>
+    </div>
+    <div ref={layer} className="nl-flight-layer" aria-hidden="true" />
+  </div>;
 }
 
 const cardBg = (colors: readonly string[]) => (colors.length === 2 ? `linear-gradient(145deg, ${colors[0]}, ${colors[1]})` : colors[0] ?? "#64748b");

@@ -525,3 +525,30 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-tv-sound.is-locked { border-color: #7c3aed; color: #6d28d9; animation: nl-blink 1.6s ease-in-out infinite; }
 .nl-sound-button { width: 44px; justify-content: center; padding: 0; flex: none; }
 @media (prefers-reduced-motion: reduce) { .nl-pc, .nl-tv-sound.is-locked { animation: none; } }
+
+/* ---------- loot scene: drawn into the center ---------- */
+.nl-scene { position: fixed; inset: 0; z-index: 78; display: grid; place-items: center; pointer-events: none; background: #0f172a59; animation: nl-scene-fade 3.2s ease forwards; }
+.nl-scene-stage { position: relative; display: grid; justify-items: center; gap: 56px; padding: 22px 18px 26px; width: min(92vw, 420px); border-radius: 28px; background: #ffffff; box-shadow: 0 30px 70px #0f172a59; animation: nl-scene-in .45s cubic-bezier(.2,.9,.25,1.15) both; }
+.nl-scene-tag { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); padding: 3px 12px; border-radius: 999px; background: #0f172a; color: #fff; font-size: 12px; font-weight: 900; letter-spacing: .04em; }
+.nl-scene-sources { display: flex; justify-content: center; gap: 14px; width: 100%; }
+.nl-scene-card { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 10px 14px; border-radius: 16px; border: 2px solid var(--nl-border); background: #f8fafc; text-align: center; }
+.nl-scene-sources .nl-scene-card { flex: 1 1 0; max-width: 170px; }
+.nl-scene-name { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 15px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nl-scene-name .nl-dot { flex: none; background: var(--nl-player); }
+.nl-scene-card b { font-size: 26px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.nl-scene-card small { font-size: 12px; font-weight: 700; color: var(--nl-text-muted); }
+.nl-scene-card.is-loss { background: #fef2f2; border-color: #fecaca; } .nl-scene-card.is-loss b { color: #b91c1c; }
+.nl-scene-card.is-pot { background: #fffbeb; border-color: #fde68a; } .nl-scene-card.is-pot b { color: #b45309; }
+.nl-scene-card.is-gain { min-width: 60%; padding: 14px 22px; background: #f0fdf4; border-color: #22c55e; box-shadow: 0 0 0 4px #bbf7d0; }
+.nl-scene-card.is-gain b { font-size: 44px; color: #15803d; }
+.nl-tv .nl-scene-stage { width: min(70vw, 900px); gap: 9vh; padding: 4vh 3vw 4.5vh; border-radius: 40px; }
+.nl-tv .nl-scene-sources { gap: 2vw; } .nl-tv .nl-scene-sources .nl-scene-card { max-width: 340px; }
+.nl-tv .nl-scene-card { padding: 1.6vh 1.8vw; border-radius: 24px; }
+.nl-tv .nl-scene-name { font-size: clamp(18px, 1.8vw, 34px); }
+.nl-tv .nl-scene-card b { font-size: clamp(32px, 3.4vw, 64px); }
+.nl-tv .nl-scene-card small { font-size: clamp(13px, 1.1vw, 20px); }
+.nl-tv .nl-scene-card.is-gain b { font-size: clamp(56px, 6vw, 120px); }
+.nl-tv .nl-scene-tag { font-size: clamp(13px, 1.1vw, 20px); }
+@keyframes nl-scene-fade { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes nl-scene-in { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .nl-scene, .nl-scene-stage { animation: none; } }

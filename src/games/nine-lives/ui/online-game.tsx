@@ -10,7 +10,7 @@ import { totalAfter } from "@/games/nine-lives/deck";
 import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
 import { END_REASONS, finalTitle, TrackBadges } from "@/games/nine-lives/ui/final";
-import { EffectBurst, LootFlight, TweenNumber } from "@/games/nine-lives/ui/fx";
+import { EffectBurst, LootScene, TweenNumber } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
 import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
@@ -152,7 +152,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
     {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
       <EffectBurst pub={pub} viewerId={snapshot.playerId} />
-      <LootFlight pub={pub} scope={rootRef} />
+      <LootScene pub={pub} viewerId={snapshot.playerId} />
       {pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
       <div className="nl-util">
         <button type="button" className="nl-util-button" onClick={() => setPanel("rules")}><BookIcon /> Aturan</button>
