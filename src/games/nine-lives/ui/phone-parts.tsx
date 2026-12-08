@@ -69,7 +69,7 @@ export const FAN_POSES: Record<number, Array<{ angle: number; y: number }>> = {
 
 export function HandCard({ card, selected, disabled, onTap, ariaLabel, pose = { angle: 0, y: 0 }, order = 0 }: { card: Card; selected: boolean; disabled: boolean; onTap: () => void; ariaLabel: string; pose?: { angle: number; y: number }; order?: number }) {
   const corner = cornerOf(card);
-  return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap}>
+  return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order, "--fan-i": order } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap}>
     <span className="nl-pc-corner nl-pc-tl" aria-hidden="true">{corner}</span>
     <span className="nl-pc-center"><b className="nl-pc-num">{bigNumberOf(card)}</b><EffectPill card={card} /></span>
     <span className="nl-pc-corner nl-pc-br" aria-hidden="true">{corner}</span>
@@ -116,7 +116,7 @@ export function TableCard({ pub, viewerId }: { pub: NineLivesPublicState; viewer
     <div className="nl-flow">
       <FlowSlot pub={pub} id={left.id} caption={forward ? prevCaption : "Berikutnya"} viewerId={viewerId} />
       <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
-      <span className={`nl-total is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#DC2626" : tone.text } as CSSProperties} role="img" aria-label={`Total meja ${shown} dari ${BUST_LIMIT}, ${tone.label}`}><b>{shown}</b><small>/ {BUST_LIMIT}</small></span>
+      <span className={`nl-total is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#DC2626" : tone.text } as CSSProperties} role="img" aria-label={`Total meja ${shown} dari ${BUST_LIMIT}, ${tone.label}`}><b key={shown} className="nl-num-pop">{shown}</b><small>/ {BUST_LIMIT}</small></span>
       <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
       <FlowSlot pub={pub} id={right.id} caption={forward ? "Berikutnya" : prevCaption} viewerId={viewerId} />
     </div>
@@ -129,4 +129,6 @@ export const CrownIcon = () => icon(<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z
 export const CardsIcon = () => icon(<><rect x="3" y="5" width="12" height="16" rx="2" /><path d="M9 3h10a2 2 0 0 1 2 2v12" /></>, 14);
 export const BoltIcon = () => icon(<path d="M13 2 4 14h7l-1 8 9-12h-7z" />);
 export const BurstIcon = () => icon(<path d="M12 2l2.2 5.3L20 6l-2.4 5.2L22 14l-5.5.8L15 21l-3-4.6L8 21l-.8-6.2L2 14l4.4-2.8L4 6l5.8 1.3z" />);
+/** Speaker, crossed out when off. */
+export const SoundIcon = ({ off = false }: { off?: boolean }) => icon(<><path d="M11 5 6 9H3v6h3l5 4z" />{off ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}</>);
 export const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />, 12);

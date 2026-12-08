@@ -4,6 +4,7 @@ import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme
 import { cardBackground } from "@/games/nine-lives/ui/card-face";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/games/nine-lives/ui/clock";
 import { BurstIcon, CardsIcon, chipText, CrownIcon, PlusIcon, TrophyIcon } from "@/games/nine-lives/ui/phone-parts";
+import { TweenNumber } from "@/games/nine-lives/ui/fx";
 import { turnRoleIds } from "@/games/nine-lives/ui/turn-flow";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";
@@ -60,7 +61,7 @@ function PileCards({ pub, potNote }: { pub: NineLivesPublicState; potNote?: stri
   const last = pub.topDiscardCard;
   return <div className="nl-pile-pair">
     <div className="nl-pile-card"><small>Sisa Deck</small><b>{pub.drawPileCount} <span>Kartu</span></b><em>Ke-{pub.cardsDrawnFromPile} dari {pub.initialDrawPileCount}</em></div>
-    <div className="nl-pile-card"><small>Pot Jarahan</small><b>{pub.discardPileCount} <span>Kartu</span></b>{potNote ? <em>{potNote}</em> : last ? <em><b className="nl-chip" style={{ "--nl-card-bg": cardBackground(last) } as CSSProperties}>{chipText(last)}</b></em> : <em>Belum ada kartu</em>}</div>
+    <div className="nl-pile-card" data-nl-pot><small>Pot Jarahan</small><b>{pub.discardPileCount} <span>Kartu</span></b>{potNote ? <em>{potNote}</em> : last ? <em><b className="nl-chip" style={{ "--nl-card-bg": cardBackground(last) } as CSSProperties}>{chipText(last)}</b></em> : <em>Belum ada kartu</em>}</div>
   </div>;
 }
 
@@ -101,7 +102,7 @@ export function bustSummary(pub: NineLivesPublicState, viewerId: string | null):
   const swept = bust.sweptDiscardCards;
   const receiver = who(bust.receiverPlayerId);
   const pot = swept ? ` + ${swept} kartu Pot` : "";
-  if (stolen > 0 && bust.victimPlayerId) return `${receiver} merampas ${stolen} poin ${who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
+  if (stolen > 0 && bust.victimPlayerId) return `${receiver} merampas ${stolen} poin ${who(bust.victimPlayerId) === "Kamu" ? "kamu" : who(bust.victimPlayerId)}${pot} (Total +${stolen + swept} Poin)`;
   return swept ? `${receiver} mengambil ${swept} kartu Pot (Total +${swept} Poin)` : `${receiver} tidak mendapat poin`;
 }
 
@@ -132,9 +133,9 @@ function PlayerGrid({ pub, viewerId, delta, startsRoundId }: { pub: NineLivesPub
     {pub.players.map((player) => {
       const change = delta[player.id];
       const badge = startsRoundId === player.id ? "Babak Baru" : player.id === viewerId ? "Kamu" : `#${rank(player)}`;
-      return <li key={player.id} className={`nl-gcard${startsRoundId === player.id ? " is-start" : ""}`}>
+      return <li key={player.id} data-nl-player={player.id} className={`nl-gcard${startsRoundId === player.id ? " is-start" : ""}`}>
         <span className="nl-gcard-top"><span className="nl-gcard-name"><i className="nl-dot" style={{ background: playerColorHex(player.color) }} /><span>{player.name}</span></span><em className="nl-gcard-badge">{badge}</em></span>
-        <span className="nl-gcard-bottom"><span className="nl-row-stat" title="Kartu di tangan"><CardsIcon /><b>{player.handCount}</b></span><span className="nl-row-stat" title="Tumpukan Poin"><TrophyIcon /><b>{player.scoreCount}</b>{change ? <DeltaPill value={change} /> : null}</span></span>
+        <span className="nl-gcard-bottom"><span className="nl-row-stat" title="Kartu di tangan"><CardsIcon /><b>{player.handCount}</b></span><span className="nl-row-stat" title="Tumpukan Poin"><TrophyIcon /><b><TweenNumber value={player.scoreCount} delay={900} /></b>{change ? <DeltaPill value={change} /> : null}</span></span>
       </li>;
     })}
   </ol>;

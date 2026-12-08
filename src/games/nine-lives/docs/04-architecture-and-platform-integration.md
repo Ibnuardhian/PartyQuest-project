@@ -69,7 +69,7 @@ Perilaku pengkodean mengikuti Undercover dan Werewolf:
 4. Folder `dev/` berisi `bots.ts` (pemain pengganti), `nine-lives-bench.tsx` (membungkus `AdapterBench` dengan judul, adapter, layar HP, bot, dan settings default), serta tes. Layar TV menerima prop `dev` seperti Werewolf.
 5. Bot minimal: pemain aman (kartu terendah yang tidak meledak), pemain nekat (acak), dan pemain yang sengaja membuat meledak, agar jalur Rampas 9 dan Juara Bersama bisa dicoba cepat.
 6. Opsional (seperti bench kustom Werewolf): panel **plot kartu** untuk mengatur tangan pemain, total meja, dan isi Draw Pile agar kasus ekstrem (total 9, Rampas 9, Draw Pile habis) bisa dicoba langsung. Bench ini wajib memvalidasi plot terhadap dek 91 kartu.
-7. `/dev` hanya aktif di development (404 di produksi kecuali `ENABLE_DEV_TOOLS=1`); platform tidak mengimpor aturan game.
+7. `/dev` aktif di development; di produksi 404 kecuali `ENABLE_DEV_TOOLS=1` atau `DEV_TOOLS_PASSWORD` diisi (di balik halaman password); platform tidak mengimpor aturan game.
 
 ## 8. Testing dan verifikasi
 

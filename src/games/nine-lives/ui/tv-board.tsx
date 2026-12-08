@@ -5,6 +5,8 @@ import { CardFace } from "@/games/nine-lives/ui/card-face";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/games/nine-lives/ui/clock";
 import { BoltIcon, BurstIcon, CardsIcon, CrownIcon, TrophyIcon } from "@/games/nine-lives/ui/phone-parts";
 import { bustDeltas, bustSummary, DeltaPill } from "@/games/nine-lives/ui/table-sheet";
+import { TvLeaderboard } from "@/games/nine-lives/ui/final";
+import { TweenNumber } from "@/games/nine-lives/ui/fx";
 import { flowPlayers, turnRoleIds } from "@/games/nine-lives/ui/turn-flow";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";
@@ -57,11 +59,11 @@ function TurnTrack({ pub, viewerId, now }: { pub: NineLivesPublicState; viewerId
       const role = pub.phase === "PLAYING" ? (player.id === turnId ? <i className="nl-role is-active">AKTIF</i> : player.id === nextId ? <i className="nl-role is-next">BERIKUTNYA</i> : player.id === lastId ? (pub.activeSuperStealByPlayerId === player.id ? <i className="nl-role is-steal">SIAGA RAMPAS</i> : <i className="nl-role is-prev">MAIN TERAKHIR</i>) : player.id === skippedId ? <i className="nl-role is-skip">DILEWATI</i> : null)
         : pub.phase !== "GAME_OVER" && pub.bustPlayerId === player.id ? <i className="nl-role is-start">MELEDAK</i> : null;
       return <li key={player.id} className="nl-track-item">
-        <div className={`nl-pcard${player.id === turnId ? " is-turn" : ""}${winner ? " is-winner" : ""}`} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties}>
+        <div data-nl-player={player.id} className={`nl-pcard${player.id === turnId ? " is-turn" : ""}${winner ? " is-winner" : ""}`} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties}>
           <span className="nl-pcard-bar" aria-hidden="true" />
           <span className="nl-pcard-name"><span>{player.name}</span>{player.id === viewerId && <em className="nl-me">Kamu</em>}{top > 0 && player.scoreCount === top && <span className="nl-crown" title="Poin terbanyak"><CrownIcon /></span>}</span>
           <span className="nl-pcard-role">{role}{!pub.untimed && <small className={left < CLOCK_WARNING_MS ? "is-low" : ""}>Jam {formatClock(left)}</small>}</span>
-          <span className="nl-pcard-stats"><span className="nl-pcard-hand" title="Kartu di tangan"><CardsIcon /> <b>{player.handCount}</b></span><span className="nl-pcard-score" title="Tumpukan Poin"><TrophyIcon /> <b>{player.scoreCount}</b>{deltas[player.id] ? <DeltaPill value={deltas[player.id]!} /> : null}</span></span>
+          <span className="nl-pcard-stats"><span className="nl-pcard-hand" title="Kartu di tangan"><CardsIcon /> <b>{player.handCount}</b></span><span className="nl-pcard-score" title="Tumpukan Poin"><TrophyIcon /> <b><TweenNumber value={player.scoreCount} delay={900} /></b>{deltas[player.id] ? <DeltaPill value={deltas[player.id]!} /> : null}</span></span>
         </div>
         {index < pub.players.length - 1 && <span className={`nl-tv-conn${forward ? "" : " is-back"}`} aria-hidden="true" />}
       </li>;
@@ -71,6 +73,7 @@ function TurnTrack({ pub, viewerId, now }: { pub: NineLivesPublicState; viewerId
 
 /** Shared screen: Deck | total with turn context | Pot in one row, the event line, then the turn track. */
 export function TvBoard({ pub, now }: { pub: NineLivesPublicState; now: number | null }) {
+  if (pub.phase === "GAME_OVER") return <TvLeaderboard pub={pub} />;
   const bust = pub.phase === "BUST_ANIMATION" || pub.phase === "SUPER_STEAL_SELECT" ? pub.lastBust : null;
   const zone = bust ? "bust" : totalZone(pub.currentTotal);
   const tone = TOTAL_ZONES[zone];
@@ -83,34 +86,34 @@ export function TvBoard({ pub, now }: { pub: NineLivesPublicState; now: number |
   const prevCaption = prevIsLast ? "Main Terakhir" : "Sebelumnya";
   const last = pub.topDiscardCard;
   const bannerColor = turn ? playerColorHex(turn.color) : "#64748B";
-  const bannerText = pub.phase === "GAME_OVER" ? "PERMAINAN SELESAI" : bust ? `${nameOf(pub, bust.bustPlayerId).toUpperCase()} MELEDAK` : turn ? `GILIRAN ${turn.name.toUpperCase()}` : "";
+  const bannerText = bust ? `${nameOf(pub, bust.bustPlayerId).toUpperCase()} MELEDAK` : turn ? `GILIRAN ${turn.name.toUpperCase()}` : "";
 
   return <div className="nl-tv-board">
     <div className="nl-tv-arena">
-      <section className="nl-tv-col nl-tv-deck" aria-label="Tumpukan Tarik">
+      <section className="nl-tv-col nl-tv-deck" aria-label="Tumpukan Tarik" data-nl-deck>
         <h3>Tumpukan Tarik</h3>
         <span className="nl-tv-back" aria-hidden="true" />
-        <b className="nl-tv-big">{pub.drawPileCount}</b>
+        <b className="nl-tv-big"><TweenNumber value={pub.drawPileCount} ms={400} /></b>
         <span className="nl-tv-label">Kartu Tersisa</span>
         <small>Kartu ke-{pub.cardsDrawnFromPile} dari {pub.initialDrawPileCount}</small>
       </section>
 
       <section className="nl-tv-col nl-tv-center" aria-label="Total meja">
-        <p className="nl-tv-turn" style={{ "--nl-player": bannerColor } as CSSProperties} role="status">{bannerText}</p>
+        <p key={bannerText} className="nl-tv-turn" style={{ "--nl-player": bannerColor } as CSSProperties} role="status">{bannerText}</p>
         <div className="nl-tv-flow">
           <TvSlot pub={pub} id={left.id} caption={forward ? prevCaption : "Berikutnya"} />
           <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
           <span className={`nl-total nl-total-tv is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#DC2626" : tone.text } as CSSProperties} role="img" aria-label={`Total meja ${shown}, batas ${BUST_LIMIT}, ${tone.label}`}>
-            {bust ? <><b>{shown}</b><i className="nl-ring-pill">MELEDAK</i></> : <><small>TOTAL MEJA</small><b>{shown}</b></>}
+            {bust ? <><b key={shown} className="nl-num-pop">{shown}</b><i className="nl-ring-pill">MELEDAK</i></> : <><small>TOTAL MEJA</small><b key={shown} className="nl-num-pop">{shown}</b></>}
           </span>
           <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
           <TvSlot pub={pub} id={right.id} caption={forward ? "Berikutnya" : prevCaption} />
         </div>
       </section>
 
-      <section className="nl-tv-col nl-tv-pot" aria-label="Pot Jarahan">
+      <section className="nl-tv-col nl-tv-pot" aria-label="Pot Jarahan" data-nl-pot>
         <h3>Pot Jarahan</h3>
-        {last ? <CardFace card={last} size="lg" /> : <span className="nl-pile-empty nl-tv-empty" aria-hidden="true" />}
+        {last ? <span key={last.id} className="nl-card-drop"><CardFace card={last} size="lg" /></span> : <span className="nl-pile-empty nl-tv-empty" aria-hidden="true" />}
         <span className="nl-tv-gold">Isi Pot: {pub.discardPileCount} Kartu</span>
         <small className="nl-tv-by">{last && pub.lastPlayedByPlayerId ? <>Dimainkan oleh: <i className="nl-dot" style={{ background: colorOf(pub, pub.lastPlayedByPlayerId) }} /> <b>{nameOf(pub, pub.lastPlayedByPlayerId)}</b></> : pub.lastBust && pub.discardPileCount === 0 ? "Pot baru dikosongkan" : "Belum ada kartu dimainkan"}</small>
       </section>

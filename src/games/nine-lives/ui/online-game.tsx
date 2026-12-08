@@ -1,7 +1,7 @@
 "use client";
 
 import "./nine-lives.css";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
@@ -9,26 +9,23 @@ import { BUST_LIMIT, type Card } from "@/games/nine-lives/contract";
 import { totalAfter } from "@/games/nine-lives/deck";
 import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
-import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
+import { END_REASONS, finalTitle, TrackBadges } from "@/games/nine-lives/ui/final";
+import { EffectBurst, LootScene, TweenNumber } from "@/games/nine-lives/ui/fx";
+import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
+import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
-import { BookIcon, effectName, FAN_POSES, GearIcon, HandCard, microDesc, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
+import { BookIcon, effectName, FAN_POSES, GearIcon, HandCard, microDesc, SoundIcon, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
 import { BustPanel, TableSheetBody, turnPill } from "@/games/nine-lives/ui/table-sheet";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
 interface ViewResponse extends NineLivesPlayerView {
+  tvConnected?: boolean;
   stateVersion: number;
   status: string;
   serverNow: number;
 }
 interface ApiPayload { data?: ViewResponse; error?: { message?: string } }
-
-const END_REASONS: Record<string, string> = {
-  "bust-after-empty-pile": "Ada pemain yang meledak setelah Deck habis.",
-  "hand-empty": "Seorang pemain menghabiskan kartu terakhirnya dengan aman.",
-  "too-few-players": "Pemain yang tersisa kurang dari dua.",
-  "host-restart": "Host mengulang permainan. Semua kembali ke lobi; host bisa mengganti mode lalu mulai lagi.",
-};
 
 /** "Total akan menjadi X" preview for a card (docs/03 §3.1); computed from the own hand and the public total only. */
 export function previewOf(card: Pick<Card, "effect" | "value">, total: number) {
@@ -43,6 +40,8 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const [snapshot, setSnapshot] = useState<ViewResponse | null>(null);
   const [receivedAt, setReceivedAt] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const rootRef = useRef<HTMLElement>(null);
+  const sound = useSfxState();
   const [panel, setPanel] = useState<"none" | "table" | "rules" | "host">("none");
   const [hostConfirm, setHostConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -91,6 +90,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const me = pub?.players.find((player) => player.id === snapshot?.playerId);
   const turnPlayer = pub?.players[pub.currentTurnIndex];
   const myTurn = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
+  useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost });
   useEffect(() => { if (myTurn) navigator.vibrate?.(80); }, [myTurn]);
 
   // Keep the screen on during a round: a sleeping phone stops its heartbeat and counts as offline after 45 s (K6).
@@ -126,7 +126,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
   /** First tap previews a card; a second tap on the same card plays it (on your turn). */
   function tapCard(cardId: string) {
-    if (cardId !== selectedId) { setSelectedId(cardId); return; }
+    if (cardId !== selectedId) { setSelectedId(cardId); sfx().play("select"); return; }
     if (myTurn && !busy) void perform({ type: "play-card", cardId });
     else setSelectedId(null);
   }
@@ -140,7 +140,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const stealSeconds = pub ? secondsUntil(pub.phaseDeadlineAt, now) : null;
 
 
-  return <main className="nine-lives-theme nl-phone">
+  return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="nl-nav">
       <Link className="brand" href="/"><span className="brand-mark">P</span>partyquest</Link>
       <span className="nl-nav-right">
@@ -151,12 +151,14 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     <div className="nl-sub"><span className="nl-sub-links"><button type="button" className="nl-link" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><CatalogLink /></span><span>NINE LIVES · ROOM {roomCode}</span></div>
 
     {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
-      <EffectToast pub={pub} viewerId={snapshot.playerId} />
+      <EffectBurst pub={pub} viewerId={snapshot.playerId} />
+      <LootScene pub={pub} viewerId={snapshot.playerId} />
       {pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
       <div className="nl-util">
         <button type="button" className="nl-util-button" onClick={() => setPanel("rules")}><BookIcon /> Aturan</button>
         <button type="button" className="nl-util-button" onClick={() => setPanel("table")}><TvIcon /> Lihat Meja</button>
-        <span className="nl-score"><TrophyIcon /> Poin Kamu: <b>{me?.scoreCount ?? 0}</b></span>
+        <button type="button" className="nl-util-button nl-sound-button" aria-label={sound.muted ? "Nyalakan suara" : "Matikan suara"} aria-pressed={!sound.muted} onClick={() => sfx().setMuted(!sound.muted)}><SoundIcon off={sound.muted} /></button>
+        <span className="nl-score"><TrophyIcon /> Poin Kamu: <b><TweenNumber value={me?.scoreCount ?? 0} delay={900} /></b></span>
       </div>
 
       <TableCard pub={pub} viewerId={snapshot.playerId} />
@@ -182,9 +184,9 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
       {pub.phase === "GAME_OVER" && snapshot.standings && <section className="nl-panel nl-final">
         <span className="section-kicker">PERMAINAN SELESAI</span>
-        <h2>{pub.endReason === "host-restart" ? "Permainan diulang" : pub.winnerIds.length > 1 ? "Juara bersama" : `${pub.players.find((player) => player.id === pub.winnerIds[0])?.name ?? "Pemain"} menang`}</h2>
+        <h2>{finalTitle(pub)}</h2>
         <p className="nl-muted">{END_REASONS[pub.endReason ?? ""] ?? ""}</p>
-        <ol className="nl-standings">{snapshot.standings.map((row) => <li key={row.playerId} className={pub.winnerIds.includes(row.playerId) ? "is-winner" : ""} style={{ "--nl-player": playerColorHex(pub.players.find((player) => player.id === row.playerId)?.color) } as CSSProperties}><span>#{row.rank}</span><b>{row.name}{row.playerId === snapshot.playerId ? " (kamu)" : ""}</b><span>🏆 {row.score} kartu</span></li>)}</ol>
+        <ol className="nl-standings">{snapshot.standings.map((row) => <li key={row.playerId} className={pub.winnerIds.includes(row.playerId) ? "is-winner" : ""} style={{ "--nl-player": playerColorHex(pub.players.find((player) => player.id === row.playerId)?.color) } as CSSProperties}><span>#{row.rank}</span><b>{row.name}{row.playerId === snapshot.playerId ? " (kamu)" : ""}</b><span>{row.score} poin</span><TrackBadges pub={pub} playerId={row.playerId} /></li>)}</ol>
         <button type="button" className="nl-play-button" onClick={() => router.push(`/room/${roomCode}`)}>Kembali ke lobi →</button>
       </section>}
 
