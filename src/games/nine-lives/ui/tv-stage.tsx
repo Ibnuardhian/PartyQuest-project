@@ -1,9 +1,9 @@
 "use client";
 
 import "./nine-lives.css";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
-import { EffectToast } from "@/games/nine-lives/ui/effect-toast";
+import { EffectBurst, LootFlight, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
 import { useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
@@ -26,6 +26,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
   const [error, setError] = useState("");
   const [rules, setRules] = useState(false);
   const [qr, setQr] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -49,13 +50,15 @@ export default function NineLivesTvStage({ code }: { code: string }) {
   const now = useServerNow(data?.serverNow ?? null, receivedAt);
   const pub = data?.session?.view.public ?? null;
 
-  return <main className="nine-lives-theme nl-tv">
+  return <main ref={rootRef} className="nine-lives-theme nl-tv">
     <header className="nl-tv-head">
       <button type="button" className="nl-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>ROOM {code}</button>
       <span className="nl-tv-titlebox"><span className="nl-tv-title">NINE LIVES <small>• EDISI INDONESIA</small></span>{pub && <DirectionPill direction={pub.direction} />}</span>
       <button type="button" className="nl-chip-button nl-tv-rules" onClick={() => setRules(true)}>? Aturan</button>
     </header>
-    {pub && <EffectToast pub={pub} viewerId={null} />}
+    {pub && <EffectBurst pub={pub} viewerId={null} />}
+    {pub && <LootFlight pub={pub} scope={rootRef} />}
+    {pub && <PlayDrawFlight pub={pub} scope={rootRef} />}
     {pub ? <TvBoard pub={pub} now={now} /> : <section className="nl-tv-lobby">
       <div className="nl-tv-qr"><QrCode path={`/room/${code}`} label="Pindai untuk bergabung" /></div>
       <div>

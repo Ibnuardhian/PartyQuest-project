@@ -69,7 +69,7 @@ export const FAN_POSES: Record<number, Array<{ angle: number; y: number }>> = {
 
 export function HandCard({ card, selected, disabled, onTap, ariaLabel, pose = { angle: 0, y: 0 }, order = 0 }: { card: Card; selected: boolean; disabled: boolean; onTap: () => void; ariaLabel: string; pose?: { angle: number; y: number }; order?: number }) {
   const corner = cornerOf(card);
-  return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap}>
+  return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order, "--fan-i": order } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap}>
     <span className="nl-pc-corner nl-pc-tl" aria-hidden="true">{corner}</span>
     <span className="nl-pc-center"><b className="nl-pc-num">{bigNumberOf(card)}</b><EffectPill card={card} /></span>
     <span className="nl-pc-corner nl-pc-br" aria-hidden="true">{corner}</span>
@@ -116,7 +116,7 @@ export function TableCard({ pub, viewerId }: { pub: NineLivesPublicState; viewer
     <div className="nl-flow">
       <FlowSlot pub={pub} id={left.id} caption={forward ? prevCaption : "Berikutnya"} viewerId={viewerId} />
       <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
-      <span className={`nl-total is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#DC2626" : tone.text } as CSSProperties} role="img" aria-label={`Total meja ${shown} dari ${BUST_LIMIT}, ${tone.label}`}><b>{shown}</b><small>/ {BUST_LIMIT}</small></span>
+      <span className={`nl-total is-${zone}`} style={{ "--nl-zone": tone.color, "--nl-zone-bg": zone === "bust" ? "#FEF2F2" : tone.background, "--nl-zone-ink": zone === "bust" ? "#DC2626" : tone.text } as CSSProperties} role="img" aria-label={`Total meja ${shown} dari ${BUST_LIMIT}, ${tone.label}`}><b key={shown} className="nl-num-pop">{shown}</b><small>/ {BUST_LIMIT}</small></span>
       <span className={`nl-flow-arrow${forward ? "" : " is-back"}`} aria-hidden="true" />
       <FlowSlot pub={pub} id={right.id} caption={forward ? "Berikutnya" : prevCaption} viewerId={viewerId} />
     </div>
