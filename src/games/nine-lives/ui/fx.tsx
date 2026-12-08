@@ -40,6 +40,12 @@ const center = (element: Element) => {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, visible: rect.width > 0 && rect.height > 0 };
 };
 
+/** A point in the flight layer's own box (the layer covers the screen; in the /dev bench that is one device frame). */
+const within = (host: Element, point: { x: number; y: number }) => {
+  const box = host.getBoundingClientRect();
+  return { x: point.x - box.left, y: point.y - box.top };
+};
+
 const SCENE_MS = 3200;
 
 /** Counts from 0 up to `to` after `delay` ms (used once per scene, so it starts from zero on mount). */
@@ -88,11 +94,11 @@ export function LootScene({ pub, viewerId }: { pub: NineLivesPublicState; viewer
     const host = layer.current;
     const receiver = receiverRef.current;
     if (!host || !receiver) return;
-    const to = center(receiver);
+    const to = within(host, center(receiver));
     const color = playerColorHex(pub.players.find((player) => player.id === bust.victimPlayerId)?.color);
     const flights: Array<{ from: { x: number; y: number }; color: string }> = [];
-    if (victimRef.current) for (let index = 0; index < Math.min(bust.stolenScoreCards, 9); index += 1) flights.push({ from: center(victimRef.current), color });
-    if (potRef.current) for (let index = 0; index < Math.min(bust.sweptDiscardCards, 10); index += 1) flights.push({ from: center(potRef.current), color: "#f59e0b" });
+    if (victimRef.current) for (let index = 0; index < Math.min(bust.stolenScoreCards, 9); index += 1) flights.push({ from: within(host, center(victimRef.current)), color });
+    if (potRef.current) for (let index = 0; index < Math.min(bust.sweptDiscardCards, 10); index += 1) flights.push({ from: within(host, center(potRef.current)), color: "#f59e0b" });
     const START = 550;
     const GAP = 85;
     const DURATION = 700;
@@ -145,7 +151,9 @@ export function LootScene({ pub, viewerId }: { pub: NineLivesPublicState; viewer
 const cardBg = (colors: readonly string[]) => (colors.length === 2 ? `linear-gradient(145deg, ${colors[0]}, ${colors[1]})` : colors[0] ?? "#64748b");
 
 /** One flying card from `from` to `to` (viewport points) on the shared flight layer. */
-function flyCard(host: HTMLElement, from: { x: number; y: number }, to: { x: number; y: number }, options: { className: string; background?: string; delay: number; duration: number; spin: number }) {
+function flyCard(host: HTMLElement, start: { x: number; y: number }, end: { x: number; y: number }, options: { className: string; background?: string; delay: number; duration: number; spin: number }) {
+  const from = within(host, start);
+  const to = within(host, end);
   const card = document.createElement("span");
   card.className = options.className;
   card.style.left = `${from.x}px`;

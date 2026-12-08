@@ -9,12 +9,21 @@
 .dev-grid button { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 4px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
 .dev-grid button:hover { background: #334155; }
 .dev-note { margin: 8px 0 0; color: #fbbf24; font-size: 12px; }
-.dev-stage { display: flex; gap: 16px; align-items: flex-start; padding: 12px; }
+/* The bench fills the window: bar and log on top, the stage takes the rest, so each frame shows a whole screen. */
+.dev-sandbox { height: 100dvh; display: flex; flex-direction: column; }
+.dev-sandbox > .dev-bar, .dev-sandbox > .dev-log { flex: none; }
+.dev-stage { flex: 1 1 auto; min-height: 360px; display: flex; gap: 16px; align-items: stretch; padding: 12px; }
 .dev-phone { flex: 0 0 420px; max-width: 100%; border: 1px solid #334155; border-radius: 14px; overflow: clip; overflow-clip-margin: 0; }
 .dev-tv { flex: 1 1 640px; min-width: 0; border: 1px solid #334155; border-radius: 6px; overflow: hidden; }
 .dev-player .dev-phone { flex-basis: 520px; margin: 0 auto; }
 .dev-tv .dev-tv { flex-basis: 100%; }
 @media (max-width: 1100px) { .dev-stage { flex-direction: column; } .dev-phone { flex-basis: auto; width: 100%; } }
+/* Each frame is its own screen: `contain: paint` makes it the box for the game's fixed overlays (effect bursts, scenes,
+   sheets, toasts), so a phone overlay stays in the phone frame and a TV overlay in the TV frame. The frame keeps a
+   device-like height and scrolls inside, so those overlays sit over what is visible, as on a real device. */
+.dev-frame { position: relative; contain: layout paint; min-height: 0; }
+.dev-screen { height: 100%; overflow: auto; overscroll-behavior: contain; container-type: size; }
+@media (max-width: 1100px) { .dev-sandbox { height: auto; } .dev-frame { flex: none; height: 82dvh; } }
 .dev-index { max-width: 640px; margin: 48px auto; padding: 0 16px; color: #e2e8f0; display: grid; gap: 10px; }
 .dev-index a { display: block; padding: 14px 16px; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; text-decoration: none; background: #111a2d; }
 .dev-index a:hover { border-color: #fbbf24; }
