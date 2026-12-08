@@ -1,6 +1,7 @@
 import { GameCatalogCard, GameCatalogGrid } from "@/components/catalog/game-catalog-card";
 import { QuickJoinRoom } from "@/components/catalog/quick-join-room";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
+import { ThemeSwitch } from "@/components/site/theme-switch";
 import { gameModules } from "@/games/registry";
 
 const COMING_SOON = ["Game berikutnya", "Game baru lainnya"];
@@ -14,6 +15,7 @@ export default function GameCatalog() {
       <div className="topbar-actions">
         <span className="topbar-note"><span className="live-dot" /> Kumpulan game untuk dimainkan bersama</span>
         <QuickJoinRoom />
+        <ThemeSwitch />
       </div>
     </SiteHeader>
     <section className="catalog-wrap" id="beranda">

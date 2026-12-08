@@ -1,5 +1,37 @@
 @import "tailwindcss";
 
+/* Platform theme tokens (catalog home and site chrome). Dark is the default; light comes from the brand paper/ink/green.
+   <html data-theme> is set before paint by THEME_INIT_SCRIPT (src/lib/theme.ts); without script the OS setting decides. */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --pq-canvas: #050914; --pq-surface: #0b1224; --pq-surface-2: #060a15; --pq-line: #1e293b; --pq-border: #1e293bcc;
+  --pq-heading: #f8fafc; --pq-strong: #e2e8f0; --pq-text: #cbd5e1; --pq-muted: #94a3b8; --pq-faint: #64748b;
+  --pq-control: #1e293bcc; --pq-control-border: #334155cc; --pq-control-hover: #334155; --pq-on-control: #f1f5f9;
+  --pq-accent: #38bdf8; --pq-accent-ink: #020617; --pq-em: #7dd3c0; --pq-input: #060a15;
+  --pq-shadow: #00000059; --pq-shadow-hover: #00000073; --pq-shadow-pop: #000000a6;
+  --pq-disabled: #0f172a; --pq-disabled-border: #334155; --pq-coming: linear-gradient(160deg, #0f172a, #070c1a 70%); --pq-coming-ink: #64748b;
+  --pq-error-border: #7f1d1d; --pq-error: #fca5a5;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --pq-canvas: #f4f7f5; --pq-surface: #ffffff; --pq-surface-2: #f4f7f5; --pq-line: #dfe7e2; --pq-border: #dfe7e2;
+  --pq-heading: #152126; --pq-strong: #152126; --pq-text: #3f4d4a; --pq-muted: #56645f; --pq-faint: #66736e;
+  --pq-control: #ffffff; --pq-control-border: #d3ddd7; --pq-control-hover: #eaf1ed; --pq-on-control: #152126;
+  --pq-accent: #3c745d; --pq-accent-ink: #ffffff; --pq-em: #3c745d; --pq-input: #ffffff;
+  --pq-shadow: #1f3a2c14; --pq-shadow-hover: #1f3a2c26; --pq-shadow-pop: #1f3a2c33;
+  --pq-disabled: #eef2f0; --pq-disabled-border: #d3ddd7; --pq-coming: linear-gradient(160deg, #e8eeea, #dbe4df 70%); --pq-coming-ink: #66736e;
+  --pq-error-border: #fca5a5; --pq-error: #b91c1c;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme]) {
+  color-scheme: light;
+  --pq-canvas: #f4f7f5; --pq-surface: #ffffff; --pq-surface-2: #f4f7f5; --pq-line: #dfe7e2; --pq-border: #dfe7e2;
+  --pq-heading: #152126; --pq-strong: #152126; --pq-text: #3f4d4a; --pq-muted: #56645f; --pq-faint: #66736e;
+  --pq-control: #ffffff; --pq-control-border: #d3ddd7; --pq-control-hover: #eaf1ed; --pq-on-control: #152126;
+  --pq-accent: #3c745d; --pq-accent-ink: #ffffff; --pq-em: #3c745d; --pq-input: #ffffff;
+  --pq-shadow: #1f3a2c14; --pq-shadow-hover: #1f3a2c26; --pq-shadow-pop: #1f3a2c33;
+  --pq-disabled: #eef2f0; --pq-disabled-border: #d3ddd7; --pq-coming: linear-gradient(160deg, #e8eeea, #dbe4df 70%); --pq-coming-ink: #66736e;
+  --pq-error-border: #fca5a5; --pq-error: #b91c1c;
+} }
 :root { --ink: #152126; --muted: #647477; --paper: #f4f7f5; --green: #3c745d; --green-dark: #285b47; --line: #e1e9e4; --mint: #e9f2ed; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; transition: background-color .7s ease, color .5s ease; }
@@ -68,18 +100,18 @@ h1 em, h2 em { color: var(--green); font-weight: 500; }
 .qr-code { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; }
 .qr-code svg { width: 132px; height: 132px; flex: none; border-radius: 6px; }
 .qr-code figcaption { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
-.catalog-page .topbar, .catalog-page .footer { border-color: #1e293b; }
-.catalog-page .brand, .catalog-page .topbar-note { color: #e2e8f0; }
+.catalog-page .topbar, .catalog-page .footer { border-color: var(--pq-line); }
+.catalog-page .brand, .catalog-page .topbar-note { color: var(--pq-strong); }
 @media (max-width: 640px) { .catalog-page .topbar-note { display: none; } }
-.catalog-page .eyebrow { color: #94a3b8; }
-.catalog-page .catalog-heading h1 { color: #f8fafc; }
-.catalog-page .catalog-heading h1 em { color: #7dd3c0; }
-.catalog-page .hero-description { color: #cbd5e1; }
-.catalog-page .footer, .catalog-page .footer span { color: #64748b; }
+.catalog-page .eyebrow { color: var(--pq-muted); }
+.catalog-page .catalog-heading h1 { color: var(--pq-heading); }
+.catalog-page .catalog-heading h1 em { color: var(--pq-em); }
+.catalog-page .hero-description { color: var(--pq-text); }
+.catalog-page .footer, .catalog-page .footer span { color: var(--pq-faint); }
 
-/* Catalog home uses the dark level-0 canvas shared with the game screens. */
-body:has(.catalog-page) { background-color: #050914; color: #cbd5e1; }
-.catalog-coming-symbol { position: absolute; top: 18px; right: 24px; color: #334155; font: 44px/1 Georgia, serif; }
+/* Catalog home follows the site theme (light / dark / system). */
+body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-text); }
+.catalog-coming-symbol { position: absolute; top: 18px; right: 24px; color: var(--pq-coming-ink); font: 44px/1 Georgia, serif; }
 
 /* In-game top lines: the lobby/setup link and the catalog link sit together on the left. */
 .topline-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
@@ -189,3 +221,13 @@ body:has(.catalog-page) { background-color: #050914; color: #cbd5e1; }
 /* Keep every roster row the width of the card: a grid track otherwise grows to the open rename input's minimum width. */
 .lb-roster { grid-template-columns: minmax(0, 1fr); }
 .lb-row:has(.lb-rename) .lb-pill, .lb-row:has(.lb-rename) .lb-score { display: none; }
+
+/* Theme switch (light / dark / system) in the catalog header: one segmented control, 44px targets. */
+.theme-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--pq-control-border); border-radius: 12px; background: var(--pq-control); }
+.theme-switch-option { display: grid; place-items: center; width: 44px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--pq-muted); transition: background-color .15s ease, color .15s ease; }
+.theme-switch-option svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.theme-switch-option:hover { color: var(--pq-strong); background: var(--pq-control-hover); }
+.theme-switch-option[aria-checked="true"] { background: var(--pq-accent); color: var(--pq-accent-ink); }
+.theme-switch-option:focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 2px; }
+@media (max-width: 480px) { .catalog-page .topbar-actions { gap: 10px; } .theme-switch-option { width: 40px; } }
+@media (prefers-reduced-motion: reduce) { .theme-switch-option { transition: none; } }

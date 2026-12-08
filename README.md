@@ -142,7 +142,7 @@ src/
   components/
     catalog/                beranda katalog (membaca registry game)
     lobby/                  lobi Online Room, dipakai semua game
-    site/                   header/footer bersama
+    site/                   header/footer bersama, pilihan tema terang/gelap/sistem
   games/
     types.ts                kontrak modul UI game (kartu katalog, layar online, label pengaturan)
     online-game.ts          kontrak server game untuk Online Room
