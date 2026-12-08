@@ -96,8 +96,8 @@ export function tvPayload(sandbox: AdapterSandbox) {
   const publicView = sandbox.game.publicView;
   const status = isFinished(sandbox) ? "finished" : "in_progress";
   return {
-    room: { code: "DEV", status, gameKey: sandbox.game.key },
-    members: sandbox.members.map((member) => ({ name: member.displayName, online: true, ready: false })),
+    room: { code: "DEV", status, gameKey: sandbox.game.key, minPlayers: sandbox.game.minPlayers, maxPlayers: sandbox.members.length },
+    members: sandbox.members.map((member, index) => ({ name: member.displayName, online: true, ready: false, color: null, isHost: index === 0 })),
     session: publicView ? { sessionId: "dev", stateVersion: sandbox.version, status, view: publicView(stored(sandbox)) } : null,
     serverNow: nowOf(sandbox),
   };
