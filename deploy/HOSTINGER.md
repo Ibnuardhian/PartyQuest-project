@@ -40,7 +40,7 @@ HTTPS dan domain ditangani **Nginx di host VPS** (sudah terpasang di server ini)
 ssh root@IP_VPS
 git clone https://github.com/<akun>/<repo>.git partyquest && cd partyquest
 cp .env.production.example .env.production
-nano .env.production   # isi POSTGRES_PASSWORD, GUEST_SESSION_SECRET (WEB_HOST_PORT opsional)
+nano .env.production   # isi POSTGRES_PASSWORD, GUEST_SESSION_SECRET (WEB_HOST_PORT dan DEV_TOOLS_PASSWORD opsional; yang terakhir membuka /dev di balik password)
 ```
 
 Buat rahasia acak dengan `openssl rand -hex 24` (password) dan `openssl rand -hex 32` (secret cookie). `.env.production` tidak pernah di-commit. `ELEVENLABS_API_KEY` boleh kosong: suara bawaan memakai voice pack Adam yang sudah ada di repo.
