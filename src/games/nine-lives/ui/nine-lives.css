@@ -564,3 +564,30 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-controller-note.is-loss { border-color: #f87171; background: #fef2f2; color: #7f1d1d; }
 .nl-controller-note.is-gain { border-color: #34d399; background: #ecfdf5; color: #065f46; }
 .nl-controller-note.is-info { color: var(--nl-text-muted); }
+
+/* ---------- swipe to play: drag a hand card up onto the drop zone (your turn) ---------- */
+.nl-hand.is-draggable .nl-pc { touch-action: none; cursor: grab; }
+.nl-pc.is-dragging { z-index: 60; animation: none; transition: none; cursor: grabbing; transform: translate(var(--drag-x), var(--drag-y)) rotate(var(--drag-r)) scale(1.08); box-shadow: inset 0 0 0 1.5px #ffffff59, 0 0 0 4px #fff, 0 26px 44px #0f172a47; }
+.nl-pc.is-dragging.is-over { transform: translate(var(--drag-x), var(--drag-y)) rotate(0deg) scale(1.16); box-shadow: inset 0 0 0 1.5px #ffffff59, 0 0 0 4px #7c3aed, 0 26px 44px #0f172a47; }
+.nl-pc.is-dropped { z-index: 60; animation: none; pointer-events: none; transition: transform .3s cubic-bezier(.5,0,.75,0), opacity .3s ease-in; transform: translate(var(--drag-x), calc(var(--drag-y) - 36px)) scale(.5); opacity: 0; }
+.nl-drop-zone { flex: 1 1 auto; min-height: 132px; margin: 6px 0 2px; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 16px; border: 2.5px dashed #a78bfa; border-radius: 24px; background: #f5f3ff99; color: #5b21b6; text-align: center; transition: background .15s ease, border-color .15s ease, transform .15s ease; }
+.nl-drop-zone svg { animation: nl-drop-hint 1.4s ease-in-out infinite; }
+.nl-drop-zone b { font-size: 17px; font-weight: 900; }
+.nl-drop-zone small { font-size: 13px; font-weight: 600; color: #6d28d9b3; }
+.nl-drop-zone.is-floating { position: fixed; left: 16px; right: 16px; top: 20%; height: 30%; max-width: 488px; min-height: 0; margin: 0 auto; z-index: 25; background: #f5f3ffeb; box-shadow: 0 14px 34px #0f172a2e; animation: nl-toast-in .2s ease; }
+.nl-drop-zone.is-armed { border-color: #7c3aed; }
+.nl-drop-zone.is-over { border-style: solid; background: #ede9fe; transform: scale(1.03); }
+.nl-drop-zone.is-over svg { animation: none; }
+@keyframes nl-drop-hint { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .nl-drop-zone, .nl-drop-zone svg { animation: none !important; transition: none; } .nl-pc.is-dropped { transition: none; } }
+
+/* The table total inside the drop zone, so a phone with a TV still sees it on its turn (and the result while dragging). */
+.nl-drop-total { display: grid; justify-items: center; gap: 2px; margin-bottom: 4px; color: #0f172a; }
+.nl-drop-total small { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6d28d9b3; }
+.nl-drop-total b { display: inline-flex; align-items: center; gap: 8px; font-size: 44px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.nl-drop-total i { font-style: normal; font-size: 26px; color: #94a3b8; }
+.nl-drop-total em { font-style: normal; }
+.nl-drop-total.is-warning > b, .nl-drop-total em.is-warning { color: #b45309; }
+.nl-drop-total.is-critical > b, .nl-drop-total em.is-critical { color: #c2410c; }
+.nl-drop-total.is-danger > b, .nl-drop-total em.is-danger, .nl-drop-total em.is-bust { color: #dc2626; }
+.nl-drop-total em.is-safe { color: #047857; }

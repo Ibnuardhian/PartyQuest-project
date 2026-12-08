@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BUST_LIMIT, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
+import type { PointerEventHandler } from "react";
 import { cardBackground, ReverseIcon, SkipIcon } from "@/games/nine-lives/ui/card-face";
 import { flowPlayers } from "@/games/nine-lives/ui/turn-flow";
 
@@ -46,7 +47,6 @@ export const chipText = (card: Pick<Card, "effect" | "label">) => {
   return card.effect === "SET_TO_0" || card.effect === "SET_TO_9" || !name ? card.label : `${card.label} · ${name}`;
 };
 
-/** A hand card: corner indexes, big number, and the effect pill with a one-line function. It never shows the resulting total. */
 /** Short pill under the big number: an icon plus at most one word, so a card reads at a glance (the full text lives in aria-label). */
 function EffectPill({ card }: { card: Card }) {
   switch (card.effect) {
@@ -67,9 +67,15 @@ export const FAN_POSES: Record<number, Array<{ angle: number; y: number }>> = {
   4: [{ angle: -11, y: 14 }, { angle: -3.8, y: 3 }, { angle: 3.8, y: 3 }, { angle: 11, y: 14 }],
 };
 
-export function HandCard({ card, selected, disabled, onTap, ariaLabel, pose = { angle: 0, y: 0 }, order = 0 }: { card: Card; selected: boolean; disabled: boolean; onTap: () => void; ariaLabel: string; pose?: { angle: number; y: number }; order?: number }) {
+/** Pointer handlers that let a hand card be dragged (the drop zone and the play live in the screen). */
+export interface CardDragHandlers { onPointerDown: PointerEventHandler<HTMLButtonElement>; onPointerMove: PointerEventHandler<HTMLButtonElement>; onPointerUp: PointerEventHandler<HTMLButtonElement>; onPointerCancel: PointerEventHandler<HTMLButtonElement> }
+
+/** A hand card: corner indexes, big number, and the effect pill. It never shows the resulting total (the tray does). On your turn it can be dragged up onto the drop zone to play it. */
+export function HandCard({ card, selected, disabled, onTap, ariaLabel, pose = { angle: 0, y: 0 }, order = 0, drag, dropped = false, handlers }: { card: Card; selected: boolean; disabled: boolean; onTap: () => void; ariaLabel: string; pose?: { angle: number; y: number }; order?: number; drag?: { x: number; y: number; over: boolean } | null; dropped?: boolean; handlers?: CardDragHandlers }) {
   const corner = cornerOf(card);
-  return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order, "--fan-i": order } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap}>
+  const moving: Record<string, string> = drag ? { "--drag-x": `${drag.x}px`, "--drag-y": `${drag.y}px`, "--drag-r": `${Math.max(-12, Math.min(12, drag.x / 12))}deg` } : {};
+  const state = dropped ? " is-dropped" : drag ? ` is-dragging${drag.over ? " is-over" : ""}` : "";
+  return <button type="button" className={`nl-pc${selected ? " is-selected" : ""}${state}`} style={{ "--nl-card-bg": cardBackground(card), "--fan-r": `${pose.angle}deg`, "--fan-y": `${pose.y}px`, "--fan-z": 10 + order, "--fan-i": order, ...moving } as CSSProperties} aria-pressed={selected} aria-label={ariaLabel} disabled={disabled} onClick={onTap} {...handlers}>
     <span className="nl-pc-corner nl-pc-tl" aria-hidden="true">{corner}</span>
     <span className="nl-pc-center"><b className="nl-pc-num">{bigNumberOf(card)}</b><EffectPill card={card} /></span>
     <span className="nl-pc-corner nl-pc-br" aria-hidden="true">{corner}</span>

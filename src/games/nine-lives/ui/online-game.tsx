@@ -1,7 +1,7 @@
 "use client";
 
 import "./nine-lives.css";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
@@ -15,7 +15,7 @@ import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
 import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
-import { BookIcon, effectName, FAN_POSES, GearIcon, HandCard, microDesc, SoundIcon, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
+import { BookIcon, type CardDragHandlers, effectName, FAN_POSES, GearIcon, HandCard, microDesc, SoundIcon, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
 import { BustPanel, TableSheetBody, turnPill } from "@/games/nine-lives/ui/table-sheet";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
@@ -143,8 +143,54 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     }
   }
 
+  // Drag a card up onto the drop zone to play it (your turn only). A short move is still a tap.
+  const zoneRef = useRef<HTMLDivElement>(null);
+  const dragStart = useRef<{ id: string; x: number; y: number; pointerId: number; moved: boolean; over: boolean } | null>(null);
+  const skipTap = useRef(false);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: boolean } | null>(null);
+  const [dropped, setDropped] = useState<string | null>(null);
+  const overZone = (x: number, y: number) => {
+    const box = zoneRef.current?.getBoundingClientRect();
+    return Boolean(box && box.width > 0 && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+  };
+  function dragHandlers(cardId: string): CardDragHandlers {
+    return {
+      onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => {
+        skipTap.current = false;
+        if (!myTurn || busy || dropped || (event.pointerType === "mouse" && event.button !== 0)) return;
+        dragStart.current = { id: cardId, x: event.clientX, y: event.clientY, pointerId: event.pointerId, moved: false, over: false };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      },
+      onPointerMove: (event) => {
+        const start = dragStart.current;
+        if (!start || start.pointerId !== event.pointerId) return;
+        const x = event.clientX - start.x;
+        const y = event.clientY - start.y;
+        if (!start.moved && Math.hypot(x, y) < 10) return;
+        if (!start.moved) { start.moved = true; setSelectedId(start.id); }
+        const over = overZone(event.clientX, event.clientY);
+        if (over && !start.over) navigator.vibrate?.(25);
+        start.over = over;
+        setDrag({ id: start.id, x, y, over });
+      },
+      onPointerUp: (event) => {
+        const start = dragStart.current;
+        if (!start || start.pointerId !== event.pointerId) return;
+        dragStart.current = null;
+        if (!start.moved) return;
+        skipTap.current = true;
+        if (overZone(event.clientX, event.clientY) && myTurn && !busy) {
+          setDropped(start.id);
+          void perform({ type: "play-card", cardId: start.id }).finally(() => { setDropped(null); setDrag(null); });
+        } else setDrag(null);
+      },
+      onPointerCancel: () => { dragStart.current = null; setDrag(null); },
+    };
+  }
+
   /** First tap previews a card; a second tap on the same card plays it (on your turn). */
   function tapCard(cardId: string) {
+    if (skipTap.current) { skipTap.current = false; return; }
     if (cardId !== selectedId) { setSelectedId(cardId); sfx().play("select"); return; }
     if (myTurn && !busy) void perform({ type: "play-card", cardId });
     else setSelectedId(null);
@@ -190,18 +236,31 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>)}
       {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Rampas 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu.</p>}
       {note && <p className={`nl-controller-note is-${note.tone}`} role="status">{note.text}</p>}
+      {pub.phase === "PLAYING" && myTurn && (tvMode || drag || dropped) && <div ref={zoneRef} className={`nl-drop-zone${tvMode ? "" : " is-floating"}${drag ? " is-armed" : ""}${drag?.over || dropped ? " is-over" : ""}`} role="status" aria-label={`Total meja ${pub.currentTotal}`}>
+        {(() => {
+          const dragged = hand.find((card) => card.id === (drag?.id ?? dropped));
+          const after = dragged ? previewOf(dragged, pub.currentTotal) : null;
+          return <span className={`nl-drop-total is-${totalZone(pub.currentTotal)}`}>
+            <small>Total meja</small>
+            <b>{pub.currentTotal}{after && <> <i aria-hidden="true">→</i> <em className={`is-${after.busts ? "bust" : after.zone}`}>{after.next}</em></>}</b>
+          </span>;
+        })()}
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+        <b>{drag?.over || dropped ? "Lepas untuk memainkan" : "Geser kartu ke sini"}</b>
+        <small>untuk menaruhnya di meja</small>
+      </div>}
       {!tvMode && (pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <BustPanel pub={pub} viewerId={snapshot.playerId} now={now} />}
 
-      {pub.phase !== "GAME_OVER" && pub.phase !== "BUST_ANIMATION" && pub.phase !== "SUPER_STEAL_SELECT" && <section className="nl-hand" aria-label="Kartu di tanganmu">
+      {pub.phase !== "GAME_OVER" && pub.phase !== "BUST_ANIMATION" && pub.phase !== "SUPER_STEAL_SELECT" && <section className={`nl-hand${myTurn ? " is-draggable" : ""}`} aria-label="Kartu di tanganmu">
         <div className="nl-hand-fan">
-          {hand.map((card, index) => <HandCard key={card.id} card={card} order={index} pose={(FAN_POSES[hand.length] ?? FAN_POSES[4])[index]} selected={card.id === selectedId} disabled={busy} onTap={() => tapCard(card.id)} ariaLabel={`${card.label}${effectName(card) ? ` ${effectName(card)}` : ""}: ${microDesc(card)}. ${card.id === selectedId ? (myTurn ? "Ketuk lagi untuk memainkan." : "Belum giliranmu.") : "Ketuk untuk melihat dampaknya."}`} />)}
+          {hand.map((card, index) => <HandCard key={card.id} card={card} order={index} pose={(FAN_POSES[hand.length] ?? FAN_POSES[4])[index]} selected={card.id === selectedId} disabled={busy} onTap={() => tapCard(card.id)} drag={drag?.id === card.id ? drag : null} dropped={dropped === card.id} handlers={dragHandlers(card.id)} ariaLabel={`${card.label}${effectName(card) ? ` ${effectName(card)}` : ""}: ${microDesc(card)}. ${card.id === selectedId ? (myTurn ? "Ketuk lagi untuk memainkan." : "Belum giliranmu.") : "Ketuk untuk melihat dampaknya."}`} />)}
           {hand.length === 0 && <p className="nl-muted">Tanganmu kosong.</p>}
         </div>
         <div className="nl-tray">
           {selected && preview && myTurn && pub.phase === "PLAYING"
             ? <><p className="nl-tray-total" role="status"><b>{effectName(selected) ?? selected.label}</b><span>{microDesc(selected)}</span><em className={`nl-tray-next is-${preview.busts ? "bust" : preview.zone}`}>{preview.busts ? `Total ${preview.next}, meledak` : `Total jadi ${preview.next}`}</em></p>
               <button type="button" className="nl-confirm-button" disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Mainkan Kartu</button></>
-            : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dimainkan saat giliranmu tiba." : myTurn ? "Ketuk kartu untuk melihat dampaknya pada total meja" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
+            : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dimainkan saat giliranmu tiba." : myTurn ? "Geser kartu ke atas, atau ketuk untuk lihat dampaknya" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
         </div>
       </section>}
 
