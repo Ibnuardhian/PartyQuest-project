@@ -1,0 +1,60 @@
+/* Shared TV waiting lobby (TvWaitingLobby). Layout only; a game theme sets the --tvl-* colours on an ancestor.
+   Sizes use container units (cqw/cqh), which fall back to the viewport outside a /dev bench frame. */
+.tvl {
+  --tvl-ink: #0f172a; --tvl-sub: #64748b; --tvl-body: #334155;
+  --tvl-card: #fff; --tvl-card-line: #e2e8f0; --tvl-card-shadow: 0 1px 2px #0f172a14; --tvl-empty-line: #cbd5e1;
+  --tvl-accent: #64748b; --tvl-frame: #e2e8f0; --tvl-qr-shadow: 0 14px 34px #0f172a26;
+  --tvl-capacity-bg: #f1f5f9; --tvl-capacity-ink: #1e293b;
+  --tvl-badge-bg: #f1f5f9; --tvl-badge-ink: #475569; --tvl-host-bg: #fef3c7; --tvl-host-ink: #92400e; --tvl-ready-bg: #dcfce7; --tvl-ready-ink: #166534;
+  --tvl-wait-bg: #fef3c7; --tvl-wait-ink: #92400e;
+  --tvl-code-font: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --tvl-font: inherit;
+  --qr: clamp(220px, min(28cqw, 54cqh), 380px);
+  align-self: center; justify-self: center; width: min(100%, 1152px); min-height: 0;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4cqw, 64px); align-items: center;
+}
+.tvl-qrcard { position: relative; justify-self: center; display: grid; justify-items: center; gap: clamp(12px, 2cqh, 22px); margin: 0; }
+.tvl-frame { position: relative; z-index: 1; width: var(--qr); aspect-ratio: 1; padding: 12px; border-radius: 28px; background: var(--tvl-frame); box-shadow: var(--tvl-qr-shadow); }
+/* The code itself always stays black on white so every phone camera reads it, whatever the theme around it. */
+.tvl-frame .qr-code { height: 100%; margin: 0; padding: 7%; border-radius: 18px; background: #fff; display: grid; place-items: center; }
+.tvl-frame .qr-code svg { width: 100%; height: 100%; border-radius: 0; }
+.tvl-frame .qr-code figcaption { display: none; }
+.tvl-scan { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; max-width: calc(var(--qr) + 140px); color: var(--tvl-body); font-size: clamp(15px, 1.2cqw, 20px); font-weight: 700; text-align: left; }
+.tvl-scan svg, .tvl-capacity svg, .tvl-status svg { flex: none; width: 1.2em; height: 1.2em; }
+.tvl-info { min-width: 0; display: flex; flex-direction: column; gap: clamp(10px, 1.8cqh, 18px); }
+.tvl-capacity { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--tvl-capacity-bg); color: var(--tvl-capacity-ink); font-size: clamp(13px, 1.15cqw, 18px); font-weight: 800; letter-spacing: .08em; }
+.tvl-code { color: var(--tvl-ink); font: 800 clamp(52px, min(7cqw, 14cqh), 120px)/1 var(--tvl-code-font); letter-spacing: .1em; }
+.tvl-heading { margin: 0; color: var(--tvl-ink); font: 800 clamp(18px, 1.7cqw, 28px)/1.2 var(--tvl-font); }
+.tvl-heading span { color: var(--tvl-sub); font-weight: 700; }
+.tvl-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4cqh, 14px); margin: 0; padding: 0; list-style: none; }
+/* The left edge carries the player's own room colour where the game has one, so it marks who, not decoration. */
+.tvl-seat { min-width: 0; min-height: clamp(48px, 7.4cqh, 72px); display: flex; align-items: center; gap: 10px; padding: 0 clamp(12px, 1.2cqw, 18px); border: 1px solid var(--tvl-card-line); border-left: 8px solid var(--seat, var(--tvl-accent)); border-radius: 16px; background: var(--tvl-card); box-shadow: var(--tvl-card-shadow); }
+.tvl-seat.is-offline { opacity: .55; }
+.tvl-seat.is-empty { border: 2px dashed var(--tvl-empty-line); background: transparent; box-shadow: none; color: var(--tvl-sub); font-size: clamp(14px, 1.2cqw, 19px); font-weight: 600; }
+/* An empty seat stays on one line: "Menunggu pemain" gives way first, the seat number always stays whole. */
+.tvl-seat.is-empty { gap: 0; white-space: nowrap; }
+.tvl-wait { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tvl-seatno { flex: none; }
+.tvl-name { flex: 1; min-width: 3.5em; overflow: hidden; color: var(--tvl-ink); font-size: clamp(17px, 1.4cqw, 24px); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.tvl-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--tvl-badge-bg); color: var(--tvl-badge-ink); font-size: clamp(11px, .95cqw, 15px); font-weight: 800; letter-spacing: .04em; }
+.tvl-badge svg { width: 1.1em; height: 1.1em; }
+.tvl-badge.is-host { background: var(--tvl-host-bg); color: var(--tvl-host-ink); }
+.tvl-badge.is-ready { background: var(--tvl-ready-bg); color: var(--tvl-ready-ink); }
+.tvl-status { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 12px 20px; border-radius: 999px; font-size: clamp(15px, 1.4cqw, 22px); font-weight: 700; }
+.tvl-status.is-wait { background: var(--tvl-wait-bg); color: var(--tvl-wait-ink); }
+.tvl-status.is-ready { background: var(--tvl-ready-bg); color: var(--tvl-ready-ink); }
+/* A big room (Werewolf holds 16) gets three seat columns and shorter seats, so every seat still fits one TV screen. */
+.tvl.is-many .tvl-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 1cqh, 10px); }
+.tvl.is-many .tvl-seat { min-height: clamp(40px, 5.6cqh, 56px); border-left-width: 6px; }
+.tvl.is-many .tvl-name { font-size: clamp(15px, 1.15cqw, 20px); }
+/* There the badges keep only their icon (the word stays for screen readers) so the name keeps the room it needs. */
+.tvl.is-many .tvl-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tvl.is-many .tvl-badge { padding: 4px 6px; }
+/* A narrow screen (a phone or a small window opening the TV page) stacks the QR above the room and seats. */
+@media (max-width: 900px) {
+  .tvl { --qr: clamp(220px, 70vw, 340px); grid-template-columns: minmax(0, 1fr); padding: 16px 0 24px; }
+  .tvl-info { align-items: stretch; }
+  .tvl-capacity, .tvl-status { align-self: center; text-align: center; }
+  .tvl-code, .tvl-heading { text-align: center; }
+  .tvl.is-many .tvl-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) { .tvl-seats, .tvl.is-many .tvl-seats { grid-template-columns: minmax(0, 1fr); } .tvl-status { border-radius: 16px; } }

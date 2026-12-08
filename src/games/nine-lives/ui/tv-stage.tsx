@@ -11,7 +11,8 @@ import { useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
 import { SoundIcon } from "@/games/nine-lives/ui/phone-parts";
 import { DirectionPill, TvBoard } from "@/games/nine-lives/ui/tv-board";
-import { TvLobby, type TvLobbyMember } from "@/games/nine-lives/ui/tv-lobby";
+import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
+import { TvLobby } from "@/games/nine-lives/ui/tv-lobby";
 
 interface TvData {
   room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number };

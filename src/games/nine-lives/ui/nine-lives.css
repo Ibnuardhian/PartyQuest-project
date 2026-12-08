@@ -595,39 +595,12 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 
 /* ---------- TV waiting lobby (before a round): square join QR left, room and seats right ---------- */
 .nl-tv-badge { justify-self: start; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #f5f3ff; color: #4c1d95; font-weight: 800; font-size: clamp(14px, 1.2cqw, 18px); letter-spacing: .08em; }
-.nl-tvl { --qr: clamp(220px, min(28cqw, 54cqh), 380px); align-self: center; justify-self: center; width: min(100%, 1152px); min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4cqw, 64px); align-items: center; }
-.nl-tvl-qrcard { position: relative; justify-self: center; display: grid; justify-items: center; gap: clamp(12px, 2cqh, 22px); margin: 0; }
+/* TV waiting lobby: the shared TvWaitingLobby in this game's bright colours, plus the fan cards and 0/9 corners. */
+.nine-lives-theme .tvl { --tvl-frame: linear-gradient(135deg, #7c3aed, #2563eb 30%, #16a34a 55%, #eab308 78%, #ef4444); --tvl-qr-shadow: 0 14px 34px #4c1d9529; --tvl-capacity-bg: linear-gradient(90deg, #ede9fe, #dbeafe, #dcfce7, #fef3c7); --tvl-font: var(--nl-sans); }
 /* Two cards of the fan peek out behind the QR card: the game's look, kept behind the code so scanning is untouched. */
 .nl-tvl-fan { position: absolute; top: calc(var(--qr) * .06); left: 50%; width: calc(var(--qr) * .88); margin-left: calc(var(--qr) * -.44); aspect-ratio: 1; border-radius: 26px; z-index: 0; }
 .nl-tvl-fan.is-a { background: #2563eb; transform: translateX(-13%) rotate(-11deg); }
 .nl-tvl-fan.is-b { background: #f59e0b; transform: translate(13%, -4%) rotate(11deg); }
-.nl-tvl-frame { position: relative; z-index: 1; width: var(--qr); aspect-ratio: 1; padding: 12px; border-radius: 28px; background: linear-gradient(135deg, #7c3aed, #2563eb 30%, #16a34a 55%, #eab308 78%, #ef4444); box-shadow: 0 14px 34px #4c1d9529; }
-.nl-tvl-frame .qr-code { height: 100%; margin: 0; padding: 7%; border-radius: 18px; background: #fff; display: grid; place-items: center; }
-.nl-tvl-frame .qr-code svg { width: 100%; height: 100%; border-radius: 0; }
-.nl-tvl-frame .qr-code figcaption { display: none; }
 .nl-tvl-corner { position: absolute; z-index: 2; display: grid; place-items: center; width: clamp(40px, 3.4cqw, 56px); aspect-ratio: 1; border-radius: 50%; background: #fff; font: 800 clamp(20px, 1.8cqw, 28px)/1 var(--nl-sans); }
 .nl-tvl-corner.is-tl { top: -14px; left: -14px; border: 4px solid #7c3aed; color: #7c3aed; }
 .nl-tvl-corner.is-br { right: -14px; bottom: -14px; border: 4px solid #ef4444; color: #ef4444; }
-.nl-tvl-scan { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; max-width: calc(var(--qr) + 140px); color: #334155; font-size: clamp(15px, 1.2cqw, 20px); font-weight: 700; text-align: left; }
-.nl-tvl-scan svg, .nl-tvl-capacity svg, .nl-tvl-status svg { flex: none; width: 1.2em; height: 1.2em; }
-.nl-tvl-info { min-width: 0; display: flex; flex-direction: column; gap: clamp(10px, 1.8cqh, 18px); }
-.nl-tvl-capacity { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 8px 16px; border-radius: 999px; background: linear-gradient(90deg, #ede9fe, #dbeafe, #dcfce7, #fef3c7); color: #1e293b; font-size: clamp(13px, 1.15cqw, 18px); font-weight: 800; letter-spacing: .08em; }
-.nl-tvl-code { color: #0f172a; font: 800 clamp(52px, min(7cqw, 14cqh), 120px)/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .1em; }
-.nl-tvl-heading { margin: 0; color: #0f172a; font: 800 clamp(18px, 1.7cqw, 28px)/1.2 var(--nl-sans); }
-.nl-tvl-heading span { color: #64748b; font-weight: 700; }
-.nl-tvl-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1.4cqh, 14px); margin: 0; padding: 0; list-style: none; }
-/* The left edge is the player's own card colour from the lobby, the same colour their cards carry in the game. */
-.nl-tvl-seat { min-width: 0; min-height: clamp(48px, 7.4cqh, 72px); display: flex; align-items: center; gap: 10px; padding: 0 clamp(12px, 1.2cqw, 18px); border: 1px solid #e2e8f0; border-left: 8px solid var(--seat, #64748b); border-radius: 16px; background: #fff; box-shadow: 0 1px 2px #0f172a14; }
-.nl-tvl-seat.is-offline { opacity: .55; }
-.nl-tvl-seat.is-empty { border: 2px dashed #cbd5e1; background: transparent; box-shadow: none; color: #64748b; font-size: clamp(14px, 1.2cqw, 19px); font-weight: 600; }
-.nl-tvl-name { flex: 1; min-width: 0; overflow: hidden; color: #0f172a; font-size: clamp(17px, 1.4cqw, 24px); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
-.nl-tvl-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: clamp(11px, .95cqw, 15px); font-weight: 800; letter-spacing: .04em; }
-.nl-tvl-badge svg { width: 1.1em; height: 1.1em; }
-.nl-tvl-badge.is-host { background: #fef3c7; color: #92400e; }
-.nl-tvl-badge.is-ready { background: #dcfce7; color: #166534; }
-.nl-tvl-status { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; margin: 0; padding: 12px 20px; border-radius: 999px; font-size: clamp(15px, 1.4cqw, 22px); font-weight: 700; }
-.nl-tvl-status.is-wait { background: #fef3c7; color: #92400e; }
-.nl-tvl-status.is-ready { background: #dcfce7; color: #166534; }
-/* A narrow screen (a phone or a small window opening the TV page) stacks the QR above the room and seats. */
-@media (max-width: 900px) { .nl-tvl { --qr: clamp(220px, 70vw, 340px); grid-template-columns: minmax(0, 1fr); padding: 16px 0 24px; } .nl-tvl-info { align-items: stretch; } .nl-tvl-capacity, .nl-tvl-status { align-self: center; text-align: center; } .nl-tvl-code, .nl-tvl-heading { text-align: center; } }
-@media (max-width: 480px) { .nl-tvl-seats { grid-template-columns: minmax(0, 1fr); } .nl-tvl-status { border-radius: 16px; } }
