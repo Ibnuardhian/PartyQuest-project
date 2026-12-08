@@ -554,3 +554,9 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 @keyframes nl-scene-fade { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes nl-scene-in { from { transform: scale(.85) translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nl-scene, .nl-scene-stage { animation: none; } }
+
+/* ---------- phone as a controller while a TV is connected (task 4.8): one line about you during a bust ---------- */
+.nl-controller-note { margin: 12px 0 0; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--nl-border); background: #fff; font-size: 17px; font-weight: 800; line-height: 1.35; text-align: center; animation: nl-toast-in .3s ease; }
+.nl-controller-note.is-loss { border-color: #f87171; background: #fef2f2; color: #7f1d1d; }
+.nl-controller-note.is-gain { border-color: #34d399; background: #ecfdf5; color: #065f46; }
+.nl-controller-note.is-info { color: var(--nl-text-muted); }

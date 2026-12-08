@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
-import { BUST_LIMIT, type Card } from "@/games/nine-lives/contract";
+import { BUST_LIMIT, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { totalAfter } from "@/games/nine-lives/deck";
 import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
@@ -32,6 +32,25 @@ export function previewOf(card: Pick<Card, "effect" | "value">, total: number) {
   const next = totalAfter(total, card);
   const zone = totalZone(next);
   return { next, zone, busts: next > BUST_LIMIT, label: next > BUST_LIMIT ? "Kamu akan meledak" : TOTAL_ZONES[zone].label };
+}
+
+/**
+ * With a TV the table lives on the TV, so a bust or a Rampas 9 pick shows on the phone only as one line about you
+ * (task 4.8): what you lost or won, or that someone else is up and the story is on the TV.
+ */
+export function controllerNote(pub: NineLivesPublicState, viewerId: string): { text: string; tone: "loss" | "gain" | "info" } | null {
+  const nameOf = (id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";
+  if (pub.phase === "SUPER_STEAL_SELECT") {
+    return pub.activeSuperStealByPlayerId === viewerId ? null : { text: `${nameOf(pub.activeSuperStealByPlayerId)} sedang memilih target Rampas 9. Lihat TV.`, tone: "info" };
+  }
+  const bust = pub.phase === "BUST_ANIMATION" ? pub.lastBust : null;
+  if (!bust) return null;
+  const gain = bust.stolenScoreCards + bust.sweptDiscardCards;
+  const robbed = bust.victimPlayerId === viewerId && bust.stolenScoreCards > 0;
+  if (bust.receiverPlayerId === viewerId) return { text: `Kamu dapat +${gain} poin dari ledakan ${nameOf(bust.bustPlayerId)}.`, tone: "gain" };
+  if (bust.bustPlayerId === viewerId) return { text: robbed ? `Kamu meledak di ${bust.bustTotal}. ${nameOf(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} poinmu.` : `Kamu meledak di ${bust.bustTotal}.`, tone: "loss" };
+  if (robbed) return { text: `${nameOf(bust.receiverPlayerId)} merampas ${bust.stolenScoreCards} poinmu.`, tone: "loss" };
+  return { text: `${nameOf(bust.bustPlayerId)} meledak. Lihat TV.`, tone: "info" };
 }
 
 /** Nine Lives phone controller (docs/03 §3): mini HUD, turn banner with the chess clock, the hand, and the table panel. */
@@ -138,6 +157,9 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const turnClock = pub && turnPlayer ? clockLeftMs(pub, turnPlayer, now) : 0;
   const stealOwner = pub?.phase === "SUPER_STEAL_SELECT" && pub.activeSuperStealByPlayerId === snapshot?.playerId;
   const stealSeconds = pub ? secondsUntil(pub.phaseDeadlineAt, now) : null;
+  // A connected TV shows the table: the phone keeps only the hand, your points, your turn, and the rules (task 4.8).
+  const tvMode = Boolean(snapshot?.tvConnected);
+  const note = tvMode && pub && snapshot ? controllerNote(pub, snapshot.playerId) : null;
 
 
   return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
@@ -151,23 +173,24 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     <div className="nl-sub"><span className="nl-sub-links"><button type="button" className="nl-link" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><CatalogLink /></span><span>NINE LIVES · ROOM {roomCode}</span></div>
 
     {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
-      <EffectBurst pub={pub} viewerId={snapshot.playerId} />
-      <LootScene pub={pub} viewerId={snapshot.playerId} />
-      {pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
+      {!tvMode && <EffectBurst pub={pub} viewerId={snapshot.playerId} />}
+      {!tvMode && <LootScene pub={pub} viewerId={snapshot.playerId} />}
+      {!tvMode && pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
       <div className="nl-util">
         <button type="button" className="nl-util-button" onClick={() => setPanel("rules")}><BookIcon /> Aturan</button>
-        <button type="button" className="nl-util-button" onClick={() => setPanel("table")}><TvIcon /> Lihat Meja</button>
+        {!tvMode && <button type="button" className="nl-util-button" onClick={() => setPanel("table")}><TvIcon /> Lihat Meja</button>}
         <button type="button" className="nl-util-button nl-sound-button" aria-label={sound.muted ? "Nyalakan suara" : "Matikan suara"} aria-pressed={!sound.muted} onClick={() => sfx().setMuted(!sound.muted)}><SoundIcon off={sound.muted} /></button>
         <span className="nl-score"><TrophyIcon /> Poin Kamu: <b><TweenNumber value={me?.scoreCount ?? 0} delay={900} /></b></span>
       </div>
 
-      <TableCard pub={pub} viewerId={snapshot.playerId} />
+      {!tvMode && <TableCard pub={pub} viewerId={snapshot.playerId} />}
 
-      {pub.phase === "PLAYING" && (myTurn
+      {pub.phase === "PLAYING" && (myTurn || !tvMode) && (myTurn
         ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
         : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>)}
       {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Rampas 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dirampas hingga 9 kartu.</p>}
-      {(pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <BustPanel pub={pub} viewerId={snapshot.playerId} now={now} />}
+      {note && <p className={`nl-controller-note is-${note.tone}`} role="status">{note.text}</p>}
+      {!tvMode && (pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <BustPanel pub={pub} viewerId={snapshot.playerId} now={now} />}
 
       {pub.phase !== "GAME_OVER" && pub.phase !== "BUST_ANIMATION" && pub.phase !== "SUPER_STEAL_SELECT" && <section className="nl-hand" aria-label="Kartu di tanganmu">
         <div className="nl-hand-fan">
@@ -202,7 +225,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         </section>
       </div>}
 
-      {panel === "table" && <div className="nl-sheet-backdrop" onClick={() => setPanel("none")}>
+      {panel === "table" && !tvMode && <div className="nl-sheet-backdrop" onClick={() => setPanel("none")}>
         <section className="nl-sheet" role="dialog" aria-modal="true" aria-label="Papan Meja" onClick={(event) => event.stopPropagation()}>
           <header className="nl-sheet-head"><b className="nl-sheet-title">Papan Meja</b>{(() => { const pill = turnPill(pub, snapshot.playerId); return pill && <span className={`nl-turn-pill${pill.mine ? " is-mine" : ""}`}>{pill.mine && <i className="nl-blink" aria-hidden="true" />}{pill.text}</span>; })()}<button type="button" className="nl-icon-button" aria-label="Tutup Papan Meja" autoFocus onClick={() => setPanel("none")}>✕</button></header>
           <div className="nl-sheet-body"><TableSheetBody pub={pub} viewerId={snapshot.playerId} now={now} /></div>
