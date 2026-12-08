@@ -26,6 +26,11 @@ export interface AdapterBenchProps {
   autoStart?: Exclude<AutoPlay, "off">;
   /** With autoplay on, deal a new round a few seconds after a game ends, so the bench keeps running. */
   loop?: boolean;
+  /**
+   * The screens reload by themselves on a window "focus" event (and the TV polls), so autoplay can update them in place
+   * instead of remounting them. Keeps per-screen memory (sounds, effect bursts, flights) working the way it does in a room.
+   */
+  liveScreens?: boolean;
 }
 
 /**
@@ -33,7 +38,7 @@ export interface AdapterBenchProps {
  * the game screen's session requests itself, so the screen, the flow, and time-based phases can be tried without a
  * room, a database, or other phones. Per game you only supply the adapter, the screen, settings, and optional bots.
  */
-export default function AdapterBench({ title, game, Screen, Tv, settings, bots, describe, autoStart, loop }: AdapterBenchProps) {
+export default function AdapterBench({ title, game, Screen, Tv, settings, bots, describe, autoStart, loop, liveScreens }: AdapterBenchProps) {
   const [settingsText, setSettingsText] = useState(() => JSON.stringify(settings, null, 1));
   const [playerCount, setPlayerCount] = useState(Math.min(game.maxPlayers, Math.max(game.minPlayers, 5)));
   const [sandbox, setSandbox] = useState<AdapterSandbox | null>(null);
@@ -73,6 +78,12 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
   }, [describe, setLogged]);
   /** A control changed the game from outside the screen: remount it so it loads the new state. */
   const refresh = useCallback((next: AdapterSandbox | null) => { commit(next); setEpoch((value) => value + 1); }, [commit]);
+  /** Autoplay steps: update the screens in place when they can reload themselves, otherwise remount them. */
+  const advance = useCallback((next: AdapterSandbox | null) => {
+    if (!liveScreens) { refresh(next); return; }
+    commit(next);
+    window.dispatchEvent(new Event("focus"));
+  }, [commit, liveScreens, refresh]);
   const hasTv = Boolean(Tv && game.publicView);
   const tvConnected = layout !== "player" && hasTv;
 
@@ -132,13 +143,13 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
       if (manualRef.current) {
         // Your seat waits for you; time is not skipped (it would burn your clock), real time ends timed phases.
         const played = runBots(current, bots, viewer.current);
-        if (played.version !== current.version) refresh(played);
+        if (played.version !== current.version) advance(played);
         return;
       }
-      refresh(stepBots(current, bots, null));
+      advance(stepBots(current, bots, null));
     }, AUTO_MS[autoPlay]);
     return () => window.clearInterval(timer);
-  }, [autoPlay, bots, loop, refresh]);
+  }, [autoPlay, bots, loop, advance]);
 
   // Loop mode: a finished game restarts after a short pause while autoplay is on.
   const finished = sandbox ? isFinished(sandbox) : false;
