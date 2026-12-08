@@ -120,3 +120,18 @@
 .ww-tv:not(.is-day) .tv-banner.is-prince { background: rgba(120, 53, 15, .35); border-color: rgba(251, 191, 36, .6); color: #fde68a; }
 .tv-banner-pill.is-gold { background: #f59e0b; color: #1c1917; }
 .tv-pill.is-prince { background: rgba(245, 158, 11, .2); color: #f59e0b; border-color: rgba(245, 158, 11, .6); }
+
+/* Waiting lobby: the shared TvWaitingLobby in the moonlit night colours (the lobby is always night: no round yet). */
+.ww-tv .tvl { --tvl-ink: #fff; --tvl-sub: #94a3b8; --tvl-body: #cbd5e1;
+  --tvl-card: var(--tv-card); --tvl-card-line: var(--tv-card-line); --tvl-card-shadow: none; --tvl-empty-line: rgba(148, 163, 184, .35);
+  --tvl-accent: #22d3ee; --tvl-frame: linear-gradient(135deg, #6366f1, #22d3ee); --tvl-qr-shadow: 0 0 0 1px rgba(34, 211, 238, .25), 0 18px 40px rgba(2, 6, 23, .6);
+  --tvl-capacity-bg: rgba(34, 211, 238, .12); --tvl-capacity-ink: #a5f3fc;
+  --tvl-badge-bg: rgba(255, 255, 255, .08); --tvl-badge-ink: #cbd5e1; --tvl-host-bg: rgba(250, 204, 21, .16); --tvl-host-ink: #fde68a;
+  --tvl-ready-bg: var(--tv-alive-bg); --tvl-ready-ink: var(--tv-alive-ink); --tvl-wait-bg: rgba(129, 140, 248, .16); --tvl-wait-ink: #c7d2fe;
+  --tvl-code-font: Georgia, serif; margin-block: clamp(8px, 3vh, 40px); }
+/* The crescent on the frame's corner is the same moon as the game's icon, the one Werewolf mark on the card. */
+.ww-tvl-moon { position: absolute; z-index: 2; top: -16px; left: -16px; display: grid; place-items: center; width: clamp(44px, 3.6cqw, 58px); aspect-ratio: 1; border: 3px solid #22d3ee; border-radius: 50%; background: #0b1220; color: #a5f3fc; }
+.ww-tvl-moon svg { width: 52%; height: 52%; }
+/* The theme paints every h2 as a light serif; the lobby heading keeps its weight so it reads from the sofa. */
+.ww-tv .tvl-heading { color: var(--tvl-ink); font: 700 clamp(18px, 1.7cqw, 28px)/1.2 Georgia, serif; }
+.ww-tvl-bar { display: inline-flex; align-items: center; gap: 14px; }
