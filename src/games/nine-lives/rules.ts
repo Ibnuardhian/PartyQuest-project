@@ -52,6 +52,7 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       "Setiap pemain menerima 4 kartu di HP-nya. Hanya pemilik yang bisa melihatnya, jadi tutup layarmu dari lawan.",
       "Setiap pemain juga menerima 4 kartu sebagai modal di Tumpukan Poin.",
       "Sisa kartu menjadi Deck, tempat mengambil kartu baru.",
+      "Urutan duduk diacak di setiap permainan, jadi pemain pertama dan urutan giliran bisa berbeda tiap main.",
       "Total meja mulai dari 0."
     ],
   },

@@ -41,6 +41,14 @@ export function validateNineLivesSettings(raw: unknown): NineLivesSettings {
   return { playerSeconds };
 }
 
+/**
+ * R3: every game seats the players in a fresh random order (not the lobby order), so who goes first and who follows
+ * whom change from game to game. The adapter applies it before dealing; seat 1 of the result starts.
+ */
+export function randomSeatOrder<T>(players: readonly T[], random: () => number = cryptoRandom): T[] {
+  return shuffle(players, random);
+}
+
 /** TASK-2.1: shuffle 91 cards, deal 4 hidden + 4 score cards per player, the rest is the draw pile. Seat 1 starts (R3). */
 export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: string; color?: string | null }>, rawSettings: unknown, ctx: NineLivesContext): NineLivesState {
   if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) fail(`Nine Lives dimainkan ${MIN_PLAYERS}–${MAX_PLAYERS} pemain.`);

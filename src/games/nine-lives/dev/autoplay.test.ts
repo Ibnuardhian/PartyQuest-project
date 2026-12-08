@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createAdapterSandbox, isDevError, isFinished, runBots, stepBots } from "@/dev/adapter-sandbox";
+import { createAdapterSandbox, isDevError, isFinished, runBots, skipTime, stepBots } from "@/dev/adapter-sandbox";
 import { nineLivesBots } from "@/games/nine-lives/dev/bots";
 import { describeNineLives } from "@/games/nine-lives/dev/score-log";
 import { nineLivesOnline } from "@/games/nine-lives/server/online";
@@ -22,6 +22,7 @@ describe("Nine Lives autoplay (bots take every seat, the viewer included)", () =
 });
 
 describe("manual seat", () => {
+  // Seats are random every game, so the viewer may sit behind a bot that busts first: let the bust pause run out.
   it("leaves the viewed seat alone and waits for it", () => {
     const created = createAdapterSandbox(nineLivesOnline, 4, { playerSeconds: 0 });
     if (isDevError(created)) throw new Error(created.message);
@@ -31,7 +32,7 @@ describe("manual seat", () => {
       const turn = (sandbox.publicState as unknown as { players: Array<{ id: string }>; currentTurnIndex: number; phase: string });
       const next = runBots(sandbox, nineLivesBots, viewer);
       if (turn.phase === "PLAYING" && turn.players[turn.currentTurnIndex]!.id === viewer) { expect(next.version).toBe(sandbox.version); return; }
-      sandbox = next;
+      sandbox = next.version === sandbox.version ? skipTime(sandbox, 10) : next;
     }
     throw new Error("the viewed seat never got a turn");
   });

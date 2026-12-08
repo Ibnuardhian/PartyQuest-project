@@ -4,7 +4,7 @@ import {
   DEFAULT_PLAYER_SECONDS, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
   type Card, type NineLivesAction, type NineLivesPublicState, type NineLivesSecretState, type NineLivesSettings, type NineLivesState,
 } from "@/games/nine-lives/contract";
-import { advanceNineLives, applyNineLivesAction, autoPlayCurrentTurn, createNineLivesGame, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
+import { advanceNineLives, applyNineLivesAction, autoPlayCurrentTurn, createNineLivesGame, randomSeatOrder, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
 import { PLAYER_COLORS } from "@/games/nine-lives/theme";
 
 /** Nine Lives adapter for Online Room (docs/04 §4). Pure functions: no database, no HTTP; time comes from the caller. */
@@ -106,7 +106,9 @@ export const nineLivesOnline: OnlineGameServer = {
     const colors = seatColors(members);
     let state: NineLivesState;
     try {
-      state = createNineLivesGame(members.map((member) => ({ id: member.userId, name: member.displayName, color: colors[member.userId] ?? null })), rawSettings, { now: Date.now() });
+      // A fresh random seating every game (R3): the first turn and the turn order are not the lobby order.
+      const seats = randomSeatOrder(members.map((member) => ({ id: member.userId, name: member.displayName, color: colors[member.userId] ?? null })));
+      state = createNineLivesGame(seats, rawSettings, { now: Date.now() });
     } catch (cause) {
       throw new OnlineGameError(409, "invalid_settings", cause instanceof Error ? cause.message : "Permainan belum dapat dimulai.");
     }
