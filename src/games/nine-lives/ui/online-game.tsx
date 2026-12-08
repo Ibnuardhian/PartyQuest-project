@@ -11,13 +11,16 @@ import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
 import { END_REASONS, finalTitle, TrackBadges } from "@/games/nine-lives/ui/final";
 import { EffectBurst, LootFlight, TweenNumber } from "@/games/nine-lives/ui/fx";
+import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
+import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
-import { BookIcon, effectName, FAN_POSES, GearIcon, HandCard, microDesc, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
+import { BookIcon, effectName, FAN_POSES, GearIcon, HandCard, microDesc, SoundIcon, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
 import { BustPanel, TableSheetBody, turnPill } from "@/games/nine-lives/ui/table-sheet";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
 interface ViewResponse extends NineLivesPlayerView {
+  tvConnected?: boolean;
   stateVersion: number;
   status: string;
   serverNow: number;
@@ -38,6 +41,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const [receivedAt, setReceivedAt] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rootRef = useRef<HTMLElement>(null);
+  const sound = useSfxState();
   const [panel, setPanel] = useState<"none" | "table" | "rules" | "host">("none");
   const [hostConfirm, setHostConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -86,6 +90,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const me = pub?.players.find((player) => player.id === snapshot?.playerId);
   const turnPlayer = pub?.players[pub.currentTurnIndex];
   const myTurn = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
+  useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected });
   useEffect(() => { if (myTurn) navigator.vibrate?.(80); }, [myTurn]);
 
   // Keep the screen on during a round: a sleeping phone stops its heartbeat and counts as offline after 45 s (K6).
@@ -135,7 +140,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const stealSeconds = pub ? secondsUntil(pub.phaseDeadlineAt, now) : null;
 
 
-  return <main ref={rootRef} className="nine-lives-theme nl-phone">
+  return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="nl-nav">
       <Link className="brand" href="/"><span className="brand-mark">P</span>partyquest</Link>
       <span className="nl-nav-right">
@@ -152,6 +157,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       <div className="nl-util">
         <button type="button" className="nl-util-button" onClick={() => setPanel("rules")}><BookIcon /> Aturan</button>
         <button type="button" className="nl-util-button" onClick={() => setPanel("table")}><TvIcon /> Lihat Meja</button>
+        <button type="button" className="nl-util-button nl-sound-button" aria-label={sound.muted ? "Nyalakan suara" : "Matikan suara"} aria-pressed={!sound.muted} onClick={() => sfx().setMuted(!sound.muted)}><SoundIcon off={sound.muted} /></button>
         <span className="nl-score"><TrophyIcon /> Poin Kamu: <b><TweenNumber value={me?.scoreCount ?? 0} delay={900} /></b></span>
       </div>
 

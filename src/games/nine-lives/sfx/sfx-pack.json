@@ -1,0 +1,73 @@
+{
+  "provider": "elevenlabs",
+  "outputFormat": "mp3_44100_128",
+  "promptInfluence": 0.55,
+  "items": [
+    {
+      "key": "card-play",
+      "duration": 0.6,
+      "volume": 0.7,
+      "text": "A single playing card slapped firmly onto a wooden table, crisp and short, close up, no speech, no vocals"
+    },
+    {
+      "key": "card-draw",
+      "duration": 0.5,
+      "volume": 0.6,
+      "text": "A playing card quickly slid off the top of a deck and flipped over, soft paper swish, no speech, no vocals"
+    },
+    {
+      "key": "skip",
+      "duration": 0.8,
+      "volume": 0.7,
+      "text": "Fast playful cartoon whoosh zipping past, party game skip sound effect, no speech, no vocals"
+    },
+    {
+      "key": "reverse",
+      "duration": 1,
+      "volume": 0.7,
+      "text": "Playful tape rewind swoosh that reverses direction, bright arcade game effect, no speech, no vocals"
+    },
+    {
+      "key": "set",
+      "duration": 0.9,
+      "volume": 0.6,
+      "text": "Magical sparkle zap, short bright arcade power-up chime, no speech, no vocals"
+    },
+    {
+      "key": "steal-armed",
+      "duration": 1.2,
+      "volume": 0.7,
+      "text": "Sneaky suspenseful pizzicato sting, cartoon thief tiptoeing, short, no speech, no vocals"
+    },
+    {
+      "key": "warning",
+      "duration": 0.9,
+      "volume": 0.8,
+      "text": "Two quick tense heartbeat thumps, suspense game warning, low and close, no speech, no vocals"
+    },
+    {
+      "key": "bust",
+      "duration": 1.5,
+      "volume": 0.85,
+      "text": "Cartoon bomb explosion boom followed by a comedic surprised cat yowl, party game, no speech, no vocals"
+    },
+    {
+      "key": "loot",
+      "duration": 1.2,
+      "volume": 0.7,
+      "text": "Cascade of poker chips and coins clinking into a pile, satisfying reward, no speech, no vocals"
+    },
+    {
+      "key": "turn",
+      "duration": 0.6,
+      "volume": 0.6,
+      "text": "Short friendly two-note notification chime, bright marimba, no speech, no vocals"
+    },
+    {
+      "key": "win",
+      "duration": 3,
+      "volume": 0.75,
+      "text": "Short celebratory brass fanfare with a confetti pop, party game victory, no speech, no vocals"
+    }
+  ]
+}

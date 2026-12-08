@@ -506,7 +506,7 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-tv .nl-track-badge { font-size: clamp(12px, 1vw, 18px); padding: .2em .8em; }
 .nl-standings li .nl-track-badges { grid-column: 1 / -1; }
 
-/* ---------- draw animation and flying cards ---------- */
+/* ---------- draw animation, flying cards, sound buttons ---------- */
 /* A card that enters the hand (deal, draw after playing, back after a bust) flies in from above and flips into its fan pose. */
 .nl-pc { animation: nl-draw-in .6s cubic-bezier(.2,.8,.25,1.08) backwards; animation-delay: calc(var(--fan-i, 0) * 90ms); }
 @keyframes nl-draw-in {
@@ -519,4 +519,9 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-flight-card.is-back { background: repeating-linear-gradient(45deg, #7c3aed 0 6px, #6d28d9 6px 12px); }
 .nl-tv .nl-flight-card { width: clamp(52px, 4vw, 84px); height: clamp(74px, 5.7vw, 120px); border-width: 4px; border-radius: 12px; }
 .nl-tv .nl-card-drop { animation-delay: .38s; animation-fill-mode: backwards; }
-@media (prefers-reduced-motion: reduce) { .nl-pc { animation: none; } }
+.nl-tv-actions { justify-self: end; display: flex; align-items: center; gap: 10px; }
+.nl-tv-actions .nl-tv-rules { justify-self: auto; }
+.nl-tv-sound { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; font-size: 16px; }
+.nl-tv-sound.is-locked { border-color: #7c3aed; color: #6d28d9; animation: nl-blink 1.6s ease-in-out infinite; }
+.nl-sound-button { width: 44px; justify-content: center; padding: 0; flex: none; }
+@media (prefers-reduced-motion: reduce) { .nl-pc, .nl-tv-sound.is-locked { animation: none; } }

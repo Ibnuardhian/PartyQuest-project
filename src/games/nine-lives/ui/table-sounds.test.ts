@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import type { Card, NineLivesPublicState } from "@/games/nine-lives/contract";
+import { CARD_VARIANTS } from "@/games/nine-lives/deck";
+import { createNineLivesGame } from "@/games/nine-lives/engine/engine";
+import { soundsFor } from "@/games/nine-lives/ui/table-sounds";
+import pack from "@/games/nine-lives/sfx/sfx-pack.json";
+import { SFX_KEYS } from "@/games/nine-lives/ui/sfx";
+
+const players = [{ id: "p1", name: "Ayu" }, { id: "p2", name: "Budi" }, { id: "p3", name: "Citra" }];
+const base = (): NineLivesPublicState => createNineLivesGame(players, { playerSeconds: 0 }, { now: 1_000 }).public;
+const card = (effect: string, id = "card_01"): Card => { const variant = CARD_VARIANTS.find((item) => item.effect === effect)!; return { ...variant, id, variantNo: variant.no } as Card; };
+const keys = (list: Array<{ key: string }>) => list.map((item) => item.key);
+
+describe("soundsFor", () => {
+  it("plays the card, its effect, and the draw on the TV", () => {
+    const before = base();
+    const after = { ...before, topDiscardCard: card("SKIP"), lastPlayedByPlayerId: "p1", cardsDrawnFromPile: before.cardsDrawnFromPile + 1, currentTotal: 2 };
+    expect(keys(soundsFor(before, after, { mode: "tv" }))).toEqual(["card-play", "skip", "card-draw"]);
+  });
+
+  it("keeps a phone quiet for table sounds while a TV is connected, except its own draw and turn", () => {
+    const before = base();
+    const after = { ...before, topDiscardCard: card("NONE"), lastPlayedByPlayerId: "p1", cardsDrawnFromPile: before.cardsDrawnFromPile + 1, currentTurnIndex: 1 };
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p1", tvConnected: true }))).toEqual(["card-draw"]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p2", tvConnected: true }))).toEqual(["turn"]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p3", tvConnected: false }))).toEqual(["card-play", "card-draw"]);
+  });
+
+  it("plays bust, loot, warning, and the win fanfare", () => {
+    const before = base();
+    expect(keys(soundsFor(before, { ...before, phase: "BUST_ANIMATION", bustPlayerId: "p2" }, { mode: "tv" }))).toEqual(["bust", "loot"]);
+    expect(keys(soundsFor({ ...before, currentTotal: 5 }, { ...before, currentTotal: 8 }, { mode: "tv" }))).toEqual(["warning"]);
+    expect(keys(soundsFor(before, { ...before, phase: "GAME_OVER" }, { mode: "tv" }))).toEqual(["win"]);
+  });
+
+  it("has an ElevenLabs prompt for every sound key", () => {
+    expect(pack.items.map((item) => item.key).sort()).toEqual([...SFX_KEYS].sort());
+    for (const item of pack.items) expect(item.duration).toBeGreaterThanOrEqual(0.5);
+  });
+});

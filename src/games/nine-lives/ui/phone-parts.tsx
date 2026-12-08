@@ -129,4 +129,6 @@ export const CrownIcon = () => icon(<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z
 export const CardsIcon = () => icon(<><rect x="3" y="5" width="12" height="16" rx="2" /><path d="M9 3h10a2 2 0 0 1 2 2v12" /></>, 14);
 export const BoltIcon = () => icon(<path d="M13 2 4 14h7l-1 8 9-12h-7z" />);
 export const BurstIcon = () => icon(<path d="M12 2l2.2 5.3L20 6l-2.4 5.2L22 14l-5.5.8L15 21l-3-4.6L8 21l-.8-6.2L2 14l4.4-2.8L4 6l5.8 1.3z" />);
+/** Speaker, crossed out when off. */
+export const SoundIcon = ({ off = false }: { off?: boolean }) => icon(<><path d="M11 5 6 9H3v6h3l5 4z" />{off ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}</>);
 export const PlusIcon = () => icon(<path d="M12 5v14M5 12h14" />, 12);
