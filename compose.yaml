@@ -20,7 +20,7 @@ services:
       context: .
       target: dev
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      - "${WEB_PORT:-3100}:3000"
     depends_on:
       postgres:
         condition: service_healthy

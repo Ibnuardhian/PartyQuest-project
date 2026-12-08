@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
 import { QrCode } from "@/components/site/qr-code";
@@ -34,6 +34,8 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Menghubungkan…");
   const [tvCode, setTvCode] = useState<{ code: string; minutes: number } | null>(null);
+  const [tvOpen, setTvOpen] = useState(false);
+  const [tvLinkCode, setTvLinkCode] = useState("");
   const [gameKey, setGameKey] = useState<string | null>(initialGameKey);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
@@ -146,6 +148,23 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     const payload = await response.json() as { data?: { code: string; minutes: number }; error?: { message?: string } };
     if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Kode TV belum dapat dibuat."); return; }
     setTvCode(payload.data);
+  }
+
+  /** Links a TV that shows its own code (device-code pairing): the host types the code shown on the TV. */
+  async function claimTvLink(event: FormEvent) {
+    event.preventDefault();
+    if (tvLinkCode.length !== 6) return;
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/tv/link/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: tvLinkCode, roomCode: code }) });
+      const payload = await response.json() as { error?: { message?: string } };
+      if (!response.ok) { setError(payload.error?.message ?? "TV belum dapat dihubungkan."); return; }
+      setTvLinkCode("");
+      setTvOpen(false);
+    } catch {
+      setError("TV belum dapat dihubungkan.");
+    } finally { setBusy(false); }
   }
 
   async function copyText(kind: "code" | "link", text: string) {
@@ -314,8 +333,16 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               </>}
               {status === "finished" && !room.isHost && <p className="status-note">Menunggu semua pemain kembali ke lobi ({returnedCount}/{waitingMembers.length}). Setelah itu host dapat mengubah pengaturan dan memulai ronde baru.</p>}
               {room.isHost && game?.tvSetupHref && <div className="tv-pairing">
-                {room.tvConnected ? <p className="status-note">Layar TV terhubung ✓ · suara moderator diputar di TV</p> : <button className="secondary-wide" disabled={busy} onClick={() => void createTvCode()}>Hubungkan layar TV (opsional)</button>}
-                {tvCode && !room.tvConnected && <p className="status-note">Buka <strong>{typeof window === "undefined" ? game.tvSetupHref : `${window.location.origin}${game.tvSetupHref}`}</strong> di TV, masukkan kode room <strong>{room.room.code}</strong> dan kode TV <strong className="tv-code">{tvCode.code}</strong> (berlaku {tvCode.minutes} menit).</p>}
+                {room.tvConnected ? <p className="status-note">Layar TV terhubung ✓ · suara moderator diputar di TV</p> : !tvOpen ? <button className="secondary-wide" disabled={busy} onClick={() => setTvOpen(true)}>Hubungkan layar TV (opsional)</button> : <form className="tv-link-form" onSubmit={(event) => void claimTvLink(event)}>
+                  <p className="tv-link-help">Di TV, buka halaman game ini lalu pilih <strong>Jadikan device ini TV</strong>. TV menampilkan kode dan QR: pindai QR-nya dengan HP ini, atau ketik kodenya di sini.</p>
+                  <label className="tv-link-label" htmlFor="tv-link-code">Kode di layar TV</label>
+                  <div className="tv-link-row">
+                    <input id="tv-link-code" className="tv-link-input" inputMode="numeric" autoComplete="off" maxLength={6} value={tvLinkCode} onChange={(event) => setTvLinkCode(event.target.value.replace(/D/g, "").slice(0, 6))} placeholder="123456" autoFocus />
+                    <button className="lb-btn lb-start tv-link-submit" disabled={busy || tvLinkCode.length !== 6}>Hubungkan</button>
+                  </div>
+                  {tvCode ? <p className="status-note">Atau di TV pilih <strong>Ketik kode dari HP host</strong> (halaman <strong>{typeof window === "undefined" ? game.tvSetupHref : `${window.location.origin}${game.tvSetupHref}`}</strong>), lalu masukkan kode room <strong>{room.room.code}</strong> dan kode TV <strong className="tv-code">{tvCode.code}</strong> (berlaku {tvCode.minutes} menit).</p>
+                    : <button type="button" className="tv-link-alt" disabled={busy} onClick={() => void createTvCode()}>TV tidak bisa menampilkan kode? Buat kode untuk diketik di TV</button>}
+                </form>}
               </div>}
             </div>
             <div className="lb-leave-zone"><button type="button" className="lb-exit" disabled={busy} onClick={() => setLeaveOpen(true)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>Keluar dari Room</button></div>

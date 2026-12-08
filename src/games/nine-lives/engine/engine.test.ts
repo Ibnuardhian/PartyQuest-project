@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BUST_ANIMATION_MS, NineLivesRuleError, SUPER_STEAL_SELECT_MS, type Card, type NineLivesState } from "@/games/nine-lives/contract";
 import { buildDeck, CARD_VARIANTS, deckComposition, totalAfter, validateDeck } from "@/games/nine-lives/deck";
-import { advanceNineLives, applyNineLivesAction, autoPlayCard, autoPlayCurrentTurn, countAllCards, createNineLivesGame, describeBust, drawCounterLabel, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
+import { advanceNineLives, applyNineLivesAction, autoPlayCard, autoPlayCurrentTurn, countAllCards, createNineLivesGame, describeBust, drawCounterLabel, randomSeatOrder, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
 
 const T0 = Date.UTC(2026, 11, 5, 12);
 
@@ -130,6 +130,15 @@ describe("Nine Lives setup (TASK-2.1)", () => {
     expect(validateNineLivesSettings({ playerSeconds: 300 })).toEqual({ playerSeconds: 300 });
     expect(validateNineLivesSettings({ playerSeconds: 0 })).toEqual({ playerSeconds: 0 });
     for (const playerSeconds of [1, 59, 901, -60, 120.5, "180"]) expect(() => validateNineLivesSettings({ playerSeconds })).toThrow(NineLivesRuleError);
+  });
+
+  it("R3: seats each game in a random order without dropping or doubling anyone", () => {
+    const players = ["a", "b", "c", "d", "e"];
+    const shuffled = randomSeatOrder(players, seeded(7));
+    expect([...shuffled].sort()).toEqual(players);
+    expect(players).toEqual(["a", "b", "c", "d", "e"]);
+    const firsts = new Set(Array.from({ length: 30 }, (_, seed) => randomSeatOrder(players, seeded(seed + 1))[0]));
+    expect(firsts.size).toBeGreaterThan(1);
   });
 
   it("keeps hands and the draw order out of the public state", () => {

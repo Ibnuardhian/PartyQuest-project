@@ -7,7 +7,8 @@ import { useRouter } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
 import { AccentPill, FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameLinkButton, GameTabs } from "@/components/ui/game-ui";
 import { RoleFlipGrid } from "@/games/werewolf/ui/role-flip-grid";
-import { WEREWOLF_ONUW_PATH, WEREWOLF_VOICE_PILOT_PATH } from "@/games/werewolf/paths";
+import { TvDeviceSection } from "@/components/tv/tv-device-section";
+import { WEREWOLF_ONUW_PATH, WEREWOLF_TV_PATH, WEREWOLF_VOICE_PILOT_PATH } from "@/games/werewolf/paths";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 
 /** Werewolf setup: create or join a Classic room. Composition and timers are set by the host in the lobby. */
@@ -86,6 +87,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
           {!ready && !message && <p className="gx-hint">Menghubungkan sesi tamu…</p>}
           {message && <p className="ww-alert" role="alert">{message}</p>}
         </GameCardSection>
+        <TvDeviceSection href={WEREWOLF_TV_PATH} description="Buka halaman ini di laptop atau smart TV untuk memutar suara moderator di layar besar (Mode 1). Kodenya diberikan HP host dari lobi." />
         <GameCardSection divided>
           <GameCardHeading kicker="MODE 2 · ONUW (1 HP + KARTU FISIK)" description="Satu HP di tengah meja memvalidasi kartu dan memandu malam dengan suara." />
           <GameLinkButton wide href={WEREWOLF_ONUW_PATH} icon={<PhoneIcon />}>Main ONUW</GameLinkButton>

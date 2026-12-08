@@ -10,9 +10,9 @@ Persyaratan: Docker Desktop dengan engine Linux aktif dan Docker Compose v2.
 docker compose up --build
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Container development memakai Node.js 24 Alpine dan memasang dependency di dalam Docker; Node.js/npm di host tidak diperlukan. Source di-mount untuk hot reload, sedangkan `node_modules` dan cache Next.js disimpan pada named volume. Service `web` menunggu PostgreSQL sehat, menjalankan `npm run db:migrate`, lalu `npm run dev`. Hentikan dengan `Ctrl+C` atau `docker compose down`.
+Buka [http://localhost:3100](http://localhost:3100). Container development memakai Node.js 24 Alpine dan memasang dependency di dalam Docker; Node.js/npm di host tidak diperlukan. Source di-mount untuk hot reload, sedangkan `node_modules` dan cache Next.js disimpan pada named volume. Service `web` menunggu PostgreSQL sehat, menjalankan `npm run db:migrate`, lalu `npm run dev`. Hentikan dengan `Ctrl+C` atau `docker compose down`.
 
-Compose menjalankan PostgreSQL 17 pada `127.0.0.1:5432` (user/database default `partyquest`, password lokal `partyquest_dev_only`). Port hanya terikat ke localhost host. Data disimpan dalam volume `postgres_data`. Jika port 5432 atau 3000 sudah dipakai (atau diblokir Windows), atur `POSTGRES_PORT` dan `WEB_PORT` di `.env`, misalnya `POSTGRES_PORT=55432` dan `WEB_PORT=3100`.
+Compose menjalankan PostgreSQL 17 pada `127.0.0.1:5432` (user/database default `partyquest`, password lokal `partyquest_dev_only`). Port hanya terikat ke localhost host. Data disimpan dalam volume `postgres_data`. Web terbuka di port host 3100 (di dalam container tetap 3000). Jika port 5432 atau 3100 sudah dipakai (atau diblokir Windows), atur `POSTGRES_PORT` dan `WEB_PORT` di `.env`, misalnya `POSTGRES_PORT=55432` dan `WEB_PORT=3200`.
 
 Compose membentuk `DATABASE_URL` dari nilai `POSTGRES_*` dan memakai `GUEST_SESSION_SECRET` dev bawaan bila `.env` kosong. Keduanya diteruskan sebagai environment runtime, bukan build argument, sehingga tidak masuk ke image.
 
@@ -56,7 +56,7 @@ Setelah tunjuk serentak, ketuk pemain yang paling banyak ditunjuk (semua jika se
 
 ### Layar TV Werewolf (opsional)
 
-Host menekan **Hubungkan layar TV** di lobi untuk membuat kode 6 angka (berlaku 10 menit, sekali pakai). TV atau laptop membuka `/games/werewolf/tv`, memasukkan kode room dan kode TV, lalu menerima token acak di cookie HttpOnly (hanya hash SHA-256 yang disimpan, migration `202611230002_tv_screens.sql`). Halaman `/games/werewolf/tv/<kode>` menampilkan fase, hitung mundur, daftar pemain, status voting, hasil voting terbuka, dan pemenang tanpa pernah menampilkan role sebelum permainan selesai. Selama TV aktif (terlihat dalam 30 detik terakhir), suara moderator diputar di TV dan HP host diam.
+TV atau laptop membuka halaman game lalu memilih **Jadikan device ini TV** (atau langsung `/games/werewolf/tv`). TV tidak perlu mengetik apa pun: layar menampilkan kode 6 angka dan kode QR (berlaku 10 menit, diganti otomatis). Host memindai QR itu dengan HP lalu menekan **Hubungkan TV**, atau menekan **Hubungkan layar TV** di lobi dan mengetik kode dari TV; TV lalu membuka room sendiri (migration `202612080001_tv_link_codes.sql`: server memeriksa bahwa yang menghubungkan adalah host dan game-nya sama; TV menyimpan rahasia di cookie HttpOnly dan hanya hash-nya yang disimpan). Cara lama tetap ada sebagai cadangan: di lobi pilih **Buat kode untuk diketik di TV**, lalu di TV pilih **Ketik kode dari HP host** dan masukkan kode room dan kode TV (bisa dengan remote atau keyboard saja: kotak pertama langsung terpilih, kotak berikutnya terpilih sendiri setelah 6 karakter, angka terakhir langsung menghubungkan, panah atas/bawah berpindah kotak). Setelah terhubung, TV menerima token acak di cookie HttpOnly (hanya hash SHA-256 yang disimpan, migration `202611230002_tv_screens.sql`). Halaman `/games/werewolf/tv/<kode>` menampilkan fase, hitung mundur, daftar pemain, status voting, hasil voting terbuka, dan pemenang tanpa pernah menampilkan role sebelum permainan selesai. Selama TV aktif (terlihat dalam 30 detik terakhir), suara moderator diputar di TV dan HP host diam.
 
 ### Suara moderator Werewolf
 

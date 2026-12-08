@@ -29,8 +29,25 @@ describe("Nine Lives online adapter", () => {
     const session = newSession(["biru", "biru", "bukan-warna"]);
     const players = pub(session).players as Array<{ id: string; alive?: boolean; color: string | null }>;
     expect(players.every((player) => player.alive === true)).toBe(true);
-    expect(players.map((player) => player.color)).toEqual(["biru", "ungu", "hijau"]);
+    const colorOf = (id: string) => players.find((player) => player.id === id)?.color;
+    expect(ids.slice(0, 3).map(colorOf)).toEqual(["biru", "ungu", "hijau"]);
     expect(pub(session).phase).toBe("PLAYING");
+  });
+
+  it("seats every new game in a random order, so the first turn is not always the lobby's first member", () => {
+    const orders = new Set<string>();
+    const starters = new Set<string>();
+    for (let game = 0; game < 40; game += 1) {
+      const state = pub(newSession());
+      const players = state.players as Array<{ id: string; seatIndex: number }>;
+      expect(players.map((player) => player.seatIndex)).toEqual([0, 1, 2]);
+      expect([...players.map((player) => player.id)].sort()).toEqual([...ids.slice(0, 3)].sort());
+      orders.add(players.map((player) => player.id).join());
+      starters.add(players[state.currentTurnIndex as number]!.id);
+    }
+    // 40 games of 3 players: all 6 seatings and all 3 starters are practically certain (a miss is about 1 in 10^6).
+    expect(orders.size).toBeGreaterThanOrEqual(4);
+    expect(starters.size).toBe(3);
   });
 
   it("rejects settings outside the clock range", () => {
