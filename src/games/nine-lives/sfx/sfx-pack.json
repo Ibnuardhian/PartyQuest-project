@@ -68,6 +68,24 @@
       "duration": 3,
       "volume": 0.75,
       "text": "Short celebratory brass fanfare with a confetti pop, party game victory, no speech, no vocals"
+    },
+    {
+      "key": "select",
+      "duration": 0.5,
+      "volume": 0.45,
+      "text": "Very short soft card tap on a phone screen, light paper flick, subtle UI click, no speech, no vocals"
+    },
+    {
+      "key": "gain",
+      "duration": 0.8,
+      "volume": 0.55,
+      "text": "Short bright coin pickup ding with a small sparkle, mobile game reward, no speech, no vocals"
+    },
+    {
+      "key": "robbed",
+      "duration": 1,
+      "volume": 0.55,
+      "text": "Short comedic descending sad trombone wah wah, cartoon loss, no speech, no vocals"
     }
   ]
 }

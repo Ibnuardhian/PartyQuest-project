@@ -3,7 +3,8 @@
 import { useSyncExternalStore } from "react";
 import pack from "@/games/nine-lives/sfx/sfx-pack.json";
 
-export const SFX_KEYS = ["card-play", "card-draw", "skip", "reverse", "set", "steal-armed", "warning", "bust", "loot", "turn", "win"] as const;
+/** Table sounds (the room speaker: TV, or the host phone without a TV) and personal phone sounds (select, turn, gain, robbed). */
+export const SFX_KEYS = ["card-play", "card-draw", "skip", "reverse", "set", "steal-armed", "warning", "bust", "loot", "win", "turn", "select", "gain", "robbed"] as const;
 export type SfxKey = (typeof SFX_KEYS)[number];
 
 const STORAGE_KEY = "pq-nine-lives-sound";
@@ -57,6 +58,9 @@ function synth(ctx: AudioContext, key: SfxKey, at: number) {
     case "bust": noise(0, 0.7, 1800, 90, 1.6); tone("sine", 130, 35, 0, 0.6, 1.2); break;
     case "loot": for (let index = 0; index < 7; index += 1) tone("triangle", 1900 + (index % 3) * 300, 1700 + (index % 3) * 300, index * 0.06, 0.12, 0.6); break;
     case "turn": tone("sine", 660, 660, 0, 0.13); tone("sine", 990, 990, 0.13, 0.2); break;
+    case "select": noise(0, 0.05, 4000, 1500, 0.6); break;
+    case "gain": tone("sine", 1320, 1320, 0, 0.08, 0.7); tone("sine", 1980, 1980, 0.08, 0.25, 0.7); break;
+    case "robbed": [392, 370, 349, 311].forEach((hz, index) => tone("sawtooth", hz, hz * 0.97, index * 0.18, index === 3 ? 0.45 : 0.16, 0.25)); break;
     case "win": [523, 659, 784, 1047].forEach((hz, index) => tone("triangle", hz, hz, index * 0.14, index === 3 ? 0.6 : 0.16)); break;
   }
 }

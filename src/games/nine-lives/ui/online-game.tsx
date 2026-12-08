@@ -90,7 +90,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const me = pub?.players.find((player) => player.id === snapshot?.playerId);
   const turnPlayer = pub?.players[pub.currentTurnIndex];
   const myTurn = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
-  useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected });
+  useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost });
   useEffect(() => { if (myTurn) navigator.vibrate?.(80); }, [myTurn]);
 
   // Keep the screen on during a round: a sleeping phone stops its heartbeat and counts as offline after 45 s (K6).
@@ -126,7 +126,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
   /** First tap previews a card; a second tap on the same card plays it (on your turn). */
   function tapCard(cardId: string) {
-    if (cardId !== selectedId) { setSelectedId(cardId); return; }
+    if (cardId !== selectedId) { setSelectedId(cardId); sfx().play("select"); return; }
     if (myTurn && !busy) void perform({ type: "play-card", cardId });
     else setSelectedId(null);
   }

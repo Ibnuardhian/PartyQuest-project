@@ -18,17 +18,34 @@ describe("soundsFor", () => {
     expect(keys(soundsFor(before, after, { mode: "tv" }))).toEqual(["card-play", "skip", "card-draw"]);
   });
 
-  it("keeps a phone quiet for table sounds while a TV is connected, except its own draw and turn", () => {
+  it("with a TV: phones play only their own sounds", () => {
     const before = base();
     const after = { ...before, topDiscardCard: card("NONE"), lastPlayedByPlayerId: "p1", cardsDrawnFromPile: before.cardsDrawnFromPile + 1, currentTurnIndex: 1 };
-    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p1", tvConnected: true }))).toEqual(["card-draw"]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p1", tvConnected: true, isHost: true }))).toEqual(["card-draw"]);
     expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p2", tvConnected: true }))).toEqual(["turn"]);
-    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p3", tvConnected: false }))).toEqual(["card-play", "card-draw"]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p3", tvConnected: true }))).toEqual([]);
+  });
+
+  it("without a TV: the host phone is the table speaker, the others stay personal", () => {
+    const before = base();
+    const after = { ...before, topDiscardCard: card("SKIP"), lastPlayedByPlayerId: "p2", cardsDrawnFromPile: before.cardsDrawnFromPile + 1, currentTotal: 2 };
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p1", tvConnected: false, isHost: true }))).toEqual(["card-play", "skip", "card-draw"]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p3", tvConnected: false, isHost: false }))).toEqual([]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p2", tvConnected: false, isHost: false }))).toEqual(["card-draw"]);
+  });
+
+  it("tells the robbed and the receiving phone with their own sound and a vibration", () => {
+    const before = base();
+    const after: NineLivesPublicState = { ...before, phase: "BUST_ANIMATION", bustPlayerId: "p2", lastBust: { bustPlayerId: "p2", bustTotal: 11, receiverPlayerId: "p1", victimPlayerId: "p2", stolenScoreCards: 4, sweptDiscardCards: 3, superSteal: false } };
+    const robbed = soundsFor(before, after, { mode: "phone", viewerId: "p2", tvConnected: true });
+    expect(keys(robbed)).toEqual(["robbed"]);
+    expect(robbed[0]!.vibrate).toEqual([90, 50, 90]);
+    expect(keys(soundsFor(before, after, { mode: "phone", viewerId: "p1", tvConnected: true }))).toEqual(["gain"]);
+    expect(keys(soundsFor(before, after, { mode: "tv" }))).toEqual(["bust", "loot"]);
   });
 
   it("plays bust, loot, warning, and the win fanfare", () => {
     const before = base();
-    expect(keys(soundsFor(before, { ...before, phase: "BUST_ANIMATION", bustPlayerId: "p2" }, { mode: "tv" }))).toEqual(["bust", "loot"]);
     expect(keys(soundsFor({ ...before, currentTotal: 5 }, { ...before, currentTotal: 8 }, { mode: "tv" }))).toEqual(["warning"]);
     expect(keys(soundsFor(before, { ...before, phase: "GAME_OVER" }, { mode: "tv" }))).toEqual(["win"]);
   });
