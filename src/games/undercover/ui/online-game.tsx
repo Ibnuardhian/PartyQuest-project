@@ -9,6 +9,7 @@ import { DEFAULT_CLUE_MINUTES, formatClueMinutes, type GamePhase, type PlayerVie
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 import { SpokenClueTimer } from "@/games/undercover/ui/spoken-clue-timer";
 import { CATEGORY_LABELS, ROLE_LABELS as roleNames } from "@/games/undercover/ui/labels";
+import { BrandMark } from "@/components/site/site-chrome";
 
 interface ViewResponse {
   sessionId: string;
@@ -127,7 +128,7 @@ export default function OnlineGame({ roomCode, sessionId }: { roomCode: string; 
   const showOutcome = phase === "clue" || phase === "discussion" || phase === "voting" || phase === "revote";
   const whiteTurn = phase === "mr-white-guess" && viewerId === state?.public.eliminatedPlayerId;
 
-  return <main className="page-shell undercover-theme"><header className="topbar"><Link className="brand" href="/"><span className="brand-mark">P</span>partyquest</Link><span className="topbar-note"><span className="live-dot" />{connection}</span></header><section className="game-wrap"><div className="game-topline"><span className="topline-links"><button className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Kembali ke lobi</button><CatalogLink /></span><span>ROOM {roomCode} · RONDE {snapshot?.round ?? "—"}</span></div><div className="game-card">
+  return <main className="page-shell undercover-theme"><header className="topbar"><Link className="brand" href="/"><BrandMark icon="undercover" />partyquest</Link><span className="topbar-note"><span className="live-dot" />{connection}</span></header><section className="game-wrap"><div className="game-topline"><span className="topline-links"><button className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Kembali ke lobi</button><CatalogLink /></span><span>ROOM {roomCode} · RONDE {snapshot?.round ?? "—"}</span></div><div className="game-card">
     {!snapshot ? <><span className="section-kicker">MEMUAT PERMAINAN</span><h2>Menyiapkan <em>meja…</em></h2><p className="muted-copy">{connection}</p></> : <>
       {showOutcome && outPlayer && <p className="white-callout" role="status"><b>{outPlayer.name}</b> dikeluarkan dari permainan lewat voting.{viewerId === outPlayer.id ? " Kamu sudah keluar; ikuti jalannya game sebagai penonton." : ""}</p>}
       {showOutcome && !outPlayer && state?.public.lastRoundTied && <p className="white-callout" role="status">Suara seri lagi, jadi tidak ada yang dikeluarkan. Ronde berlanjut.</p>}

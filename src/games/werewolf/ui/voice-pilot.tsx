@@ -170,7 +170,7 @@ export default function VoicePilot() {
   }
 
   return <main className="page-shell werewolf-theme">
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Pilot suara moderator</span></SiteHeader>
+    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> Pilot suara moderator</span></SiteHeader>
     <section className="ww-wrap">
       <Link className="text-button" href="/games/werewolf">← Kembali ke Werewolf</Link>
       <span className="section-kicker">WEREWOLF · PILOT SUARA</span>

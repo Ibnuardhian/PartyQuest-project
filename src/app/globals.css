@@ -42,7 +42,7 @@ button { cursor: pointer; }
 .page-shell::before { content: ""; position: fixed; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 35%, #000c 100%), repeating-linear-gradient(0deg, #ffffff05 0, #ffffff05 1px, transparent 1px, transparent 3px), repeating-linear-gradient(90deg, #ffffff04 0, #ffffff04 1px, transparent 1px, transparent 4px); opacity: 0; transition: opacity .7s ease; }
 .topbar { height: 78px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #e4ebe6; }
 .brand { display: inline-flex; gap: 10px; align-items: center; color: var(--ink); text-decoration: none; font-size: 20px; font-weight: 750; letter-spacing: -.7px; }
-.brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px 10px 10px 3px; background: var(--green); color: white; font-family: Georgia, serif; font-size: 20px; }
+.brand-mark { display: block; flex: none; width: 32px; height: 32px; }
 .topbar-note { color: #6c7c78; font-size: 12px; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
 .topbar-actions { display: flex; align-items: center; gap: 22px; }.online-link { color: var(--green); text-decoration: none; font-size: 11px; font-weight: 650; border: 1px solid #dce8df; padding: 9px 12px; border-radius: 8px; background: transparent; cursor: pointer; }.online-link:hover { background: #edf5ef; }
 .live-dot { height: 7px; width: 7px; border-radius: 50%; background: #7cae8c; box-shadow: 0 0 0 4px #e5f0e8; }

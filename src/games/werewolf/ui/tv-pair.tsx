@@ -31,7 +31,7 @@ export default function WerewolfTvPair() {
   }
 
   return <main className="page-shell werewolf-theme">
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Layar TV</span></SiteHeader>
+    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> Layar TV</span></SiteHeader>
     <section className="ww-game">
       <form className="ww-panel" onSubmit={(event) => void submit(event)}>
         <span className="section-kicker">LAYAR BERSAMA · OPSIONAL</span>

@@ -18,6 +18,7 @@ import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
 import { BookIcon, type CardDragHandlers, effectName, FAN_POSES, GearIcon, HandCard, microDesc, SoundIcon, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
 import { BustPanel, TableSheetBody, turnPill } from "@/games/nine-lives/ui/table-sheet";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
+import { BrandMark } from "@/components/site/site-chrome";
 
 interface ViewResponse extends NineLivesPlayerView {
   tvConnected?: boolean;
@@ -210,7 +211,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
   return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="nl-nav">
-      <Link className="brand" href="/"><span className="brand-mark">P</span>partyquest</Link>
+      <Link className="brand" href="/"><BrandMark icon="nine-lives" />partyquest</Link>
       <span className="nl-nav-right">
         <span className={`nl-conn${connection === "Terhubung" ? " is-ok" : ""}`}><i aria-hidden="true" />{connection}</span>
         {snapshot?.isHost && <button type="button" className="nl-host-button" onClick={() => setPanel("host")}><GearIcon /> Host</button>}

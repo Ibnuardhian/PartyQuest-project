@@ -7,7 +7,6 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 @media (prefers-reduced-motion: reduce) { body, .page-shell, .page-shell::before { transition-duration: .01ms; } .catalog-wrap, .hero-grid, .game-wrap { animation-duration: .01ms; } }
 .undercover-theme .topbar { border-color: #34312e; }
 .undercover-theme .brand, .undercover-theme .topbar-note { color: #e5e0d8; }
-.undercover-theme .brand-mark { border-radius: 0; background: #8b0000; font-family: Cinzel, "Playfair Display", Georgia, serif; }
 .undercover-theme .online-link { color: #c6c0b5; border-color: #4a4640; border-radius: 0; }
 .undercover-theme .online-link:hover { background: #222; }
 .undercover-theme .live-dot { background: #8b0000; box-shadow: 0 0 0 4px #8b000033; }

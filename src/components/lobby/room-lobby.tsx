@@ -233,7 +233,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     const joinable = preview ? preview.status !== "in_progress" && preview.playerCount < preview.maxPlayers : true;
     const pill = !preview ? null : preview.status === "in_progress" ? { tone: "warn", text: "Sedang bermain" } : preview.playerCount >= preview.maxPlayers ? { tone: "full", text: "Room penuh" } : preview.status === "finished" ? { tone: "ok", text: "Ronde selesai · bisa bergabung" } : { tone: "ok", text: "Menunggu di lobi" };
     const modeLabel = preview ? game?.roomModeLabel?.(preview.settings) ?? null : null;
-    return <main className={`page-shell${themeClass}`}><SiteHeader><ConnectionNote label={connection} /></SiteHeader>
+    return <main className={`page-shell${themeClass}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
       <section className="lj-page">
         <div className="lj-crumbs"><CatalogLink className="lj-back">← Kembali ke katalog</CatalogLink><span>ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span></div>
         <div className="lj-card">
@@ -259,7 +259,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   }
 
   // The lobby wears the game's own theme so it matches its catalog card and in-game screens.
-  return <main className={`page-shell${game?.themeClass ? ` ${game.themeClass}` : ""}`}><SiteHeader><ConnectionNote label={connection} /></SiteHeader>
+  return <main className={`page-shell${game?.themeClass ? ` ${game.themeClass}` : ""}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
     <section className="lb-wrap">
       <div className="lb-bar"><span className="section-kicker">ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span>{room && <span className="lb-state">{status === "finished" ? "Ronde selesai" : status === "in_progress" ? "Permainan berjalan" : "Menunggu pemain"}</span>}</div>
       {!room ? null
