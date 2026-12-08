@@ -1,7 +1,7 @@
 import {
   BUST_ANIMATION_MS, BUST_LIMIT, DEFAULT_PLAYER_SECONDS, HAND_SIZE, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS,
   NineLivesRuleError, STANDARD_STEAL, STARTING_SCORE_CARDS, SUPER_STEAL_MAX, SUPER_STEAL_SELECT_MS,
-  type BustResult, type Card, type NineLivesAction, type NineLivesContext, type NineLivesSettings, type NineLivesState,
+  type BustResult, type Card, type NineLivesAction, type NineLivesContext, type NineLivesSettings, type NineLivesState, type PlayerStats,
 } from "@/games/nine-lives/contract";
 import { buildDeck, cardRank, totalAfter, validateDeck } from "@/games/nine-lives/deck";
 
@@ -82,6 +82,7 @@ export function createNineLivesGame(players: ReadonlyArray<{ id: string; name: s
       phaseDeadlineAt: null,
       stealTargetIds: [],
       winnerIds: [],
+      stats: Object.fromEntries(players.map((player) => [player.id, emptyStats()])),
       endReason: null,
     },
   };
@@ -171,7 +172,26 @@ function transferSpoils(state: NineLivesState, receiverId: string, victimId: str
   const stolen = victimPile.splice(Math.max(0, victimPile.length - count), count);
   const swept = secret.discardPile.splice(0);
   secret.scorePiles[receiverId]!.push(...stolen, ...swept);
+  const stats = statsOf(state, receiverId);
+  stats.biggestGain = Math.max(stats.biggestGain, stolen.length + swept.length);
+  if (victimId !== receiverId) stats.pointsStolen += stolen.length;
   return { stolen: stolen.length, swept: swept.length };
+}
+
+const emptyStats = (): PlayerStats => ({ busts: 0, bustStreak: 0, bestBustStreak: 0, biggestGain: 0, pointsStolen: 0 });
+
+function statsOf(state: NineLivesState, playerId: string): PlayerStats {
+  const all = (state.public.stats ??= {});
+  return (all[playerId] ??= emptyStats());
+}
+
+/** A bust extends this player's streak and breaks everyone else's. */
+function recordBust(state: NineLivesState, playerId: string) {
+  for (const player of state.public.players) if (player.id !== playerId) statsOf(state, player.id).bustStreak = 0;
+  const stats = statsOf(state, playerId);
+  stats.busts += 1;
+  stats.bustStreak += 1;
+  stats.bestBustStreak = Math.max(stats.bestBustStreak, stats.bustStreak);
 }
 
 /** After the spoils: total back to 0, then either the game ends (empty draw pile, R10) or a short pause before the next round. */
@@ -223,6 +243,7 @@ function playCard(state: NineLivesState, playerId: string, cardId: string, at: n
     draw(state, playerId);
     pub.currentTotal = newTotal;
     pub.bustPlayerId = playerId;
+    recordBust(state, playerId);
     const armedBy = pub.activeSuperStealByPlayerId;
     pub.activeSuperStealByPlayerId = null;
     if (armedBy && armedBy !== playerId) {

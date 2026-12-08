@@ -100,6 +100,18 @@ export interface TurnEffect {
   direction: Direction;
 }
 
+/** Track record for the final screen (all public facts: who busted and who took what). */
+export interface PlayerStats {
+  busts: number;
+  /** Busts by this player with no other player busting in between. */
+  bustStreak: number;
+  bestBustStreak: number;
+  /** Most score cards received in one bust (stolen + Pot). */
+  biggestGain: number;
+  /** Score cards taken from other players over the game. */
+  pointsStolen: number;
+}
+
 export interface NineLivesPublicState {
   phase: NineLivesPhase;
   /** Seat order; turn order walks this list in `direction`. */
@@ -133,6 +145,8 @@ export interface NineLivesPublicState {
   /** Players allowed to be robbed in SUPER_STEAL_SELECT. */
   stealTargetIds: string[];
   winnerIds: string[];
+  /** Per-player track record; absent in rooms created before it existed. */
+  stats?: Record<string, PlayerStats>;
   /** Why the game ended. */
   endReason: "bust-after-empty-pile" | "hand-empty" | "too-few-players" | "host-restart" | null;
 }

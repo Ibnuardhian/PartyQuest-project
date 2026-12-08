@@ -202,6 +202,8 @@ describe("Nine Lives bust and steals (TASK-2.3)", () => {
     expect(game.secret.hands.p2).toHaveLength(4);
     expect(game.public.clockPlayerId).toBeNull();
     expect(describeBust(game, game.public.lastBust!)).toContain("meledak di 10");
+    expect(game.public.stats?.p2).toMatchObject({ busts: 1, bustStreak: 1, bestBustStreak: 1 });
+    expect(game.public.stats?.p1).toMatchObject({ busts: 0, biggestGain: 6, pointsStolen: 4 });
     // After the pause the bust player starts the next round with their clock running.
     expect(advanceNineLives(game, { now: T0 + 2000 + BUST_ANIMATION_MS - 1 })).toBeNull();
     game = advanceNineLives(game, { now: T0 + 2000 + BUST_ANIMATION_MS })!;
