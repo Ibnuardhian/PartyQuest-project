@@ -166,7 +166,7 @@ scripts/migrate.mjs         runner migration
 Platform (katalog, lobi, API room, auth, database) tidak berisi aturan game. Untuk menambah game baru:
 
 1. Buat folder `src/games/<game>/` berisi engine, UI, dan `index.ts` yang mengekspor `GameModule`.
-2. Daftarkan modul di `src/games/registry.ts`; katalog menampilkan `CatalogCard` milik game.
+2. Daftarkan modul di `src/games/registry.ts`; katalog menampilkan `CatalogCard` milik game. Siapkan ikonnya di `public/icons/<game>/` (favicon, ikon layar utama, manifest) dan pasang lewat `src/app/games/<game>/layout.tsx` dengan `siteIcons("<game>")`.
 3. Untuk Online Room, implementasikan `OnlineGameServer` di `src/games/<game>/server/` dan daftarkan di `src/games/online-registry.ts`, lalu izinkan `game_key` baru lewat migration (constraint `game_rooms.game_key`). Minimal pemain diambil dari `minPlayers` adapter dan disimpan di room; game yang memakai warna pemain mengisi `memberColors` (kunci warna) dan pemain baru otomatis mendapat warna bebas pertama.
 
 ## Deploy ke VPS dengan Docker (Hostinger)
