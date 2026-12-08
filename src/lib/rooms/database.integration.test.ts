@@ -238,6 +238,64 @@ suite("PostgreSQL room functions", () => {
     });
   });
 
+  describe("device-code TV pairing (the TV shows the code)", () => {
+    const create = async (secret: string, linkCode: string, gameKey = "werewolf") =>
+      (await client.query<{ created: boolean }>("select create_tv_link($1, $2, $3, 10) as created", [secret, linkCode, gameKey])).rows[0]!.created;
+    const claim = async (userId: string, linkCode: string, roomId: string | null) =>
+      (await client.query<{ result: string; linked_room_code: string | null }>("select result, linked_room_code from claim_tv_link($1, $2, $3)", [userId, linkCode, roomId])).rows[0]!;
+    const redeem = async (secret: string, token: string) =>
+      (await client.query<{ result: string; linked_room_code: string | null }>("select result, linked_room_code from redeem_tv_link($1, $2)", [secret, token])).rows[0]!;
+
+    it("waits until the host claims the code, then trades it once for a TV screen", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        expect(await create("a".repeat(64), "111111")).toBe(true);
+        expect(await redeem("a".repeat(64), "b".repeat(64))).toEqual({ result: "waiting", linked_room_code: null });
+        expect(await claim(ids[0]!, "111111", room.id)).toEqual({ result: "ok", linked_room_code: room.code });
+        expect(await claim(ids[0]!, "111111", room.id)).toEqual({ result: "link_used", linked_room_code: null });
+        expect(await redeem("a".repeat(64), "c".repeat(64))).toEqual({ result: "paired", linked_room_code: room.code });
+        expect(await redeem("a".repeat(64), "d".repeat(64))).toEqual({ result: "expired", linked_room_code: null });
+        const screens = await client.query("select token_hash from room_tv_screens where room_id = $1", [room.id]);
+        expect(screens.rows).toEqual([{ token_hash: "c".repeat(64) }]);
+      });
+    });
+
+    it("only lets the host claim, only for a room of the TV's game", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        const other = await roomWithPlayers(3, "undercover");
+        await create("e".repeat(64), "222222");
+        expect((await claim(ids[1]!, "222222", room.id)).result).toBe("host_required");
+        expect((await claim(other.ids[0]!, "222222", other.room.id)).result).toBe("wrong_game");
+        expect((await claim(ids[0]!, "999999", room.id)).result).toBe("link_not_found");
+        expect((await redeem("e".repeat(64), "f".repeat(64))).result).toBe("waiting");
+      });
+    });
+
+    it("finds the host's newest open room of the TV's game when no room is given (QR flow)", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        await create("1".repeat(64), "333333");
+        expect(await claim(ids[0]!, "333333", null)).toEqual({ result: "ok", linked_room_code: room.code });
+        await create("2".repeat(64), "444444", "nine-lives");
+        expect((await claim(ids[0]!, "444444", null)).result).toBe("no_hosted_room");
+      });
+    });
+
+    it("rejects expired codes, replaces a TV's earlier request, and retries a taken code", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        await create("3".repeat(64), "555555");
+        expect(await create("4".repeat(64), "555555")).toBe(false);
+        expect(await create("3".repeat(64), "666666")).toBe(true);
+        expect((await claim(ids[0]!, "555555", room.id)).result).toBe("link_not_found");
+        await client.query("update tv_link_requests set expires_at = now() - interval '1 second' where secret_hash = $1", ["3".repeat(64)]);
+        expect((await claim(ids[0]!, "666666", room.id)).result).toBe("link_not_found");
+        expect((await redeem("3".repeat(64), "5".repeat(64))).result).toBe("expired");
+      });
+    });
+  });
+
   describe("returning to the lobby after a round", () => {
     async function finishedRoom() {
       const started = await startedSession();

@@ -231,3 +231,13 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .theme-switch-option:focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 2px; }
 @media (max-width: 480px) { .catalog-page .topbar-actions { gap: 10px; } .theme-switch-option { width: 40px; } }
 @media (prefers-reduced-motion: reduce) { .theme-switch-option { transition: none; } }
+
+/* Host lobby: link a TV that shows its own code (device-code pairing). Colours follow the game theme via currentColor. */
+.tv-link-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; text-align: left; }
+.tv-link-help { margin: 0; font-size: 13px; line-height: 1.5; opacity: .85; }
+.tv-link-label { font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.tv-link-row { display: flex; gap: 8px; }
+.tv-link-input { flex: 1; width: 0; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 8px; background: transparent; color: inherit; font: 700 22px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .3em; text-align: center; }
+.tv-link-input:focus-visible { outline: 3px solid var(--game-accent, var(--green)); outline-offset: 2px; }
+.lb-btn.tv-link-submit { width: auto; min-height: 48px; padding: 0 18px; }
+.tv-link-alt { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: 12px; text-align: left; text-decoration: underline; opacity: .8; cursor: pointer; }
