@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
 import { FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameTabs } from "@/components/ui/game-ui";
+import { TvDeviceSection } from "@/components/tv/tv-device-section";
+import { NINE_LIVES_TV_PATH } from "@/games/nine-lives/paths";
 import { QUICK_RULES } from "@/games/nine-lives/rules";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
@@ -92,6 +94,7 @@ export default function NineLivesSetup() {
           {!ready && !message && <p className="gx-hint">Menghubungkan sesi tamu…</p>}
           {message && <p className="nl-error" role="alert">{message}</p>}
         </GameCardSection>
+        <TvDeviceSection href={NINE_LIVES_TV_PATH} description="Buka halaman ini di laptop atau smart TV untuk menampilkan meja dan skor di layar besar. Kodenya diberikan HP host dari lobi." />
       </GameCard>
     </section>
     {rules && <RulesSheet onClose={() => setRules(false)} />}
