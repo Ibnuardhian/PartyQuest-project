@@ -4,6 +4,7 @@ import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import { CatalogLink } from "@/components/site/catalog-link";
 import { BUST_LIMIT, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { totalAfter } from "@/games/nine-lives/deck";
@@ -270,7 +271,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         <h2>{finalTitle(pub)}</h2>
         <p className="nl-muted">{END_REASONS[pub.endReason ?? ""] ?? ""}</p>
         <ol className="nl-standings">{snapshot.standings.map((row) => <li key={row.playerId} className={pub.winnerIds.includes(row.playerId) ? "is-winner" : ""} style={{ "--nl-player": playerColorHex(pub.players.find((player) => player.id === row.playerId)?.color) } as CSSProperties}><span>#{row.rank}</span><b>{row.name}{row.playerId === snapshot.playerId ? " (kamu)" : ""}</b><span>{row.score} poin</span><TrackBadges pub={pub} playerId={row.playerId} /></li>)}</ol>
-        <button type="button" className="nl-play-button" onClick={() => router.push(`/room/${roomCode}`)}>Kembali ke lobi →</button>
+        <AutoReturnNotice onReturn={() => router.push(`/room/${roomCode}`)} />
       </section>}
 
       {error && <p className="nl-error" role="alert">{error}</p>}

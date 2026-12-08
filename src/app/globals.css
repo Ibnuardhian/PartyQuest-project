@@ -250,3 +250,8 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .tv-scan-error { margin: 0; padding: 10px 12px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13px; }
 
 .lb-row.is-me { background: color-mix(in srgb, var(--game-accent, var(--green)) 16%, transparent); border-color: var(--game-accent, var(--green)); box-shadow: inset 4px 0 0 var(--game-accent, var(--green)); }
+
+.auto-return { position: relative; overflow: hidden; display: grid; gap: 8px; margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(127, 127, 127, .3)); font-size: 13px; font-weight: 650; text-align: center; color: inherit; }
+.auto-return-bar { display: block; height: 4px; border-radius: 999px; background: var(--game-accent, var(--green, #3c745d)); transform-origin: left; animation: auto-return-shrink linear forwards; }
+@keyframes auto-return-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .auto-return-bar { animation: none; } }
