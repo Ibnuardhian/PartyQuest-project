@@ -32,7 +32,7 @@ export default function NineLivesTvPair() {
   }
 
   return <main className="page-shell nine-lives-theme">
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Layar TV</span></SiteHeader>
+    <SiteHeader icon="nine-lives"><span className="topbar-note"><span className="live-dot" /> Layar TV</span></SiteHeader>
     <section className="nl-setup nl-setup-narrow">
       <GameCard aria-labelledby="nl-tv-title">
         <GameCardSection>

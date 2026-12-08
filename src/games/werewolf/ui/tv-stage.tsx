@@ -147,7 +147,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
   const phaseLabel = view ? `${PHASE_LABELS[view.phase]}${view.activeNightRole && view.phase === "NIGHT_TURN" ? ` · ${roleName(view.activeNightRole)}` : ""}` : "Lobi";
 
   return <main className={`page-shell werewolf-theme ww-tv is-${theme}${view && night ? " ww-is-night" : ""}`}>
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> TV · ROOM {code}</span></SiteHeader>
+    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> TV · ROOM {code}</span></SiteHeader>
     <section className="tv-stage">
       {error && !data && <div className="tv-panel"><p className="ww-alert" role="alert">{error}</p><Link className="ww-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</Link></div>}
       {data && <>

@@ -54,7 +54,7 @@ export default function NineLivesSetup() {
   const pick = (next: "create" | "join") => { setTab(next); setMessage(""); };
 
   return <main className="page-shell nine-lives-theme">
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Nine Lives: Edisi Indonesia · HP + TV</span></SiteHeader>
+    <SiteHeader icon="nine-lives"><span className="topbar-note"><span className="live-dot" /> Nine Lives: Edisi Indonesia · HP + TV</span></SiteHeader>
     <section className="nl-setup">
       <div className="nl-setup-copy">
         <nav className="nl-crumbs" aria-label="Navigasi"><Link className="nl-back" href="/">← Kembali ke katalog</Link></nav>

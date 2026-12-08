@@ -50,7 +50,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
   }
 
   return <main className="page-shell werewolf-theme">
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Werewolf · Online Room</span></SiteHeader>
+    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> Werewolf · Online Room</span></SiteHeader>
     <section className="ww-setup">
       <div className="ww-setup-copy">
         <Link className="text-button" href="/">← Kembali ke katalog</Link>

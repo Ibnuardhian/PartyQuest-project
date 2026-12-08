@@ -1,0 +1,33 @@
+{
+  "name": "Nine Lives · PartyQuest",
+  "short_name": "Nine Lives",
+  "start_url": "/games/nine-lives",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#7c3aed",
+  "theme_color": "#7c3aed",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icons/nine-lives/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/nine-lives/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/nine-lives/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/nine-lives/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
