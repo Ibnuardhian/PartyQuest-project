@@ -22,6 +22,10 @@ export interface AdapterBenchProps {
   bots?: DevBots;
   /** Optional game log: plain lines for what changed between two public states (`now` is the sandbox clock). */
   describe?: (previous: unknown, next: unknown, now: number) => string[];
+  /** Start playing by itself (bots take every seat) at this speed instead of waiting for the "Putar otomatis" menu. */
+  autoStart?: Exclude<AutoPlay, "off">;
+  /** With autoplay on, deal a new round a few seconds after a game ends, so the bench keeps running. */
+  loop?: boolean;
 }
 
 /**
@@ -29,13 +33,13 @@ export interface AdapterBenchProps {
  * the game screen's session requests itself, so the screen, the flow, and time-based phases can be tried without a
  * room, a database, or other phones. Per game you only supply the adapter, the screen, settings, and optional bots.
  */
-export default function AdapterBench({ title, game, Screen, Tv, settings, bots, describe }: AdapterBenchProps) {
+export default function AdapterBench({ title, game, Screen, Tv, settings, bots, describe, autoStart, loop }: AdapterBenchProps) {
   const [settingsText, setSettingsText] = useState(() => JSON.stringify(settings, null, 1));
   const [playerCount, setPlayerCount] = useState(Math.min(game.maxPlayers, Math.max(game.minPlayers, 5)));
   const [sandbox, setSandbox] = useState<AdapterSandbox | null>(null);
   const [viewerId, setViewerId] = useState(DEV_HOST_ID);
   const [layout, setLayout] = useState<DevLayout>("player");
-  const [autoPlay, setAutoPlay] = useState<AutoPlay>("off");
+  const [autoPlay, setAutoPlay] = useState<AutoPlay>(bots && autoStart ? autoStart : "off");
   const [epoch, setEpoch] = useState(0);
   const [note, setNote] = useState("");
   const latest = useRef<AdapterSandbox | null>(null);
@@ -49,10 +53,14 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
   const logId = useRef(0);
   const setLogged = useCallback((entries: Array<{ id: number; text: string }>) => { logRef.current = entries; setLog(entries); }, []);
   const [paused, setPaused] = useState(false);
+  /** Autoplay skips the seat shown in "Lihat sebagai", so you play that seat by hand while the bots take the rest. */
+  const [manualSeat, setManualSeat] = useState(false);
+  const manualRef = useRef(false);
   const commit = useCallback((next: AdapterSandbox | null, options: { silent?: boolean; log?: boolean } = {}) => {
     const previous = latest.current;
     if (describe && next && options.log !== false && (!previous || previous.version !== next.version)) {
-      const lines = describe(previous?.publicState ?? null, next.publicState, Date.now() + next.clockOffset);
+      let lines: string[] = [];
+      try { lines = describe(previous?.publicState ?? null, next.publicState, Date.now() + next.clockOffset); } catch { lines = ["(log gagal membaca perubahan ini)"]; }
       if (lines.length > 0) setLogged([...logRef.current, ...lines.map((text) => ({ id: (logId.current += 1), text }))].slice(-300));
     }
     if (!options.silent && previous && next && next !== previous) {
@@ -68,7 +76,7 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
   const hasTv = Boolean(Tv && game.publicView);
   const tvConnected = layout !== "player" && hasTv;
 
-  useEffect(() => { viewer.current = viewerId; tvOn.current = tvConnected; }, [viewerId, tvConnected]);
+  useEffect(() => { viewer.current = viewerId; tvOn.current = tvConnected; manualRef.current = manualSeat; }, [viewerId, tvConnected, manualSeat]);
 
   const start = useCallback(() => {
     let parsed: unknown;
@@ -119,11 +127,26 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
     if (autoPlay === "off" || !bots) return;
     const timer = window.setInterval(() => {
       const current = latest.current;
-      if (!current || isFinished(current)) { setAutoPlay("off"); return; }
+      if (!current) return;
+      if (isFinished(current)) { if (!loop) setAutoPlay("off"); return; }
+      if (manualRef.current) {
+        // Your seat waits for you; time is not skipped (it would burn your clock), real time ends timed phases.
+        const played = runBots(current, bots, viewer.current);
+        if (played.version !== current.version) refresh(played);
+        return;
+      }
       refresh(stepBots(current, bots, null));
     }, AUTO_MS[autoPlay]);
     return () => window.clearInterval(timer);
-  }, [autoPlay, bots, refresh]);
+  }, [autoPlay, bots, loop, refresh]);
+
+  // Loop mode: a finished game restarts after a short pause while autoplay is on.
+  const finished = sandbox ? isFinished(sandbox) : false;
+  useEffect(() => {
+    if (!loop || autoPlay === "off" || !finished) return;
+    const timer = window.setTimeout(start, 6000);
+    return () => window.clearTimeout(timer);
+  }, [loop, autoPlay, finished, start]);
 
   /** Takes the game back `count` steps, with the same time left as at that moment. */
   function back(count: number) {
@@ -169,6 +192,7 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
       <DevButton onClick={() => back(1)} disabled={steps === 0}>Mundur 1 langkah ({steps})</DevButton>
       <DevButton onClick={() => back(5)} disabled={steps === 0}>Mundur 5</DevButton>
       {[30, 120, 600].map((seconds) => <DevButton key={seconds} onClick={() => sandbox && refresh(skipTime(sandbox, seconds))}>Maju {seconds >= 120 ? `${seconds / 60} mnt` : `${seconds} dtk`}</DevButton>)}
+      {bots && <DevCheck label="Kursi yang dilihat main manual" checked={manualSeat} onChange={setManualSeat} />}
       {bots && <DevField label="Putar otomatis"><select value={autoPlay} onChange={(event) => setAutoPlay(event.target.value as AutoPlay)}>
         <option value="off">Mati</option><option value="slow">Pelan (4 dtk/langkah)</option><option value="fast">Cepat (1,2 dtk/langkah)</option>
       </select></DevField>}
