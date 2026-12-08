@@ -126,7 +126,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const nameOf = (id: string | null | undefined) => view?.public.players.find((player) => player.id === id)?.name ?? "—";
 
   return <main className={`page-shell werewolf-theme${night && view?.you.alive ? " ww-is-night" : ""}`}>
-    <SiteHeader><ConnectionNote label={connection} /></SiteHeader>
+    <SiteHeader icon="werewolf"><ConnectionNote label={connection} /></SiteHeader>
     <section className="ww-game">
       <div className="ww-topline">
         <span className="topline-links"><button type="button" className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><span aria-hidden="true">{"\u00b7"}</span><CatalogLink /></span>

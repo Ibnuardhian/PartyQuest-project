@@ -27,6 +27,8 @@ const KNOWN_ERRORS: Record<string, { status: number; message: string }> = {
   version_conflict: { status: 409, message: "State permainan sudah berubah. Segarkan permainan." },
   session_not_found: { status: 404, message: "Permainan tidak ditemukan." },
   session_finished: { status: 409, message: "Permainan ini sudah selesai." },
+  color_taken: { status: 409, message: "Warna itu sudah dipakai pemain lain." },
+  invalid_color: { status: 400, message: "Warna tidak valid." },
   duplicate_name: { status: 409, message: "Nama pemain di room harus berbeda." },
   invalid_name: { status: 400, message: "Nama tampilan harus 1–24 karakter." },
 };

@@ -238,6 +238,64 @@ suite("PostgreSQL room functions", () => {
     });
   });
 
+  describe("device-code TV pairing (the TV shows the code)", () => {
+    const create = async (secret: string, linkCode: string, gameKey = "werewolf") =>
+      (await client.query<{ created: boolean }>("select create_tv_link($1, $2, $3, 10) as created", [secret, linkCode, gameKey])).rows[0]!.created;
+    const claim = async (userId: string, linkCode: string, roomId: string | null) =>
+      (await client.query<{ result: string; linked_room_code: string | null }>("select result, linked_room_code from claim_tv_link($1, $2, $3)", [userId, linkCode, roomId])).rows[0]!;
+    const redeem = async (secret: string, token: string) =>
+      (await client.query<{ result: string; linked_room_code: string | null }>("select result, linked_room_code from redeem_tv_link($1, $2)", [secret, token])).rows[0]!;
+
+    it("waits until the host claims the code, then trades it once for a TV screen", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        expect(await create("a".repeat(64), "111111")).toBe(true);
+        expect(await redeem("a".repeat(64), "b".repeat(64))).toEqual({ result: "waiting", linked_room_code: null });
+        expect(await claim(ids[0]!, "111111", room.id)).toEqual({ result: "ok", linked_room_code: room.code });
+        expect(await claim(ids[0]!, "111111", room.id)).toEqual({ result: "link_used", linked_room_code: null });
+        expect(await redeem("a".repeat(64), "c".repeat(64))).toEqual({ result: "paired", linked_room_code: room.code });
+        expect(await redeem("a".repeat(64), "d".repeat(64))).toEqual({ result: "expired", linked_room_code: null });
+        const screens = await client.query("select token_hash from room_tv_screens where room_id = $1", [room.id]);
+        expect(screens.rows).toEqual([{ token_hash: "c".repeat(64) }]);
+      });
+    });
+
+    it("only lets the host claim, only for a room of the TV's game", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        const other = await roomWithPlayers(3, "undercover");
+        await create("e".repeat(64), "222222");
+        expect((await claim(ids[1]!, "222222", room.id)).result).toBe("host_required");
+        expect((await claim(other.ids[0]!, "222222", other.room.id)).result).toBe("wrong_game");
+        expect((await claim(ids[0]!, "999999", room.id)).result).toBe("link_not_found");
+        expect((await redeem("e".repeat(64), "f".repeat(64))).result).toBe("waiting");
+      });
+    });
+
+    it("finds the host's newest open room of the TV's game when no room is given (QR flow)", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        await create("1".repeat(64), "333333");
+        expect(await claim(ids[0]!, "333333", null)).toEqual({ result: "ok", linked_room_code: room.code });
+        await create("2".repeat(64), "444444", "nine-lives");
+        expect((await claim(ids[0]!, "444444", null)).result).toBe("no_hosted_room");
+      });
+    });
+
+    it("rejects expired codes, replaces a TV's earlier request, and retries a taken code", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await roomWithPlayers(3, "werewolf");
+        await create("3".repeat(64), "555555");
+        expect(await create("4".repeat(64), "555555")).toBe(false);
+        expect(await create("3".repeat(64), "666666")).toBe(true);
+        expect((await claim(ids[0]!, "555555", room.id)).result).toBe("link_not_found");
+        await client.query("update tv_link_requests set expires_at = now() - interval '1 second' where secret_hash = $1", ["3".repeat(64)]);
+        expect((await claim(ids[0]!, "666666", room.id)).result).toBe("link_not_found");
+        expect((await redeem("3".repeat(64), "5".repeat(64))).result).toBe("expired");
+      });
+    });
+  });
+
   describe("returning to the lobby after a round", () => {
     async function finishedRoom() {
       const started = await startedSession();
@@ -396,6 +454,87 @@ suite("PostgreSQL room functions", () => {
       // A browser that still holds the cookie of a removed guest gets the same row back.
       const comeback = await client.query<{ id: string }>("insert into guest_users(id) values ($1) on conflict (id) do update set last_seen_at = now() returning id", [gone.ids[1]]);
       expect(comeback.rows[0]!.id).toBe(gone.ids[1]);
+    });
+  });
+
+  describe("Nine Lives platform extensions (P-1 to P-3)", () => {
+    async function nineLivesRoom(playerCount: number) {
+      const ids = [await guest()];
+      const room = (await client.query<{ id: string; code: string; min_players: number; max_players: number }>(
+        "select id, code, min_players, max_players from create_room($1, $2, 'Host', '{}'::jsonb, 'nine-lives', 8, 2)",
+        [ids[0], code()],
+      )).rows[0]!;
+      for (let index = 1; index < playerCount; index += 1) {
+        const id = await guest();
+        ids.push(id);
+        await client.query("select join_room($1, $2, $3)", [id, room.code, `Pemain ${index}`]);
+      }
+      for (const id of ids) await client.query("select set_room_ready($1, $2, true)", [room.id, id]);
+      return { room, ids };
+    }
+    const playersState = (ids: string[]) => JSON.stringify({ phase: "PLAYING", players: ids.map((id) => ({ id, alive: true })) });
+
+    it("allows the nine-lives game key and starts a 2-player round", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await nineLivesRoom(2);
+        expect(room).toMatchObject({ min_players: 2, max_players: 8 });
+        const session = await client.query("select id from start_game($1, $2, $3::jsonb, '{}'::jsonb, '[]'::jsonb)", [room.id, ids[0], playersState(ids)]);
+        expect(session.rowCount).toBe(1);
+      });
+    });
+
+    it("keeps the minimum of 3 for rooms created without one (Undercover and Werewolf)", async () => {
+      await inRollback(async () => {
+        const host = await guest();
+        const room = (await client.query<{ id: string; code: string; min_players: number }>("select id, code, min_players from create_room($1, $2, 'Host', '{}'::jsonb, 'undercover', 12)", [host, code()])).rows[0]!;
+        expect(room.min_players).toBe(3);
+        const other = await guest();
+        await client.query("select join_room($1, $2, 'Dua')", [other, room.code]);
+        for (const id of [host, other]) await client.query("select set_room_ready($1, $2, true)", [room.id, id]);
+        expect(await errorOf(client.query("select start_game($1, $2, $3::jsonb, '{}'::jsonb, '[]'::jsonb)", [room.id, host, playersState([host, other])]))).toContain("invalid_player_count");
+      });
+    });
+
+    it("refuses a minimum below 2 or above the maximum", async () => {
+      await inRollback(async () => {
+        await client.query("savepoint s");
+        expect(await errorOf(client.query("select create_room($1, $2, 'Host', '{}'::jsonb, 'nine-lives', 8, 1)", [await guest(), code()]))).toContain("invalid_player_count");
+        await client.query("rollback to savepoint s");
+        expect(await errorOf(client.query("select create_room($1, $2, 'Host', '{}'::jsonb, 'nine-lives', 8, 9)", [await guest(), code()]))).toContain("invalid_player_count");
+      });
+    });
+
+    it("keeps member colors unique among active members and frees a color when its member leaves", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await nineLivesRoom(3);
+        await client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[0]]);
+        await client.query("savepoint s");
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[1]]))).toContain("color_taken");
+        await client.query("rollback to savepoint s");
+        // Picking the same color again is fine for its owner; changing it frees the old one.
+        await client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[0]]);
+        await client.query("select set_member_color($1, $2, 'biru')", [room.id, ids[0]]);
+        await client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[1]]);
+        await client.query("select leave_room($1, $2)", [room.id, ids[0]]);
+        await client.query("select set_member_color($1, $2, 'biru')", [room.id, ids[2]]);
+        const colors = await client.query<{ color: string | null }>("select color from room_members where room_id = $1 and left_at is null order by seat_no", [room.id]);
+        expect(colors.rows.map((row) => row.color)).toEqual(["ungu", "biru"]);
+        // Clearing with null is allowed.
+        await client.query("select set_member_color($1, $2, null)", [room.id, ids[2]]);
+      });
+    });
+
+    it("refuses colors with a bad format, from non-members, and while a round runs", async () => {
+      await inRollback(async () => {
+        const { room, ids } = await nineLivesRoom(2);
+        await client.query("savepoint s");
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'Ungu Tua!')", [room.id, ids[0]]))).toContain("invalid_color");
+        await client.query("rollback to savepoint s");
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'ungu')", [room.id, await guest()]))).toContain("not_a_member");
+        await client.query("rollback to savepoint s");
+        await client.query("select start_game($1, $2, $3::jsonb, '{}'::jsonb, '[]'::jsonb)", [room.id, ids[0], playersState(ids)]);
+        expect(await errorOf(client.query("select set_member_color($1, $2, 'ungu')", [room.id, ids[0]]))).toContain("room_not_in_lobby");
+      });
     });
   });
 

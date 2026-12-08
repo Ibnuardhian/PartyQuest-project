@@ -229,7 +229,7 @@ export default function OnuwLocalGame() {
   </button>)}</div>;
 
   return <main className={`page-shell werewolf-theme${phase === "night" ? " ww-is-night" : ""}`}>
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Werewolf · ONUW satu HP</span></SiteHeader>
+    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> Werewolf · ONUW satu HP</span></SiteHeader>
     <section className="ww-game">
       <div className="ww-topline"><span className="topline-links"><Link className="text-button" href={WEREWOLF_SETUP_PATH}>← Werewolf</Link><CatalogLink /></span><span>MODE 2 · ONE NIGHT</span></div>
 

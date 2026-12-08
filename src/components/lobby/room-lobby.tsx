@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { TvQrScanner } from "@/components/tv/tv-qr-scanner";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
 import { QrCode } from "@/components/site/qr-code";
@@ -9,10 +10,10 @@ import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 
-interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; }
+interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
 interface RoomData {
-  room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number };
+  room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number; minPlayers?: number };
   members: Member[];
   scores: Record<string, number> | null;
   session: { id: string; round_no: number; status: string; state_version: number; phase: string } | null;
@@ -21,6 +22,8 @@ interface RoomData {
   isHost: boolean;
   tvConnected: boolean;
   hostCanRenameMembers?: boolean;
+  /** Color keys the game offers (null when it uses none). */
+  memberColors?: string[] | null;
 }
 
 /** Platform lobby shared by every Online Room game. Game-specific labels come from the game module. */
@@ -32,6 +35,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const [error, setError] = useState("");
   const [connection, setConnection] = useState("Menghubungkan…");
   const [tvCode, setTvCode] = useState<{ code: string; minutes: number } | null>(null);
+  const [tvOpen, setTvOpen] = useState(false);
+  const [tvLinkCode, setTvLinkCode] = useState("");
+  const [tvScanning, setTvScanning] = useState(false);
   const [gameKey, setGameKey] = useState<string | null>(initialGameKey);
   const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
@@ -146,6 +152,27 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     setTvCode(payload.data);
   }
 
+  /** Links a TV that shows its own code (device-code pairing): the host types the code shown on the TV or scans its QR. */
+  async function claimTvLink(event: FormEvent) {
+    event.preventDefault();
+    if (tvLinkCode.length === 6) await claimTvCode(tvLinkCode);
+  }
+
+  async function claimTvCode(linkCode: string) {
+    setTvScanning(false);
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/tv/link/claim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: linkCode, roomCode: code }) });
+      const payload = await response.json() as { error?: { message?: string } };
+      if (!response.ok) { setError(payload.error?.message ?? "TV belum dapat dihubungkan."); return; }
+      setTvLinkCode("");
+      setTvOpen(false);
+    } catch {
+      setError("TV belum dapat dihubungkan.");
+    } finally { setBusy(false); }
+  }
+
   async function copyText(kind: "code" | "link", text: string) {
     try { await navigator.clipboard.writeText(text); setCopied(kind); window.setTimeout(() => setCopied(null), 1800); }
     catch { setError(`Salin manual: ${text}`); }
@@ -209,7 +236,13 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     if (showJoin && nameInput.current && window.matchMedia("(pointer: fine)").matches) nameInput.current.focus();
   }, [showJoin, roomGone, preview?.code]);
   const me = room?.members.find((member) => member.user_id === room.currentUserId);
-  const minPlayers = 3;
+  // Colors only when both sides agree: the adapter offers the keys and the game module labels them.
+  const colorChoices = (game?.memberColorOptions ?? []).filter((choice) => room?.memberColors?.includes(choice.key));
+  const colorOf = (key: string | null | undefined) => game?.memberColorOptions?.find((choice) => choice.key === key)?.hex;
+  // Readable text on a swatch: dark on light colors (yellow, lime, cyan), white on dark ones.
+  const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)); return (r! * 299 + g! * 587 + b! * 114) / 1000 > 150 ? "#0f172a" : "#ffffff"; };
+  // Per game and stored on the room (Nine Lives plays with 2); older rooms fall back to 3.
+  const minPlayers = room?.room.minPlayers ?? 3;
   const readyCount = room?.members.filter((member) => member.is_ready).length ?? 0;
   const status = room?.room.status;
   const startBlocker = !room ? "" : settingsPending ? "MENYIMPAN PENGATURAN…" : room.members.length < minPlayers ? `BUTUH MINIMAL ${minPlayers} PEMAIN (${room.members.length}/${minPlayers})` : readyCount < room.members.length ? `MENUNGGU SEMUA SIAP (${readyCount}/${room.members.length})` : "";
@@ -225,7 +258,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     const joinable = preview ? preview.status !== "in_progress" && preview.playerCount < preview.maxPlayers : true;
     const pill = !preview ? null : preview.status === "in_progress" ? { tone: "warn", text: "Sedang bermain" } : preview.playerCount >= preview.maxPlayers ? { tone: "full", text: "Room penuh" } : preview.status === "finished" ? { tone: "ok", text: "Ronde selesai · bisa bergabung" } : { tone: "ok", text: "Menunggu di lobi" };
     const modeLabel = preview ? game?.roomModeLabel?.(preview.settings) ?? null : null;
-    return <main className={`page-shell${themeClass}`}><SiteHeader><ConnectionNote label={connection} /></SiteHeader>
+    return <main className={`page-shell${themeClass}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
       <section className="lj-page">
         <div className="lj-crumbs"><CatalogLink className="lj-back">← Kembali ke katalog</CatalogLink><span>ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span></div>
         <div className="lj-card">
@@ -251,7 +284,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   }
 
   // The lobby wears the game's own theme so it matches its catalog card and in-game screens.
-  return <main className={`page-shell${game?.themeClass ? ` ${game.themeClass}` : ""}`}><SiteHeader><ConnectionNote label={connection} /></SiteHeader>
+  return <main className={`page-shell${game?.themeClass ? ` ${game.themeClass}` : ""}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
     <section className="lb-wrap">
       <div className="lb-bar"><span className="section-kicker">ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span>{room && <span className="lb-state">{status === "finished" ? "Ronde selesai" : status === "in_progress" ? "Permainan berjalan" : "Menunggu pemain"}</span>}</div>
       {!room ? null
@@ -274,7 +307,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
             </div> : <div className="lb-invite-main"><span className="section-kicker">KODE ROOM</span><strong className="lb-code">{room.room.code}</strong></div>}
             <p className="lb-count"><span>Pemain</span><b>{room.members.length}/{room.room.maxPlayers}</b></p>
             <div className="lb-roster">{room.members.map((member) => <div className="lb-row" key={member.user_id}>
-              <span className="lb-avatar">{member.display_name.slice(0, 1).toUpperCase()}<i className={member.online ? "lb-online on" : "lb-online"} role="img" aria-label={member.online ? "Online" : "Offline"} /></span>
+              <span className="lb-avatar" style={colorOf(member.color) ? { background: colorOf(member.color), color: inkOn(colorOf(member.color)!) } : undefined}>{member.display_name.slice(0, 1).toUpperCase()}<i className={member.online ? "lb-online on" : "lb-online"} role="img" aria-label={member.online ? "Online" : "Offline"} /></span>
               {renaming?.userId === member.user_id
                 ? <form className="lb-rename" onSubmit={(event) => { event.preventDefault(); void renameMember(member.user_id, renaming.value); }}>
                   <input className="lb-rename-input" value={renaming.value} maxLength={24} autoFocus aria-label={`Nama baru untuk ${member.display_name}`} onChange={(event) => setRenaming({ userId: member.user_id, value: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(null); }} />
@@ -289,6 +322,14 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
                 : <span className={member.is_ready ? "lb-pill ready" : "lb-pill"}>{member.is_ready ? "Siap ✓" : "Belum siap"}</span>}
             </div>)}
             {room.members.length < minPlayers && Array.from({ length: Math.min(2, minPlayers - room.members.length) }, (_, index) => <div className="lb-row lb-empty" key={`empty-${index}`}>Menunggu pemain lain…</div>)}</div>
+            {colorChoices.length > 0 && me && (status === "lobby" || status === "finished") && <div className="lb-colors" role="radiogroup" aria-label="Warna kartumu">
+              <span className="field-label">Warna kartumu</span>
+              <div className="lb-color-row">{colorChoices.map((choice) => {
+                const holder = room.members.find((member) => member.color === choice.key);
+                const mine = holder?.user_id === me.user_id;
+                return <button key={choice.key} type="button" role="radio" aria-checked={mine} className={mine ? "lb-color on" : "lb-color"} style={{ background: choice.hex, color: inkOn(choice.hex) }} disabled={busy || Boolean(holder && !mine)} aria-label={holder && !mine ? `${choice.label} (dipakai ${holder.display_name})` : choice.label} title={holder && !mine ? `Dipakai ${holder.display_name}` : choice.label} onClick={() => { if (!mine) void roomAction("color", { color: choice.key }); }}>{mine ? "✓" : holder ? "🔒" : ""}</button>;
+              })}</div>
+            </div>}
             <div className="lb-actions">
               {status === "lobby" && <button className={me?.is_ready ? "lb-btn lb-ready on" : "lb-btn lb-ready"} disabled={busy} onClick={() => void roomAction("ready", { ready: !me?.is_ready })}>{me?.is_ready ? "BATAL SIAP" : "TANDAI SIAP"}</button>}
               {room.isHost && status === "lobby" && <button className="lb-btn lb-start" disabled={busy || Boolean(startBlocker)} onClick={() => void roomAction("start")}>{startBlocker || "MULAI PERMAINAN →"}</button>}
@@ -298,8 +339,18 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               </>}
               {status === "finished" && !room.isHost && <p className="status-note">Menunggu semua pemain kembali ke lobi ({returnedCount}/{waitingMembers.length}). Setelah itu host dapat mengubah pengaturan dan memulai ronde baru.</p>}
               {room.isHost && game?.tvSetupHref && <div className="tv-pairing">
-                {room.tvConnected ? <p className="status-note">Layar TV terhubung ✓ · suara moderator diputar di TV</p> : <button className="secondary-wide" disabled={busy} onClick={() => void createTvCode()}>Hubungkan layar TV (opsional)</button>}
-                {tvCode && !room.tvConnected && <p className="status-note">Buka <strong>{typeof window === "undefined" ? game.tvSetupHref : `${window.location.origin}${game.tvSetupHref}`}</strong> di TV, masukkan kode room <strong>{room.room.code}</strong> dan kode TV <strong className="tv-code">{tvCode.code}</strong> (berlaku {tvCode.minutes} menit).</p>}
+                {room.tvConnected ? <p className="status-note">Layar TV terhubung ✓ · suara moderator diputar di TV</p> : !tvOpen ? <button className="secondary-wide" disabled={busy} onClick={() => setTvOpen(true)}>Hubungkan layar TV (opsional)</button> : <form className="tv-link-form" onSubmit={(event) => void claimTvLink(event)}>
+                  <p className="tv-link-help">Di TV, buka halaman game ini lalu pilih <strong>Jadikan device ini TV</strong>. TV menampilkan kode dan QR: pindai QR-nya dari sini, atau ketik kodenya.</p>
+                  {tvScanning ? <TvQrScanner onCode={(linkCode) => void claimTvCode(linkCode)} onClose={() => setTvScanning(false)} />
+                    : <button type="button" className="secondary-wide tv-scan-open" disabled={busy} onClick={() => { setError(""); setTvScanning(true); }}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v2" /><path d="M20 16v2a2 2 0 0 1-2 2h-2" /><path d="M8 20H6a2 2 0 0 1-2-2v-2" /><path d="M7 12h10" /></svg>Pindai QR di TV</button>}
+                  <label className="tv-link-label" htmlFor="tv-link-code">Kode di layar TV</label>
+                  <div className="tv-link-row">
+                    <input id="tv-link-code" className="tv-link-input" inputMode="numeric" autoComplete="off" maxLength={6} value={tvLinkCode} onChange={(event) => setTvLinkCode(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))} placeholder="123456" />
+                    <button className="lb-btn lb-start tv-link-submit" disabled={busy || tvLinkCode.length !== 6}>Hubungkan</button>
+                  </div>
+                  {tvCode ? <p className="status-note">Atau di TV pilih <strong>Ketik kode dari HP host</strong> (halaman <strong>{typeof window === "undefined" ? game.tvSetupHref : `${window.location.origin}${game.tvSetupHref}`}</strong>), lalu masukkan kode room <strong>{room.room.code}</strong> dan kode TV <strong className="tv-code">{tvCode.code}</strong> (berlaku {tvCode.minutes} menit).</p>
+                    : <button type="button" className="tv-link-alt" disabled={busy} onClick={() => void createTvCode()}>TV tidak bisa menampilkan kode? Buat kode untuk diketik di TV</button>}
+                </form>}
               </div>}
             </div>
             <div className="lb-leave-zone"><button type="button" className="lb-exit" disabled={busy} onClick={() => setLeaveOpen(true)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>Keluar dari Room</button></div>

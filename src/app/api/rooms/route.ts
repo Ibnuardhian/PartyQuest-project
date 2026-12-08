@@ -4,7 +4,7 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { OnlineGameError } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { generateRoomCode } from "@/lib/room-code";
-import { createRoom } from "@/lib/rooms/repository";
+import { assignFreeColor, createRoom } from "@/lib/rooms/repository";
 import { isDatabaseError } from "@/lib/db/pool";
 
 export const runtime = "nodejs";
@@ -32,8 +32,11 @@ export async function POST(request: Request) {
   }
   for (let attempt = 0; attempt < 5; attempt += 1) {
     try {
-      const room = await createRoom(guest.userId, generateRoomCode(), body.data.displayName, settings, game.key, game.maxPlayers);
-      if (room) return apiSuccess({ code: room.code, roomId: room.id }, 201);
+      const room = await createRoom(guest.userId, generateRoomCode(), body.data.displayName, settings, game.key, game.maxPlayers, game.minPlayers);
+      if (room) {
+        if (game.memberColors?.length) await assignFreeColor(room.id, guest.userId, game.memberColors);
+        return apiSuccess({ code: room.code, roomId: room.id }, 201);
+      }
     } catch (error) {
       // 23505 on game_rooms_code_key: a random code collided, so retry with a new one.
       if (isDatabaseError(error) && error.code === "23505" && attempt < 4) continue;

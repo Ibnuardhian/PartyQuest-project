@@ -4,7 +4,6 @@ body:has(.werewolf-theme) { background-color: #020617; color: #94a3b8; }
 .werewolf-theme { --game-accent: #38bdf8; --game-accent-ink: #020617; --ww-bg: #000; --ww-line: #1e293b; --ww-accent: #0ea5e959; --ww-accent-solid: #0ea5e9; --ww-muted: #64748b; --ww-text: #94a3b8; color: var(--ww-text); }
 .werewolf-theme .topbar, .werewolf-theme .footer { border-color: var(--ww-line); }
 .werewolf-theme .brand, .werewolf-theme .topbar-note { color: var(--ww-text); }
-.werewolf-theme .brand-mark { background: transparent; border: 1px solid var(--ww-accent); color: var(--ww-text); }
 .werewolf-theme .live-dot { background: var(--ww-accent-solid); box-shadow: 0 0 0 4px #0ea5e91a; opacity: .6; }
 .werewolf-theme .section-kicker { color: var(--ww-muted); letter-spacing: .22em; }
 .werewolf-theme .text-button { color: var(--ww-text); }

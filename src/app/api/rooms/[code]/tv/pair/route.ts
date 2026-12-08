@@ -3,7 +3,7 @@ import { z } from "zod";
 import { apiError, apiSuccess } from "@/lib/api";
 import { normalizeRoomCode } from "@/lib/room-code";
 import { findRoomByCode } from "@/lib/rooms/repository";
-import { pairTvScreen, TV_COOKIE_NAME } from "@/lib/rooms/tv";
+import { pairTvScreen, TV_COOKIE_NAME, tvCookieOptions } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
 
@@ -20,7 +20,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ cod
     if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
     const token = await pairTvScreen(room.id, body.data.pairingCode);
     if (!token) return apiError(403, "pairing_invalid", "Kode TV salah atau sudah kedaluwarsa. Minta host membuat kode baru.");
-    (await cookies()).set(TV_COOKIE_NAME, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 12 });
+    (await cookies()).set(TV_COOKIE_NAME, token, tvCookieOptions());
     return apiSuccess({ paired: true, code: room.code });
   } catch {
     return apiError(503, "tv_unavailable", "TV belum dapat dihubungkan.");

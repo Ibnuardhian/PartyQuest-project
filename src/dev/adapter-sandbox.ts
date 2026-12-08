@@ -53,7 +53,9 @@ export const isFinished = (sandbox: AdapterSandbox) => FINISHED_PHASES.has(sandb
 /** Server-time housekeeping, as the real view route does before it answers. Returns the same value when nothing is due. */
 export function advanceTime(sandbox: AdapterSandbox): AdapterSandbox {
   if (isFinished(sandbox)) return sandbox;
-  const next = sandbox.game.advance(stored(sandbox), nowOf(sandbox));
+  // Every sandbox member counts as seen right now (the bench has no offline players).
+  const now = nowOf(sandbox);
+  const next = sandbox.game.advance(stored(sandbox), now, { lastSeenAt: Object.fromEntries(sandbox.members.map((member) => [member.userId, now])) });
   return next ? { ...sandbox, publicState: next.publicState, secretState: next.secretState ?? sandbox.secretState, version: sandbox.version + 1 } : sandbox;
 }
 
@@ -94,8 +96,8 @@ export function tvPayload(sandbox: AdapterSandbox) {
   const publicView = sandbox.game.publicView;
   const status = isFinished(sandbox) ? "finished" : "in_progress";
   return {
-    room: { code: "DEV", status, gameKey: sandbox.game.key },
-    members: sandbox.members.map((member) => ({ name: member.displayName, online: true, ready: false })),
+    room: { code: "DEV", status, gameKey: sandbox.game.key, minPlayers: sandbox.game.minPlayers, maxPlayers: sandbox.members.length },
+    members: sandbox.members.map((member, index) => ({ name: member.displayName, online: true, ready: false, color: null, isHost: index === 0 })),
     session: publicView ? { sessionId: "dev", stateVersion: sandbox.version, status, view: publicView(stored(sandbox)) } : null,
     serverNow: nowOf(sandbox),
   };

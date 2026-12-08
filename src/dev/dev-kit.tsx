@@ -27,8 +27,8 @@ export type DevLayout = "player" | "tv" | "both";
 
 export function DevStage({ layout, player, tv }: { layout: DevLayout; player?: ReactNode; tv?: ReactNode }) {
   return <div className={`dev-stage dev-${layout}`}>
-    {layout !== "tv" && player && <div className="dev-phone" aria-label="Layar pemain">{player}</div>}
-    {layout !== "player" && tv && <div className="dev-tv" aria-label="Layar TV">{tv}</div>}
+    {layout !== "tv" && player && <div className="dev-phone dev-frame" aria-label="Layar pemain"><div className="dev-screen">{player}</div></div>}
+    {layout !== "player" && tv && <div className="dev-tv dev-frame" aria-label="Layar TV"><div className="dev-screen">{tv}</div></div>}
   </div>;
 }
 

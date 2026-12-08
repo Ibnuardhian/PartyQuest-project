@@ -5,9 +5,10 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
-import { AccentPill, FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameLinkButton } from "@/components/ui/game-ui";
+import { AccentPill, FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameLinkButton, GameTabs } from "@/components/ui/game-ui";
 import { RoleFlipGrid } from "@/games/werewolf/ui/role-flip-grid";
-import { WEREWOLF_ONUW_PATH, WEREWOLF_VOICE_PILOT_PATH } from "@/games/werewolf/paths";
+import { TvDeviceSection } from "@/components/tv/tv-device-section";
+import { WEREWOLF_ONUW_PATH, WEREWOLF_TV_PATH, WEREWOLF_VOICE_PILOT_PATH } from "@/games/werewolf/paths";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 
 /** Werewolf setup: create or join a Classic room. Composition and timers are set by the host in the lobby. */
@@ -18,6 +19,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
   const [ready, setReady] = useState(false);
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState("");
+  const [tab, setTab] = useState<"create" | "join">("create");
 
   useEffect(() => {
     let cancelled = false;
@@ -27,6 +29,8 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
 
   async function submit(event: FormEvent, mode: "create" | "join") {
     event.preventDefault();
+    if (!name.trim()) { setMessage("Isi nama tampilanmu dulu ya!"); document.getElementById("ww-name")?.focus(); return; }
+    if (mode === "join" && code.length !== 6) { setMessage("Kode room terdiri dari 6 karakter."); document.getElementById("ww-code")?.focus(); return; }
     setWorking(true);
     setMessage("");
     try {
@@ -47,7 +51,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
   }
 
   return <main className="page-shell werewolf-theme">
-    <SiteHeader><span className="topbar-note"><span className="live-dot" /> Werewolf · Online Room</span></SiteHeader>
+    <SiteHeader icon="werewolf"><span className="topbar-note"><span className="live-dot" /> Werewolf · Online Room</span></SiteHeader>
     <section className="ww-setup">
       <div className="ww-setup-copy">
         <Link className="text-button" href="/">← Kembali ke katalog</Link>
@@ -62,25 +66,28 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
 
       <GameCard aria-labelledby="ww-setup-title">
         <GameCardSection>
-          <GameCardHeading kicker="MODE 1 · HYBRID CLASSIC" title="Buat atau gabung" id="ww-setup-title" />
+          <GameCardHeading kicker="MODE 1 · HYBRID CLASSIC" title="Main bareng teman" id="ww-setup-title" />
           <GameField label="Nama tampilan" htmlFor="ww-name">
-            <FilledInput id="ww-name" maxLength={24} value={name} onChange={(event) => setName(event.target.value)} placeholder="Nama yang dilihat teman" />
+            <FilledInput id="ww-name" maxLength={24} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder="Nama yang dilihat teman" />
           </GameField>
-          <form className="gx-field" onSubmit={(event) => void submit(event, "create")}>
-            <GameButton variant="primary" wide disabled={!ready || working || !name.trim()}>Buat room baru</GameButton>
-            <p className="gx-hint">Host mengatur komposisi role, mode pemain tereliminasi, dan durasi di lobi.</p>
-          </form>
-          <form onSubmit={(event) => void submit(event, "join")}>
-            <GameField label="Kode room" htmlFor="ww-code">
-              <div className="gx-row">
-                <FilledInput id="ww-code" code maxLength={6} autoCapitalize="characters" autoComplete="off" value={code} onChange={(event) => setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, ""))} placeholder="ABC234" />
-                <GameButton highlighted={code.length === 6} disabled={!ready || working || code.length !== 6 || !name.trim()}>Gabung</GameButton>
-              </div>
-            </GameField>
-          </form>
+          <GameTabs id="ww" label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={tab} onChange={(next) => { setTab(next); setMessage(""); }} />
+          <div id="ww-panel" role="tabpanel" aria-labelledby={`ww-${tab}`} className="gx-section">
+            {tab === "create"
+              ? <form className="gx-field" onSubmit={(event) => void submit(event, "create")}>
+                <GameButton variant="primary" wide disabled={!ready || working}>Buat room baru</GameButton>
+                <p className="gx-hint">Host mengatur komposisi role, mode pemain tereliminasi, dan durasi di lobi.</p>
+              </form>
+              : <form className="gx-section" onSubmit={(event) => void submit(event, "join")}>
+                <GameField label="Kode room" htmlFor="ww-code">
+                  <FilledInput id="ww-code" code maxLength={6} autoCapitalize="characters" autoComplete="off" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setMessage(""); }} placeholder="ABC234" />
+                </GameField>
+                <GameButton variant="primary" wide disabled={!ready || working}>Gabung ke Room</GameButton>
+              </form>}
+          </div>
           {!ready && !message && <p className="gx-hint">Menghubungkan sesi tamu…</p>}
           {message && <p className="ww-alert" role="alert">{message}</p>}
         </GameCardSection>
+        <TvDeviceSection href={WEREWOLF_TV_PATH} description="Buka halaman ini di laptop atau smart TV untuk memutar suara moderator di layar besar (Mode 1). Kodenya diberikan HP host dari lobi." />
         <GameCardSection divided>
           <GameCardHeading kicker="MODE 2 · ONUW (1 HP + KARTU FISIK)" description="Satu HP di tengah meja memvalidasi kartu dan memandu malam dengan suara." />
           <GameLinkButton wide href={WEREWOLF_ONUW_PATH} icon={<PhoneIcon />}>Main ONUW</GameLinkButton>

@@ -17,6 +17,8 @@ export interface RoomSettingsEditorProps {
 export interface GameModule {
   key: string;
   title: string;
+  /** Catalog card only, not playable yet: the footer does not list it as available. */
+  comingSoon?: boolean;
   /** Setup page for the game (e.g. /games/<key>). */
   setupHref: string;
   /** CSS class for the game's visual theme; the platform lobby applies it so the lobby matches the catalog card. */
@@ -33,6 +35,11 @@ export interface GameModule {
   RoomSettingsEditor?: ComponentType<RoomSettingsEditorProps>;
   /** Short format badge for the invite preview (e.g. a game variant); null when the game has a single format. */
   roomModeLabel?(settings: unknown): string | null;
+  /**
+   * Labels and colors for the room color keys the game's adapter offers (`OnlineGameServer.memberColors`); the lobby
+   * shows a picker and tints each member's avatar with it.
+   */
+  memberColorOptions?: ReadonlyArray<{ key: string; label: string; hex: string }>;
   /** Human-readable room settings for the lobby. */
   describeRoomSettings?(settings: unknown): Array<{ label: string; value: string }>;
 }

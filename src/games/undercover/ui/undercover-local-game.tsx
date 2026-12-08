@@ -118,7 +118,7 @@ export default function UndercoverLocalGame() {
 
   return (
     <main className="page-shell undercover-theme">
-      <SiteHeader>
+      <SiteHeader icon="undercover">
         <div className="topbar-actions">
           <span className="topbar-note">
             <span className="live-dot" /> Pass-and-Play · satu perangkat

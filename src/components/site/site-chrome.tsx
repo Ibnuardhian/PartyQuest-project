@@ -1,9 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export function SiteHeader({ children }: { children?: ReactNode }) {
+/**
+ * The "P" icon of the platform or of one game (public/icons/<icon>/icon.svg), the same mark as that page's favicon.
+ * `icon` is a registered game key or "partyquest". Decorative: the link names it.
+ */
+export function BrandMark({ icon = "partyquest" }: { icon?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element -- a 32px static SVG; next/image adds nothing here
+  return <img className="brand-mark" src={`/icons/${icon}/icon.svg`} width={32} height={32} alt="" />;
+}
+
+export function SiteHeader({ icon, children }: { icon?: string; children?: ReactNode }) {
   return <header className="topbar">
-    <Link className="brand" href="/" aria-label="PartyQuest beranda"><span className="brand-mark">P</span>partyquest</Link>
+    <Link className="brand" href="/" aria-label="PartyQuest beranda"><BrandMark icon={icon} />partyquest</Link>
     {children}
   </header>;
 }
