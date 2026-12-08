@@ -10,9 +10,9 @@ Persyaratan: Docker Desktop dengan engine Linux aktif dan Docker Compose v2.
 docker compose up --build
 ```
 
-Buka [http://localhost:3000](http://localhost:3000). Container development memakai Node.js 24 Alpine dan memasang dependency di dalam Docker; Node.js/npm di host tidak diperlukan. Source di-mount untuk hot reload, sedangkan `node_modules` dan cache Next.js disimpan pada named volume. Service `web` menunggu PostgreSQL sehat, menjalankan `npm run db:migrate`, lalu `npm run dev`. Hentikan dengan `Ctrl+C` atau `docker compose down`.
+Buka [http://localhost:3100](http://localhost:3100). Container development memakai Node.js 24 Alpine dan memasang dependency di dalam Docker; Node.js/npm di host tidak diperlukan. Source di-mount untuk hot reload, sedangkan `node_modules` dan cache Next.js disimpan pada named volume. Service `web` menunggu PostgreSQL sehat, menjalankan `npm run db:migrate`, lalu `npm run dev`. Hentikan dengan `Ctrl+C` atau `docker compose down`.
 
-Compose menjalankan PostgreSQL 17 pada `127.0.0.1:5432` (user/database default `partyquest`, password lokal `partyquest_dev_only`). Port hanya terikat ke localhost host. Data disimpan dalam volume `postgres_data`. Jika port 5432 atau 3000 sudah dipakai (atau diblokir Windows), atur `POSTGRES_PORT` dan `WEB_PORT` di `.env`, misalnya `POSTGRES_PORT=55432` dan `WEB_PORT=3100`.
+Compose menjalankan PostgreSQL 17 pada `127.0.0.1:5432` (user/database default `partyquest`, password lokal `partyquest_dev_only`). Port hanya terikat ke localhost host. Data disimpan dalam volume `postgres_data`. Web terbuka di port host 3100 (di dalam container tetap 3000). Jika port 5432 atau 3100 sudah dipakai (atau diblokir Windows), atur `POSTGRES_PORT` dan `WEB_PORT` di `.env`, misalnya `POSTGRES_PORT=55432` dan `WEB_PORT=3200`.
 
 Compose membentuk `DATABASE_URL` dari nilai `POSTGRES_*` dan memakai `GUEST_SESSION_SECRET` dev bawaan bila `.env` kosong. Keduanya diteruskan sebagai environment runtime, bukan build argument, sehingga tidak masuk ke image.
 
