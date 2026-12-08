@@ -47,7 +47,7 @@ export function TvPairScreen({ gameKey, themeClass, description, tvPath, footerL
 /** Shows this TV's code and QR code, and polls until the host claims it. A code that runs out is replaced by itself. */
 function CodeWait({ gameKey, tvPath, onManual }: { gameKey: string; tvPath: string; onManual: () => void }) {
   const router = useRouter();
-  const [link, setLink] = useState<{ code: string; expiresAt: number } | null>(null);
+  const [link, setLink] = useState<{ code: string; secret: string; expiresAt: number } | null>(null);
   const [error, setError] = useState("");
   const [round, setRound] = useState(0);
   const renew = () => { setLink(null); setRound((value) => value + 1); };
@@ -57,11 +57,11 @@ function CodeWait({ gameKey, tvPath, onManual }: { gameKey: string; tvPath: stri
     void (async () => {
       try {
         const response = await fetch("/api/tv/link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ gameKey }) });
-        const payload = await response.json() as { data?: { code: string; minutes: number }; error?: { message?: string } };
+        const payload = await response.json() as { data?: { code: string; minutes: number; secret: string }; error?: { message?: string } };
         if (cancelled) return;
         if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Kode TV belum dapat dibuat."); return; }
         setError("");
-        setLink({ code: payload.data.code, expiresAt: Date.now() + payload.data.minutes * 60_000 });
+        setLink({ code: payload.data.code, secret: payload.data.secret, expiresAt: Date.now() + payload.data.minutes * 60_000 });
       } catch {
         if (!cancelled) setError("TV belum tersambung ke internet.");
       }
@@ -79,7 +79,8 @@ function CodeWait({ gameKey, tvPath, onManual }: { gameKey: string; tvPath: stri
       if (Date.now() >= link.expiresAt) { expire(); return; }
       inFlight = true;
       try {
-        const response = await fetch("/api/tv/link/redeem", { method: "POST" });
+        // The secret travels with the code it belongs to, so a second, overlapping request cannot mix them up.
+        const response = await fetch("/api/tv/link/redeem", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secret: link.secret }) });
         const payload = await response.json() as { data?: { status: string; roomCode?: string } };
         if (stopped) return;
         if (payload.data?.status === "paired" && payload.data.roomCode) {
