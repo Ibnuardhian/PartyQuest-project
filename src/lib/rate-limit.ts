@@ -21,6 +21,12 @@ export class RateLimiter {
     return true;
   }
 
+  /** True when the key has used up its window, without recording a hit. */
+  isLimited(key: string, now = Date.now()) {
+    const since = now - this.windowMs;
+    return (this.hits.get(key) ?? []).filter((time) => time > since).length >= this.limit;
+  }
+
   private prune(since: number) {
     for (const [key, times] of this.hits) if (times.every((time) => time <= since)) this.hits.delete(key);
   }

@@ -2,19 +2,24 @@ import { apiError, apiSuccess, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { normalizeRoomCode } from "@/lib/room-code";
 import { getOnlineGame } from "@/games/online-registry";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
+import { inviteKey, isValidInviteKey } from "@/lib/rooms/invite";
 import { findLatestSession, listFinishedSessions, findRoomByCode, isActiveMember, listActiveMembers, openLobbyIfReady, touchMember } from "@/lib/rooms/repository";
 import { isTvConnected } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const guest = await requireGuest();
   if (!guest) return apiError(401, "unauthorized", UNAUTHORIZED_MESSAGE);
   const code = normalizeRoomCode((await params).code);
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   try {
-    let room = await findRoomByCode(code);
-    if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
+    // The invite token from a link or QR (`?k=`) lets a guest through even while their typed codes are rate-limited.
+    const key = new URL(request.url).searchParams.get("k");
+    const found = await findRoomForCode(code, { userId: guest.userId, allow: (candidate) => isValidInviteKey(candidate, key) });
+    if ("error" in found) return found.error;
+    let room = found.room;
     if (room.expires_at.getTime() <= Date.now()) return apiError(410, "room_expired", "Room ini sudah kedaluwarsa.");
     if (!(await isActiveMember(room.id, guest.userId))) {
       // Invite preview for the join screen: public room facts only (no members' ids, no private state).
@@ -47,6 +52,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
       hostCanRenameMembers: Boolean(game?.hostCanRenameMembers),
       currentUserId: guest.userId,
       hostUserId: room.host_user_id,
+      // Members share the room through links and QR codes that carry this token.
+      inviteKey: inviteKey(room),
       isHost: room.host_user_id === guest.userId,
     });
   } catch {

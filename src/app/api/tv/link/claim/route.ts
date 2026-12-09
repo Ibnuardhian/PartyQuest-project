@@ -2,7 +2,7 @@ import { z } from "zod";
 import { apiError, apiSuccess, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { findRoomByCode } from "@/lib/rooms/repository";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
 import { claimTvLink, type TvLinkClaimResult } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
@@ -31,9 +31,10 @@ export async function POST(request: Request) {
     let roomId: string | null = null;
     if (body.data.roomCode !== undefined) {
       const code = normalizeRoomCode(body.data.roomCode);
-      const room = code ? await findRoomByCode(code) : null;
-      if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
-      roomId = room.id;
+      if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
+      const found = await findRoomForCode(code, { userId: guest.userId });
+      if ("error" in found) return found.error;
+      roomId = found.room.id;
     }
     const { result, roomCode } = await claimTvLink(guest.userId, body.data.code, roomId);
     if (result !== "ok" || !roomCode) {

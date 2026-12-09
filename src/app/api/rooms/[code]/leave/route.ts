@@ -1,7 +1,8 @@
 import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { findRoomByCode, leaveRoom } from "@/lib/rooms/repository";
+import { leaveRoom } from "@/lib/rooms/repository";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 export const runtime = "nodejs";
 
@@ -11,8 +12,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ co
   const code = normalizeRoomCode((await params).code);
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   try {
-    const room = await findRoomByCode(code);
-    if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
+    const found = await findRoomForCode(code, { userId: guest.userId });
+    if ("error" in found) return found.error;
+    const room = found.room;
     await leaveRoom(room.id, guest.userId);
     return apiSuccess({ left: true });
   } catch (error) {

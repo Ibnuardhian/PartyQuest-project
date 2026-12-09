@@ -2,7 +2,9 @@ import { cookies } from "next/headers";
 import { apiError, apiSuccess } from "@/lib/api";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { findLatestSession, findRoomByCode, findSession, findSessionSecret, listActiveMembers } from "@/lib/rooms/repository";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
+import { inviteKey } from "@/lib/rooms/invite";
+import { findLatestSession, findSession, findSessionSecret, listActiveMembers } from "@/lib/rooms/repository";
 import { TV_COOKIE_NAME, tvShowsLastRound, verifyTvToken } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
@@ -16,9 +18,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const code = normalizeRoomCode((await params).code);
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   try {
-    const room = await findRoomByCode(code);
-    if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
-    if (!(await verifyTvToken((await cookies()).get(TV_COOKIE_NAME)?.value, room.id))) return apiError(403, "tv_not_paired", "TV belum dihubungkan ke room ini.");
+    const tvToken = (await cookies()).get(TV_COOKIE_NAME)?.value;
+    const found = await findRoomForCode(code, { userId: null, allow: (candidate) => verifyTvToken(tvToken, candidate.id) });
+    if ("error" in found) return found.error;
+    const room = found.room;
+    if (!(await verifyTvToken(tvToken, room.id))) return apiError(403, "tv_not_paired", "TV belum dihubungkan ke room ini.");
     const [members, latest] = await Promise.all([listActiveMembers(room.id), findLatestSession(room.id)]);
     let session: { sessionId: string; stateVersion: number; status: string; view: Record<string, unknown> } | null = null;
     const game = getOnlineGame(room.game_key);
@@ -29,7 +33,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
       }
     }
     return apiSuccess({
-      room: { code: room.code, status: room.status, gameKey: room.game_key, minPlayers: room.min_players, maxPlayers: room.max_players },
+      // The TV lobby QR carries the invite token, so players scanning it join through the link.
+      room: { code: room.code, status: room.status, gameKey: room.game_key, minPlayers: room.min_players, maxPlayers: room.max_players, inviteKey: inviteKey(room) },
       members: members.map((member) => ({ name: member.display_name, online: member.online, ready: member.is_ready, color: member.color, isHost: member.user_id === room.host_user_id })),
       session,
       serverNow: Date.now(),

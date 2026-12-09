@@ -17,7 +17,7 @@ import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import { TvLobby } from "@/games/nine-lives/ui/tv-lobby";
 
 interface TvData {
-  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number };
+  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
   members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; status: string; view: NineLivesTvView } | null;
   serverNow: number;
@@ -76,7 +76,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
     {pub && <EffectBurst pub={pub} viewerId={null} />}
     {pub && <LootScene pub={pub} viewerId={null} />}
     {pub && <PlayDrawFlight pub={pub} scope={rootRef} />}
-    {pub ? <TvBoard pub={pub} now={now} /> : <TvLobby code={code} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
+    {pub ? <TvBoard pub={pub} now={now} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
     {error && <p className="nl-error" role="alert">{error}</p>}
     {rules && <RulesSheet onClose={() => setRules(false)} />}
     {qr && <div className="nl-sheet-backdrop is-center" onClick={() => setQr(false)}>

@@ -3,7 +3,7 @@ import { query, queryOne } from "@/lib/db/pool";
 
 /** Platform-level room/session persistence. Game rules live in src/games/<game>/. */
 
-export interface RoomRow { id: string; code: string; host_user_id: string; game_key: string; status: string; settings: unknown; expires_at: Date; max_players: number; min_players: number }
+export interface RoomRow { id: string; code: string; host_user_id: string; game_key: string; status: string; settings: unknown; expires_at: Date; max_players: number; min_players: number; /** Server-only: salts the invite token (src/lib/rooms/invite.ts); never sent to a browser. */ invite_salt: string }
 export interface MemberRow { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color: string | null }
 export interface SessionRow<TPublic = unknown> { id: string; room_id: string; round_no: number; status: string; phase: string; state_version: number; public_state: TPublic }
 export interface MutationResult { ok: boolean; state_version: number | null; error_code: string | null }
@@ -11,7 +11,7 @@ export interface MutationResult { ok: boolean; state_version: number | null; err
 /** A member counts as online when seen by a lobby/view request within this window. */
 export const PRESENCE_WINDOW_SECONDS = 30;
 
-const ROOM_COLUMNS = "id, code, host_user_id, game_key, status, settings, expires_at, max_players, min_players";
+const ROOM_COLUMNS = "id, code, host_user_id, game_key, status, settings, expires_at, max_players, min_players, invite_salt::text as invite_salt";
 const SESSION_COLUMNS = "id, room_id, round_no, status, phase, state_version, public_state";
 
 export async function ensureGuestUser(userId: string | null) {

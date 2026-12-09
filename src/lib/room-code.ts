@@ -11,3 +11,8 @@ export function normalizeRoomCode(code: string) {
   const normalized = code.trim().toUpperCase();
   return ROOM_CODE_PATTERN.test(normalized) ? normalized : null;
 }
+
+/** A room's shareable path: the code stays readable, the invite token (`?k=`) makes the link itself unguessable. */
+export function invitePath(code: string, key?: string | null) {
+  return key ? `/room/${code}?k=${encodeURIComponent(key)}` : `/room/${code}`;
+}

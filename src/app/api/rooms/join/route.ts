@@ -3,11 +3,13 @@ import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } fro
 import { requireGuest } from "@/lib/auth/require-guest";
 import { ROOM_CODE_PATTERN } from "@/lib/room-code";
 import { getOnlineGame } from "@/games/online-registry";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
+import { INVITE_KEY_PATTERN, isValidInviteKey } from "@/lib/rooms/invite";
 import { assignFreeColor, joinRoom, touchMember } from "@/lib/rooms/repository";
 
 export const runtime = "nodejs";
 
-const joinSchema = z.object({ code: z.string().trim().toUpperCase().regex(ROOM_CODE_PATTERN), displayName: z.string().trim().min(1).max(24) }).strict();
+const joinSchema = z.object({ code: z.string().trim().toUpperCase().regex(ROOM_CODE_PATTERN), displayName: z.string().trim().min(1).max(24), key: z.string().regex(INVITE_KEY_PATTERN).optional() }).strict();
 
 export async function POST(request: Request) {
   const guest = await requireGuest();
@@ -15,6 +17,9 @@ export async function POST(request: Request) {
   const body = joinSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return apiError(400, "invalid_input", "Kode room atau nama pemain tidak valid.");
   try {
+    // Typed codes go through the brute-force guard; the invite token of a link or QR always gets through.
+    const found = await findRoomForCode(body.data.code, { userId: guest.userId, allow: (candidate) => isValidInviteKey(candidate, body.data.key) });
+    if ("error" in found) return found.error;
     const room = await joinRoom(guest.userId, body.data.code, body.data.displayName);
     if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
     await touchMember(room.id, guest.userId);
