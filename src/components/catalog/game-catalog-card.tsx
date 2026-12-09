@@ -40,7 +40,9 @@ function ActionControl({ action, className, children }: { action: CatalogAction;
 
 /**
  * One catalog card shape for every game: equal height, fixed banner, the same meta row, title,
- * two-line description, and a bottom-aligned action. Only the accent and banner artwork differ.
+ * two-line description, and a bottom-aligned action. Only the accent and banner artwork differ. The primary action
+ * stretches over the whole card (`.gcc-primary::after`), so a tap anywhere on it opens the game; the secondary link
+ * sits above that layer.
  */
 export function GameCatalogCard(props: GameCatalogCardProps) {
   const { id, indexLabel, title, tagline, genre, minPlayers, maxPlayers, description, accentColor, accentInk = "#020617", artwork, bannerClassName, action, secondaryAction, comingSoon } = props;
@@ -62,7 +64,7 @@ export function GameCatalogCard(props: GameCatalogCardProps) {
       <div className="gcc-actions">
         {comingSoon || !action
           ? <span className="gcc-button gcc-button-disabled">Segera hadir</span>
-          : <ActionControl action={action} className="gcc-button">{action.label}<span className="gcc-arrow" aria-hidden="true">→</span></ActionControl>}
+          : <ActionControl action={action} className="gcc-button gcc-primary">{action.label}<span className="gcc-arrow" aria-hidden="true">→</span></ActionControl>}
         {secondaryAction && <ActionControl action={secondaryAction} className="gcc-link">{secondaryAction.label}</ActionControl>}
       </div>
     </div>
