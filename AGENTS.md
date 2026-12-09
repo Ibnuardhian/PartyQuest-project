@@ -45,6 +45,13 @@ Single source of truth for every agent (Claude Code and OpenCode). Full rules an
 - Never cut validation at trust boundaries, data-loss handling, security, or accessibility.
 - End each reply with one or two lines: what was skipped or not checked, and any risk.
 
+## Pipeline review and verification
+- 1. Implementation in OpenCode `deepseek-v4.1-flash-1017`.
+- 2. Code review by a Claude model other than the implementer: read `rtk git diff` for logic, security, and edge cases; read-only, no edits.
+- 3. E2E verification through the `e2e-deepseek` subagent (`deepseek-v4.1-flash:fast`) for any change that touches code; record the result in `STATUS.md`.
+- 4. Final audit (Claude Opus): check `STATUS.md` and `rtk git diff` as the last gate before `git commit`.
+- Docs-only changes skip steps 2 and 3 but still get the final audit.
+
 ## Self-update rules (mandatory for every agent)
 - After each finished subtask, before ending a session, and before Synara's Hand off: update `STATUS.md` without being asked (Last Updated, Current Focus, Recent Changes, Next Action for Handoff). Keep it under 50 lines; drop the oldest changes.
 - When folders, dependencies, API routes, or the database schema change: update the matching lines in this file and the section in `docs/ARCHITECTURE.md` in the same change, so both match the code.
