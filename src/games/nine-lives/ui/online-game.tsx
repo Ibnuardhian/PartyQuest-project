@@ -210,6 +210,11 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const note = tvMode && pub && snapshot ? controllerNote(pub, snapshot.playerId) : null;
 
 
+
+  // Without a TV the turn banner rides on top of the sticky hand, so the hand can never cover it on a short screen.
+  const turnBanner = pub && pub.phase === "PLAYING" && (myTurn || !tvMode) ? (myTurn
+    ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
+    : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>) : null;
   return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="nl-nav">
       <Link className="brand" href="/"><BrandMark icon="nine-lives" />partyquest</Link>
@@ -233,9 +238,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
       {!tvMode && <TableCard pub={pub} viewerId={snapshot.playerId} />}
 
-      {pub.phase === "PLAYING" && (myTurn || !tvMode) && (myTurn
-        ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
-        : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>)}
+      {tvMode && turnBanner}
       {pub.phase === "PLAYING" && myTurn && pub.activeSuperStealByPlayerId && <p className="nl-steal-note">Siaga Curi 9 milik {pub.players.find((player) => player.id === pub.activeSuperStealByPlayerId)?.name}: kalau kamu meledak sekarang, poinmu bisa dicuri hingga 9 kartu.</p>}
       {note && <p className={`nl-controller-note is-${note.tone}`} role="status">{note.text}</p>}
       {pub.phase === "PLAYING" && myTurn && (tvMode || drag || dropped) && <div ref={zoneRef} className={`nl-drop-zone${tvMode ? "" : " is-floating"}${drag ? " is-armed" : ""}${drag?.over || dropped ? " is-over" : ""}`} role="status" aria-label={`Total meja ${pub.currentTotal}`}>
@@ -254,6 +257,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       {!tvMode && (pub.phase === "BUST_ANIMATION" || (pub.phase === "SUPER_STEAL_SELECT" && !stealOwner)) && <BustPanel pub={pub} viewerId={snapshot.playerId} now={now} />}
 
       {pub.phase !== "GAME_OVER" && pub.phase !== "BUST_ANIMATION" && pub.phase !== "SUPER_STEAL_SELECT" && <section className={`nl-hand${myTurn ? " is-draggable" : ""}`} aria-label="Kartu di tanganmu">
+        {!tvMode && turnBanner}
         <div className="nl-hand-fan">
           {hand.map((card, index) => <HandCard key={card.id} card={card} order={index} pose={(FAN_POSES[hand.length] ?? FAN_POSES[4])[index]} selected={card.id === selectedId} disabled={busy} onTap={() => tapCard(card.id)} drag={drag?.id === card.id ? drag : null} dropped={dropped === card.id} handlers={dragHandlers(card.id)} ariaLabel={`${card.label}${effectName(card) ? ` ${effectName(card)}` : ""}: ${microDesc(card)}. ${card.id === selectedId ? (myTurn ? "Ketuk lagi untuk memainkan." : "Belum giliranmu.") : "Ketuk untuk melihat dampaknya."}`} />)}
           {hand.length === 0 && <p className="nl-muted">Tanganmu kosong.</p>}
