@@ -87,6 +87,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       setRoom(payload.data);
       setGameKey(payload.data.room.gameKey);
       setError("");
+      // Members see the shareable address (with the invite token), so copying it from the address bar works like "Salin Tautan".
+      const sharePath = invitePath(payload.data.room.code, payload.data.inviteKey);
+      if (window.location.pathname + window.location.search !== sharePath) window.history.replaceState(window.history.state, "", sharePath);
       if (redirect && payload.data.session?.status === "in_progress") router.replace(`/room/${code}/play?session=${payload.data.session.id}`);
     } catch {
       setConnection("Menyambungkan ulang…");
