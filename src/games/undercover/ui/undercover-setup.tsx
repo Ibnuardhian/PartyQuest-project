@@ -12,6 +12,8 @@ import { UNDERCOVER_ONLINE_SETUP_PATH, UNDERCOVER_SETUP_PATH } from "@/games/und
 import { CategorySelect } from "@/games/undercover/ui/category-select";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { GameTabs } from "@/components/ui/game-ui";
+import { RulesSheet } from "@/components/ui/rules-sheet";
+import { QUICK_RULES, RULE_SECTIONS } from "@/games/undercover/rules";
 
 type SetupMode = "local" | "online";
 
@@ -19,6 +21,7 @@ type SetupMode = "local" | "online";
 export default function UndercoverSetup() {
   const router = useRouter();
   const [setupMode, setSetupMode] = useState<SetupMode>("local");
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [namesInput, setNamesInput] = useState("Alya\nBima\nCitra");
   const [category, setCategory] = useState<Category>("campuran");
   const [undercoverCount, setUndercoverCount] = useState(1);
@@ -115,6 +118,7 @@ export default function UndercoverSetup() {
           <div className="round-line" />
           {[["01", "Lihat kata", "Rahasiakan isi kartu"], ["02", "Beri petunjuk", "Jangan terlalu jelas"], ["03", "Cari penyamar", "Diskusi lalu voting"]].map(([number, title, description]) => <div className="round-step" key={number}><span className="step-number">{number}</span><strong>{title}</strong><small>{description}</small></div>)}
         </div>
+        <button type="button" className="secondary-button uc-rules-button" onClick={() => setRulesOpen(true)}>Baca aturan lengkap</button>
       </div>
 
       <section className="setup-card" aria-labelledby="setup-title">
@@ -145,6 +149,7 @@ export default function UndercoverSetup() {
         </div>}</div>
       </section>
     </section>
+    {rulesOpen && <RulesSheet gameName="Undercover" quick={QUICK_RULES} sections={RULE_SECTIONS} onClose={() => setRulesOpen(false)} />}
     <SiteFooter left="UNDERCOVER" right="Undercover · game pertama di katalog" />
   </main>;
 }
