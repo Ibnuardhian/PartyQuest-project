@@ -24,6 +24,11 @@ Single source of truth for every agent (Claude Code and OpenCode). Full rules an
 - Read line ranges or grep for symbols instead of whole large files (`docs/ARCHITECTURE.md`, `README.md`, `CHANGELOG.md`, engine files).
 - Keep replies short: changed files, checks run with results, open risks.
 
+## Token-saving policy (Claude Code)
+- Default: do not write or edit large code here. Post a short plan (max 10 points), update `STATUS.md`, then suggest the user press **Hand off** to OpenCode `deepseek-v4.1-flash-1017` for the coding.
+- Direct coding here is still allowed when: 1) the user explicitly asks for it ("kerjakan langsung di sini", "jangan hand off"); 2) the edit is tiny (≤ 20 lines) so the hand-off costs more than doing it here; 3) fallback, after OpenCode/DeepSeek failed to fix the same error twice.
+- Keep the task structure and memory short through the `ponytail` skill.
+
 ## Model routing in Synara
 - Claude Code: Plan Mode, architecture and design, Ponytail orchestration, auth and security work, and reviewing `rtk git diff` before every commit.
 - OpenCode `ariaseta/deepseek-v4.1-flash-1017` (default): main executor for feature implementation, multi-file edits, refactors, and unit tests.

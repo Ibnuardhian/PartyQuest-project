@@ -9,11 +9,10 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 Agent workflow docs are committed and pushed. Next work item is syncing `nine-lives-game` with `origin/main` and then opening the PR.
 
 ## Recent Changes
-- Branch `nine-lives-game` pushed to `ff8e504`; working tree clean.
+- Branch `nine-lives-game` at `e4ca607` (1 commit ahead of origin).
+- `AGENTS.md`: new "Token-saving policy (Claude Code)" section - default is a short plan plus Hand off to OpenCode; direct coding only when asked, when the edit is 20 lines or fewer, or after two failed OpenCode attempts.
 - `2d276d6`: AGENTS.md slimmed to the shared protocol; old body moved to `docs/ARCHITECTURE.md`; `.claude/agents/` and `src/games/undercover/rules.ts` point there.
-- `ff8e504`: new `CLAUDE.md` (imports AGENTS.md) and `STATUS.md`.
-- Earlier game work (already pushed, up to `e03ca5c`): invite tokens and code guard, tab titles, lobby loop fix, Undercover and Werewolf rules sheets and copy, clickable catalog cards.
-- `origin/main` still has 1 commit this branch lacks.
+- `ff8e504`: new `CLAUDE.md` (imports AGENTS.md) and `STATUS.md`; `e4ca607` records the push.
 
 ## Next Action for Handoff
 1. Merge or rebase `origin/main` into `nine-lives-game`, then run tsc, eslint, and vitest in Docker.
