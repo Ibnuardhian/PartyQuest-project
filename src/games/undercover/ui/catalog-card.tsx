@@ -23,11 +23,11 @@ export function UndercoverCatalogCard() {
     id="undercover"
     indexLabel="GAME 01"
     title="Undercover"
-    tagline="Satu kata · banyak rahasia"
+    tagline="Satu kata yang berbeda di antara kalian"
     genre="Tebak kata"
     minPlayers={3}
     maxPlayers={12}
-    description="Temukan siapa yang mendapat kata berbeda lewat petunjuk lisan dan voting."
+    description="Hampir semua pemain memegang kata yang sama. Beri petunjuk bergiliran, lalu voting siapa yang memegang kata lain."
     accentColor={UNDERCOVER_ACCENT.color}
     accentInk={UNDERCOVER_ACCENT.ink}
     bannerClassName="uc-catalog-banner"

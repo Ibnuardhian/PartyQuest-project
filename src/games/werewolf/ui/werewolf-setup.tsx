@@ -57,7 +57,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
         <Link className="text-button" href="/">← Kembali ke katalog</Link>
         <span className="section-kicker">GAME · WEREWOLF</span>
         <h1>Desa ini <em>menyimpan rahasia.</em></h1>
-        <p className="ww-setup-lead">Tidak ada yang perlu jadi moderator. Narator suara memandu malam, setiap pemain beraksi dari HP masing-masing, dan layar malam yang gelap serta mini-game ketuk membuat tidak ada yang bisa menebak role dari gerak-gerik.</p>
+        <p className="ww-setup-lead">Tidak ada yang harus mengalah jadi moderator: narator suara memandu malam dari HP host atau TV. Setiap pemain beraksi dari HP sendiri. Saat malam semua layar sama gelapnya, dan pemain yang sedang tidak beraksi tetap mengetuk mini-game di layar yang sama, jadi gerak-gerik tidak membocorkan role siapa pun.</p>
         <ul className="ww-facts"><li>5–16 pemain</li><li>Satu HP per pemain</li><li>Narator suara di HP host atau TV</li></ul>
         <RoleFlipGrid />
         {/* Hidden for now: the default narrator is the ElevenLabs pack. Set WEREWOLF_VOICE_PILOT=1 to show the voice page link. */}
