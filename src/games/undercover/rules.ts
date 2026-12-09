@@ -1,6 +1,6 @@
 /**
  * Undercover "Cara Bermain": one source for the setup page's rules sheet. It restates the engine's rules
- * (`engine.ts`, AGENTS.md "Game Rules"); change both together.
+ * (`engine.ts`, docs/ARCHITECTURE.md "Game Rules"); change both together.
  */
 import type { RuleSection } from "@/components/ui/rules-sheet";
 
