@@ -338,8 +338,10 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-quick-list li { display: flex; align-items: flex-start; gap: 10px; }
 .nl-quick-badge { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: #fff; }
 .nl-quick-list li:nth-child(1) .nl-quick-badge { background: #2563eb; } .nl-quick-list li:nth-child(2) .nl-quick-badge { background: #dc2626; } .nl-quick-list li:nth-child(3) .nl-quick-badge { background: #7c3aed; } .nl-quick-list li:nth-child(4) .nl-quick-badge { background: #d97706; }
-.nl-special-list { margin: 0; padding: 10px 14px 12px; list-style: none; display: grid; gap: 10px; font-size: 14px; line-height: 1.45; }
-.nl-special { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: start; } .nl-special .nl-chip { align-self: start; white-space: nowrap; }
+/* One shared label column for every row, so each description starts at the same edge whatever the chip's width. */
+.nl-rule > .nl-special-list { margin: 0; padding: 10px 14px 12px; list-style: none; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 12px; font-size: 14px; line-height: 1.45; }
+.nl-special-list > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.nl-special { display: contents; } .nl-special .nl-chip { align-self: start; justify-self: start; white-space: nowrap; }
 @media (max-width: 380px) { .nl-row { grid-template-columns: minmax(0, 1fr) 46px 66px; } .nl-loot-flow { gap: 4px; } .nl-bust-copy h2 { font-size: 18px; } }
 
 /* ---------- TV: one screen, no scroll (header, three-column arena, event line, turn track) ----------
