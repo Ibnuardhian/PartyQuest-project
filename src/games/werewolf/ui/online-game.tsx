@@ -1,5 +1,6 @@
 "use client";
 
+import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import "./werewolf.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -330,7 +331,7 @@ function GameOver({ view, nameOf, onLobby }: ViewProps & { onLobby: () => void }
         </section>
       </div>
     </div>
-    <button type="button" className="ww-button ww-primary" onClick={onLobby}>Kembali ke lobi untuk main ulang</button>
+    <AutoReturnNotice onReturn={onLobby} />
   </div>;
 }
 

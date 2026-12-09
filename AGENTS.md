@@ -52,6 +52,7 @@ PartyQuest is a multi-game platform. Keep each game self-contained in `src/games
 - The catalog renders every game through `GameCatalogCard` (`src/components/catalog/`); a game's `CatalogCard` only passes metadata, accent, and banner artwork. The catalog always ends with one "Segera hadir" card (more while there are fewer than three games).
 - Site theme: the catalog home and site chrome follow a light / dark / system choice (`ThemeSwitch` in `src/components/site/theme-switch.tsx`, stored in localStorage `pq-theme`, `src/lib/theme.ts`). `THEME_INIT_SCRIPT` in the root layout sets `<html data-theme>` before the first paint (no flash); colours are `--pq-*` tokens in `globals.css` (dark default, light from the brand paper/ink/green). Game banners keep their artwork in both themes, and game screens keep their own identity themes.
 - Icons: each game has its own favicon, home-screen icon, and web manifest in `public/icons/<game-key>/` (the platform's in `public/icons/partyquest/`): `icon.svg` master (constructed paths, no text; every icon is the PartyQuest "P" on the brand tile with the cut bottom-left corner, in the game's colours plus one motif: Undercover a rose redaction bar, Werewolf a sky crescent moon in the bowl, Nine Lives cat ears), `favicon.ico` (16/32/48), `icon-192/512.png`, full-bleed `apple-touch-icon.png` and `maskable-512.png`, `site.webmanifest`. A game route gets them from `src/app/games/<game>/layout.tsx` via `siteIcons(key)` (`src/lib/site-icons.ts`), and the header brand mark shows the same icon (`SiteHeader icon="<key>"` / `BrandMark`; the room lobby passes the room's game key); `site-icons.test.ts` checks every file exists for each registered game. A new game needs its own set.
+- A finished game screen has no "Kembali ke lobi" button: it shows `AutoReturnNotice` (`src/components/lobby/`, 5 s countdown, then `router.push` to the room lobby) and the normal `return_to_lobby` rematch flow takes over there. The header "← Lobi" link stays for leaving earlier.
 - Every game screen links back to the catalog (`CatalogLink`), except inside an active Online Room lobby, whose only exit is the confirmed "Keluar dari Room" flow (with a Back-button guard); the catalog header offers a universal room-code quick-join instead of a per-game Online Room button.
 - Game landing/setup screens use the platform UI kit `src/components/ui/game-ui.tsx` (cards, filled inputs, buttons, stepper tiles, sliders, validation banner); a game theme only sets `--game-accent`/`--game-accent-ink`.
 - Werewolf Classic has an `advanced` room setting (default off): twist roles (`TWIST_ROLES`) are rejected by the server and excluded from AUTO until it is on (`recommendedAdvancedComposition`). Roles that wake at night or end the game need voice lines for both voices; `voice-coverage.test.ts` enforces it (checklist in `docs/03` §1.2b).
@@ -180,3 +181,13 @@ A task is complete only when:
 - Security and privacy requirements remain satisfied.
 - Relevant documentation is updated.
 - Remaining limitations are explicitly reported.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
