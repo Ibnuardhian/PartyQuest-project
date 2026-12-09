@@ -13,7 +13,7 @@ import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme
 import { END_REASONS, finalTitle, TrackBadges } from "@/games/nine-lives/ui/final";
 import { EffectBurst, LootScene, TweenNumber } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
-import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
+import { useHeartbeat, useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { isOlderSnapshot } from "@/games/nine-lives/ui/fresh-state";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
@@ -114,6 +114,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   const turnPlayer = pub?.players[pub.currentTurnIndex];
   const myTurn = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
   useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost });
+  useHeartbeat(pub ?? null, { mode: "phone", tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost });
   useEffect(() => { if (myTurn) navigator.vibrate?.(80); }, [myTurn]);
 
   // Keep the screen on during a round: a sleeping phone stops its heartbeat and counts as offline after 45 s (K6).
@@ -230,7 +231,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
       {!tvMode && <EffectBurst pub={pub} viewerId={snapshot.playerId} />}
       {!tvMode && <LootScene pub={pub} viewerId={snapshot.playerId} />}
-      {!tvMode && pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
+      {pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
       <div className="nl-util">
         <button type="button" className="nl-util-button" onClick={() => setPanel("rules")}><BookIcon /> Aturan</button>
         {!tvMode && <button type="button" className="nl-util-button" onClick={() => setPanel("table")}><TvIcon /> Lihat Meja</button>}

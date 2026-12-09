@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
 import { EffectBurst, LootScene, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
-import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
+import { totalZone } from "@/games/nine-lives/theme";
+import { useHeartbeat, useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { isOlderTvSession } from "@/games/nine-lives/ui/fresh-state";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
 import { useServerNow } from "@/games/nine-lives/ui/clock";
@@ -58,8 +59,10 @@ export default function NineLivesTvStage({ code }: { code: string }) {
   const pub = data?.session?.view.public ?? null;
   const sound = useSfxState();
   useTableSounds(pub, { mode: "tv" });
+  useHeartbeat(pub, { mode: "tv" });
 
   return <main ref={rootRef} className="nine-lives-theme nl-tv">
+    {pub && pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
     <header className="nl-tv-head">
       {!pub ? <span className="nl-tv-badge"><CardsIcon />PARTYQUEST · LOBI TV</span> : <button type="button" className="nl-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>ROOM {code}</button>}
       <span className="nl-tv-titlebox"><span className="nl-tv-title">NINE LIVES <small>• EDISI INDONESIA</small></span>{pub && <DirectionPill direction={pub.direction} />}</span>
