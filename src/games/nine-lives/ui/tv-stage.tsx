@@ -6,6 +6,7 @@ import { QrCode } from "@/components/site/qr-code";
 import { EffectBurst, LootScene, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
 import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
+import { isOlderTvSession } from "@/games/nine-lives/ui/fresh-state";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
 import { useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
@@ -38,7 +39,8 @@ export default function NineLivesTvStage({ code }: { code: string }) {
       const response = await fetch(`/api/rooms/${code}/tv`, { cache: "no-store" });
       const payload = await response.json() as { data?: TvData; error?: { message?: string } };
       if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Data TV belum dapat dimuat."); return; }
-      setData(payload.data);
+      const fresh = payload.data;
+      setData((current) => isOlderTvSession(fresh.session, current?.session) ? current : fresh);
       setReceivedAt(Date.now());
       setError("");
     } catch {

@@ -14,6 +14,7 @@ import { END_REASONS, finalTitle, TrackBadges } from "@/games/nine-lives/ui/fina
 import { EffectBurst, LootScene, TweenNumber } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
 import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
+import { isOlderSnapshot } from "@/games/nine-lives/ui/fresh-state";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil, useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
 import { BookIcon, type CardDragHandlers, effectName, FAN_POSES, GearIcon, HandCard, microDesc, SoundIcon, TableCard, TrophyIcon, TvIcon } from "@/games/nine-lives/ui/phone-parts";
@@ -74,7 +75,8 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       const response = await fetch(`/api/sessions/${sessionId}/view`, { cache: "no-store" });
       const payload = await response.json() as ApiPayload;
       if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Permainan belum dapat dimuat."); setConnection("Menyambungkan ulang…"); return; }
-      setSnapshot(payload.data);
+      const fresh = payload.data;
+      setSnapshot((current) => isOlderSnapshot(fresh, current) ? current : fresh);
       setReceivedAt(Date.now());
       setConnection("Terhubung");
       setError("");
