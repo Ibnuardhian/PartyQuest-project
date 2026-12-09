@@ -6,7 +6,6 @@ import VoicePilot from "@/games/werewolf/ui/voice-pilot";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Pilot Suara Werewolf — PartyQuest",
   robots: { index: false, follow: false },
 };
 

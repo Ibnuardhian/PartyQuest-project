@@ -4,7 +4,8 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { OnlineGameError } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { findRoomByCode, updateRoomSettings } from "@/lib/rooms/repository";
+import { updateRoomSettings } from "@/lib/rooms/repository";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 export const runtime = "nodejs";
 
@@ -19,8 +20,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
   const code = normalizeRoomCode((await params).code);
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   try {
-    const room = await findRoomByCode(code);
-    if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
+    const found = await findRoomForCode(code, { userId: guest.userId });
+    if ("error" in found) return found.error;
+    const room = found.room;
     if (room.host_user_id !== guest.userId) return apiError(403, "host_required", "Hanya host yang dapat mengubah pengaturan.");
     const game = getOnlineGame(room.game_key);
     if (!game) return apiError(409, "unknown_game", "Game room ini tidak tersedia.");

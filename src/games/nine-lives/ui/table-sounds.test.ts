@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Card, NineLivesPublicState } from "@/games/nine-lives/contract";
 import { CARD_VARIANTS } from "@/games/nine-lives/deck";
 import { createNineLivesGame } from "@/games/nine-lives/engine/engine";
-import { soundsFor } from "@/games/nine-lives/ui/table-sounds";
+import { heartbeatEvery, soundsFor } from "@/games/nine-lives/ui/table-sounds";
 import pack from "@/games/nine-lives/sfx/sfx-pack.json";
 import { SFX_KEYS } from "@/games/nine-lives/ui/sfx";
 
@@ -44,9 +44,20 @@ describe("soundsFor", () => {
     expect(keys(soundsFor(before, after, { mode: "tv" }))).toEqual(["bust", "loot"]);
   });
 
-  it("plays bust, loot, warning, and the win fanfare", () => {
+  it("loops the heartbeat on the table speaker only, at 8 and faster at 9", () => {
+    const pub = base();
+    expect(heartbeatEvery({ ...pub, currentTotal: 7 }, { mode: "tv" })).toBeNull();
+    expect(heartbeatEvery({ ...pub, currentTotal: 8 }, { mode: "tv" })).toBe(2000);
+    expect(heartbeatEvery({ ...pub, currentTotal: 9 }, { mode: "tv" })).toBe(1100);
+    expect(heartbeatEvery({ ...pub, currentTotal: 9 }, { mode: "phone", isHost: true, tvConnected: false })).toBe(1100);
+    expect(heartbeatEvery({ ...pub, currentTotal: 9 }, { mode: "phone", isHost: true, tvConnected: true })).toBeNull();
+    expect(heartbeatEvery({ ...pub, currentTotal: 9 }, { mode: "phone", isHost: false, tvConnected: false })).toBeNull();
+    expect(heartbeatEvery({ ...pub, currentTotal: 9, phase: "BUST_ANIMATION" }, { mode: "tv" })).toBeNull();
+    expect(keys(soundsFor({ ...pub, currentTotal: 5 }, { ...pub, currentTotal: 8 }, { mode: "tv" }))).toEqual([]);
+  });
+
+  it("plays bust, loot, and the win fanfare", () => {
     const before = base();
-    expect(keys(soundsFor({ ...before, currentTotal: 5 }, { ...before, currentTotal: 8 }, { mode: "tv" }))).toEqual(["warning"]);
     expect(keys(soundsFor(before, { ...before, phase: "GAME_OVER" }, { mode: "tv" }))).toEqual(["win"]);
   });
 

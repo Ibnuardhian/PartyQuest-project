@@ -4,7 +4,8 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { OnlineGameError } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { findRoomByCode, listActiveMembers, startRound } from "@/lib/rooms/repository";
+import { listActiveMembers, startRound } from "@/lib/rooms/repository";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 /** Starts a round from the lobby (a finished room only becomes a lobby once everyone is back): host check, member checks, game deals the round, DB re-validates atomically. */
 export async function handleStartRound(rawCode: string) {
@@ -14,8 +15,9 @@ export async function handleStartRound(rawCode: string) {
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   const failure = { status: 503, code: "game_unavailable", message: "Permainan belum dapat dimulai." };
   try {
-    const room = await findRoomByCode(code);
-    if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
+    const found = await findRoomForCode(code, { userId: guest.userId });
+    if ("error" in found) return found.error;
+    const room = found.room;
     if (room.host_user_id !== guest.userId) return apiError(403, "host_required", "Hanya host yang dapat melakukan aksi ini.");
     const game = getOnlineGame(room.game_key);
     if (!game) return apiError(409, "unknown_game", "Game room ini tidak tersedia.");

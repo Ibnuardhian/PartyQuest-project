@@ -1,5 +1,6 @@
 import "./dev-kit.css";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { AutoReturnContext } from "@/components/lobby/auto-return-notice";
 
 /** Shared look for every game's dev bench: a sticky control bar on top and the game screens below. */
 
@@ -26,10 +27,10 @@ export function DevButton(props: ButtonHTMLAttributes<HTMLButtonElement>) {
 export type DevLayout = "player" | "tv" | "both";
 
 export function DevStage({ layout, player, tv }: { layout: DevLayout; player?: ReactNode; tv?: ReactNode }) {
-  return <div className={`dev-stage dev-${layout}`}>
+  return <AutoReturnContext.Provider value={false}><div className={`dev-stage dev-${layout}`}>
     {layout !== "tv" && player && <div className="dev-phone dev-frame" aria-label="Layar pemain"><div className="dev-screen">{player}</div></div>}
     {layout !== "player" && tv && <div className="dev-tv dev-frame" aria-label="Layar TV"><div className="dev-screen">{tv}</div></div>}
-  </div>;
+  </div></AutoReturnContext.Provider>;
 }
 
 export function DevPage({ children }: { children: ReactNode }) {

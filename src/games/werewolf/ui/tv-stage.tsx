@@ -18,7 +18,7 @@ import { VoteArrows } from "@/games/werewolf/ui/vote-arrows";
 import { abstainLast } from "@/games/werewolf/ui/vote-order";
 
 export interface TvData {
-  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number };
+  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
   members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; status: string; view: WerewolfView["public"] } | null;
   serverNow: number;
@@ -166,7 +166,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
           <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />
         </header>}
 
-        {!view && <TvWaitingLobby code={data.room.code} members={data.members} minPlayers={data.room.minPlayers} maxPlayers={data.room.maxPlayers}
+        {!view && <TvWaitingLobby code={data.room.code} inviteKey={data.room.inviteKey} members={data.members} minPlayers={data.room.minPlayers} maxPlayers={data.room.maxPlayers}
           caption="Pindai QR pakai kamera HP untuk bergabung ke desa"
           decor={{ frame: <span className="ww-tvl-moon" aria-hidden="true"><MoonIcon /></span> }} />}
 

@@ -145,6 +145,7 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-hero .hero-facts { margin-top: 14px; gap: 6px 18px; font-size: 12px; flex-wrap: wrap; }
 .uc-fact-mode { display: inline-block; min-width: 13.5em; }
 .uc-hero .round-preview { margin-top: 18px; padding-top: 12px; }
+.uc-hero .uc-rules-button { justify-self: start; align-self: start; margin-top: 24px; min-height: 44px; }
 .uc-hero .round-step { gap: 4px; }.uc-hero .round-step strong { font-size: 13px; }.uc-hero .round-step small { font-size: 11px; }
 .uc-hero .setup-card { padding: 20px 24px; }
 .uc-hero .card-heading { margin-bottom: 12px; }.uc-hero .card-heading h2 { font-size: 22px; }
@@ -181,6 +182,7 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
   .uc-hero .hero-copy { display: contents; }
   .uc-hero .setup-card { order: 1; margin-top: 6px; }
   .uc-hero .round-preview { order: 2; margin-top: 10px; }
+  .uc-hero .uc-rules-button { order: 3; }
 }
 @media (max-width: 800px) {
   .uc-hero .form-field select, .uc-hero .action-form input, .uc-hero .online-text-input, .uc-hero .names-input { font-size: 16px; }

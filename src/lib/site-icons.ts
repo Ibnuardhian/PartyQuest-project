@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 
+/** Every game page names its game first in the browser tab: "[Game] - PartyQuest". */
+export function gameTitle(game: string) {
+  return `${game} - PartyQuest`;
+}
+
 /**
  * Favicon, home-screen icon, and web manifest for one icon set in public/icons/<slug>/ (the platform's "partyquest", or a
  * game key). A route segment exports these in its metadata; nested pages inherit them.

@@ -9,11 +9,11 @@ export function WerewolfCatalogCard() {
     id="werewolf"
     indexLabel="GAME 02"
     title="Werewolf"
-    tagline="Moderator suara · tanpa pemain duduk"
+    tagline="Narator suara, semua orang ikut main"
     genre="Deduksi sosial"
     minPlayers={5}
     maxPlayers={16}
-    description="Narator suara memandu malam; setiap pemain beraksi diam-diam dari HP masing-masing."
+    description="Narator suara memandu setiap malam. Setiap pemain menjalankan perannya diam-diam dari HP sendiri."
     accentColor="#38bdf8"
     accentInk="#020617"
     bannerClassName="ww-catalog-banner"

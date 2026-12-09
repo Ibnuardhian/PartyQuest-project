@@ -2,7 +2,8 @@ import { apiError, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { subscribeRoomChanges } from "@/lib/db/room-events";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { findRoomByCode, isActiveMember } from "@/lib/rooms/repository";
+import { isActiveMember } from "@/lib/rooms/repository";
+import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,8 +22,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   let roomId: string;
   try {
-    const room = await findRoomByCode(code);
-    if (!room) return apiError(404, "room_not_found", "Room tidak ditemukan.");
+    const found = await findRoomForCode(code, { userId: guest.userId });
+    if ("error" in found) return found.error;
+    const room = found.room;
     if (!(await isActiveMember(room.id, guest.userId))) return apiError(403, "not_a_member", "Kamu bukan anggota room ini.");
     roomId = room.id;
   } catch {

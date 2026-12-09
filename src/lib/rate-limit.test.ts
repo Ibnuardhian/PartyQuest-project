@@ -16,4 +16,14 @@ describe("RateLimiter", () => {
     expect(limiter.allow("k", 500)).toBe(false);
     expect(limiter.allow("k", 1_001)).toBe(true);
   });
+
+  it("isLimited checks without recording a hit", () => {
+    const limiter = new RateLimiter(2, 1_000);
+    expect(limiter.isLimited("k", 0)).toBe(false);
+    limiter.allow("k", 0);
+    expect(limiter.isLimited("k", 1)).toBe(false);
+    limiter.allow("k", 2);
+    expect(limiter.isLimited("k", 3)).toBe(true);
+    expect(limiter.isLimited("k", 1_001)).toBe(false);
+  });
 });

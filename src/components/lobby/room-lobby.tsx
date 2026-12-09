@@ -9,6 +9,7 @@ import { ConnectionNote, SiteHeader } from "@/components/site/site-chrome";
 import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
+import { invitePath } from "@/lib/room-code";
 
 interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
@@ -20,10 +21,24 @@ interface RoomData {
   currentUserId: string;
   hostUserId: string;
   isHost: boolean;
+  /** The room's invite token: share links and QR codes carry it as `?k=`. */
+  inviteKey: string;
   tvConnected: boolean;
   hostCanRenameMembers?: boolean;
   /** Color keys the game offers (null when it uses none). */
   memberColors?: string[] | null;
+}
+
+/** The invite token this page was opened with (`/room/<code>?k=...` from a link or QR), if any. */
+function linkKey() {
+  if (typeof window === "undefined") return null;
+  const key = new URLSearchParams(window.location.search).get("k");
+  return key && /^[A-Za-z0-9_-]{22}$/.test(key) ? key : null;
+}
+
+function linkKeyQuery() {
+  const key = linkKey();
+  return key ? `?k=${encodeURIComponent(key)}` : "";
 }
 
 /** Platform lobby shared by every Online Room game. Game-specific labels come from the game module. */
@@ -56,7 +71,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
 
   const load = useCallback(async (redirect = true) => {
     try {
-      const response = await fetch(`/api/rooms/${code}`, { cache: "no-store" });
+      const response = await fetch(`/api/rooms/${code}${linkKeyQuery()}`, { cache: "no-store" });
       const payload = await response.json() as { data?: RoomData; error?: { message?: string; code?: string; gameKey?: string; preview?: RoomPreview } };
       if (!response.ok || !payload.data) {
         setRoom(null);
@@ -72,6 +87,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       setRoom(payload.data);
       setGameKey(payload.data.room.gameKey);
       setError("");
+      // Members see the shareable address (with the invite token), so copying it from the address bar works like "Salin Tautan".
+      const sharePath = invitePath(payload.data.room.code, payload.data.inviteKey);
+      if (window.location.pathname + window.location.search !== sharePath) window.history.replaceState(null, "", sharePath);
       if (redirect && payload.data.session?.status === "in_progress") router.replace(`/room/${code}/play?session=${payload.data.session.id}`);
     } catch {
       setConnection("Menyambungkan ulang…");
@@ -94,7 +112,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     setBusy(true); setError("");
     try {
       await ensureBrowserGuest();
-      const response = await fetch("/api/rooms/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, displayName }) });
+      const response = await fetch("/api/rooms/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, displayName, ...(linkKey() ? { key: linkKey() } : {}) }) });
       const payload = await response.json() as { error?: { message?: string } };
       if (!response.ok) throw new Error(payload.error?.message ?? "Belum dapat bergabung ke room.");
       await load(false);
@@ -308,9 +326,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
           </section>
           <section className="setup-card lb-card lb-people" aria-label="Kode room dan daftar pemain">
             {showInvite ? <div className="lb-invite">
-              <button type="button" className="lb-qr" onClick={() => setQrOpen(true)} aria-label="Perbesar kode QR"><QrCode path={`/room/${room.room.code}`} label="Pindai untuk bergabung" /></button>
+              <button type="button" className="lb-qr" onClick={() => setQrOpen(true)} aria-label="Perbesar kode QR"><QrCode path={invitePath(room.room.code, room.inviteKey)} label="Pindai untuk bergabung" /></button>
               <div className="lb-invite-main"><span className="section-kicker">KODE ROOM</span><strong className="lb-code">{room.room.code}</strong>
-                <div className="lb-invite-actions"><button type="button" className="secondary-button" onClick={() => void copyText("code", room.room.code)}>{copied === "code" ? "Tersalin ✓" : "Salin Kode"}</button><button type="button" className="secondary-button" onClick={() => void copyText("link", `${window.location.origin}/room/${room.room.code}`)}>{copied === "link" ? "Tersalin ✓" : "Salin Tautan"}</button></div></div>
+                <div className="lb-invite-actions"><button type="button" className="secondary-button" onClick={() => void copyText("code", room.room.code)}>{copied === "code" ? "Tersalin ✓" : "Salin Kode"}</button><button type="button" className="secondary-button" onClick={() => void copyText("link", `${window.location.origin}${invitePath(room.room.code, room.inviteKey)}`)}>{copied === "link" ? "Tersalin ✓" : "Salin Tautan"}</button></div></div>
             </div> : <div className="lb-invite-main"><span className="section-kicker">KODE ROOM</span><strong className="lb-code">{room.room.code}</strong></div>}
             <p className="lb-count"><span>Pemain</span><b>{room.members.length}/{room.room.maxPlayers}</b></p>
             <div className="lb-roster">{room.members.map((member) => <div className={member.user_id === room.currentUserId ? "lb-row is-me" : "lb-row"} key={member.user_id} aria-label={member.user_id === room.currentUserId ? `${member.display_name} (kamu)` : undefined}>
@@ -380,6 +398,6 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       <p>{room.isHost ? (room.members.length > 1 ? "Kamu host. Jika keluar, peran host pindah ke pemain lain dan room tetap berjalan untuk mereka." : "Kamu pemain terakhir. Jika keluar, room ini ditutup.") : "Kamu akan keluar dari room ini dan kembali ke katalog."}</p>
       <div className="lb-confirm-actions"><button type="button" className="secondary-button" onClick={() => setLeaveOpen(false)}>Tetap di room</button><button type="button" className="lb-btn lb-danger" disabled={busy} onClick={() => void confirmLeave()}>Ya, keluar</button></div>
     </div></div>}
-    {qrOpen && room && <div className="lb-modal" role="dialog" aria-modal="true" aria-label="Kode QR room" onClick={() => setQrOpen(false)}><div className="lb-modal-card" onClick={(event) => event.stopPropagation()}><QrCode path={`/room/${room.room.code}`} label={`Room ${room.room.code}`} /><button type="button" className="secondary-button" onClick={() => setQrOpen(false)}>Tutup</button></div></div>}
+    {qrOpen && room && <div className="lb-modal" role="dialog" aria-modal="true" aria-label="Kode QR room" onClick={() => setQrOpen(false)}><div className="lb-modal-card" onClick={(event) => event.stopPropagation()}><QrCode path={invitePath(room.room.code, room.inviteKey)} label={`Room ${room.room.code}`} /><button type="button" className="secondary-button" onClick={() => setQrOpen(false)}>Tutup</button></div></div>}
     </main>;
 }

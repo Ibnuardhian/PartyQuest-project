@@ -5,6 +5,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
+import { RulesSheet } from "@/components/ui/rules-sheet";
+import { QUICK_RULES, RULE_SECTIONS } from "@/games/werewolf/rules";
 import { AccentPill, FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameLinkButton, GameTabs } from "@/components/ui/game-ui";
 import { RoleFlipGrid } from "@/games/werewolf/ui/role-flip-grid";
 import { TvDeviceSection } from "@/components/tv/tv-device-section";
@@ -15,6 +17,7 @@ import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePilot?: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [code, setCode] = useState("");
   const [ready, setReady] = useState(false);
   const [working, setWorking] = useState(false);
@@ -57,8 +60,9 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
         <Link className="text-button" href="/">← Kembali ke katalog</Link>
         <span className="section-kicker">GAME · WEREWOLF</span>
         <h1>Desa ini <em>menyimpan rahasia.</em></h1>
-        <p className="ww-setup-lead">Tidak ada yang perlu jadi moderator. Narator suara memandu malam, setiap pemain beraksi dari HP masing-masing, dan layar malam yang gelap serta mini-game ketuk membuat tidak ada yang bisa menebak role dari gerak-gerik.</p>
+        <p className="ww-setup-lead">Tidak ada yang harus mengalah jadi moderator: narator suara memandu malam dari HP host atau TV. Setiap pemain beraksi dari HP sendiri. Saat malam semua layar sama gelapnya, dan pemain yang sedang tidak beraksi tetap mengetuk mini-game di layar yang sama, jadi gerak-gerik tidak membocorkan role siapa pun.</p>
         <ul className="ww-facts"><li>5–16 pemain</li><li>Satu HP per pemain</li><li>Narator suara di HP host atau TV</li></ul>
+        <GameButton type="button" className="ww-rules-button" onClick={() => setRulesOpen(true)}>Baca aturan lengkap</GameButton>
         <RoleFlipGrid />
         {/* Hidden for now: the default narrator is the ElevenLabs pack. Set WEREWOLF_VOICE_PILOT=1 to show the voice page link. */}
         {showVoicePilot && <AccentPill href={WEREWOLF_VOICE_PILOT_PATH}><SpeakerIcon /> Coba suara moderator <span aria-hidden="true">→</span></AccentPill>}
@@ -94,6 +98,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
         </GameCardSection>
       </GameCard>
     </section>
+    {rulesOpen && <RulesSheet gameName="Werewolf" quick={QUICK_RULES} sections={RULE_SECTIONS} onClose={() => setRulesOpen(false)} />}
     <SiteFooter left="WEREWOLF" right="Game kedua di katalog PartyQuest" />
   </main>;
 }

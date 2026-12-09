@@ -1,6 +1,7 @@
 import "./tv-lobby.css";
 import type { CSSProperties, ReactNode } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { invitePath } from "@/lib/room-code";
 
 export interface TvLobbyMember { name: string; online: boolean; ready: boolean; color: string | null; isHost: boolean }
 
@@ -24,6 +25,8 @@ export function lobbyStatus(members: readonly TvLobbyMember[], minPlayers: numbe
 
 export interface TvWaitingLobbyProps {
   code: string;
+  /** The room's invite token, so the join QR opens the room without the typed-code limit. */
+  inviteKey?: string | null;
   members: readonly TvLobbyMember[];
   minPlayers: number;
   maxPlayers: number;
@@ -39,7 +42,7 @@ export interface TvWaitingLobbyProps {
  * The shared TV screen before a round: a large square join QR on the left, the room code, seats, and readiness on the
  * right. Layout lives in tv-lobby.css; a game only sets the `--tvl-*` colour tokens and passes its decoration.
  */
-export function TvWaitingLobby({ code, members, minPlayers, maxPlayers, caption, decor, seatColor }: TvWaitingLobbyProps) {
+export function TvWaitingLobby({ code, inviteKey, members, minPlayers, maxPlayers, caption, decor, seatColor }: TvWaitingLobbyProps) {
   const seats = lobbySeatCount(members.length, maxPlayers);
   const status = lobbyStatus(members, minPlayers);
   return <section className={`tvl${seats > 8 ? " is-many" : ""}`} aria-labelledby="tvl-code">
@@ -47,7 +50,7 @@ export function TvWaitingLobby({ code, members, minPlayers, maxPlayers, caption,
       {decor?.behind}
       <div className="tvl-frame">
         {decor?.frame}
-        <QrCode path={`/room/${code}`} label="Pindai untuk bergabung" className="tvl-qr" />
+        <QrCode path={invitePath(code, inviteKey)} label="Pindai untuk bergabung" className="tvl-qr" />
       </div>
       <figcaption className="tvl-scan"><PhoneIcon />{caption}</figcaption>
     </figure>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { NineLivesPublicState } from "@/games/nine-lives/contract";
+import { totalZone } from "@/games/nine-lives/theme";
 import { sfx, type SfxKey } from "@/games/nine-lives/ui/sfx";
 
 /**
@@ -47,11 +48,32 @@ export function soundsFor(before: NineLivesPublicState, after: NineLivesPublicSt
     if (settled.victimPlayerId === me && settled.stolenScoreCards > 0) cues.push({ key: "robbed", delay: 1300, vibrate: [90, 50, 90] });
     if (settled.receiverPlayerId === me && settled.stolenScoreCards + settled.sweptDiscardCards > 0) cues.push({ key: "gain", delay: 1500, vibrate: [40] });
   }
-  if (after.phase === "PLAYING" && after.currentTotal >= 8 && after.currentTotal <= 9 && before.currentTotal < 8 && table) cues.push({ key: "warning", delay: 350 });
   if (after.phase === "GAME_OVER" && before.phase !== "GAME_OVER" && table) cues.push({ key: "win", delay: 400 });
   const turnOf = (pub: NineLivesPublicState) => (pub.phase === "PLAYING" ? pub.players[pub.currentTurnIndex]?.id : null);
   if (me && turnOf(after) === me && turnOf(before) !== me) cues.push({ key: "turn", delay: 500, vibrate: [60] });
   return cues;
+}
+
+/**
+ * The heartbeat under a tense table: it loops on the table speaker while the total sits at 8 (every 2 s) or 9 (every
+ * 1.1 s), the same rhythm as the edge vignette, and stops as soon as the total drops, the table busts, or the round ends.
+ */
+export function heartbeatEvery(pub: NineLivesPublicState | null, options: SoundOptions): number | null {
+  if (!pub || pub.phase !== "PLAYING" || !isTableSpeaker(options)) return null;
+  const zone = totalZone(pub.currentTotal);
+  return zone === "danger" ? 1100 : zone === "critical" ? 2000 : null;
+}
+
+export function useHeartbeat(pub: NineLivesPublicState | null, options: SoundOptions) {
+  const every = heartbeatEvery(pub, options);
+  useEffect(() => {
+    if (!every) return;
+    const beat = () => sfx().play("warning");
+    // The first beat waits for the card that pushed the total up to land.
+    const first = window.setTimeout(beat, 350);
+    const loop = window.setInterval(beat, every);
+    return () => { window.clearTimeout(first); window.clearInterval(loop); };
+  }, [every]);
 }
 
 /** Plays the cues for each change of the public table; the first state seen is only a baseline (a refresh stays quiet). */

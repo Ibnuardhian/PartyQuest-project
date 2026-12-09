@@ -1,15 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 /** How long a finished game stays on screen before the phone goes back to the room lobby by itself. */
 export const AUTO_RETURN_SECONDS = 5;
+
+/**
+ * Off inside the `/dev` bench: its game screens are mounted without a real room, so leaving for `/room/<code>` would
+ * throw the tester out of the sandbox (the bench restarts or steps the game itself).
+ */
+export const AutoReturnContext = createContext(true);
 
 /**
  * Replaces a "Kembali ke lobi" button on a finished-game screen: counts down from mount, then calls `onReturn`
  * once. Mount it only while the result is on screen, so the countdown starts when the result appears.
  */
 export function AutoReturnNotice({ onReturn, seconds = AUTO_RETURN_SECONDS }: { onReturn: () => void; seconds?: number }) {
+  const enabled = useContext(AutoReturnContext);
+  return enabled ? <Countdown onReturn={onReturn} seconds={seconds} /> : <p className="auto-return" role="status">Sandbox: kembali ke lobi otomatis dimatikan.</p>;
+}
+
+function Countdown({ onReturn, seconds }: { onReturn: () => void; seconds: number }) {
   const [left, setLeft] = useState(seconds);
   const returnRef = useRef(onReturn);
   const fired = useRef(false);

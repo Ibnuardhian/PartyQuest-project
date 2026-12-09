@@ -1,0 +1,35 @@
+/* "Cara Bermain" sheet (platform UI kit). Dark surfaces from the game UI kit; the game's --game-accent marks the steps. */
+.rs-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: #02061799; }
+.rs-sheet { width: min(640px, 100%); max-height: 85dvh; display: flex; flex-direction: column; border: 1px solid var(--gx-border, #1e293b); border-bottom: 0; border-radius: 20px 20px 0 0; background: var(--gx-surface-1, #0b1224); color: var(--gx-text-2, #cbd5e1); box-shadow: 0 -16px 48px #00000080; animation: rs-up .25s ease; }
+@media (min-width: 720px) { .rs-backdrop { align-items: center; padding: 24px; } .rs-sheet { border-bottom: 1px solid var(--gx-border, #1e293b); border-radius: 20px; } }
+.rs-head { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 12px 8px 20px; border-bottom: 1px solid var(--gx-border, #1e293b); }
+.rs-title { margin-right: auto; color: var(--gx-text, #f1f5f9); font-size: 18px; font-weight: 800; }
+.rs-close { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--gx-border-control, #334155); background: var(--gx-control, #1e293b); color: var(--gx-text, #f1f5f9); font-size: 16px; cursor: pointer; }
+.rs-close:hover { background: var(--gx-control-hover, #334155); }
+.rs-close:focus-visible, .rs-rule summary:focus-visible { outline: 3px solid var(--game-accent, #38bdf8); outline-offset: 2px; }
+.rs-body { overflow-y: auto; padding: 16px 16px 24px; scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+
+.rs-rule { margin-bottom: 8px; border: 1px solid var(--gx-border, #1e293b); border-radius: 12px; background: var(--gx-surface-2, #060b17); }
+.rs-rule summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 10px 14px; color: var(--gx-text, #f1f5f9); font-size: 15px; font-weight: 800; cursor: pointer; list-style: none; border-radius: 12px; }
+.rs-rule summary::-webkit-details-marker { display: none; }
+.rs-rule summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gx-control, #1e293b); color: var(--gx-text, #f1f5f9); font-size: 16px; }
+.rs-rule[open] summary::after { content: "−"; }
+.rs-rule[open] summary { border-bottom: 1px solid var(--gx-border, #1e293b); border-radius: 12px 12px 0 0; }
+.rs-rule > p, .rs-rule > ol, .rs-rule > ul { margin: 0; padding: 12px 16px 14px 34px; display: grid; gap: 6px; font-size: 14px; line-height: 1.55; }
+.rs-rule > p { padding-left: 16px; }
+
+.rs-quick { border-color: color-mix(in srgb, var(--game-accent, #38bdf8) 45%, transparent); }
+.rs-rule > .rs-quick-list { padding: 12px 16px 14px; list-style: none; gap: 10px; }
+.rs-quick-list li { display: flex; align-items: flex-start; gap: 12px; }
+.rs-step { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--game-accent, #38bdf8); color: var(--game-accent-ink, #020617); font-size: 13px; font-weight: 800; }
+
+/* "NAME: text" rows share one name column, so each explanation starts at the same edge. */
+.rs-rule > .rs-labeled { padding: 12px 16px 14px; list-style: none; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 14px; }
+.rs-labeled > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.rs-label { color: var(--gx-text, #f1f5f9); }
+.rs-labeled-text { grid-column: 1 / -1; }
+/* Narrow screens: the name leads its sentence on one line instead of a squeezed column. */
+@media (max-width: 420px) { .rs-rule > .rs-labeled { grid-template-columns: minmax(0, 1fr); gap: 10px; } .rs-labeled > li { display: block; } .rs-label { margin-right: .35em; } }
+
+@keyframes rs-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rs-sheet { animation: none; } }

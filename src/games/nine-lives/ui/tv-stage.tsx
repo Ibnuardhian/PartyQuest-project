@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
 import { EffectBurst, LootScene, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
-import { useTableSounds } from "@/games/nine-lives/ui/table-sounds";
+import { totalZone } from "@/games/nine-lives/theme";
+import { useHeartbeat, useTableSounds } from "@/games/nine-lives/ui/table-sounds";
+import { isOlderTvSession } from "@/games/nine-lives/ui/fresh-state";
 import type { NineLivesTvView } from "@/games/nine-lives/server/online";
 import { useServerNow } from "@/games/nine-lives/ui/clock";
 import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
@@ -15,7 +17,7 @@ import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import { TvLobby } from "@/games/nine-lives/ui/tv-lobby";
 
 interface TvData {
-  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number };
+  room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
   members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; status: string; view: NineLivesTvView } | null;
   serverNow: number;
@@ -38,7 +40,8 @@ export default function NineLivesTvStage({ code }: { code: string }) {
       const response = await fetch(`/api/rooms/${code}/tv`, { cache: "no-store" });
       const payload = await response.json() as { data?: TvData; error?: { message?: string } };
       if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Data TV belum dapat dimuat."); return; }
-      setData(payload.data);
+      const fresh = payload.data;
+      setData((current) => isOlderTvSession(fresh.session, current?.session) ? current : fresh);
       setReceivedAt(Date.now());
       setError("");
     } catch {
@@ -56,8 +59,10 @@ export default function NineLivesTvStage({ code }: { code: string }) {
   const pub = data?.session?.view.public ?? null;
   const sound = useSfxState();
   useTableSounds(pub, { mode: "tv" });
+  useHeartbeat(pub, { mode: "tv" });
 
   return <main ref={rootRef} className="nine-lives-theme nl-tv">
+    {pub && pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
     <header className="nl-tv-head">
       {!pub ? <span className="nl-tv-badge"><CardsIcon />PARTYQUEST · LOBI TV</span> : <button type="button" className="nl-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>ROOM {code}</button>}
       <span className="nl-tv-titlebox"><span className="nl-tv-title">NINE LIVES <small>• EDISI INDONESIA</small></span>{pub && <DirectionPill direction={pub.direction} />}</span>
@@ -71,7 +76,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
     {pub && <EffectBurst pub={pub} viewerId={null} />}
     {pub && <LootScene pub={pub} viewerId={null} />}
     {pub && <PlayDrawFlight pub={pub} scope={rootRef} />}
-    {pub ? <TvBoard pub={pub} now={now} /> : <TvLobby code={code} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
+    {pub ? <TvBoard pub={pub} now={now} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
     {error && <p className="nl-error" role="alert">{error}</p>}
     {rules && <RulesSheet onClose={() => setRules(false)} />}
     {qr && <div className="nl-sheet-backdrop is-center" onClick={() => setQr(false)}>
