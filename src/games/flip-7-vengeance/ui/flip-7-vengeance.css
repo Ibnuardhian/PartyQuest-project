@@ -12,3 +12,31 @@
 .f7v-badge { position: absolute; left: -2px; bottom: -6px; padding: 3px 8px; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 9px; font-weight: 800; letter-spacing: .06em; box-shadow: 0 4px 10px #dc262655; }
 @media (prefers-reduced-motion: reduce) { .f7v-card { transition: none; } }
 @media (max-width: 480px) { .f7v-stack { right: 14px; transform: scale(.78); transform-origin: top right; } }
+
+/* In-game screens (v1, docs/05 Fase 1 v1 step 4). Reuses platform tokens (--ink/--paper/--green/--line, see
+   UI_STYLE_GUIDE.md); #dc2626 stays the one deliberate accent, reserved for the Bust state and the win banner. */
+.f7v-screen { display: flex; flex-direction: column; gap: 16px; max-width: 640px; margin: 0 auto; padding: 16px; color: var(--ink); }
+.f7v-header h1 { margin: 0; font: 600 clamp(22px, 4vw, 28px)/1.1 Georgia, serif; }
+.f7v-sub { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+.f7v-state { padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--muted); }
+.f7v-state-error { border-color: #dc2626; color: #991b1b; background: #fef2f2; }
+
+.f7v-banner { margin: 0; padding: 14px 16px; border-radius: 12px; background: var(--mint); color: var(--ink); font-weight: 600; text-align: center; }
+.f7v-banner-win { background: #fef2f2; color: #991b1b; border: 1px solid #dc2626; }
+
+.f7v-players { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.f7v-player { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.f7v-player-me { border-color: var(--green); border-width: 2px; }
+/* Status is never color-only: f7v-player-status always carries the Indonesian word too (R-25/antislop-human). */
+.f7v-player-bust { background: #fef2f2; border-color: #dc2626; }
+.f7v-player-bust .f7v-player-status { color: #991b1b; font-weight: 700; }
+.f7v-player-stay .f7v-player-status { color: var(--muted); font-style: italic; }
+.f7v-player-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
+.f7v-player-cards, .f7v-player-score { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.f7v-player-score { font-weight: 600; color: var(--ink); }
+
+.f7v-actions { display: flex; flex-direction: column; gap: 10px; }
+.f7v-actions .gx-button { min-height: 44px; }
+
+@media (max-width: 480px) { .f7v-screen { padding: 12px; gap: 12px; } }

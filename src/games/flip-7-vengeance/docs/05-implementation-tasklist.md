@@ -11,8 +11,8 @@
 ## Fase 1 v1 (vertical slice, disetujui 10 Desember 2026)
 - [x] **1.2v1** `contract.ts` + `deck.ts` v1: kartu angka 0-13 (Zero/Unlucky 7/Lucky 13) + 6 Negative Modifier = 98 kartu, auto-reshuffle Discard->Draw. 7 tes Vitest lolos.
 - [x] **1.3v1** `rules.ts` + `engine/engine.ts` v1: hit/stay, Bust/Flip 7, Negative Modifier instan (self-target, dicatat sebagai pintasan v1), skor Standard saja, giliran ronde, `startNextRound`. 28 tes Vitest lolos (deck 7, rules 10, engine 11).
-- [ ] **1.4v1** `dev/bots.ts` + `dev/flip-7-vengeance-bench.tsx` (pola `AdapterBench`) supaya bisa diklik sungguhan.
-- [ ] **1.5v1** UI TV + HP sederhana (skill antislop mode DURING), lalu Delivery Gate sebelum diklaim selesai.
+- [x] **1.4v1** `server/online.ts` (adapter `OnlineGameServer` v1, tanpa privasi karena semua kartu terbuka), `dev/bots.ts` (bot aman/nekat), `dev/flip-7-vengeance-bench.tsx`, terdaftar di `dev-games.ts`/`dev-benches.tsx`. Diklik sungguhan lewat headless browser: hit/stay/giliran/Bust/akhir ronde/ronde berikutnya semua bekerja (bukti di laporan commit).
+- [x] **1.5v1** UI HP sederhana (`ui/online-game.tsx`), skill antislop mode DURING. TV ditunda (butuh alur pairing TV terpisah yang belum diverifikasi; lihat README §4). Delivery Gate dijalankan, lolos (laporan commit).
 
 ## Fase 1 penuh (108 kartu, setelah v1 terbukti bisa dimainkan — TASK-1.1–1.5)
 - [ ] **1.1** Registrasi katalog (sudah) + konfigurasi lobi Host: `targetScore` (150|200|250, default 200), `brutalMode` (boolean, default false). *(Sisa dari TASK-1.1: hanya bagian settings yang belum, kartu katalog sudah.)*
