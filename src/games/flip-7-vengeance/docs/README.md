@@ -41,7 +41,9 @@ PRD menulis "reuse penuh" dari Nine Lives untuk beberapa komponen, tetapi saat P
 2. Kartu katalog "Segera hadir" (`src/games/flip-7-vengeance/{index.ts,paths.ts,ui/catalog-card.tsx,ui/flip-7-vengeance.css}`), terdaftar di `registry.ts`.
 3. Dua berkas SFX disalin dari Nine Lives sebagai placeholder: `public/audio/flip-7-vengeance/sfx/draw.mp3` (dari `card-draw.mp3`) dan `play.mp3` (dari `card-play.mp3`). Belum ada kode yang memutarnya (mesin dan `ui/sfx.ts` sendiri menyusul di Fase 4 TASKS).
 
-Belum dikerjakan: engine 108 kartu, state machine resolusi aksi + deferred queue, skor Standard/Brutal, adapter online, layar TV/HP, migrasi tambahan (tidak terlihat perlu — lihat §3), audio lengkap.
+**Keputusan v1 (disetujui pengguna, 10 Desember 2026):** UI dibangun dulu lewat vertical-slice minimal, bukan engine 108 kartu penuh. v1 = kartu angka 0-13 + 6 Negative Modifier (98 kartu, tanpa 10 kartu Action), skor Standard saja (tanpa Brutal Mode), tanpa adapter online (jalan di sandbox `/dev` saja dulu). Action card (Just One More, Flip Four, Swap, Steal, Discard) dan Brutal Mode ditunda ke v2 setelah loop inti (HIT/STAY/Bust/Flip 7 + Negative Modifier) terbukti bisa dimainkan. UI dibangun dengan skill `antislop` (mode DURING) aktif: lihat Delivery Gate di laporan commit sebelum UI diklaim selesai.
+
+Belum dikerjakan: Action card + deferred queue, Brutal Mode, adapter online sungguhan, migrasi tambahan (tidak terlihat perlu — lihat §3).
 
 ## 5. Pertanyaan terbuka sebelum Fase 1 TASKS dikerjakan
 

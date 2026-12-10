@@ -8,7 +8,13 @@
 - [x] **0.3** Dua SFX dipinjam dari Nine Lives (`draw.mp3`, `play.mp3`) sebagai placeholder di `public/audio/flip-7-vengeance/sfx/`.
 - [ ] **0.4** Jawab F1–F5 di `README.md` §5 sebelum Fase 1 (TV wajib/opsional, Sudden Death, giliran pertama ronde, Flip Four + reshuffle, Just One More + Action berantai).
 
-## Fase 1: Skema data dan engine murni (TASK-1.1–1.5)
+## Fase 1 v1 (vertical slice, disetujui 10 Desember 2026)
+- [x] **1.2v1** `contract.ts` + `deck.ts` v1: kartu angka 0-13 (Zero/Unlucky 7/Lucky 13) + 6 Negative Modifier = 98 kartu, auto-reshuffle Discard->Draw. 7 tes Vitest lolos.
+- [ ] **1.3v1** `rules.ts` + `engine/engine.ts` v1: hit/stay, Bust/Flip 7, Negative Modifier instan, skor Standard saja.
+- [ ] **1.4v1** `dev/bots.ts` + `dev/flip-7-vengeance-bench.tsx` (pola `AdapterBench`) supaya bisa diklik sungguhan.
+- [ ] **1.5v1** UI TV + HP sederhana (skill antislop mode DURING), lalu Delivery Gate sebelum diklaim selesai.
+
+## Fase 1 penuh (108 kartu, setelah v1 terbukti bisa dimainkan — TASK-1.1–1.5)
 - [ ] **1.1** Registrasi katalog (sudah) + konfigurasi lobi Host: `targetScore` (150|200|250, default 200), `brutalMode` (boolean, default false). *(Sisa dari TASK-1.1: hanya bagian settings yang belum, kartu katalog sudah.)*
 - [ ] **1.2** `contract.ts` + `deck.ts`: tipe `Card`, `NumberCard`, `SpecialNumberCard` (`THE_ZERO`, `UNLUCKY_7`, `LUCKY_13`), `NegativeModifierCard`, `ActionCard`; generator 108 kartu + auto-reshuffle (TASK-1.2).
 - [ ] **1.3** `rules.ts`: skor Standard/Brutal, efek Unlucky 7, proteksi Lucky 13, kunci Zero (TASK-1.3).
