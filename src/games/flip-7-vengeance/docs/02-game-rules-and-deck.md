@@ -1,0 +1,44 @@
+# 02 — Aturan Resmi & Komposisi Deck 108 Kartu
+
+Sumber: PRD §3 (deck) dan §4 (skor/mode), disalin apa adanya. Celah dan keputusan tambahan ada di `README.md` §5 (F1–F5); baris itu dirujuk di sini sebagai `[Fx]`.
+
+## 1. Komposisi deck resmi (108 kartu)
+
+| Kategori | Kartu | Jumlah | Aturan & Efek Spesifik |
+| :--- | :--- | :---: | :--- |
+| Kartu Angka | `0` (The Zero) | 1 | Skor dasar ronde otomatis terkunci menjadi `0` selama kartu ini di baris pemain (kecuali mencapai Flip 7). Mengunci tombol STAY (pemain wajib terus HIT). |
+| Kartu Angka | `1`–`6` | 21 | Jumlah kartu mengikuti nilai angkanya (`1`=1 … `6`=6). |
+| Kartu Angka | `7` (6 normal + 1 Unlucky 7) | 7 | **Unlucky 7** (1x): saat diterima, langsung membuang semua kartu Angka lain dan Negative Modifier di baris pemilik, menyisakan hanya kartu `7` ini (tidak memicu Bust). |
+| Kartu Angka | `8`–`12` | 50 | Jumlah kartu mengikuti nilai angkanya (`8`=8 … `12`=12). |
+| Kartu Angka | `13` (12 normal + 1 Lucky 13) | 13 | **Lucky 13** (1x): mengizinkan pemilik memegang hingga dua kartu `13` tanpa Bust (keduanya dihitung poin dan progres Flip 7). Kartu `13` ke-3 baru menyebabkan Bust. |
+| Negative Modifier | `-2`, `-4`, `-6`, `-8`, `-10`, `÷2` | 6 | Masing-masing 1x. Tidak dihitung kartu angka. Wajib langsung dipasang ke target valid (otomatis ke diri sendiri jika tidak ada target lain). |
+| Action Card | Just One More | 2 | Memaksa target (belum Bust, termasuk yang sudah Stay) menarik 1 kartu lagi lalu otomatis STAY (kecuali memicu Bust, Flip 7, atau menarik The Zero). |
+| Action Card | Flip Four | 2 | Memaksa target menarik hingga 4 kartu berturut-turut. Kartu Action/Modifier yang muncul di tengah tarikan ditahan di deferred queue dan dieksekusi berurutan setelah tarikan ke-4 selesai (batal jika target Bust atau Flip 7). |
+| Action Card | Swap | 2 | Menukar 2 kartu angka terbuka milik dua pemain berbeda di meja (belum Bust, termasuk Stay). |
+| Action Card | Steal | 2 | Mengambil 1 kartu angka terbuka milik lawan yang belum Bust (termasuk Stay) ke baris kartu sendiri. |
+| Action Card | Discard | 2 | Membuang 1 kartu terbuka (Angka atau Negative Modifier) milik target yang belum Bust (termasuk Stay atau diri sendiri) ke Discard Pile. |
+| **TOTAL DECK** | | **108** | Draw Pile habis di tengah ronde → Discard Pile dikocok ulang otomatis jadi Draw Pile baru (berlaku juga di tengah Flip Four, `[F4]`). |
+
+## 2. Aturan resolusi & edge case (PRD §3.2)
+
+1. **Eksekusi instan.** Semua kartu Action dan Negative Modifier wajib langsung dieksekusi saat ditarik. Satu-satunya penundaan adalah antrean FIFO (deferred queue) selama resolusi Flip Four.
+2. **Pemain Stay tetap bisa diserang.** Pemain STAY belum keluar ronde; tetap valid jadi target Negative Modifier, Just One More, Flip Four, Swap, Steal, dan Discard hingga ronde berakhir. Hanya pemain BUST yang keluar ronde.
+3. **Validasi Bust pada Steal & Swap.** Jika pemain menerima kartu angka lewat Steal/Swap yang angkanya sudah dimiliki di barisnya (dan bukan Unlucky 7 atau terlindungi Lucky 13), penerima langsung BUST.
+4. **Kondisi akhir ronde.** Ronde berakhir seketika bila salah satu pemain mengumpulkan 7 kartu angka (Flip 7), atau seluruh pemain di meja sudah STAY atau BUST.
+5. `[F5]` **Interaksi Just One More dengan Action lain.** Action yang ditarik akibat Just One More dieksekusi penuh dulu (termasuk Flip Four 4 tarikan bila itu yang keluar); status target baru menjadi STAY setelah seluruh proses selesai, kecuali Bust/Flip 7/Zero terjadi di tengahnya.
+
+## 3. Skor & mode permainan (PRD §4)
+
+Target kemenangan default **200 poin** (host memilih `150`/`200`/`250` di lobi). Pemenang ditentukan di akhir ronde saat minimal satu pemain mencapai atau melampaui target. Jika lebih dari satu pemain melewati target di ronde yang sama, pemain dengan total skor tertinggi menang (`[F2]` Sudden Death 1 ronde biasa jika seri, skor ronde itu saja yang menentukan).
+
+| Aspek Aturan | Standard Mode (Default) | Brutal Mode (Toggle Lobi) |
+| :--- | :--- | :--- |
+| Urutan hitung skor ronde | `(Sum Angka) → ÷2 (round down) → − Modifier Minus` | Sama |
+| Batas bawah skor ronde | Minimal `0` (skor ronde tidak pernah minus) | Tanpa batas bawah (boleh minus, mengurangi Total Score) |
+| Target Negative Modifier | Hanya pemain Active/Stay (belum Bust) | Semua pemain, termasuk yang sudah BUST (membuat skor rondenya minus) |
+| Bonus Flip 7 (7 kartu) | Otomatis `+15` untuk diri sendiri | Pilih: `+15` untuk diri sendiri **atau** `-15` ke 1 lawan |
+| Interaksi The Zero | Skor dasar ronde `0` (kecuali Flip 7) | Skor dasar ronde `0`, tetapi tetap dikurangi Negative Modifier yang menempel |
+
+## 4. Giliran pertama ronde
+
+`[F3]` Tidak disebut PRD. Diputuskan: pemenang poin terbanyak di ronde sebelumnya mulai duluan di ronde berikutnya; ronde pertama game dimulai acak.

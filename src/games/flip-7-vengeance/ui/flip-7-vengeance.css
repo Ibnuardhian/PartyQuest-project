@@ -1,0 +1,14 @@
+/* Flip 7: Vengeance catalog card: dark banner (default gcc look), accent red, no gameplay styling yet. */
+.f7v-catalog-banner { background: radial-gradient(circle at 80% 20%, #dc262633 0, transparent 46%), linear-gradient(160deg, #1a0f0f, #070404 70%); }
+
+.f7v-stack { position: absolute; right: 24px; top: 18px; width: 120px; height: 120px; }
+.f7v-card { position: absolute; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 62px; height: 88px; border: 3px solid #f1f5f9; border-radius: 10px; box-shadow: 0 6px 16px #00000055; color: #ffffff; transition: transform .25s ease; }
+.f7v-card b { font: 700 28px/1 Georgia, serif; }
+.f7v-card i { margin-top: 4px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.f7v-card-back { top: 24px; left: 18px; background: #475569; transform: rotate(-8deg); opacity: .85; }
+.f7v-card-mid { top: 10px; left: 30px; background: #7c3aed; transform: rotate(4deg); }
+.f7v-card-front { top: 0; left: 46px; background: #dc2626; transform: rotate(-3deg); }
+.gcc:hover .f7v-card-front, .gcc:focus-within .f7v-card-front { transform: rotate(4deg) translateY(-4px); }
+.f7v-badge { position: absolute; left: -2px; bottom: -6px; padding: 3px 8px; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 9px; font-weight: 800; letter-spacing: .06em; box-shadow: 0 4px 10px #dc262655; }
+@media (prefers-reduced-motion: reduce) { .f7v-card { transition: none; } }
+@media (max-width: 480px) { .f7v-stack { right: 14px; transform: scale(.78); transform-origin: top right; } }

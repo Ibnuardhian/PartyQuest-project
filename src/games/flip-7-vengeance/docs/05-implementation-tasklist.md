@@ -1,0 +1,44 @@
+# 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
+
+**Status: hanya Fase 0 selesai (dokumen + kartu katalog + 2 berkas SFX placeholder).** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task asli di `source/TASKS.md`.
+
+## Fase 0: Scaffolding dan audit (selesai di branch `flip-7-v`)
+- [x] **0.1** PRD dan TASKS dilebur ke `docs/` dengan koreksi klaim reuse PRD §2 (lihat `README.md` §2).
+- [x] **0.2** Kartu katalog "Segera hadir" terdaftar di `registry.ts`.
+- [x] **0.3** Dua SFX dipinjam dari Nine Lives (`draw.mp3`, `play.mp3`) sebagai placeholder di `public/audio/flip-7-vengeance/sfx/`.
+- [ ] **0.4** Jawab F1–F5 di `README.md` §5 sebelum Fase 1 (TV wajib/opsional, Sudden Death, giliran pertama ronde, Flip Four + reshuffle, Just One More + Action berantai).
+
+## Fase 1: Skema data dan engine murni (TASK-1.1–1.5)
+- [ ] **1.1** Registrasi katalog (sudah) + konfigurasi lobi Host: `targetScore` (150|200|250, default 200), `brutalMode` (boolean, default false). *(Sisa dari TASK-1.1: hanya bagian settings yang belum, kartu katalog sudah.)*
+- [ ] **1.2** `contract.ts` + `deck.ts`: tipe `Card`, `NumberCard`, `SpecialNumberCard` (`THE_ZERO`, `UNLUCKY_7`, `LUCKY_13`), `NegativeModifierCard`, `ActionCard`; generator 108 kartu + auto-reshuffle (TASK-1.2).
+- [ ] **1.3** `rules.ts`: skor Standard/Brutal, efek Unlucky 7, proteksi Lucky 13, kunci Zero (TASK-1.3).
+- [ ] **1.4** `engine/engine.ts`: state machine `hit`/`stay`/Negative Modifier/Just One More/Steal/Swap/Discard, deferred FIFO queue Flip Four, Stay tetap jadi target sah (TASK-1.4).
+- [ ] **1.5** Vitest skenario kritis dari PRD §3.2 dan F1–F5 (TASK-1.5).
+
+## Fase 2: Sinkronisasi real-time dan adapter online (TASK-2.1–2.2)
+- [ ] **2.1** `server/online.ts`: tambah `game_key` ke constraint DB, sinkronisasi state, kunci input pemain lain saat ada yang `PENDING_*`, payload `lastAction` (TASK-2.1).
+- [ ] **2.2** Reconnect (pola platform, bukan modul baru) memulihkan state pending; hubungkan modal Aturan Singkat dan kontrol Host (TASK-2.2).
+- [ ] **2.3** Daftar di `online-registry.ts`, `dev-games.ts`, `dev-benches.tsx`; bench `dev/flip-7-vengeance-bench.tsx` dengan bot aman/nekat/pemicu-Flip7.
+- [ ] **2.4** `roundPoints` untuk scoreboard lobi (terpisah dari total skor internal sampai target).
+
+## Fase 3: Antarmuka fungsional — playable MVP (TASK-3.1–3.4)
+- [ ] **3.1** Layar TV grid adaptif (2×2/3×2/4×2), kartu terbuka, modifier aktif, status, skor, Last Action Banner (TASK-3.1).
+- [ ] **3.2** Layar HP: status giliran, Mini-Card Strip, HIT/STAY (disabled otomatis saat The Zero), picker target pemain (TASK-3.2).
+- [ ] **3.3** Picker kartu Steal/Swap/Discard dengan label `[RISIKO BUST]`, pilihan `+15`/`-15` Brutal Flip7 (TASK-3.3).
+- [ ] **3.4** Uji end-to-end 2–8 pemain: TV + beberapa sesi HP, transisi ronde, skor akhir, Sudden Death, reconnect (TASK-3.4).
+
+## Fase 4: Polish UI, proporsi kartu, dan audio (TASK-4.1–4.4)
+- [ ] **4.1** Proporsi kartu 5:7 + overlapping stack di TV (TASK-4.1).
+- [ ] **4.2** Visual state meja: rotasi STAY, flip BUST (TASK-4.2).
+- [ ] **4.3** Ergonomi HP 100dvh thumb-reach (TASK-4.3).
+- [ ] **4.4** `ui/sfx.ts` + `sfx-pack.json` milik Flip 7 sendiri (meniru pola Nine Lives), pakai `draw.mp3`/`play.mp3` yang sudah ada, buat sisanya (bust, win, turn, select, steal, swap, discard, brutal-strike); audit visual akhir (TASK-4.4).
+- [ ] **4.5** Ubah `GameModule.comingSoon` jadi `false` setelah lolos 3.4.
+
+## Pemetaan ke task asli
+
+| Fase asli | Task | Masuk ke |
+| --- | --- | --- |
+| Fase 1 Engine | 1.1–1.5 | 1.1–1.5 |
+| Fase 2 Sinkronisasi | 2.1–2.2 | 2.1–2.4 |
+| Fase 3 UI fungsional | 3.1–3.4 | 3.1–3.4 |
+| Fase 4 Polish | 4.1–4.4 | 4.1–4.5 |
