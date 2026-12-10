@@ -10,7 +10,7 @@
 
 ## Fase 1 v1 (vertical slice, disetujui 10 Desember 2026)
 - [x] **1.2v1** `contract.ts` + `deck.ts` v1: kartu angka 0-13 (Zero/Unlucky 7/Lucky 13) + 6 Negative Modifier = 98 kartu, auto-reshuffle Discard->Draw. 7 tes Vitest lolos.
-- [ ] **1.3v1** `rules.ts` + `engine/engine.ts` v1: hit/stay, Bust/Flip 7, Negative Modifier instan, skor Standard saja.
+- [x] **1.3v1** `rules.ts` + `engine/engine.ts` v1: hit/stay, Bust/Flip 7, Negative Modifier instan (self-target, dicatat sebagai pintasan v1), skor Standard saja, giliran ronde, `startNextRound`. 28 tes Vitest lolos (deck 7, rules 10, engine 11).
 - [ ] **1.4v1** `dev/bots.ts` + `dev/flip-7-vengeance-bench.tsx` (pola `AdapterBench`) supaya bisa diklik sungguhan.
 - [ ] **1.5v1** UI TV + HP sederhana (skill antislop mode DURING), lalu Delivery Gate sebelum diklaim selesai.
 
