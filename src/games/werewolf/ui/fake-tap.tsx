@@ -5,6 +5,14 @@ import { makeTapGrid } from "@/games/werewolf/ui/fake-tap-layout";
 import { pickNightActivity } from "@/games/werewolf/ui/night-activities";
 import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
 
+/** Deals a grid and an activity together so the goal always matches that activity's own step count (never
+    reshuffling mid-chore): clamped to however many tiles are actually on screen for a small lobby. */
+function dealRound(size: number, random: () => number) {
+  const activity = pickNightActivity(random);
+  const grid = makeTapGrid(size, random);
+  return { activity, grid: { ...grid, goal: Math.min(grid.tiles.length, activity.steps.length) } };
+}
+
 /**
  * Fake Tap mini-game for alive players outside their turn (docs/03 §2.2). It uses the same tile grid as the
  * real target picker, with numbers instead of names, so tapping reveals nothing about who is acting.
@@ -12,9 +20,8 @@ import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
  * The panel is only rendered on the client (after the first game snapshot), so shuffling in the initializer is safe.
  */
 export function FakeTap({ size }: { size: number }) {
-  const [grid, setGrid] = useState(() => makeTapGrid(size, Math.random));
-  // Flavor only: the grid shape, shuffle, and tap order below are unaffected by which activity shows up.
-  const [activity, setActivity] = useState(() => pickNightActivity(Math.random));
+  const [deal, setDeal] = useState(() => dealRound(size, Math.random));
+  const { activity, grid } = deal;
   const [next, setNext] = useState(1);
   /** Bumped on every reshuffle so the tiles are new elements and appear one by one again. */
   const [round, setRound] = useState(0);
@@ -25,8 +32,7 @@ export function FakeTap({ size }: { size: number }) {
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current); }, []);
 
   function reshuffle() {
-    setGrid(makeTapGrid(size, Math.random));
-    setActivity(pickNightActivity(Math.random));
+    setDeal(dealRound(size, Math.random));
     setNext(1);
     setRound((current) => current + 1);
   }
