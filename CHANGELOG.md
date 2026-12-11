@@ -2,6 +2,11 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+### Perubahan Werewolf (11 Desember 2026)
+
+- Fake Tap memakai empat aktivitas acak dengan 3â€“8 langkah. Nomor logis ditetapkan sebelum tombol diacak; langkah harus ditekan berurutan, pilihan salah memberi umpan balik singkat, dan grid tidak memakai kotak kosong.
+- Layar TV menampilkan roster empat kolom selebar penuh tanpa panel voting samping. Pada pembelaan seri dan hasil eksekusi hari berjalan, jumlah suara serta nama pemilih tampil di kartu target.
+
 ## [Belum dirilis] — branch `werewolf-game` (2026-11-23)
 
 ### Belum selesai / perlu keputusan

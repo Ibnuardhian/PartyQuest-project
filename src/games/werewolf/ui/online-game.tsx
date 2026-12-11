@@ -173,7 +173,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
           {view.you.role === "APPRENTICE_SEER" && view.seerAlive === false && !inheritanceSeen && <InheritanceCard onDismiss={() => { setInheritanceSeen(true); rememberInheritance(sessionId); }} />}
           {view.you.isMyTurn && !actedEarly
             ? <div key={`turn-${view.public.activeNightRole}`} className="ww-panel ww-fade"><span className="ww-your-turn">GILIRANMU</span><NightActionPanel view={view} busy={busy} perform={perform} onResultSettled={onResultSettled} /></div>
-            : <div key="fake" className="ww-fade"><FakeTap key={`${playerCount}-${view.public.nightNumber}-${playerIndex}`} playerCount={playerCount} playerIndex={playerIndex} nightNumber={view.public.nightNumber} /></div>}
+            : <div key="fake" className="ww-fade"><FakeTap key={`${playerCount}-${view.public.nightNumber}-${playerIndex}`} /></div>}
         </div>)}
 
         {hunterTurn && <HunterShot

@@ -107,7 +107,10 @@ body:has(.ww-is-night) { background: #000; }
 .ww-targets.is-compact .ww-target { justify-content: flex-start; min-width: 0; min-height: 0; padding: 7px 9px; font-size: 12px; line-height: 1.25; }
 .ww-targets.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ww-targets.is-compact .ww-target span { overflow-wrap: anywhere; }
-.ww-target-empty { border-style: dashed; opacity: .28; pointer-events: none; }
+.ww-fake-tap .ww-targets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ww-fake-tap .ww-target { padding: 8px 10px; font-size: 12px; }
+.ww-fake-tap .ww-target.is-error { animation: ww-fake-error .35s ease-in-out; border-color: #ef4444; background: rgba(239,68,68,.16); }
+@keyframes ww-fake-error { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (max-width: 600px) {
   .ww-game { margin: 12px auto 20px; }
   .ww-night-stage { min-height: 0; }
