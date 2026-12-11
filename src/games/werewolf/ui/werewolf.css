@@ -102,6 +102,7 @@ body:has(.ww-is-night) { background: #000; }
 @keyframes ww-fade { from { opacity: 0; } to { opacity: 1; } }
 .ww-your-turn { justify-self: start; color: #94a3b8; border: 1px solid var(--ww-accent); padding: 4px 10px; font-size: 11px; letter-spacing: .3em; }
 .ww-night-hint { margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; }
+.ww-toast { margin: 0; justify-self: center; border: 1px solid #0ea5e959; border-radius: 999px; padding: 6px 14px; font-size: 12px; color: #67e8f9; }
 .ww-fake-tap { display: grid; gap: 10px; height: 100%; }
 .ww-targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .ww-target { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #1e293b; border-radius: 3px; background: transparent; color: #94a3b8; padding: 12px; font-size: 13px; text-align: left; }
