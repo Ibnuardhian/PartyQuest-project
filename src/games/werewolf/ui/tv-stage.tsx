@@ -9,7 +9,7 @@ import { TvWaitingLobby, type TvLobbyMember } from "@/components/tv/tv-waiting-l
 import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
 import { FACTION_LABELS, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
-import { FACTION_LABEL, deathInfo, factionOf, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
+import { FACTION_LABEL, deathInfo, factionOf, isDesignedPeacefulFirstNight, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
 import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { MegaphoneIcon, MoonIcon, SunIcon, TrophyIcon } from "@/games/werewolf/ui/tv-icons";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
@@ -143,6 +143,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
   const lastDawn = view ? [...view.log].reverse().find((entry) => entry.type === "DAWN") : undefined;
   const dawnVictims = lastDawn?.type === "DAWN" ? lastDawn.deadPlayerIds.map(nameOf) : [];
   const showDawn = view && (view.phase === "DAY_DISCUSSION" || view.phase === "OPEN_VOTING") && lastDawn?.type === "DAWN" && lastDawn.night === view.dayNumber;
+  const skipPeaceBanner = view && lastDawn?.type === "DAWN" && isDesignedPeacefulFirstNight(view, lastDawn);
   const recap = view && view.lastVoteReveal && view.lastVoteReveal.length > 0 && ["TIE_DEFENSE", "NIGHT_INTRO", "HUNTER_REVENGE"].includes(view.phase);
   const lastEntry = view?.log.at(-1);
   const princeName = lastEntry?.type === "PRINCE" ? nameOf(lastEntry.playerId) : null;
@@ -184,11 +185,11 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
                 an absent banner slot would otherwise let the roster below spill into the "auto" banner row instead
                 of the flexible one. */}
             <div className="tv-banners">
-              {showDawn && (dawnVictims.length > 0
+              {showDawn && !skipPeaceBanner && (dawnVictims.length > 0
                 ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
-                : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai — tidak ada korban semalam.</strong></div>)}
+                : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai. Tidak ada korban semalam.</strong></div>)}
               {view.secondVoteQueued && view.phase === "OPEN_VOTING" && <div className="tv-banner is-prince" role="status"><strong>Troublemaker memanggil voting kedua hari ini!</strong><span className="tv-banner-pill is-gold">VOTING KEDUA</span></div>}
-              {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran — eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
+              {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran. Eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
             </div>
             {recap
               ? <div className="tv-split"><Roster view={view} deaths={deaths} /><VoteRecap view={view} nameOf={nameOf} /></div>

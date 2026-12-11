@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createSandbox, jumpTo } from "@/games/werewolf/dev/sandbox";
 import { buildPublicView } from "@/games/werewolf/server/view";
-import { deathInfo, factionOf, timeline, tvTheme, winnerTone } from "@/games/werewolf/ui/tv-model";
+import { deathInfo, factionOf, isDesignedPeacefulFirstNight, timeline, tvTheme, winnerTone } from "@/games/werewolf/ui/tv-model";
+import type { WerewolfView } from "@/games/werewolf/ui/labels";
 
 const view = (sandbox: ReturnType<typeof createSandbox>) => buildPublicView(sandbox.state);
 const base = { playerCount: 9, advanced: true, viewerRole: "RANDOM" as const, firstNightKill: true };
@@ -50,6 +51,17 @@ describe("TV model", () => {
     expect(items.length).toBeGreaterThan(1);
     expect(items[0]).toMatchObject({ icon: "moon", title: "Malam 1" });
     expect(items.some((item) => item.icon === "sun")).toBe(true);
+  });
+
+  it("treats a victimless night 1 as designed (no banner) only when first-night-kill is off", () => {
+    const withSetting = (firstNightKill: boolean) => ({ firstNightKill }) as unknown as WerewolfView["public"];
+    expect(isDesignedPeacefulFirstNight(withSetting(false), { night: 1, deadPlayerIds: [] })).toBe(true);
+    // The setting is on, so a victimless night 1 is a genuine (if lucky) peaceful night, same as any other.
+    expect(isDesignedPeacefulFirstNight(withSetting(true), { night: 1, deadPlayerIds: [] })).toBe(false);
+    // A later victimless night is always real news, regardless of the setting.
+    expect(isDesignedPeacefulFirstNight(withSetting(false), { night: 2, deadPlayerIds: [] })).toBe(false);
+    // A death from some other source (e.g. Witch poison) on night 1 is still real news.
+    expect(isDesignedPeacefulFirstNight(withSetting(false), { night: 1, deadPlayerIds: ["p1"] })).toBe(false);
   });
 
   it("colours roles and winners by faction", () => {

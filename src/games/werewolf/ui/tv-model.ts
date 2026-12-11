@@ -76,6 +76,13 @@ export function timeline(view: PublicView): TimelineItem[] {
   });
 }
 
+/** Night 1 can only have a wolf victim if the host turned on "Werewolf memangsa malam 1"; without it, a
+    peaceful night 1 is the designed default, not news, so the TV should not narrate it as a notable event.
+    A death from some other source (Witch poison, AFK) on that same night is still real news and keeps its banner. */
+export function isDesignedPeacefulFirstNight(view: PublicView, dawn: { night: number; deadPlayerIds: string[] }): boolean {
+  return dawn.night === 1 && dawn.deadPlayerIds.length === 0 && !view.firstNightKill;
+}
+
 export type Faction = "good" | "evil" | "neutral";
 
 /** Colour family of a role: Warga (cyan/emerald), Jahat (rose), Netral (amber). */
