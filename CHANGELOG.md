@@ -8,6 +8,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 - Layar TV menampilkan roster empat kolom selebar penuh tanpa panel voting samping. Pada pembelaan seri dan hasil eksekusi hari berjalan, jumlah suara serta nama pemilih tampil di kartu target.
 - Grid Fake Tap memakai kelas dan ukuran tile yang sama dengan grid pemilihan target pada aksi malam.
 - Tinggi maksimum tile target malam dibatasi 54 px dan dipakai bersama oleh aksi malam serta Fake Tap agar grid tidak meregang memenuhi panel.
+- Menu Fake Tap kini menampilkan semua delapan aktivitas dalam urutan acak.
 
 ## [Belum dirilis] — branch `werewolf-game` (2026-11-23)
 

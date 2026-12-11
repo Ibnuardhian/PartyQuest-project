@@ -16,6 +16,6 @@ export function shuffle<T>(items: readonly T[], random = Math.random): T[] {
   for (let i = result.length - 1; i > 0; i -= 1) { const j = Math.floor(random() * (i + 1)); [result[i], result[j]] = [result[j]!, result[i]!]; }
   return result;
 }
-export function sampleNightActivities(random = Math.random): NightActivity[] { return shuffle(NIGHT_ACTIVITIES, random).slice(0, 4); }
+export function sampleNightActivities(random = Math.random): NightActivity[] { return shuffle(NIGHT_ACTIVITIES, random); }
 export function numberActivitySteps(steps: readonly string[]): NumberedStep[] { return steps.map((text, idx) => ({ stepNumber: idx + 1, label: `${idx + 1}. ${text}` })); }
 export function advanceActivityStep(expected: number, tapped: number, total: number) { const nextStep = tapped === expected ? expected + 1 : expected; return { nextStep, complete: nextStep > total }; }

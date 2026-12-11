@@ -6,10 +6,11 @@ describe("Night activities (Fake Tap)", () => {
     expect(NIGHT_ACTIVITIES.map((item) => item.id)).toEqual(["telur", "teh", "rumah", "kapak", "herbal", "jubah", "lilin", "kandang"]);
     expect(NIGHT_ACTIVITIES.map(({ steps }) => steps.length)).toEqual([3, 4, 5, 6, 7, 8, 3, 6]);
   });
-  it("samples four distinct activities and shuffles", () => {
+  it("shows and shuffles every activity", () => {
     const sampled = sampleNightActivities(() => 0);
-    expect(sampled).toHaveLength(4);
-    expect(new Set(sampled.map(({ id }) => id)).size).toBe(4);
+    expect(sampled).toHaveLength(8);
+    expect(new Set(sampled.map(({ id }) => id)).size).toBe(8);
+    expect(sampled.map(({ id }) => id)).not.toEqual(NIGHT_ACTIVITIES.map(({ id }) => id));
   });
   it("keeps logical step numbers when numbered buttons are shuffled", () => {
     const shuffled = shuffle(numberActivitySteps(["a", "b", "c"]), () => 0);
