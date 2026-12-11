@@ -9,6 +9,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 - Grid Fake Tap memakai kelas dan ukuran tile yang sama dengan grid pemilihan target pada aksi malam.
 - Tinggi maksimum tile target malam dibatasi 54 px dan dipakai bersama oleh aksi malam serta Fake Tap agar grid tidak meregang memenuhi panel.
 - Menu Fake Tap kini menampilkan semua delapan aktivitas dalam urutan acak.
+- Grid target malam merapatkan baris tile di bagian atas, tanpa celah besar saat panel lebih tinggi dari isi.
 
 ## [Belum dirilis] — branch `werewolf-game` (2026-11-23)
 
