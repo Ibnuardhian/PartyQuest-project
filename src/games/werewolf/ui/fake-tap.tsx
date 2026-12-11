@@ -5,8 +5,9 @@ import { advanceActivityStep, sampleNightActivities, shuffleNightActivitySteps, 
 import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
 
 /** A low-profile decoy menu for players who are not taking the current night action. */
-export function FakeTap({ playerCount }: { playerCount: number }) {
-  const [options, setOptions] = useState(() => sampleNightActivities(playerCount, Math.random));
+export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount: number; playerIndex: number; nightNumber: number }) {
+  const [round, setRound] = useState(0);
+  const [options, setOptions] = useState(() => sampleNightActivities(playerCount, playerIndex, nightNumber, 0));
   const [activity, setActivity] = useState<NightActivity | null>(null);
   const [steps, setSteps] = useState<string[]>([]);
   const [nextStep, setNextStep] = useState(1);
@@ -21,7 +22,9 @@ export function FakeTap({ playerCount }: { playerCount: number }) {
     setActivity(null);
     setSteps([]);
     setNextStep(1);
-    setOptions(sampleNightActivities(playerCount, Math.random));
+    const nextRound = round + 1;
+    setRound(nextRound);
+    setOptions(sampleNightActivities(playerCount, playerIndex, nightNumber, nextRound));
   }
 
   function choose(selected: NightActivity) {

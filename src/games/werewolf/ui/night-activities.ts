@@ -29,9 +29,41 @@ export function shuffle<T>(items: readonly T[], random: () => number): T[] {
   return result;
 }
 
-export function sampleNightActivities(playerCount: number, random: () => number): NightActivity[] {
+function seededRandom(seed: number) {
+  let state = seed | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function activityCombinations(count: number): NightActivity[][] {
+  const combinations: NightActivity[][] = [];
+  function visit(start: number, picked: NightActivity[]) {
+    if (picked.length === count) {
+      combinations.push(picked);
+      return;
+    }
+    for (let index = start; index <= NIGHT_ACTIVITIES.length - (count - picked.length); index += 1) {
+      visit(index + 1, [...picked, NIGHT_ACTIVITIES[index]!]);
+    }
+  }
+  visit(0, []);
+  return combinations;
+}
+
+/**
+ * Gives each roster seat a distinct activity menu during the same night/refresh round. The shared seed keeps
+ * each device in sync, while the seat offset assigns a different combination to every player.
+ */
+export function sampleNightActivities(playerCount: number, playerIndex: number, nightNumber: number, round: number): NightActivity[] {
   const count = Math.min(8, Math.max(2, playerCount - 1));
-  return shuffle(NIGHT_ACTIVITIES, random).slice(0, count);
+  const combinations = shuffle(activityCombinations(count), seededRandom(nightNumber * 100_003 + round * 10_007 + playerCount));
+  const combinationIndex = ((round * playerCount + playerIndex) % combinations.length + combinations.length) % combinations.length;
+  return combinations[combinationIndex]!;
 }
 
 export function shuffleNightActivitySteps(steps: readonly string[], random: () => number): string[] {

@@ -10,9 +10,23 @@ describe("Night activities (Fake Tap)", () => {
   });
 
   it.each([[3, 2], [4, 3], [8, 7], [9, 8], [30, 8]])("samples the requested count for %i players", (playerCount, expected) => {
-    const sampled = sampleNightActivities(playerCount, () => 0.5);
+    const sampled = sampleNightActivities(playerCount, 0, 1, 0);
     expect(sampled).toHaveLength(expected);
     expect(new Set(sampled.map(({ id }) => id)).size).toBe(expected);
+  });
+
+  it("assigns different activity menus to every player in the same night and round", () => {
+    for (const playerCount of [3, 8, 16]) {
+      const menus = Array.from({ length: playerCount }, (_, playerIndex) =>
+        sampleNightActivities(playerCount, playerIndex, 2, 0).map(({ id }) => id).sort().join(","),
+      );
+      expect(new Set(menus).size).toBe(playerCount);
+    }
+  });
+
+  it("keeps assignments synchronized across devices and changes menus on a fresh round", () => {
+    expect(sampleNightActivities(8, 3, 2, 1)).toEqual(sampleNightActivities(8, 3, 2, 1));
+    expect(sampleNightActivities(8, 3, 2, 1)).not.toEqual(sampleNightActivities(8, 3, 2, 2));
   });
 
   it("shuffles step copies without changing their source", () => {

@@ -137,6 +137,8 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const me = view?.public.players.find((player) => player.id === view.you.playerId);
   /** Total roster size controls how many decoy activity choices appear on the Fake Tap menu. */
   const playerCount = view?.public.players.length ?? 0;
+  /** Stable roster position assigns each device a different decoy activity menu. */
+  const playerIndex = view ? view.public.players.findIndex((player) => player.id === view.you.playerId) : 0;
   const nameOf = (id: string | null | undefined) => view?.public.players.find((player) => player.id === id)?.name ?? "—";
 
   return <main className={`page-shell werewolf-theme${night && view?.you.alive ? " ww-is-night" : ""}`}>
@@ -171,7 +173,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
           {view.you.role === "APPRENTICE_SEER" && view.seerAlive === false && !inheritanceSeen && <InheritanceCard onDismiss={() => { setInheritanceSeen(true); rememberInheritance(sessionId); }} />}
           {view.you.isMyTurn && !actedEarly
             ? <div key={`turn-${view.public.activeNightRole}`} className="ww-panel ww-fade"><span className="ww-your-turn">GILIRANMU</span><NightActionPanel view={view} busy={busy} perform={perform} onResultSettled={onResultSettled} /></div>
-            : <div key="fake" className="ww-fade"><FakeTap key={`${playerCount}-${view.public.nightNumber}`} playerCount={playerCount} /></div>}
+            : <div key="fake" className="ww-fade"><FakeTap key={`${playerCount}-${view.public.nightNumber}-${playerIndex}`} playerCount={playerCount} playerIndex={playerIndex} nightNumber={view.public.nightNumber} /></div>}
         </div>)}
 
         {hunterTurn && <HunterShot
