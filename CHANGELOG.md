@@ -2,6 +2,15 @@
 
 Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/).
 
+### Perubahan Werewolf (11 Desember 2026)
+
+- Fake Tap memakai empat aktivitas acak dengan 3â€“8 langkah. Nomor logis ditetapkan sebelum tombol diacak; langkah harus ditekan berurutan, pilihan salah memberi umpan balik singkat, dan grid tidak memakai kotak kosong.
+- Layar TV menampilkan roster empat kolom selebar penuh tanpa panel voting samping. Pada pembelaan seri dan hasil eksekusi hari berjalan, jumlah suara serta nama pemilih tampil di kartu target.
+- Grid Fake Tap memakai kelas dan ukuran tile yang sama dengan grid pemilihan target pada aksi malam.
+- Tinggi maksimum tile target malam dibatasi 54 px dan dipakai bersama oleh aksi malam serta Fake Tap agar grid tidak meregang memenuhi panel.
+- Menu Fake Tap kini menampilkan semua delapan aktivitas dalam urutan acak.
+- Grid target malam merapatkan baris tile di bagian atas, tanpa celah besar saat panel lebih tinggi dari isi.
+
 ## [Belum dirilis] — branch `werewolf-game` (2026-11-23)
 
 ### Belum selesai / perlu keputusan
@@ -15,6 +24,12 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Lock target Werewolf perlu dua tap lokal setiap kali**: pending tap dibersihkan setelah target terkunci agar pick berikutnya tetap meminta double-tap. Tes mencakup ikon dua Werewolf pada target sama, korban yang dieliminasi saat fajar, target solo, dan perlindungan Doctor.
+- **Fake Tap memakai `NIGHT_ACTIVITY_PRESETS` untuk 3–8 pemain**: setiap preset mengacak salah satu dari dua kemungkinan; menu aktivitas dan langkah diberi nomor lalu diacak. Grid 5–8 opsi memakai dua kolom, langkah tetap maksimal sesuai datanya, dan slot kosong menjaga jumlah tile pada grid besar.
+- **Grid Fake Tap Werewolf mengikuti grid aksi role**: aktivitas dan langkah memakai kelas tata letak target yang sama dan gaya 12 px tetap dipakai untuk grid ringkas.
+- **Rekap voting TV hanya menampilkan tiga target teratas**: nama pemilih tetap berada di bawah target, daftar abstain disembunyikan dari kartu ringkas TV, dan spacing dirapatkan agar tanpa scrollbar.
+- **Rekap voting Werewolf menjadi leaderboard**: panah antar kursi diganti daftar peringkat target dengan jumlah suara dan nama pemilih tepat di bawahnya. Tampilan yang sama tersedia di HP dan layar TV; pilihan abstain ditampilkan terpisah.
+- **Menu aktivitas Fake Tap Werewolf berbeda untuk tiap pemain**: opsi menggunakan nomor malam, ronde menu, jumlah pemain, dan posisi pemain di roster. Penugasan konsisten antarperangkat tetapi setiap pemain mendapat susunan/preset berbeda pada ronde yang sama.
 - **Kartu katalog Nine Lives (Segera hadir)** di branch `nine-lives-game`: modul `src/games/nine-lives/` (hanya kartu katalog dan `paths.ts`) terdaftar di `registry.ts`; banner putih cerah dengan tiga kartu kipas dan lencana `BATAS: 9`, 2–8 pemain, tanpa tombol main. `GameModule.comingSoon` menahannya dari daftar "tersedia di katalog" di footer. Belum ada engine, adapter, atau halaman setup.
 - **Nine Lives (nine-lives) disiapkan sebagai spesifikasi, belum ada kode**: PRD dan daftar task dari `PRD_Nine_Lives_Indonesia-v3.zip` dilebur ke `src/games/nine-lives/docs/` (README, 01 produk, 02 aturan dan 91 kartu, 03 tema/TV/HP/suara, 04 integrasi platform, 05 daftar kerja, `source/` berisi PRD dan TASKS asli). Aturan dan angka kartu diverifikasi ulang (91 kartu benar). Keputusan: game bisa 2 pemain (constraint DB 3-16 perlu diubah per game), 8 warna pemain, jam catur 3 menit per pemain (host dapat mengubah) bukan timer per giliran, rampasan untuk pemain yang terakhir memainkan kartu, dan Mode Cepat ditunda. Jam habis memainkan kartu terendah otomatis, TV opsional dengan panel meja setengah layar di HP, pemenang +1 poin, pemain yang dikeluarkan Host mengocok kartunya ke Draw Pile, dan Rampas 9 punya timer 10 detik sendiri (K6-K10). Game wajib punya sandbox `/dev` seperti game yang sudah ada. Zip sumber dihapus setelah dilebur.
 - **Apprentice Seer tidak punya giliran atau panggilan suara sendiri**: ia hanya tidur selama Seer hidup (tanpa strike AFK), dan begitu Seer gugur ia melihat kartu warisan di HP-nya lalu ikut menerawang pada giliran Seer (panggilan suara Seer). Game dengan Apprentice tanpa Seer tetap punya giliran Seer, yang dipakai Apprentice sejak malam 1. Tidak ada lagi giliran kosong yang membocorkan kematian Seer.

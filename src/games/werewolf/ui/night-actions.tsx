@@ -8,6 +8,13 @@ import { ROLE_ICONS } from "@/games/werewolf/ui/role-icons";
 type Perform = (action: Record<string, unknown>) => Promise<void>;
 type Player = WerewolfView["public"]["players"][number];
 
+/** Only a repeated tap in this player's local state confirms the target. */
+export function nextDoubleTap(pendingTargetId: string | null, targetId: string) {
+  return pendingTargetId === targetId
+    ? { pendingTargetId: null, confirmed: true }
+    : { pendingTargetId: targetId, confirmed: false };
+}
+
 function TargetList({ players, selectedId, marks, agreedIds, disabled, onPick }: { players: Player[]; selectedId?: string | null; marks?: Record<string, number>; /** Tiles the whole wolf pack picked (shown with a red border). */ agreedIds?: ReadonlySet<string>; disabled: boolean; onPick: (id: string) => void }) {
   if (players.length === 0) return <p className="ww-night-hint">Tidak ada target yang dapat dipilih.</p>;
   // Tiles appear one by one (same as the Fake Tap grid, so the two screens cannot be told apart).
@@ -24,6 +31,7 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
   const [cupidPick, setCupidPick] = useState<string[]>([]);
   const [wolfFirst, setWolfFirst] = useState<string | null>(null);
   const [wolfSecond, setWolfSecond] = useState<string | null>(null);
+  const [wolfTargetPick, setWolfTargetPick] = useState<string | null>(null);
   const [convert, setConvert] = useState<boolean | null>(null);
   // Shared by every single-target night action below (Dire Wolf, Sorcerer, Spellcaster, Vampire, Seer, Doctor, Witch
   // poison): a first tap only selects a tile, tapping that same tile again fires the action.
@@ -90,6 +98,9 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
       for (const target of Object.values(view.wolfSecondTargets ?? {})) if (target) marks[target] = (marks[target] ?? 0) + 1;
       const pack = new Set(["WEREWOLF", "ALPHA_WOLF", "WOLF_CUB", "DIRE_WOLF", "DREAM_WOLF", "LONE_WOLF"]);
       const prey = others.filter((player) => !pack.has(view.knownRoles[player.id] ?? ""));
+      const teammates = Object.entries(view.knownRoles)
+        .filter(([id, role]) => id !== me && (HUNTING_ROLES as readonly string[]).concat(["DREAM_WOLF"]).includes(role))
+        .map(([id]) => nameOf(view, id));
       // Every living hunting wolf on the same name means the pack agrees (also true for a lone wolf's own pick).
       const packIds = alive.filter((player) => (HUNTING_ROLES as readonly string[]).includes(view.knownRoles[player.id] ?? "")).map((player) => player.id);
       const agreedOn = (picks: Record<string, string | null> | null) => {
@@ -115,15 +126,17 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
       // Keep the visible selection in sync with this player's saved vote, but only this device's local first tap
       // arms the second tap. Teammates' live claw marks (and a previous server-saved pick) must never count as
       // this player's confirmation.
-      const wolfChosen = targetPick ?? view.wolfTargets?.[me] ?? null;
+      const wolfChosen = wolfTargetPick ?? view.wolfTargets?.[me] ?? null;
       return <>
-        <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tap 2x untuk konfirmasi. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
+        <p className="ww-night-hint">{teammates.length > 0 ? <>Kawanan: <strong>{teammates.join(", ")}</strong>. Tap 2x kunci mangsa (🐾 = rekan, seri = batal).</> : "Tap 2x target untuk kunci mangsa."}</p>
         <TargetList players={prey} selectedId={wolfChosen} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => {
-          if (id !== targetPick) {
-            setTargetPick(id);
+          const tap = nextDoubleTap(wolfTargetPick, id);
+          if (!tap.confirmed) {
+            setWolfTargetPick(tap.pendingTargetId);
             return;
           }
-          void perform({ type: "wolf-target", targetId: id, convert: converting }).then(() => setTargetPick(null));
+          setWolfTargetPick(null);
+          void perform({ type: "wolf-target", targetId: id, convert: converting });
         }} />
         {alphaToggle}
         <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "wolf-target", targetId: null, convert: false })}>Tidak memangsa</button>

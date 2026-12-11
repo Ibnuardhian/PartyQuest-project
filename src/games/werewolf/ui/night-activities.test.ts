@@ -1,15 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { NIGHT_ACTIVITIES, pickNightActivity } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, NIGHT_ACTIVITIES, numberActivitySteps, sampleNightActivities, shuffle } from "@/games/werewolf/ui/night-activities";
 
-describe("Night activities (Fake Tap flavor text)", () => {
-  it("has at least 4 steps per activity, enough to label every Fake Tap goal tile", () => {
-    for (const activity of NIGHT_ACTIVITIES) expect(activity.steps.length).toBeGreaterThanOrEqual(4);
+describe("Night activities (Fake Tap)", () => {
+  it("provides the eight requested activities with three to eight steps", () => {
+    expect(NIGHT_ACTIVITIES.map((item) => item.id)).toEqual(["telur", "teh", "rumah", "kapak", "herbal", "jubah", "lilin", "kandang"]);
+    expect(NIGHT_ACTIVITIES.map(({ steps }) => steps.length)).toEqual([3, 4, 5, 6, 7, 8, 3, 6]);
   });
-
-  it("picks one of the known activities for any random draw", () => {
-    for (const value of [0, 0.25, 0.5, 0.75, 0.999]) {
-      const activity = pickNightActivity(() => value);
-      expect(NIGHT_ACTIVITIES).toContain(activity);
-    }
+  it("shows and shuffles every activity", () => {
+    const sampled = sampleNightActivities(() => 0);
+    expect(sampled).toHaveLength(8);
+    expect(new Set(sampled.map(({ id }) => id)).size).toBe(8);
+    expect(sampled.map(({ id }) => id)).not.toEqual(NIGHT_ACTIVITIES.map(({ id }) => id));
+  });
+  it("keeps logical step numbers when numbered buttons are shuffled", () => {
+    const shuffled = shuffle(numberActivitySteps(["a", "b", "c"]), () => 0);
+    expect(shuffled.map(({ stepNumber }) => stepNumber)).toEqual([2, 3, 1]);
+    expect(shuffled.map(({ label }) => label)).toEqual(["2. b", "3. c", "1. a"]);
+  });
+  it("advances only on the expected step", () => {
+    expect(advanceActivityStep(2, 3, 5)).toEqual({ nextStep: 2, complete: false });
+    expect(advanceActivityStep(5, 5, 5)).toEqual({ nextStep: 6, complete: true });
   });
 });
