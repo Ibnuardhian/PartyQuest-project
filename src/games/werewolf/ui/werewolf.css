@@ -128,6 +128,14 @@ body:has(.ww-is-night) { background: #000; }
 .ww-matrix li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; border-top: 1px solid var(--ww-line); padding-top: 6px; }
 .ww-matrix small { color: #fbbf24; }
 .ww-matrix li.is-abstain, .ww-matrix li.is-abstain strong { color: #fbbf24; }
+.ww-leaderboard { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.ww-leader-row { border-top: 1px solid var(--ww-line); padding: 7px 0 0; min-width: 0; }
+.ww-leader-heading { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ww-leader-rank { flex: 0 0 20px; color: var(--ww-muted); font-size: 11px; text-align: center; }
+.ww-leader-heading strong { min-width: 0; color: var(--ww-text); font-size: 13px; overflow-wrap: anywhere; }
+.ww-leader-heading b { margin-left: auto; flex: 0 0 auto; color: var(--ww-accent-solid); font-size: 12px; }
+.ww-leader-row p { margin: 3px 0 0 28px; color: var(--ww-muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.ww-leader-row.is-abstain .ww-leader-heading strong, .ww-leader-row.is-abstain .ww-leader-heading b { color: #fbbf24; }
 .ww-voted { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); color: var(--ww-muted); font-size: 12px; }
 .ww-voted .is-voted { color: var(--ww-text); }
 .ww-role-list li { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--ww-line); padding-top: 6px; font-size: 13px; }
@@ -177,17 +185,6 @@ body:has(.ww-is-night) { background: #000; }
    not symmetrically shrink width back down, so a short row squashes the circle into a wide ellipse instead.
    A grid item's own `justify-self` also defaults to "start" for a replaced element, not "stretch", so once the
    graphic is narrower than its grid column it needs centring explicitly instead of sitting flush left. */
-.ww-vote-arrows { height: 100%; width: auto; max-width: 100%; max-height: 56vh; aspect-ratio: 1 / 1; color: var(--ww-accent-solid); justify-self: center; align-self: center; }
-.ww-vote-arrow { fill: none; stroke: currentColor; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; animation: ww-draw-arrow .7s ease-out forwards; }
-@keyframes ww-draw-arrow { 0% { opacity: 0; } 20% { opacity: .85; } 100% { opacity: .85; stroke-dashoffset: 0; } }
-.ww-vote-seat circle { fill: #020617; stroke: var(--ww-line); stroke-width: 2; }
-.ww-vote-seat text { fill: #e2e8f0; font: 700 20px Arial, sans-serif; }
-.ww-vote-seat .ww-vote-name { fill: var(--ww-text); font-size: 15px; font-weight: 400; }
-.ww-vote-seat.is-target circle { stroke: #ef4444; stroke-width: 3; }
-.ww-vote-seat .ww-vote-count { fill: #ef4444; font-size: 18px; }
-.ww-vote-seat.is-dead { opacity: .35; }
-@media (max-width: 760px) { .ww-vote-reveal { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .ww-vote-arrow { animation: none; stroke-dashoffset: 0; opacity: .85; } }
 
 /* Voice page: radio choices with a description, then explicit actions. */
 .ww-radio-group { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; border: 0; }

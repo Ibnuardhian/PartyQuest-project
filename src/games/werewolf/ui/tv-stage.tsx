@@ -14,8 +14,7 @@ import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { MegaphoneIcon, MoonIcon, SunIcon, TrophyIcon } from "@/games/werewolf/ui/tv-icons";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
-import { VoteArrows } from "@/games/werewolf/ui/vote-arrows";
-import { abstainLast } from "@/games/werewolf/ui/vote-order";
+import { VoteLeaderboard } from "@/games/werewolf/ui/vote-leaderboard";
 
 export interface TvData {
   room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number };
@@ -32,8 +31,7 @@ function VoteRecap({ view, nameOf }: { view: View; nameOf: NameOf }) {
   const votes = view.lastVoteReveal ?? [];
   return <div className="tv-panel tv-recap">
     <span className="section-kicker">HASIL VOTING TERBUKA</span>
-    <VoteArrows players={view.players} votes={votes} />
-    <ul className="ww-matrix">{abstainLast(votes).map((vote) => <li key={vote.voterId} className={vote.targetId ? undefined : "is-abstain"}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>
+    <VoteLeaderboard players={view.players} votes={votes} nameOf={nameOf} className="is-tv" />
   </div>;
 }
 

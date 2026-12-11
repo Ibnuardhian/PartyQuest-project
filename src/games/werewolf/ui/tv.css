@@ -101,25 +101,23 @@
    and centred against that oversized, partly invisible row) ends up reading as cramped into a corner instead
    of filling and centred in the space that is actually visible. `minmax(0, 1fr)` caps the row at what is
    really available, like `.tv-night-main` above; the vote list itself then also needs to shrink-to-fit. */
-.tv-recap { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center; }
+.tv-recap { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: stretch; }
 .tv-recap > .section-kicker { grid-column: 1 / -1; }
 .tv-recap { min-height: 0; overflow: hidden; container-type: size; }
-.tv-recap > .ww-vote-arrows, .tv-recap > .ww-matrix { min-height: 0; }
-.tv-recap .ww-vote-arrows { max-height: 46cqh; }
-.tv-recap .ww-vote-arrow { stroke-width: 2.5; }
+.tv-recap > .ww-leaderboard { min-height: 0; }
 /* Same "1fr rows absorb any voter count" trick as `.tv-roster`: rows divide the available height evenly
    instead of each claiming their natural size and pushing the list past what the panel actually has. The
    parent's `align-items: center` (for the graph) sizes a grid item to its own content by default instead of
    stretching it, so this list — which needs the opposite, a definite height to divide into its own `1fr`
    rows — overrides back to `stretch` for itself alone. */
-.tv-recap .ww-matrix { grid-auto-rows: minmax(0, 1fr); overflow: hidden; container-type: size; align-self: stretch; height: 100%; }
-.tv-recap .ww-matrix li { font-size: clamp(11px, 2.6cqh, 13px); padding-top: clamp(3px, .8cqh, 6px); }
-.ww-tv.is-day .tv-recap .ww-matrix li { background: #fff; border-color: #bae6fd; color: #334155; }
-.ww-tv.is-day .tv-recap .ww-matrix li strong { color: #0f172a; }
-.ww-tv.is-day .tv-recap .ww-matrix li.is-abstain, .ww-tv.is-day .tv-recap .ww-matrix li.is-abstain strong { color: #b45309; }
-.tv-recap .ww-vote-seat.is-dead text { opacity: 1; }
-.tv-recap .ww-vote-seat.is-dead circle { stroke-dasharray: 5 4; }
-@media (max-width: 760px) { .tv-recap { grid-template-columns: 1fr; } }
+.tv-recap .ww-leaderboard.is-tv { min-height: 0; overflow-y: auto; align-self: stretch; padding-right: 4px; }
+.tv-recap .ww-leader-row { padding-top: clamp(3px, .8cqh, 6px); }
+.tv-recap .ww-leader-heading strong { font-size: clamp(11px, 2.6cqh, 13px); }
+.tv-recap .ww-leader-heading b, .tv-recap .ww-leader-row p { font-size: clamp(10px, 2.2cqh, 12px); }
+.ww-tv.is-day .tv-recap .ww-leader-row { border-color: #bae6fd; }
+.ww-tv.is-day .tv-recap .ww-leader-heading strong { color: #0f172a; }
+.ww-tv.is-day .tv-recap .ww-leader-row p { color: #475569; }
+.ww-tv.is-day .tv-recap .ww-leader-row.is-abstain .ww-leader-heading strong, .ww-tv.is-day .tv-recap .ww-leader-row.is-abstain .ww-leader-heading b { color: #b45309; }
 
 /* game over: hero and the back-to-lobby link stay their natural size, the role reveal grid takes whatever is left,
    and the recap/history pair below it shrinks together with it rather than pushing the page taller. */
