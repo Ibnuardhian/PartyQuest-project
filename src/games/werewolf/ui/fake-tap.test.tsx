@@ -13,7 +13,7 @@ describe("FakeTap", () => {
 
   it("uses the compact 2-column target grid", () => {
       const html = renderToStaticMarkup(<FakeTap />);
-      expect(html).toContain('class="ww-targets is-staggered is-compact"');
+      expect(html).toContain('class="ww-targets is-staggered"');
       expect((html.match(/class="ww-target"/g) ?? []).length).toBe(4);
       expect(html).toContain('style="--i:0"');
   });

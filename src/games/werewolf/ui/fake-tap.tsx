@@ -26,9 +26,9 @@ export function FakeTap() {
   }
   return <div className="ww-panel ww-fake-tap">
     <p className="ww-night-hint">{activity ? `${activity.label}: ketuk langkah sesuai urutannya.` : "Ingin melakukan apa malam ini?"}</p>
-    {activity ? <div className="ww-targets is-staggered is-compact" role="group" aria-label="Ketuk langkah sesuai urutan">
+    {activity ? <div className="ww-targets is-staggered" role="group" aria-label="Ketuk langkah sesuai urutan">
       {steps.map((step, index) => { const done = step.stepNumber < expected; return <button key={`${activity.id}-${step.stepNumber}`} style={{ "--i": index } as React.CSSProperties} type="button" className={`ww-target${done ? " is-selected" : ""}${wrong === step.stepNumber ? " is-error" : ""}`} aria-pressed={done} disabled={cooling || done} onClick={() => tapStep(step.stepNumber)}><span>{step.label}</span></button>; })}
-    </div> : <div className="ww-targets is-staggered is-compact" role="group" aria-label="Aktivitas malam">
+    </div> : <div className="ww-targets is-staggered" role="group" aria-label="Aktivitas malam">
       {options.map((option, index) => <button key={option.id} style={{ "--i": index } as React.CSSProperties} type="button" className="ww-target" disabled={cooling} onClick={() => choose(option)}><span>{index + 1}. {option.label}</span></button>)}
     </div>}
     <button type="button" className="ww-button" disabled={cooling} onClick={() => { cool(); returnToMenu(); }}>Lewati giliran</button>
