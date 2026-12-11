@@ -26,6 +26,12 @@ describe("Undercover word library", () => {
     }
   });
 
+  it("never lets the two words of a pair share a word (\"Sate ayam\" / \"Sate kambing\" gives the game away)", () => {
+    const words = (phrase: string) => phrase.toLocaleLowerCase("id-ID").split(/[\s-]+/).filter(Boolean);
+    const sharing = allPairs.filter(([a, b]) => words(a).some((word) => words(b).includes(word))).map(([a, b]) => `${a} / ${b}`);
+    expect(sharing).toEqual([]);
+  });
+
   it("has no duplicate pair anywhere in the library, in either order", () => {
     const seen = new Map<string, number>();
     for (const pair of allPairs) seen.set(pairKey(pair), (seen.get(pairKey(pair)) ?? 0) + 1);
