@@ -25,3 +25,14 @@ export const NIGHT_ACTIVITIES: NightActivity[] = [
 export function pickNightActivity(random: () => number): NightActivity {
   return NIGHT_ACTIVITIES[Math.floor(random() * NIGHT_ACTIVITIES.length)]!;
 }
+
+/** Assigns an activity by seat position (not chance): every player's own seat index is distinct by
+    construction, so offsetting by it guarantees two players never land on the same activity at the same
+    moment (seat count permitting - a lobby past `NIGHT_ACTIVITIES.length` seats wraps around and can repeat).
+    `turn` shifts everyone together (the night number, so it also varies game to game and night to night; plus
+    each player's own reshuffle round, so the same player doesn't repeat forever either) without disturbing
+    that per-seat offset. */
+export function pickNightActivityForSeat(seatIndex: number, turn: number): NightActivity {
+  const index = ((seatIndex + turn) % NIGHT_ACTIVITIES.length + NIGHT_ACTIVITIES.length) % NIGHT_ACTIVITIES.length;
+  return NIGHT_ACTIVITIES[index]!;
+}
