@@ -256,7 +256,8 @@
       "mode": "classic",
       "file": "/audio/werewolf/classic/day_discussion_start.mp3",
       "seconds": 7.2,
-      "text": "Fase diskusi dimulai! Kalian punya waktu untuk berdebat dan mencari siapa pelaku di antara kalian."
+      "text": "Fase diskusi dimulai! Kalian punya waktu untuk berdebat dan mencari siapa Werewolf di antara kalian.",
+      "elevenlabsText": "[serious] Fase diskusi dimulai! Kalian punya waktu untuk berdebat dan mencari siapa Werewolf di antara kalian."
     },
     {
       "key": "CLASSIC_DAY_ONE_MINUTE_LEFT",
