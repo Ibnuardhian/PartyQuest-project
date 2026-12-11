@@ -51,8 +51,14 @@
 .tv-timer.is-urgent { color: #dc2626; animation: tv-pulse 1s ease-in-out infinite; }
 @keyframes tv-pulse { 50% { opacity: .55; } }
 
-/* Night/day board: a bounded banner row above the flexible roster (or roster+recap split), never more than those two rows. */
+/* Night/day board: a bounded banner row above the flexible roster (or roster+recap split), never more than those two rows.
+   The two children are pinned to their row by DOM position (`:first-child`/`:last-child`), not auto-placement: an
+   empty `.tv-banners` goes `display: none` to close its row's gap, which pulls it out of grid flow entirely — without
+   the pin, auto-placement then slides the roster/split into banners' now-vacant "auto" row instead of the "1fr" one,
+   collapsing it to near-zero height and stacking every card on top of its neighbour. */
 .tv-night-main { min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(6px, 1cqh, 12px); }
+.tv-night-main > :first-child { grid-row: 1; }
+.tv-night-main > :last-child { grid-row: 2; }
 .tv-banners { display: grid; gap: clamp(6px, 1cqh, 10px); }
 .tv-banners:empty { display: none; }
 .tv-split { min-height: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: clamp(10px, 1.6cqw, 20px); align-items: stretch; }
