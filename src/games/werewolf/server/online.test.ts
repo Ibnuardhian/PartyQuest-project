@@ -144,6 +144,18 @@ describe("Werewolf views (privacy)", () => {
     });
   });
 
+  it("spares a unanimous Werewolf target protected by the Doctor", () => {
+    const roles: ClassicRole[] = ["WEREWOLF", "WEREWOLF", "DOCTOR", "SEER", "VILLAGER", "VILLAGER", "VILLAGER"];
+    let state = toTurn(readyAll(session(roles), roles.length), "WEREWOLF");
+    state = act(state, 1, { type: "wolf-target", targetId: uuid(7) });
+    state = act(state, 2, { type: "wolf-target", targetId: uuid(7) });
+    state = toTurn(state, "DOCTOR");
+    state = act(state, 3, { type: "night-action", actionType: "DOCTOR_PROTECT", targetId: uuid(7) });
+
+    const dawn = finishNight(state).publicState as ClassicPublicState;
+    expect(dawn.players.find((player) => player.id === uuid(7))?.alive).toBe(true);
+  });
+
   it("hides death causes that would reveal roles", () => {
     let state = toTurn(readyAll(session(ROLES), 9), "WITCH");
     state = act(state, 7, { type: "night-action", actionType: "WITCH_POISON", targetId: uuid(4) });

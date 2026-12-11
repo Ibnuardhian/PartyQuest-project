@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { advanceActivityStep, nightActivityGridSize, sampleNightActivities, shuffle, shuffleNightActivitySteps, type NightActivity } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, nightActivityGridSize, sampleNightActivities, shuffleNightActivitySteps, type NightActivity } from "@/games/werewolf/ui/night-activities";
 import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
 
 /** A low-profile decoy menu for players who are not taking the current night action. */
 export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount: number; playerIndex: number; nightNumber: number }) {
   const [round, setRound] = useState(0);
-  const [options, setOptions] = useState(() => shuffle(sampleNightActivities(playerCount, playerIndex, nightNumber, 0), Math.random));
+  const [options, setOptions] = useState(() => sampleNightActivities(playerCount, playerIndex, nightNumber, 0));
   const [activity, setActivity] = useState<NightActivity | null>(null);
   const [steps, setSteps] = useState<string[]>([]);
   const [nextStep, setNextStep] = useState(1);
@@ -24,7 +24,7 @@ export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount
     setNextStep(1);
     const nextRound = round + 1;
     setRound(nextRound);
-    setOptions(shuffle(sampleNightActivities(playerCount, playerIndex, nightNumber, nextRound), Math.random));
+    setOptions(sampleNightActivities(playerCount, playerIndex, nightNumber, nextRound));
   }
 
   function choose(selected: NightActivity) {
@@ -57,7 +57,7 @@ export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount
       {Array.from({ length: emptyTileCount }, (_, index) => <span key={`empty-${index}`} className="ww-target ww-target-empty" aria-hidden="true" />)}
     </div> : <div className={`ww-targets is-staggered${compact ? " is-compact" : ""}`} role="group" aria-label="Aktivitas malam">
       {options.map((option, index) => <button key={option.id} style={{ "--i": index } as React.CSSProperties} type="button" className="ww-target" disabled={cooling} onClick={() => choose(option)}>
-        <span>{option.label}</span>
+        <span>{index + 1}. {option.label}</span>
       </button>)}
     </div>}
     <button type="button" className="ww-button" disabled={cooling} onClick={() => { cool(); returnToMenu(); }}>Lewati giliran</button>

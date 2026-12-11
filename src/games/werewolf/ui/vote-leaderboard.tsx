@@ -32,19 +32,22 @@ export function buildVoteLeaderboard(players: Player[], votes: Vote[], nameOf: (
   };
 }
 
-export function VoteLeaderboard({ players, votes, nameOf, className = "" }: {
+export function VoteLeaderboard({ players, votes, nameOf, className = "", limit, showAbstentions = true }: {
   players: Player[];
   votes: Vote[];
   nameOf: (id: string | null | undefined) => string;
   className?: string;
+  limit?: number;
+  showAbstentions?: boolean;
 }) {
-  const { rows, abstentions } = buildVoteLeaderboard(players, votes, nameOf);
+  const { rows: allRows, abstentions } = buildVoteLeaderboard(players, votes, nameOf);
+  const rows = limit === undefined ? allRows : allRows.slice(0, limit);
   return <ol className={`ww-leaderboard${className ? ` ${className}` : ""}`} aria-label="Peringkat hasil voting">
     {rows.map((row, index) => <li className="ww-leader-row" key={row.id}>
       <div className="ww-leader-heading"><span className="ww-leader-rank">{index + 1}</span><strong>{row.name}</strong><b>{row.votes} suara</b></div>
       <p>{row.voters.length ? <>Dipilih oleh: {row.voters.map((voter, voterIndex) => <span key={voter.id}>{voterIndex > 0 ? ", " : ""}{voter.name}{voter.weight > 1 ? ` ×${voter.weight}` : ""}</span>)}</> : "Belum ada pemilih"}</p>
     </li>)}
-    {abstentions.length > 0 && <li className="ww-leader-row is-abstain">
+    {showAbstentions && abstentions.length > 0 && <li className="ww-leader-row is-abstain">
       <div className="ww-leader-heading"><span className="ww-leader-rank">—</span><strong>Tidak memilih</strong><b>{abstentions.reduce((sum, voter) => sum + voter.weight, 0)} suara</b></div>
       <p>Memilih abstain: {abstentions.map((voter, index) => <span key={voter.id}>{index > 0 ? ", " : ""}{voter.name}{voter.weight > 1 ? ` ×${voter.weight}` : ""}</span>)}</p>
     </li>}

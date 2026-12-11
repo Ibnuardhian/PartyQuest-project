@@ -36,4 +36,13 @@ describe("Werewolf vote leaderboard", () => {
     expect(html).toContain("Dipilih oleh: <span>Ayu</span>");
     expect(html).toContain("Belum ada pemilih");
   });
+
+  it("can show only the top three targets without an abstention row for TV", () => {
+    const tvPlayers = Array.from({ length: 6 }, (_, index) => ({ id: `p${index + 1}`, name: `Pemain ${index + 1}`, alive: true }));
+    const votes = [1, 2, 3, 4, 5].map((index) => ({ voterId: `p${index + 1}`, targetId: `p${index + 2}`, weight: 1 }));
+    const html = renderToStaticMarkup(<VoteLeaderboard players={tvPlayers} votes={votes} nameOf={(id) => tvPlayers.find((player) => player.id === id)?.name ?? "Pemain"} limit={3} showAbstentions={false} />);
+    expect((html.match(/class="ww-leader-row"/g) ?? [])).toHaveLength(3);
+    expect(html).not.toContain("Tidak memilih");
+    expect(html).toContain("Dipilih oleh:");
+  });
 });

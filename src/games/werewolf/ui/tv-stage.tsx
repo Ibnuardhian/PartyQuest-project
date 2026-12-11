@@ -31,7 +31,7 @@ function VoteRecap({ view, nameOf }: { view: View; nameOf: NameOf }) {
   const votes = view.lastVoteReveal ?? [];
   return <div className="tv-panel tv-recap">
     <span className="section-kicker">HASIL VOTING TERBUKA</span>
-    <VoteLeaderboard players={view.players} votes={votes} nameOf={nameOf} className="is-tv" />
+    <VoteLeaderboard players={view.players} votes={votes} nameOf={nameOf} className="is-tv" limit={3} showAbstentions={false} />
   </div>;
 }
 

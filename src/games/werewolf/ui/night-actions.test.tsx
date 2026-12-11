@@ -34,6 +34,9 @@ describe("NightActionPanel", () => {
     const lockTwo = nextDoubleTap(wolfTwo, target);
     expect(lockOne.confirmed).toBe(true);
     expect(lockTwo.confirmed).toBe(true);
+    expect(lockOne.pendingTargetId).toBeNull();
+    expect(lockTwo.pendingTargetId).toBeNull();
+    expect(nextDoubleTap(lockOne.pendingTargetId, target).confirmed).toBe(false);
   });
 
   it("renders two Werewolf icons when both locked picks match", () => {

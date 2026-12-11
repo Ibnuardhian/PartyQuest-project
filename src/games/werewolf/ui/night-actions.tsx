@@ -135,6 +135,7 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
             setWolfTargetPick(tap.pendingTargetId);
             return;
           }
+          setWolfTargetPick(null);
           void perform({ type: "wolf-target", targetId: id, convert: converting });
         }} />
         {alphaToggle}
