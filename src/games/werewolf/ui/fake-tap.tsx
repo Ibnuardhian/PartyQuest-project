@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { advanceActivityStep, sampleNightActivities, shuffle, shuffleNightActivitySteps, type NightActivity } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, nightActivityGridSize, sampleNightActivities, shuffle, shuffleNightActivitySteps, type NightActivity } from "@/games/werewolf/ui/night-activities";
 import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
 
 /** A low-profile decoy menu for players who are not taking the current night action. */
@@ -43,6 +43,7 @@ export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount
   }
 
   const compact = options.length >= 5;
+  const emptyTileCount = activity ? nightActivityGridSize(playerCount, steps.length) - steps.length : 0;
   return <div className="ww-panel ww-fake-tap">
     <p className="ww-night-hint">{activity ? `${activity.label}: ketuk langkah sesuai urutannya.` : "Ingin melakukan apa malam ini?"}</p>
     {activity ? <div className="ww-targets is-staggered is-compact" role="group" aria-label="Ketuk langkah sesuai urutan">
@@ -53,6 +54,7 @@ export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount
           <span>{number}. {step}</span>
         </button>;
       })}
+      {Array.from({ length: emptyTileCount }, (_, index) => <span key={`empty-${index}`} className="ww-target ww-target-empty" aria-hidden="true" />)}
     </div> : <div className={`ww-targets is-staggered${compact ? " is-compact" : ""}`} role="group" aria-label="Aktivitas malam">
       {options.map((option, index) => <button key={option.id} style={{ "--i": index } as React.CSSProperties} type="button" className="ww-target" disabled={cooling} onClick={() => choose(option)}>
         <span>{option.label}</span>

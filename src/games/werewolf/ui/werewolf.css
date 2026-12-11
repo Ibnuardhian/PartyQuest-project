@@ -106,6 +106,7 @@ body:has(.ww-is-night) { background: #000; }
 .ww-fake-tap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(4px, 1dvh, 8px); height: 100%; min-height: 0; overflow: hidden; padding: clamp(6px, 1.2dvh, 10px); }
 .ww-targets.is-compact .ww-target { justify-content: flex-start; min-width: 0; min-height: 0; padding: 7px 9px; font-size: 12px; line-height: 1.25; }
 .ww-targets.is-compact .ww-target span { overflow-wrap: anywhere; }
+.ww-target-empty { border-style: dashed; opacity: .28; pointer-events: none; }
 @media (max-width: 600px) {
   .ww-game { margin: 12px auto 20px; }
   .ww-night-stage { min-height: 0; }

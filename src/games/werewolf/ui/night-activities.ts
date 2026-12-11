@@ -59,8 +59,16 @@ function activityCombinations(count: number): NightActivity[][] {
  * Gives each roster seat a distinct activity menu during the same night/refresh round. The shared seed keeps
  * each device in sync, while the seat offset assigns a different combination to every player.
  */
+export function nightActivityOptionCount(playerCount: number): number {
+  return Math.min(8, Math.max(2, playerCount - 1));
+}
+
+export function nightActivityGridSize(playerCount: number, stepCount: number): number {
+  return Math.max(nightActivityOptionCount(playerCount), stepCount);
+}
+
 export function sampleNightActivities(playerCount: number, playerIndex: number, nightNumber: number, round: number): NightActivity[] {
-  const count = Math.min(8, Math.max(2, playerCount - 1));
+  const count = nightActivityOptionCount(playerCount);
   const combinations = shuffle(activityCombinations(count), seededRandom(nightNumber * 100_003 + round * 10_007 + playerCount));
   const combinationIndex = ((round * playerCount + playerIndex) % combinations.length + combinations.length) % combinations.length;
   return combinations[combinationIndex]!;

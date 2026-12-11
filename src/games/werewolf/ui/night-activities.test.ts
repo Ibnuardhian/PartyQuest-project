@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceActivityStep, NIGHT_ACTIVITIES, sampleNightActivities, shuffle, shuffleNightActivitySteps } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, NIGHT_ACTIVITIES, nightActivityGridSize, nightActivityOptionCount, sampleNightActivities, shuffle, shuffleNightActivitySteps } from "@/games/werewolf/ui/night-activities";
 
 describe("Night activities (Fake Tap)", () => {
   it("provides the full 12 activity template with five steps each", () => {
@@ -13,6 +13,13 @@ describe("Night activities (Fake Tap)", () => {
     const sampled = sampleNightActivities(playerCount, 0, 1, 0);
     expect(sampled).toHaveLength(expected);
     expect(new Set(sampled.map(({ id }) => id)).size).toBe(expected);
+  });
+
+  it("pads the five activity steps to the role-target grid size when the lobby has more targets", () => {
+    expect(nightActivityOptionCount(8)).toBe(7);
+    expect(nightActivityGridSize(8, 5)).toBe(7);
+    expect(nightActivityGridSize(8, 5) - 5).toBe(2);
+    expect(nightActivityGridSize(4, 5)).toBe(5);
   });
 
   it("assigns different activity menus to every player in the same night and round", () => {
