@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { makeTapGrid } from "@/games/werewolf/ui/fake-tap-layout";
+import { pickNightActivity } from "@/games/werewolf/ui/night-activities";
 import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
 
 /**
@@ -12,6 +13,8 @@ import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
  */
 export function FakeTap({ size }: { size: number }) {
   const [grid, setGrid] = useState(() => makeTapGrid(size, Math.random));
+  // Flavor only: the grid shape, shuffle, and tap order below are unaffected by which activity shows up.
+  const [activity, setActivity] = useState(() => pickNightActivity(Math.random));
   const [next, setNext] = useState(1);
   /** Bumped on every reshuffle so the tiles are new elements and appear one by one again. */
   const [round, setRound] = useState(0);
@@ -23,6 +26,7 @@ export function FakeTap({ size }: { size: number }) {
 
   function reshuffle() {
     setGrid(makeTapGrid(size, Math.random));
+    setActivity(pickNightActivity(Math.random));
     setNext(1);
     setRound((current) => current + 1);
   }
@@ -37,9 +41,10 @@ export function FakeTap({ size }: { size: number }) {
     timer.current = window.setTimeout(reshuffle, 400);
   }
 
+  const stepLabel = (number: number) => number <= activity.steps.length ? `${number}. ${activity.steps[number - 1]}` : String(number);
   return <div className="ww-panel ww-fake-tap">
-    <p className="ww-night-hint">Ketuk angka {grid.goal === 3 ? "1 sampai 3" : "1 sampai 4"} secara berurutan.</p>
-    <div className="ww-targets is-staggered" role="group" aria-label="Ketuk angka sesuai urutan">
+    <p className="ww-night-hint">{activity.label}: ketuk langkah sesuai urutan nomornya.</p>
+    <div className="ww-targets is-staggered" role="group" aria-label="Ketuk langkah sesuai urutan">
       {grid.tiles.map((number, index) => <button
         key={`${round}-${number}`}
         style={{ "--i": index } as React.CSSProperties}
@@ -48,7 +53,7 @@ export function FakeTap({ size }: { size: number }) {
         aria-pressed={number < next && number <= grid.goal}
         disabled={cooling}
         onClick={() => tap(number)}
-      ><span>{number}</span></button>)}
+      ><span>{stepLabel(number)}</span></button>)}
     </div>
     <button type="button" className="ww-button" disabled={cooling} onClick={() => { cool(); reshuffle(); }}>Lewati giliran</button>
   </div>;
