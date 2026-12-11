@@ -121,6 +121,29 @@ describe("Werewolf views (privacy)", () => {
     expect(view(state, 2).wolfTargets).toBeNull();
   });
 
+  it("accepts one Werewolf's locked target and resolves the single vote", () => {
+    const roles: ClassicRole[] = ["WEREWOLF", "SEER", "DOCTOR", "VILLAGER", "VILLAGER"];
+    let state = toTurn(readyAll(session(roles), roles.length), "WEREWOLF");
+    state = act(state, 1, { type: "wolf-target", targetId: uuid(5) });
+
+    expect(view(state, 1).wolfTargets).toEqual({ [uuid(1)]: uuid(5) });
+    expect(finishNight(state).publicState).toMatchObject({
+      players: expect.arrayContaining([expect.objectContaining({ id: uuid(5), alive: false })]),
+    });
+  });
+
+  it("keeps both Werewolf locks in the shared view when they choose the same target", () => {
+    const roles: ClassicRole[] = ["WEREWOLF", "WEREWOLF", "SEER", "DOCTOR", "VILLAGER", "VILLAGER", "VILLAGER"];
+    let state = toTurn(readyAll(session(roles), roles.length), "WEREWOLF");
+    state = act(state, 1, { type: "wolf-target", targetId: uuid(7) });
+    state = act(state, 2, { type: "wolf-target", targetId: uuid(7) });
+
+    expect(view(state, 1).wolfTargets).toEqual({ [uuid(1)]: uuid(7), [uuid(2)]: uuid(7) });
+    expect(finishNight(state).publicState).toMatchObject({
+      players: expect.arrayContaining([expect.objectContaining({ id: uuid(7), alive: false })]),
+    });
+  });
+
   it("hides death causes that would reveal roles", () => {
     let state = toTurn(readyAll(session(ROLES), 9), "WITCH");
     state = act(state, 7, { type: "night-action", actionType: "WITCH_POISON", targetId: uuid(4) });

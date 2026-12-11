@@ -103,7 +103,15 @@ body:has(.ww-is-night) { background: #000; }
 .ww-your-turn { justify-self: start; color: #94a3b8; border: 1px solid var(--ww-accent); padding: 4px 10px; font-size: 11px; letter-spacing: .3em; }
 .ww-night-hint { margin: 0; color: #64748b; font-size: 12px; line-height: 1.6; }
 .ww-toast { margin: 0; justify-self: center; border: 1px solid #0ea5e959; border-radius: 999px; padding: 6px 14px; font-size: 12px; color: #67e8f9; }
-.ww-fake-tap { display: grid; gap: 10px; height: 100%; }
+.ww-fake-tap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(4px, 1dvh, 8px); height: 100%; min-height: 0; overflow: hidden; padding: clamp(6px, 1.2dvh, 10px); }
+.ww-fake-options { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-height: 0; overflow: hidden; }
+.ww-fake-options.is-two-column, .ww-fake-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ww-fake-options .ww-target { justify-content: flex-start; min-width: 0; min-height: 0; padding: 7px 9px; font-size: 12px; line-height: 1.25; }
+.ww-fake-options .ww-target span { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .ww-game { margin: 12px auto 20px; }
+  .ww-night-stage { min-height: 0; }
+}
 .ww-targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .ww-target { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #1e293b; border-radius: 3px; background: transparent; color: #94a3b8; padding: 12px; font-size: 13px; text-align: left; }
 .ww-target:hover:not(:disabled), .ww-target.is-selected { border-color: #0ea5e959; }

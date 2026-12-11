@@ -1,15 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { NIGHT_ACTIVITIES, pickNightActivity } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, NIGHT_ACTIVITIES, sampleNightActivities, shuffleNightActivitySteps } from "@/games/werewolf/ui/night-activities";
 
-describe("Night activities (Fake Tap flavor text)", () => {
-  it("has at least 4 steps per activity, enough to label every Fake Tap goal tile", () => {
-    for (const activity of NIGHT_ACTIVITIES) expect(activity.steps.length).toBeGreaterThanOrEqual(4);
+describe("Night activities (Fake Tap)", () => {
+  it("provides the full 12 activity template with five steps each", () => {
+    expect(NIGHT_ACTIVITIES).toHaveLength(12);
+    for (const activity of NIGHT_ACTIVITIES) expect(activity.steps).toHaveLength(5);
+    expect(NIGHT_ACTIVITIES[1]?.label).toBe("Panggang Sapi");
+    expect(NIGHT_ACTIVITIES[3]?.steps.at(-1)).toBe("Aduk teh");
   });
 
-  it("picks one of the known activities for any random draw", () => {
-    for (const value of [0, 0.25, 0.5, 0.75, 0.999]) {
-      const activity = pickNightActivity(() => value);
-      expect(NIGHT_ACTIVITIES).toContain(activity);
-    }
+  it.each([[3, 2], [4, 3], [8, 7], [9, 8], [30, 8]])("samples the requested count for %i players", (playerCount, expected) => {
+    const sampled = sampleNightActivities(playerCount, () => 0.5);
+    expect(sampled).toHaveLength(expected);
+    expect(new Set(sampled.map(({ id }) => id)).size).toBe(expected);
+  });
+
+  it("shuffles step copies without changing their source", () => {
+    const source = ["a", "b", "c", "d"];
+    const shuffled = shuffleNightActivitySteps(source, () => 0);
+    expect(shuffled).toEqual(["b", "c", "d", "a"]);
+    expect(source).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("advances only on the expected step and completes after the last step", () => {
+    expect(advanceActivityStep(2, 3, 5)).toEqual({ nextStep: 2, complete: false });
+    expect(advanceActivityStep(5, 5, 5)).toEqual({ nextStep: 6, complete: true });
   });
 });
