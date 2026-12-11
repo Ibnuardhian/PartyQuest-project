@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HUNTING_ROLES, type ClassicRole } from "@/games/werewolf/contract";
 import { roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
 import { ROLE_ICONS } from "@/games/werewolf/ui/role-icons";
@@ -20,28 +20,63 @@ function TargetList({ players, selectedId, marks, agreedIds, disabled, onPick }:
 const nameOf = (view: WerewolfView, id: string) => view.public.players.find((player) => player.id === id)?.name ?? "Pemain";
 
 /** The `GILIRANMU` panel: shown only to the alive holder(s) of the active night role. */
-export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; busy: boolean; perform: Perform }) {
+export function NightActionPanel({ view, busy, perform, onResultSettled }: { view: WerewolfView; busy: boolean; perform: Perform; /** Called a few seconds after a result (Seer's reading, Doctor's protection, ...) first appears, so the parent can drop back to Fake Tap before the real turn window ends. */ onResultSettled?: () => void }) {
   const [cupidPick, setCupidPick] = useState<string[]>([]);
   const [wolfFirst, setWolfFirst] = useState<string | null>(null);
   const [wolfSecond, setWolfSecond] = useState<string | null>(null);
   const [convert, setConvert] = useState<boolean | null>(null);
-  const [doctorPick, setDoctorPick] = useState<string | null>(null);
+  // Shared by every single-target night action below (Dire Wolf, Sorcerer, Spellcaster, Vampire, Seer, Doctor, Witch
+  // poison): a first tap only selects a tile, tapping that same tile again fires the action.
+  const [targetPick, setTargetPick] = useState<string | null>(null);
+  // Armed by a first tap on the Witch's heal button; a second tap while armed fires it (same idea, no target to re-tap).
+  const [healArmed, setHealArmed] = useState(false);
   const me = view.you.playerId;
   const alive = view.public.players.filter((player) => player.alive);
   const others = alive.filter((player) => player.id !== me);
   const skip = <button type="button" className={`ww-button${view.skippedThisTurn ? " is-selected" : ""}`} aria-pressed={view.skippedThisTurn} disabled={busy} onClick={() => void perform({ type: "night-action", actionType: "SKIP" })}>Lewati giliran</button>;
-  const pickOther = (hint: string, actionType: string) => <>
-    <p className="ww-night-hint">{hint}</p>
-    <TargetList players={others} disabled={busy} onPick={(id) => void perform({ type: "night-action", actionType, targetId: id })} />
+  // Tapping a tile only stages it (so the grid still matches the Fake Tap screen exactly, no extra button that would
+  // give away a real turn); tapping the already-selected tile again fires the action.
+  const pickAndConfirm = (hint: string, actionType: string, players: Player[] = others) => <>
+    <p className="ww-night-hint">{hint} Tap 2x untuk konfirmasi.</p>
+    <TargetList players={players} selectedId={targetPick} disabled={busy} onPick={(id) => id === targetPick ? void perform({ type: "night-action", actionType, targetId: id }) : setTargetPick(id)} />
     {skip}
   </>;
   // The Dire Wolf and the other pack roles share the Werewolf turn, so the panel follows the turn, not only the role.
   const turn = view.public.activeNightRole ?? view.you.role;
 
+  // A result message (Dire Wolf's partner, Sorcerer/Seer's reading, Doctor's protection, Cupid's pair) says exactly
+  // what the player just did; left on screen it outs a real turn as surely as an extra button would. Tell the parent
+  // a few seconds after it first appears, so it can swap the whole screen (including the "GILIRANMU" badge) for Fake Tap.
+  const resultSignature =
+    turn === "DIRE_WOLF" ? (view.direPartnerId ? `dire:${view.direPartnerId}` : null) :
+    turn === "WEREWOLF" ? (() => {
+      // Recognition has no action or server-side pick to signal completion; hold the intro briefly before Fake Tap returns.
+      if (!view.public.canHunt) return `wolf-meet:${view.public.nightNumber}`;
+      // No result text here (the pack's vote keeps the same tile grid up, cakar marks and all), but a cast vote
+      // is just as telling as Doctor/Seer's result line, so it gets the same 3s hold before the Fake Tap swap.
+      if (view.doubleAttack) {
+        const first = view.wolfTargets?.[me];
+        const second = view.wolfSecondTargets?.[me];
+        return first !== undefined && second !== undefined ? `wolf2:${first},${second}` : null;
+      }
+      const mine = view.wolfTargets?.[me];
+      return mine !== undefined ? `wolf:${mine}` : null;
+    })() :
+    turn === "SORCERER" ? (() => { const tonight = view.sorcererResults.find((result) => result.night === view.public.nightNumber); return tonight ? `sorcerer:${view.public.nightNumber}` : null; })() :
+    turn === "DOCTOR" ? (view.doctor?.tonight ? `doctor:${view.doctor.tonight}` : null) :
+    turn === "SEER" ? (() => { const tonight = view.seerResults.find((result) => result.night === view.public.nightNumber); return tonight ? `seer:${view.public.nightNumber}` : null; })() :
+    turn === "CUPID" ? (view.lovers ? `cupid:${view.lovers.join(",")}` : null) :
+    null;
+  useEffect(() => {
+    if (!resultSignature || !onResultSettled) return;
+    const timer = window.setTimeout(onResultSettled, 3000);
+    return () => window.clearTimeout(timer);
+  }, [resultSignature, onResultSettled]);
+
   switch (turn) {
     case "DIRE_WOLF": {
       if (view.direPartnerId) return <p className="ww-result" role="status">Rekan rahasiamu: <strong>{nameOf(view, view.direPartnerId)}</strong>. Jika ia mati, kamu ikut gugur.</p>;
-      return pickOther("Pilih satu pemain sebagai rekan rahasiamu. Jika ia mati, kamu langsung ikut tereliminasi.", "DIRE_PARTNER");
+      return pickAndConfirm("Pilih satu pemain sebagai rekan rahasiamu. Jika ia mati, kamu langsung ikut tereliminasi.", "DIRE_PARTNER");
     }
     case "WEREWOLF": {
       // A first night without attacks: the pack only meets (like the Masons).
@@ -77,9 +112,19 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
           <button type="button" className="ww-button ww-primary" disabled={busy || !first || !second || first === second} onClick={() => void perform({ type: "wolf-target", targetId: first, secondTargetId: second, convert: converting })}>Kunci dua korban</button>
         </>;
       }
+      // Keep the visible selection in sync with this player's saved vote, but only this device's local first tap
+      // arms the second tap. Teammates' live claw marks (and a previous server-saved pick) must never count as
+      // this player's confirmation.
+      const wolfChosen = targetPick ?? view.wolfTargets?.[me] ?? null;
       return <>
-        <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
-        <TargetList players={prey} selectedId={view.wolfTargets?.[me] ?? null} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => void perform({ type: "wolf-target", targetId: id, convert: converting })} />
+        <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tap 2x untuk konfirmasi. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
+        <TargetList players={prey} selectedId={wolfChosen} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => {
+          if (id !== targetPick) {
+            setTargetPick(id);
+            return;
+          }
+          void perform({ type: "wolf-target", targetId: id, convert: converting }).then(() => setTargetPick(null));
+        }} />
         {alphaToggle}
         <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "wolf-target", targetId: null, convert: false })}>Tidak memangsa</button>
       </>;
@@ -87,52 +132,50 @@ export function NightActionPanel({ view, busy, perform }: { view: WerewolfView; 
     case "SORCERER": {
       const tonight = view.sorcererResults.find((result) => result.night === view.public.nightNumber);
       if (tonight) return <p className="ww-result" role="status"><strong>{nameOf(view, tonight.targetId)}</strong> {tonight.isSeer ? "adalah Seer" : "bukan Seer"}.</p>;
-      return pickOther("Pilih satu pemain. Kamu hanya akan tahu apakah dia Seer atau bukan.", "SORCERER_INSPECT");
+      return pickAndConfirm("Pilih satu pemain. Kamu hanya akan tahu apakah dia Seer atau bukan.", "SORCERER_INSPECT");
     }
-    case "SPELLCASTER": return pickOther("Pilih satu pemain untuk dibungkam: ia tidak boleh berbicara selama diskusi siang berikutnya.", "SPELLCASTER_SILENCE");
-    case "VAMPIRE": return pickOther("Pilih satu pemain untuk digigit. Ia akan binasa setelah voting siang berikutnya, kecuali dilindungi malam ini.", "VAMPIRE_BITE");
+    case "SPELLCASTER": return pickAndConfirm("Pilih satu pemain untuk dibungkam: ia tidak boleh berbicara selama diskusi siang berikutnya.", "SPELLCASTER_SILENCE");
+    case "VAMPIRE": return pickAndConfirm("Pilih satu pemain untuk digigit. Ia akan binasa setelah voting siang berikutnya, kecuali dilindungi malam ini.", "VAMPIRE_BITE");
     case "DOCTOR": {
+      // Once tonight's protection lands server-side, show it as a plain result (same as Seer/Sorcerer) instead of a locked button.
+      if (view.doctor?.tonight) return <p className="ww-result" role="status">Kamu melindungi <strong>{nameOf(view, view.doctor.tonight)}</strong> malam ini.</p>;
       const allowed = alive.filter((player) => player.id !== view.doctor?.lastTarget);
-      // Pick a name, then lock it with the button; once locked it is final (like Cupid's couple).
-      const locked = Boolean(view.doctor?.tonight);
-      const chosen = locked ? view.doctor!.tonight : doctorPick;
-      const chosenName = allowed.find((player) => player.id === chosen)?.name;
-      return <>
-        <p className="ww-night-hint">Pilih satu pemain untuk dilindungi malam ini, lalu kunci pilihanmu. Kamu tidak boleh melindungi pemain yang sama dua malam berturut-turut.</p>
-        <TargetList players={allowed} selectedId={chosen} disabled={busy || locked} onPick={setDoctorPick} />
-        <button type="button" className={`ww-button ww-lock${locked ? " is-locked" : ""}`} disabled={busy || locked || !doctorPick} onClick={() => doctorPick && void perform({ type: "night-action", actionType: "DOCTOR_PROTECT", targetId: doctorPick })}>{locked ? "Perlindungan terkunci ✓" : chosenName ? `Lindungi ${chosenName}` : "Pilih pemain dulu"}</button>
-        {!locked && skip}
-      </>;
+      return pickAndConfirm("Pilih satu pemain untuk dilindungi malam ini. Kamu tidak boleh melindungi pemain yang sama dua malam berturut-turut.", "DOCTOR_PROTECT", allowed);
     }
     case "SEER": {
       const tonight = view.seerResults.find((result) => result.night === view.public.nightNumber);
       if (tonight) return <p className="ww-result" role="status"><strong>{nameOf(view, tonight.targetId)}</strong> terbaca sebagai <strong>{tonight.appearsAs === "WEREWOLF" ? "Werewolf" : "warga"}</strong>.</p>;
-      return pickOther("Pilih satu pemain untuk diterawang.", "SEER_INSPECT");
+      return pickAndConfirm("Pilih satu pemain untuk diterawang.", "SEER_INSPECT");
     }
     case "WITCH": {
       const witch = view.witch!;
       const victim = view.public.players.find((player) => player.id === witch.victimId);
       return <>
         <p className="ww-night-hint">{victim ? <>Korban serangan malam ini: <strong>{victim.name}</strong>.</> : "Tidak ada korban serangan malam ini."}</p>
-        {witch.healAvailable && victim && <button type="button" className="ww-button ww-primary" disabled={busy} onClick={() => void perform({ type: "night-action", actionType: "WITCH_HEAL" })}>Pakai Ramuan Penyelamat</button>}
-        {witch.poisonAvailable && <>
-          <p className="ww-night-hint">Ramuan Racun: pilih satu pemain untuk dieliminasi.</p>
-          <TargetList players={others} disabled={busy} onPick={(id) => void perform({ type: "night-action", actionType: "WITCH_POISON", targetId: id })} />
-        </>}
+        {witch.healAvailable && victim && <button type="button" className={`ww-button ww-lock${healArmed ? " is-confirming" : ""}`} disabled={busy} onClick={() => { if (healArmed) { setHealArmed(false); void perform({ type: "night-action", actionType: "WITCH_HEAL" }); } else setHealArmed(true); }}>{healArmed ? "Tekan lagi untuk memastikan" : "Pakai Ramuan Penyelamat"}</button>}
+        {witch.poisonAvailable && pickAndConfirm("Ramuan Racun: pilih satu pemain untuk dieliminasi.", "WITCH_POISON")}
         {!witch.healAvailable && !witch.poisonAvailable && <p className="ww-night-hint">Kedua ramuanmu sudah habis.</p>}
-        {skip}
+        {!witch.poisonAvailable && skip}
       </>;
     }
     case "CUPID": {
-      // Once the pair is locked it cannot change: the tiles show the chosen couple and the button is disabled.
-      const locked = Boolean(view.lovers);
-      const pair = locked ? [...view.lovers!] : cupidPick;
-      const toggle = (id: string) => { if (!locked) setCupidPick((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id].slice(-2)); };
+      // Once the pair lands server-side, show it as a plain result (same as Seer/Doctor) instead of a locked button.
+      if (view.lovers) return <p className="ww-result" role="status">Pasangan terkunci: <strong>{nameOf(view, view.lovers[0])}</strong> &amp; <strong>{nameOf(view, view.lovers[1])}</strong>.</p>;
+      // First tap on a name stages it; a second tap once both are staged fires the match (no separate button).
+      // Tapping a staged tile while only one is picked just deselects it, so a mis-tap can still be undone.
+      const toggle = (id: string) => {
+        if (cupidPick.includes(id)) {
+          if (cupidPick.length === 2) { void perform({ type: "night-action", actionType: "CUPID_LINK", targetId: cupidPick[0], secondaryTargetId: cupidPick[1] }); return; }
+          setCupidPick(cupidPick.filter((item) => item !== id));
+          return;
+        }
+        setCupidPick([...cupidPick, id].slice(-2));
+      };
       return <>
-        <p className="ww-night-hint">Pilih dua pemain yang akan menjadi sepasang kekasih (boleh dirimu sendiri).</p>
-        <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${pair.includes(player.id) ? " is-selected" : ""}`} aria-pressed={pair.includes(player.id)} disabled={busy || locked} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
-        <button type="button" className={`ww-button ww-lock${locked ? " is-locked" : ""}`} disabled={busy || locked || cupidPick.length !== 2} onClick={() => void perform({ type: "night-action", actionType: "CUPID_LINK", targetId: cupidPick[0], secondaryTargetId: cupidPick[1] })}>{locked ? "Pasangan terkunci ✓" : "Panah pasangan ini"}</button>
-        {!locked && skip}
+        <p className="ww-night-hint">Pilih dua pemain yang akan menjadi sepasang kekasih (boleh dirimu sendiri). Tap 2x untuk konfirmasi.</p>
+        <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${cupidPick.includes(player.id) ? " is-selected" : ""}`} aria-pressed={cupidPick.includes(player.id)} disabled={busy} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
+        {cupidPick.length === 1 && <p key={cupidPick[0]} className="ww-toast ww-fade" role="status">Pilih 1 pemain lagi</p>}
+        {skip}
       </>;
     }
     case "MASON": {

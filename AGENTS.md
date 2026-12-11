@@ -66,3 +66,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Graphify
+
+When `graphify-out/graph.json` exists, use the graph before searching or reading source files for codebase questions. Use focused `graphify` commands (`query`, `def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`, `path`, or `explain`) and read only the pointed-to source. Run `graphify update .` after modifying code. Expected generated graph changes should be kept with the related code changes.
