@@ -86,6 +86,19 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const [inheritanceSeen, setInheritanceSeen] = useState(() => inheritanceRemembered(sessionId));
   const performing = useRef(false);
 
+  // Once a role's result has sat on screen for a few seconds, drop back into Fake Tap early: the server's own turn
+  // window often runs much longer than the player's actual decision, and that idle gap is what gives a real turn
+  // away. Reset whenever a new role's turn starts (during render, not an effect, so the next result gets its own
+  // few seconds without an extra render in between: https://react.dev/learn/you-might-not-need-an-effect).
+  const [actedEarly, setActedEarly] = useState(false);
+  const onResultSettled = useCallback(() => setActedEarly(true), []);
+  const activeNightRole = snapshot?.public.activeNightRole;
+  const [seenNightRole, setSeenNightRole] = useState(activeNightRole);
+  if (activeNightRole !== seenNightRole) {
+    setSeenNightRole(activeNightRole);
+    setActedEarly(false);
+  }
+
   async function perform(action: Record<string, unknown>) {
     // A second click while one action is in flight (or just finished) is ignored.
     if (!snapshot || performing.current) return;
@@ -135,10 +148,10 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
 
       {!view || !phase ? <div className="ww-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan desa…</h2>{error && <p className="ww-alert" role="alert">{error}</p>}</div> : <>
         {phase !== "GAME_OVER" && <header className="ww-phase">
-          <span className="section-kicker">{PHASE_LABELS[phase]}{view.public.activeNightRole && phase === "NIGHT_TURN" && (view.you.isMyTurn || !view.you.alive) ? ` · ${roleName(view.public.activeNightRole)}` : ""}</span>
+          <span className="section-kicker">{PHASE_LABELS[phase]}{view.public.activeNightRole && phase === "NIGHT_TURN" && ((view.you.isMyTurn && !actedEarly) || !view.you.alive) ? ` · ${roleName(view.public.activeNightRole)}` : ""}</span>
           {secondsLeft !== null && (narratorSpeaking
             ? <span className="ww-timer ww-timer-wait" role="status">Narator berbicara…</span>
-            : view.you.isMyTurn && phase === "NIGHT_TURN" && overtimeSeconds > 0
+            : view.you.isMyTurn && !actedEarly && phase === "NIGHT_TURN" && overtimeSeconds > 0
               ? <time className="ww-timer ww-timer-over" aria-label={`Waktu habis, lewat ${overtimeSeconds} detik`}>+{formatSeconds(overtimeSeconds)}</time>
               : <time className="ww-timer" aria-label={`Sisa waktu ${secondsLeft} detik`}>{formatSeconds(secondsLeft)}</time>)}
         </header>}
@@ -154,8 +167,8 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
 
         {night && (!view.you.alive ? <DeadView view={view} nameOf={nameOf} /> : <div className="ww-night-stage">
           {view.you.role === "APPRENTICE_SEER" && view.seerAlive === false && !inheritanceSeen && <InheritanceCard onDismiss={() => { setInheritanceSeen(true); rememberInheritance(sessionId); }} />}
-          {view.you.isMyTurn
-            ? <div key={`turn-${view.public.activeNightRole}`} className="ww-panel ww-fade"><span className="ww-your-turn">GILIRANMU</span><NightActionPanel view={view} busy={busy} perform={perform} /></div>
+          {view.you.isMyTurn && !actedEarly
+            ? <div key={`turn-${view.public.activeNightRole}`} className="ww-panel ww-fade"><span className="ww-your-turn">GILIRANMU</span><NightActionPanel view={view} busy={busy} perform={perform} onResultSettled={onResultSettled} /></div>
             : <div key="fake" className="ww-fade"><FakeTap key={targetCount} size={targetCount} /></div>}
         </div>)}
 
