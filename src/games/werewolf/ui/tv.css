@@ -95,12 +95,25 @@
 .tv-narration svg { width: 22px; height: 22px; flex-shrink: 0; }
 .tv-narration span { min-width: 0; overflow-wrap: anywhere; }
 
-/* vote recap */
-.tv-recap { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; }
+/* vote recap: without an explicit row track, the second row (graph + vote list) auto-sizes to the taller of
+   the two — the vote list, one row per voter — which can need more height than this panel actually has. The
+   panel's own `overflow: hidden` then silently clips the excess instead of shrinking it, so the graph (sized
+   and centred against that oversized, partly invisible row) ends up reading as cramped into a corner instead
+   of filling and centred in the space that is actually visible. `minmax(0, 1fr)` caps the row at what is
+   really available, like `.tv-night-main` above; the vote list itself then also needs to shrink-to-fit. */
+.tv-recap { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: center; }
 .tv-recap > .section-kicker { grid-column: 1 / -1; }
 .tv-recap { min-height: 0; overflow: hidden; container-type: size; }
+.tv-recap > .ww-vote-arrows, .tv-recap > .ww-matrix { min-height: 0; }
 .tv-recap .ww-vote-arrows { max-height: 46cqh; }
 .tv-recap .ww-vote-arrow { stroke-width: 2.5; }
+/* Same "1fr rows absorb any voter count" trick as `.tv-roster`: rows divide the available height evenly
+   instead of each claiming their natural size and pushing the list past what the panel actually has. The
+   parent's `align-items: center` (for the graph) sizes a grid item to its own content by default instead of
+   stretching it, so this list — which needs the opposite, a definite height to divide into its own `1fr`
+   rows — overrides back to `stretch` for itself alone. */
+.tv-recap .ww-matrix { grid-auto-rows: minmax(0, 1fr); overflow: hidden; container-type: size; align-self: stretch; height: 100%; }
+.tv-recap .ww-matrix li { font-size: clamp(11px, 2.6cqh, 13px); padding-top: clamp(3px, .8cqh, 6px); }
 .ww-tv.is-day .tv-recap .ww-matrix li { background: #fff; border-color: #bae6fd; color: #334155; }
 .ww-tv.is-day .tv-recap .ww-matrix li strong { color: #0f172a; }
 .ww-tv.is-day .tv-recap .ww-matrix li.is-abstain, .ww-tv.is-day .tv-recap .ww-matrix li.is-abstain strong { color: #b45309; }
