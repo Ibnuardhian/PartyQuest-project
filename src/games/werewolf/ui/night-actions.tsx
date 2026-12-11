@@ -50,6 +50,8 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
   const resultSignature =
     turn === "DIRE_WOLF" ? (view.direPartnerId ? `dire:${view.direPartnerId}` : null) :
     turn === "WEREWOLF" ? (() => {
+      // Recognition has no action or server-side pick to signal completion; hold the intro briefly before Fake Tap returns.
+      if (!view.public.canHunt) return `wolf-meet:${view.public.nightNumber}`;
       // No result text here (the pack's vote keeps the same tile grid up, cakar marks and all), but a cast vote
       // is just as telling as Doctor/Seer's result line, so it gets the same 3s hold before the Fake Tap swap.
       if (view.doubleAttack) {
@@ -110,11 +112,19 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
           <button type="button" className="ww-button ww-primary" disabled={busy || !first || !second || first === second} onClick={() => void perform({ type: "wolf-target", targetId: first, secondTargetId: second, convert: converting })}>Kunci dua korban</button>
         </>;
       }
-      // Tapping a tile only stages the vote (the pack can keep changing its mind); tapping the staged tile again casts it.
+      // Keep the visible selection in sync with this player's saved vote, but only this device's local first tap
+      // arms the second tap. Teammates' live claw marks (and a previous server-saved pick) must never count as
+      // this player's confirmation.
       const wolfChosen = targetPick ?? view.wolfTargets?.[me] ?? null;
       return <>
         <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tap 2x untuk konfirmasi. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
-        <TargetList players={prey} selectedId={wolfChosen} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => id === wolfChosen ? void perform({ type: "wolf-target", targetId: id, convert: converting }) : setTargetPick(id)} />
+        <TargetList players={prey} selectedId={wolfChosen} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => {
+          if (id !== targetPick) {
+            setTargetPick(id);
+            return;
+          }
+          void perform({ type: "wolf-target", targetId: id, convert: converting }).then(() => setTargetPick(null));
+        }} />
         {alphaToggle}
         <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "wolf-target", targetId: null, convert: false })}>Tidak memangsa</button>
       </>;
