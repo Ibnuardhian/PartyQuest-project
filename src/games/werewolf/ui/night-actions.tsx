@@ -37,7 +37,7 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
   // Tapping a tile only stages it (so the grid still matches the Fake Tap screen exactly, no extra button that would
   // give away a real turn); tapping the already-selected tile again fires the action.
   const pickAndConfirm = (hint: string, actionType: string, players: Player[] = others) => <>
-    <p className="ww-night-hint">{hint}</p>
+    <p className="ww-night-hint">{hint} Tap 2x untuk konfirmasi.</p>
     <TargetList players={players} selectedId={targetPick} disabled={busy} onPick={(id) => id === targetPick ? void perform({ type: "night-action", actionType, targetId: id }) : setTargetPick(id)} />
     {skip}
   </>;
@@ -113,7 +113,7 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
       // Tapping a tile only stages the vote (the pack can keep changing its mind); tapping the staged tile again casts it.
       const wolfChosen = targetPick ?? view.wolfTargets?.[me] ?? null;
       return <>
-        <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
+        <p className="ww-night-hint">Pilih mangsa bersama kawanan. Tap 2x untuk konfirmasi. Tanda cakar menunjukkan pilihan rekanmu. Suara terbanyak menang; seri berarti tidak ada serangan.</p>
         <TargetList players={prey} selectedId={wolfChosen} marks={marks} agreedIds={agreedOn(view.wolfTargets)} disabled={busy} onPick={(id) => id === wolfChosen ? void perform({ type: "wolf-target", targetId: id, convert: converting }) : setTargetPick(id)} />
         {alphaToggle}
         <button type="button" className="ww-button" disabled={busy} onClick={() => void perform({ type: "wolf-target", targetId: null, convert: false })}>Tidak memangsa</button>
@@ -162,7 +162,7 @@ export function NightActionPanel({ view, busy, perform, onResultSettled }: { vie
         setCupidPick([...cupidPick, id].slice(-2));
       };
       return <>
-        <p className="ww-night-hint">Pilih dua pemain yang akan menjadi sepasang kekasih (boleh dirimu sendiri).</p>
+        <p className="ww-night-hint">Pilih dua pemain yang akan menjadi sepasang kekasih (boleh dirimu sendiri). Tap 2x untuk konfirmasi.</p>
         <div className="ww-targets is-staggered">{alive.map((player, index) => <button key={player.id} type="button" style={{ "--i": index } as React.CSSProperties} className={`ww-target${cupidPick.includes(player.id) ? " is-selected" : ""}`} aria-pressed={cupidPick.includes(player.id)} disabled={busy} onClick={() => toggle(player.id)}>{player.name}</button>)}</div>
         {cupidPick.length === 1 && <p key={cupidPick[0]} className="ww-toast ww-fade" role="status">Pilih 1 pemain lagi</p>}
         {skip}
