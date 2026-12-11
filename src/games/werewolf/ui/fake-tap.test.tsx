@@ -9,11 +9,12 @@ describe("FakeTap", () => {
     expect((html.match(/class="ww-target"/g) ?? []).length).toBe(2);
   });
 
-  it("uses the compact two-column menu for five to eight choices", () => {
+  it("uses the role-action target grid and compact styling for five to eight choices", () => {
     for (const playerCount of [6, 9]) {
       const html = renderToStaticMarkup(<FakeTap playerCount={playerCount} playerIndex={0} nightNumber={1} />);
-      expect(html).toContain("ww-fake-options is-two-column");
+      expect(html).toContain('class="ww-targets is-staggered is-compact"');
       expect((html.match(/class="ww-target"/g) ?? []).length).toBe(Math.min(8, playerCount - 1));
+      expect(html).toContain('style="--i:0"');
     }
   });
 });

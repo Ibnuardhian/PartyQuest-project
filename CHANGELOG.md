@@ -15,6 +15,7 @@ Semua perubahan penting dicatat di sini. Format mengikuti [Keep a Changelog](htt
 
 ### Diubah
 
+- **Grid Fake Tap Werewolf mengikuti grid aksi role**: aktivitas dan langkah memakai kelas tata letak target yang sama, urutan tile diacak, serta gaya 12 px tetap dipakai untuk grid ringkas.
 - **Rekap voting Werewolf menjadi leaderboard**: panah antar kursi diganti daftar peringkat target dengan jumlah suara dan nama pemilih tepat di bawahnya. Tampilan yang sama tersedia di HP dan layar TV; pilihan abstain ditampilkan terpisah.
 - **Menu aktivitas Fake Tap Werewolf berbeda untuk tiap pemain**: opsi ditentukan dari nomor malam, ronde menu, jumlah pemain, dan posisi pemain di roster. Pemilihan deterministik memberi tiap pemain kombinasi unik dalam ronde yang sama di semua perangkat, lalu diperbarui setelah aktivitas selesai; jumlah opsi tetap `min(8, max(2, jumlah pemain - 1))`.
 - **Kartu katalog Nine Lives (Segera hadir)** di branch `nine-lives-game`: modul `src/games/nine-lives/` (hanya kartu katalog dan `paths.ts`) terdaftar di `registry.ts`; banner putih cerah dengan tiga kartu kipas dan lencana `BATAS: 9`, 2–8 pemain, tanpa tombol main. `GameModule.comingSoon` menahannya dari daftar "tersedia di katalog" di footer. Belum ada engine, adapter, atau halaman setup.

@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { advanceActivityStep, sampleNightActivities, shuffleNightActivitySteps, type NightActivity } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, sampleNightActivities, shuffle, shuffleNightActivitySteps, type NightActivity } from "@/games/werewolf/ui/night-activities";
 import { useCooldown } from "@/games/werewolf/ui/use-cooldown";
 
 /** A low-profile decoy menu for players who are not taking the current night action. */
 export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount: number; playerIndex: number; nightNumber: number }) {
   const [round, setRound] = useState(0);
-  const [options, setOptions] = useState(() => sampleNightActivities(playerCount, playerIndex, nightNumber, 0));
+  const [options, setOptions] = useState(() => shuffle(sampleNightActivities(playerCount, playerIndex, nightNumber, 0), Math.random));
   const [activity, setActivity] = useState<NightActivity | null>(null);
   const [steps, setSteps] = useState<string[]>([]);
   const [nextStep, setNextStep] = useState(1);
@@ -24,7 +24,7 @@ export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount
     setNextStep(1);
     const nextRound = round + 1;
     setRound(nextRound);
-    setOptions(sampleNightActivities(playerCount, playerIndex, nightNumber, nextRound));
+    setOptions(shuffle(sampleNightActivities(playerCount, playerIndex, nightNumber, nextRound), Math.random));
   }
 
   function choose(selected: NightActivity) {
@@ -45,16 +45,16 @@ export function FakeTap({ playerCount, playerIndex, nightNumber }: { playerCount
   const compact = options.length >= 5;
   return <div className="ww-panel ww-fake-tap">
     <p className="ww-night-hint">{activity ? `${activity.label}: ketuk langkah sesuai urutannya.` : "Ingin melakukan apa malam ini?"}</p>
-    {activity ? <div className="ww-fake-options ww-fake-steps" role="group" aria-label="Ketuk langkah sesuai urutan">
+    {activity ? <div className="ww-targets is-staggered is-compact" role="group" aria-label="Ketuk langkah sesuai urutan">
       {steps.map((step, index) => {
         const number = index + 1;
         const selected = number < nextStep;
-        return <button key={`${activity.id}-${step}`} type="button" className={`ww-target${selected ? " is-selected" : ""}`} aria-pressed={selected} disabled={cooling} onClick={() => tapStep(number)}>
+        return <button key={`${activity.id}-${step}`} style={{ "--i": index } as React.CSSProperties} type="button" className={`ww-target${selected ? " is-selected" : ""}`} aria-pressed={selected} disabled={cooling} onClick={() => tapStep(number)}>
           <span>{number}. {step}</span>
         </button>;
       })}
-    </div> : <div className={`ww-fake-options${compact ? " is-two-column" : ""}`} role="group" aria-label="Aktivitas malam">
-      {options.map((option) => <button key={option.id} type="button" className="ww-target" disabled={cooling} onClick={() => choose(option)}>
+    </div> : <div className={`ww-targets is-staggered${compact ? " is-compact" : ""}`} role="group" aria-label="Aktivitas malam">
+      {options.map((option, index) => <button key={option.id} style={{ "--i": index } as React.CSSProperties} type="button" className="ww-target" disabled={cooling} onClick={() => choose(option)}>
         <span>{option.label}</span>
       </button>)}
     </div>}

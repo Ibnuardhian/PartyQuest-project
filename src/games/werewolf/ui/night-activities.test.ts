@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceActivityStep, NIGHT_ACTIVITIES, sampleNightActivities, shuffleNightActivitySteps } from "@/games/werewolf/ui/night-activities";
+import { advanceActivityStep, NIGHT_ACTIVITIES, sampleNightActivities, shuffle, shuffleNightActivitySteps } from "@/games/werewolf/ui/night-activities";
 
 describe("Night activities (Fake Tap)", () => {
   it("provides the full 12 activity template with five steps each", () => {
@@ -34,6 +34,14 @@ describe("Night activities (Fake Tap)", () => {
     const shuffled = shuffleNightActivitySteps(source, () => 0);
     expect(shuffled).toEqual(["b", "c", "d", "a"]);
     expect(source).toEqual(["a", "b", "c", "d"]);
+  });
+
+  it("randomizes activity tile order without changing the assigned menu", () => {
+    const menu = sampleNightActivities(8, 2, 1, 0);
+    const shuffled = shuffle(menu, () => 0);
+    expect(shuffled).toHaveLength(menu.length);
+    expect(shuffled.map(({ id }) => id).sort()).toEqual(menu.map(({ id }) => id).sort());
+    expect(shuffled.map(({ id }) => id)).not.toEqual(menu.map(({ id }) => id));
   });
 
   it("advances only on the expected step and completes after the last step", () => {
