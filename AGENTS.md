@@ -94,6 +94,7 @@ Keep the role distribution and victory conditions in one authoritative rules mod
 - Compare `expectedVersion` while locking the session row before persisting a server-computed public state.
 - Persist the spoken-clue deadline in public session state, create it from server time, and advance expired turns through the same version-checked RPC. The browser timer displays the remaining server deadline; refreshing must not restart it.
 - Preserve active membership during a running round so a transient disconnect can reconnect without stranding a turn; explicit leave is allowed from the lobby or after the round finishes.
+- Security response headers (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`) are set centrally in `next.config.ts`. Room join (`POST /api/rooms/join`) is rate-limited both per authenticated guest and per client IP; minting a brand-new guest session (`POST /api/guest/session`) is separately rate-limited per client IP, so it cannot be used to reset the per-guest join limit (`src/lib/rate-limit.ts`'s `clientIpFromHeaders` reads the IP our own reverse proxy appends, not the client-controlled entries before it).
 
 ## Ponytail and RTK
 

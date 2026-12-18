@@ -1,9 +1,44 @@
 import type { NextConfig } from "next";
 
+// script-src and style-src need 'unsafe-inline': the App Router writes its RSC payload into
+// inline <script>self.__next_f.push(...)</script> tags on every page (a different, unpredictable
+// one per request, so neither a static hash nor a nonce without per-request middleware works),
+// our own theme-init script is inline too, and games set inline style attributes (CSS custom
+// properties per element) throughout their UI. script-src also needs 'unsafe-eval' outside
+// production, for Next's HMR runtime.
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "media-src 'self' blob:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   output: "standalone",
   // Dev only: let the HMR websocket connect when the app is opened as http://127.0.0.1:3000.
   allowedDevOrigins: ["127.0.0.1"],
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: csp },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          // camera=(self): the TV-link QR scanner (TvQrScanner) needs it. Everything else off.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
