@@ -287,6 +287,17 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   return <main className={`page-shell${game?.themeClass ? ` ${game.themeClass}` : ""}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
     <section className="lb-wrap">
       <div className="lb-bar"><span className="section-kicker">ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span>{room && <span className="lb-state">{status === "finished" ? "Ronde selesai" : status === "in_progress" ? "Permainan berjalan" : "Menunggu pemain"}</span>}</div>
+      {!room || status !== "lobby" ? null : <details className="setup-card lb-card">
+        <summary>Baru di sini? Lihat cara mulai</summary>
+        <ol className="lb-note">
+          <li>Bagikan kode room ini, atau tautannya, ke teman-temanmu supaya mereka bisa bergabung.</li>
+          <li>Setiap pemain yang sudah bergabung menekan Tandai Siap.</li>
+          {room.isHost
+            ? <li>Pilih mode permainan di Pengaturan Ronde, lalu tekan Mulai Permainan setelah semua siap.</li>
+            : <li>Host memilih mode permainan lalu menekan Mulai Permainan setelah semua siap.</li>}
+        </ol>
+        <p className="lb-note">Aturan lengkap permainan ini ada di {game ? <a href={game.setupHref} target="_blank" rel="noreferrer">halaman {game.title}</a> : "halaman game ini"}.</p>
+      </details>}
       {!room ? null
         : <div className="lb-grid">
           <section className="setup-card lb-card lb-settings" aria-label="Pengaturan ronde">
