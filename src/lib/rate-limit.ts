@@ -27,14 +27,17 @@ export class RateLimiter {
 }
 
 /**
- * Best-effort client IP from `X-Forwarded-For`. Our own reverse proxy (see deploy/HOSTINGER.md's
- * `proxy_add_x_forwarded_for`) and Vercel's edge both APPEND the real client IP as the last entry,
- * while every entry before it is whatever the client itself sent — so the LAST entry is the one
- * entry a client can't forge. Not a strong identity even then (shared NAT) — only meant as a second
+ * Best-effort client IP. Our own reverse proxy (see deploy/HOSTINGER.md) sets `X-Real-IP` to
+ * `$remote_addr`, which a client cannot set itself (Nginx assigns it from the TCP connection), so
+ * that header is trusted first. Without it, fall back to the last `X-Forwarded-For` entry: Vercel's
+ * edge APPENDS the real client IP as the last entry, while every entry before it is whatever the
+ * client itself sent. Not a strong identity even then (shared NAT) — only meant as a second
  * rate-limit key alongside the authenticated guest id, so minting a fresh guest cookie alone can't
  * reset a limiter.
  */
 export function clientIpFromHeaders(headers: Headers): string {
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwardedFor = headers.get("x-forwarded-for");
   if (!forwardedFor) return "local";
   const parts = forwardedFor.split(",").map((part) => part.trim()).filter(Boolean);
