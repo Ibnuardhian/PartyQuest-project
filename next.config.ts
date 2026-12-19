@@ -22,6 +22,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Don't advertise the framework in responses (the `X-Powered-By: Next.js` header).
+  poweredByHeader: false,
   // Dev only: let the HMR websocket connect when the app is opened as http://127.0.0.1:3000.
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {
