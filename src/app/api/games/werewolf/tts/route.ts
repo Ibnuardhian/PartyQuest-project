@@ -5,15 +5,20 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import type { ClassicPublicState } from "@/games/werewolf/contract";
 import { werewolfSpeech } from "@/games/werewolf/server/voice";
 import { isAllowedNarration } from "@/games/werewolf/voice/allowed-lines";
+import { allowTtsCall } from "@/games/werewolf/server/tts-budget";
 import { findRoomById, findSession, isActiveMember } from "@/lib/rooms/repository";
 import { TV_COOKIE_NAME, verifyTvToken } from "@/lib/rooms/tv";
 import { EDGE_VOICES } from "@/lib/tts/edge-tts";
-import { RateLimiter } from "@/lib/rate-limit";
+import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 const bodySchema = z.object({ sessionId: z.string().uuid(), text: z.string().min(1).max(400), voice: z.enum(EDGE_VOICES).optional(), provider: z.literal("microsoft").optional() }).strict();
 const ttsLimiter = new RateLimiter(30, 60_000);
+// Per-guest and per-IP on top of the per-room limit above: a room limit alone still lets one
+// member inside a big room burn far more than their share, and a TV has no guest id of its own.
+const ttsUserLimiter = new RateLimiter(60, 60_000);
+const ttsIpLimiter = new RateLimiter(90, 60_000);
 
 /**
  * Narrator audio for a Werewolf session (ElevenLabs when configured, else Microsoft Edge Neural).
@@ -34,7 +39,10 @@ export async function POST(request: Request) {
     const isTv = !isHost && await verifyTvToken((await cookies()).get(TV_COOKIE_NAME)?.value, room.id);
     if (!isHost && !isTv) return apiError(403, "host_required", "Suara moderator hanya diputar di perangkat host atau TV.");
     // A game needs only a handful of named lines per minute; more means a runaway client.
-    if (!ttsLimiter.allow(room.id)) return apiError(429, "rate_limited", "Terlalu banyak permintaan suara. Coba lagi sebentar.");
+    const withinUserLimit = guest ? ttsUserLimiter.allow(guest.userId) : true;
+    const withinIpLimit = ttsIpLimiter.allow(clientIpFromHeaders(request.headers));
+    if (!ttsLimiter.allow(room.id) || !withinUserLimit || !withinIpLimit) return apiError(429, "rate_limited", "Terlalu banyak permintaan suara. Coba lagi sebentar.");
+    if (!allowTtsCall()) return apiError(503, "tts_budget_exhausted", "Kuota suara harian habis; memakai suara cadangan.");
     const names = new Set(session.public_state.players.map((player) => player.name));
     if (!isAllowedNarration(body.data.text, (value) => names.has(value))) return apiError(400, "text_not_allowed", "Teks bukan bagian dari naskah moderator.");
     const { audio, provider } = await werewolfSpeech(body.data.text, { voice: body.data.voice, provider: body.data.provider });

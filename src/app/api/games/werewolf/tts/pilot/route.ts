@@ -4,9 +4,10 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { werewolfSpeech } from "@/games/werewolf/server/voice";
 import { isAllowedNarration } from "@/games/werewolf/voice/allowed-lines";
 import { isPackText, isVoicePreset } from "@/games/werewolf/voice/templates";
+import { allowTtsCall } from "@/games/werewolf/server/tts-budget";
 import { EDGE_VOICES } from "@/lib/tts/edge-tts";
 import { elevenLabsConfig } from "@/lib/tts/elevenlabs";
-import { RateLimiter } from "@/lib/rate-limit";
+import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,7 @@ const bodySchema = z.object({
 }).strict();
 const SAMPLE_NAME = /^[\p{L}\p{N} .'-]{1,24}$/u;
 const pilotLimiter = new RateLimiter(60, 60_000);
+const pilotIpLimiter = new RateLimiter(90, 60_000);
 
 /**
  * Voice pilot audio, used to compare providers, voices, and presets. Disabled in production unless
@@ -30,7 +32,8 @@ export async function POST(request: Request) {
   if (!guest) return apiError(401, "unauthorized", "Buat sesi tamu terlebih dahulu.");
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return apiError(400, "invalid_input", "Permintaan suara tidak valid.");
-  if (!pilotLimiter.allow(guest.userId)) return apiError(429, "rate_limited", "Terlalu banyak permintaan suara. Coba lagi sebentar.");
+  if (!pilotLimiter.allow(guest.userId) || !pilotIpLimiter.allow(clientIpFromHeaders(request.headers))) return apiError(429, "rate_limited", "Terlalu banyak permintaan suara. Coba lagi sebentar.");
+  if (!allowTtsCall()) return apiError(503, "tts_budget_exhausted", "Kuota suara harian habis; memakai suara cadangan.");
   const { text, provider } = body.data;
   if (!isPackText(text) && !isAllowedNarration(text, (value) => SAMPLE_NAME.test(value))) return apiError(400, "text_not_allowed", "Teks bukan bagian dari naskah moderator.");
   if (provider === "elevenlabs" && !elevenLabsConfig()) return apiError(503, "elevenlabs_not_configured", "ELEVENLABS_API_KEY belum diisi di .env.");
