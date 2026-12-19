@@ -12,11 +12,16 @@ const bodySchema = z.object({ code: z.string().regex(/^[0-9]{6}$/), roomCode: z.
 
 // A pairing code is only 6 digits (1,000,000 possibilities) over a 10-minute window, so brute
 // force must be capped from every angle an attacker could spread across: the guessing guest, the
-// guessing IP, and — since those two can be multiplied by minting fresh guests/IPs — the guessed
-// code itself, which every guesser shares regardless of who or where they are.
+// guessing IP, the guessed code itself (every guesser shares that key, regardless of who or where
+// they are), and — since guests and IPs are both cheap to mint/rotate — a server-wide budget of
+// *failed* claims. That last one is what actually bounds a brute force spread across many
+// guests/IPs: 1,000,000 possibilities at, say, 30 wrong guesses/min server-wide takes over 550
+// hours on average, far past any one code's 10-minute life, regardless of how many attackers share
+// the work. A correct guess is never counted against it, so it never blocks a real host.
 const claimUserLimiter = new RateLimiter(10, 60_000);
 const claimIpLimiter = new RateLimiter(20, 60_000);
 const claimCodeLimiter = new RateLimiter(5, 60_000);
+const claimGlobalFailureLimiter = new RateLimiter(30, 60_000);
 
 const FAILURES: Record<Exclude<TvLinkClaimResult, "ok">, { status: number; message: string }> = {
   link_not_found: { status: 404, message: "Kode TV tidak ditemukan atau sudah kedaluwarsa. Periksa kode yang tampil di TV." },
@@ -41,7 +46,7 @@ export async function POST(request: Request) {
     claimIpLimiter.allow(clientIpFromHeaders(request.headers)),
     claimCodeLimiter.allow(body.data.code),
   ].every(Boolean);
-  if (rateLimited) return apiError(429, "rate_limited", "Terlalu banyak percobaan. Coba lagi sebentar.");
+  if (rateLimited || !claimGlobalFailureLimiter.peek("global")) return apiError(429, "rate_limited", "Terlalu banyak percobaan. Coba lagi sebentar.");
   try {
     let roomId: string | null = null;
     if (body.data.roomCode !== undefined) {
@@ -52,6 +57,7 @@ export async function POST(request: Request) {
     }
     const { result, roomCode } = await claimTvLink(guest.userId, body.data.code, roomId);
     if (result !== "ok" || !roomCode) {
+      claimGlobalFailureLimiter.allow("global");
       const failure = FAILURES[result === "ok" ? "room_not_found" : result];
       return apiError(failure.status, result, failure.message);
     }

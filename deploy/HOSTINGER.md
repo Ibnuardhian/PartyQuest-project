@@ -34,6 +34,9 @@ HTTPS dan domain ditangani **Nginx di host VPS** (sudah terpasang di server ini)
      }
    }
    ```
+   `X-Forwarded-For $remote_addr` overwrites any value the client sent, instead of appending to it, so the app always gets the real connecting IP as that header's one entry (used for rate limiting; see AGENTS.md). The app does not read `X-Real-IP` — it's set here only for Nginx's own access logs — so a client sending its own `X-Real-IP` has no effect on the app either way.
+
+   **Jika VPS ini sudah berjalan dengan konfigurasi lama** (`X-Forwarded-For $proxy_add_x_forwarded_for`, tanpa baris `X-Real-IP`): ganti ke snippet di atas secara manual di `/etc/nginx/sites-available/<domain>` (atau lokasi server block Anda), lalu `nginx -t && systemctl reload nginx`. Perubahan kode di repo ini tidak otomatis mengubah Nginx yang sudah berjalan di VPS.
 
 ## 2. Ambil kode dan isi konfigurasi
 

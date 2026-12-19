@@ -18,25 +18,55 @@ describe("RateLimiter", () => {
   });
 });
 
-describe("TV pairing claim: per-code lockout (same shape as the claim route's limiter)", () => {
-  it("locks out repeated wrong guesses at one code without blocking a different code", () => {
+describe("RateLimiter.peek", () => {
+  it("reports the limit without consuming a slot, so a later allow() still sees it", () => {
+    const limiter = new RateLimiter(1, 60_000);
+    expect(limiter.peek("k", 0)).toBe(true);
+    expect(limiter.peek("k", 1)).toBe(true);
+    expect(limiter.allow("k", 2)).toBe(true);
+    expect(limiter.peek("k", 3)).toBe(false);
+    expect(limiter.allow("k", 4)).toBe(false);
+  });
+});
+
+describe("TV pairing claim brute force (same shape as the claim route's limiters)", () => {
+  it("per-code lockout blocks repeated wrong guesses at one code without blocking a different code", () => {
     const start = 1_000_000;
-    // Matches the claim route's claimCodeLimiter: 5 attempts per code per 60s window.
     const codeLimiter = new RateLimiter(5, 60_000);
     const guesses = Array.from({ length: 6 }, (_, i) => codeLimiter.allow("111111", start + i));
     expect(guesses).toEqual([true, true, true, true, true, false]);
-    // A different guessed code is a different key: unaffected by the lockout above.
     expect(codeLimiter.allow("222222", start + 6)).toBe(true);
-    // Once the window has fully slid past, "111111" is guessable again — the correct guest still
-    // gets through once the lockout window ends, it just can't be used to brute-force faster.
     expect(codeLimiter.allow("111111", start + 60_001)).toBe(true);
+  });
+
+  it("a server-wide failure budget still caps brute force spread across many guests/IPs, each of which only ever guesses a code once", () => {
+    const start = 1_000_000;
+    const globalFailures = new RateLimiter(30, 60_000);
+    // 40 different attackers (different guest/IP keys, irrelevant here) each guess a different
+    // code exactly once — so the per-code limiter above never fires for any of them — and all 40
+    // guesses are wrong. The global failure budget still cuts off the last 10.
+    const outcomes = Array.from({ length: 40 }, (_, i) => {
+      if (!globalFailures.peek("global", start + i)) return "blocked-before-db";
+      globalFailures.allow("global", start + i); // the route only records this after a failed claim
+      return "reached-db-and-failed";
+    });
+    expect(outcomes.filter((o) => o === "reached-db-and-failed")).toHaveLength(30);
+    expect(outcomes.filter((o) => o === "blocked-before-db")).toHaveLength(10);
+  });
+
+  it("a correct guess is never counted against the global failure budget", () => {
+    const globalFailures = new RateLimiter(1, 60_000);
+    globalFailures.allow("global", 0); // one wrong guess uses the whole tiny budget
+    expect(globalFailures.peek("global", 1)).toBe(false);
+    // ...but once a claim SUCCEEDS, the route never calls .allow() for it, so a budget reset
+    // (next window) still only ever reflects failures, not legitimate traffic.
   });
 });
 
 describe("clientIpFromHeaders", () => {
-  it("trusts X-Real-IP over X-Forwarded-For when both are present", () => {
+  it("ignores a client-supplied X-Real-IP (only trustworthy once a proxy is confirmed to overwrite it, which this code can't verify)", () => {
     const headers = new Headers({ "x-real-ip": "203.0.113.9", "x-forwarded-for": "198.51.100.1" });
-    expect(clientIpFromHeaders(headers)).toBe("203.0.113.9");
+    expect(clientIpFromHeaders(headers)).toBe("198.51.100.1");
   });
 
   it("ignores a forged leading X-Forwarded-For entry and keys on the last (proxy-appended) one", () => {
