@@ -6,7 +6,7 @@ import { DEV_GAMES } from "@/games/dev-games";
 
 export const metadata: Metadata = { title: "Dev sandbox", robots: { index: false, follow: false } };
 
-/** Index of the hands-on test benches. Open in development; in production a 404 unless ENABLE_DEV_TOOLS=1 or DEV_TOOLS_PASSWORD is set (then behind the password page). */
+/** Index of the hands-on test benches. Open in development; in production a 404 unless DEV_TOOLS_PASSWORD is set (then behind the password page). */
 export default async function DevIndexPage() {
   await requireDevAccess("/dev");
   return <main className="dev-index">
