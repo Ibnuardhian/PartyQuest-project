@@ -29,6 +29,22 @@ describe("RateLimiter.peek", () => {
   });
 });
 
+describe("RateLimiter.release", () => {
+  it("undoes the most recent hit, freeing the slot it reserved", () => {
+    const limiter = new RateLimiter(1, 60_000);
+    expect(limiter.allow("k", 0)).toBe(true);
+    expect(limiter.allow("k", 1)).toBe(false); // slot taken
+    limiter.release("k");
+    expect(limiter.allow("k", 2)).toBe(true); // released, so the next reservation succeeds
+  });
+
+  it("is a no-op on a key with no recorded hits", () => {
+    const limiter = new RateLimiter(1, 60_000);
+    expect(() => limiter.release("never-hit")).not.toThrow();
+    expect(limiter.allow("never-hit", 0)).toBe(true);
+  });
+});
+
 describe("TV pairing claim brute force (same shape as the claim route's limiters)", () => {
   it("per-code lockout blocks repeated wrong guesses at one code without blocking a different code", () => {
     const start = 1_000_000;
@@ -44,22 +60,23 @@ describe("TV pairing claim brute force (same shape as the claim route's limiters
     const globalFailures = new RateLimiter(30, 60_000);
     // 40 different attackers (different guest/IP keys, irrelevant here) each guess a different
     // code exactly once — so the per-code limiter above never fires for any of them — and all 40
-    // guesses are wrong. The global failure budget still cuts off the last 10.
+    // guesses are wrong. Reserving eagerly (the route's actual pattern: allow() up front, released
+    // only on a non-guessing outcome) still caps it at 30, including under concurrent arrival —
+    // unlike peek-then-record-later, a reservation is never missed by a race.
     const outcomes = Array.from({ length: 40 }, (_, i) => {
-      if (!globalFailures.peek("global", start + i)) return "blocked-before-db";
-      globalFailures.allow("global", start + i); // the route only records this after a failed claim
-      return "reached-db-and-failed";
+      if (!globalFailures.allow("global", start + i)) return "blocked-before-db";
+      return "reached-db-and-failed"; // a real wrong guess: keep the reservation (no release())
     });
     expect(outcomes.filter((o) => o === "reached-db-and-failed")).toHaveLength(30);
     expect(outcomes.filter((o) => o === "blocked-before-db")).toHaveLength(10);
   });
 
-  it("a correct guess is never counted against the global failure budget", () => {
+  it("a correct guess is never counted against the global failure budget, even reserved eagerly", () => {
     const globalFailures = new RateLimiter(1, 60_000);
-    globalFailures.allow("global", 0); // one wrong guess uses the whole tiny budget
-    expect(globalFailures.peek("global", 1)).toBe(false);
-    // ...but once a claim SUCCEEDS, the route never calls .allow() for it, so a budget reset
-    // (next window) still only ever reflects failures, not legitimate traffic.
+    expect(globalFailures.allow("global", 0)).toBe(true); // reserved for one attempt
+    globalFailures.release("global"); // ...but it turned out to be a successful claim
+    // The slot is free again: a real host's next attempt isn't penalized by their own prior success.
+    expect(globalFailures.allow("global", 1)).toBe(true);
   });
 });
 
