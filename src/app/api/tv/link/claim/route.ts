@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiError, apiSuccess, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
+import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
 import { normalizeRoomCode } from "@/lib/room-code";
 import { findRoomByCode } from "@/lib/rooms/repository";
 import { claimTvLink, type TvLinkClaimResult } from "@/lib/rooms/tv";
@@ -8,6 +9,14 @@ import { claimTvLink, type TvLinkClaimResult } from "@/lib/rooms/tv";
 export const runtime = "nodejs";
 
 const bodySchema = z.object({ code: z.string().regex(/^[0-9]{6}$/), roomCode: z.string().optional() }).strict();
+
+// A pairing code is only 6 digits (1,000,000 possibilities) over a 10-minute window, so brute
+// force must be capped from every angle an attacker could spread across: the guessing guest, the
+// guessing IP, and — since those two can be multiplied by minting fresh guests/IPs — the guessed
+// code itself, which every guesser shares regardless of who or where they are.
+const claimUserLimiter = new RateLimiter(10, 60_000);
+const claimIpLimiter = new RateLimiter(20, 60_000);
+const claimCodeLimiter = new RateLimiter(5, 60_000);
 
 const FAILURES: Record<Exclude<TvLinkClaimResult, "ok">, { status: number; message: string }> = {
   link_not_found: { status: 404, message: "Kode TV tidak ditemukan atau sudah kedaluwarsa. Periksa kode yang tampil di TV." },
@@ -27,6 +36,12 @@ export async function POST(request: Request) {
   if (!guest) return apiError(401, "unauthorized", UNAUTHORIZED_MESSAGE);
   const body = bodySchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return apiError(400, "invalid_input", "Kode TV harus 6 angka.");
+  const rateLimited = ![
+    claimUserLimiter.allow(guest.userId),
+    claimIpLimiter.allow(clientIpFromHeaders(request.headers)),
+    claimCodeLimiter.allow(body.data.code),
+  ].every(Boolean);
+  if (rateLimited) return apiError(429, "rate_limited", "Terlalu banyak percobaan. Coba lagi sebentar.");
   try {
     let roomId: string | null = null;
     if (body.data.roomCode !== undefined) {

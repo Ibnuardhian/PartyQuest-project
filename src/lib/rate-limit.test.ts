@@ -18,6 +18,21 @@ describe("RateLimiter", () => {
   });
 });
 
+describe("TV pairing claim: per-code lockout (same shape as the claim route's limiter)", () => {
+  it("locks out repeated wrong guesses at one code without blocking a different code", () => {
+    const start = 1_000_000;
+    // Matches the claim route's claimCodeLimiter: 5 attempts per code per 60s window.
+    const codeLimiter = new RateLimiter(5, 60_000);
+    const guesses = Array.from({ length: 6 }, (_, i) => codeLimiter.allow("111111", start + i));
+    expect(guesses).toEqual([true, true, true, true, true, false]);
+    // A different guessed code is a different key: unaffected by the lockout above.
+    expect(codeLimiter.allow("222222", start + 6)).toBe(true);
+    // Once the window has fully slid past, "111111" is guessable again — the correct guest still
+    // gets through once the lockout window ends, it just can't be used to brute-force faster.
+    expect(codeLimiter.allow("111111", start + 60_001)).toBe(true);
+  });
+});
+
 describe("clientIpFromHeaders", () => {
   it("trusts X-Real-IP over X-Forwarded-For when both are present", () => {
     const headers = new Headers({ "x-real-ip": "203.0.113.9", "x-forwarded-for": "198.51.100.1" });
