@@ -25,6 +25,8 @@ The MVP supports:
 
 Do not introduce additional frameworks or dependencies unless required and justified.
 
+`next` is pinned to a specific minor (`^16.5.3`), not `"latest"`: version `16.4.2` had an upstream bug where its implicit `/_global-error` and `/_not-found` pages crashed during `next build` (`TypeError: Cannot read properties of null (reading 'useContext')` inside Next's internal `LayoutRouter`), fixed upstream by `16.5.3`. `src/app/global-error.tsx` and `src/app/not-found.tsx` exist so the app always has its own version of these routes instead of relying on Next's synthesized ones.
+
 ## Engineering Principles
 
 1. Inspect the existing codebase before modifying files.
