@@ -1,0 +1,61 @@
+{
+  "provider": "elevenlabs",
+  "outputFormat": "mp3_44100_128",
+  "promptInfluence": 0.55,
+  "items": [
+    {
+      "key": "draw",
+      "duration": 0.5,
+      "volume": 0.6,
+      "text": "A single tactical playing card snapped quickly off the top of a deck and set down face up, crisp dry paper flick, no speech, no vocals"
+    },
+    {
+      "key": "play",
+      "duration": 0.6,
+      "volume": 0.7,
+      "text": "A playing card struck down firmly onto a table in one sharp decisive motion, confident card slap, no speech, no vocals"
+    },
+    {
+      "key": "stay",
+      "duration": 0.7,
+      "volume": 0.55,
+      "text": "A single calm low marimba note settling into silence, a confident pause chime, no speech, no vocals"
+    },
+    {
+      "key": "bust",
+      "duration": 1.3,
+      "volume": 0.85,
+      "text": "Short dramatic glass shatter crash layered with a deep orchestral stab, sudden card game bust impact, no speech, no vocals"
+    },
+    {
+      "key": "flip7",
+      "duration": 2,
+      "volume": 0.8,
+      "text": "Triumphant short brass and cymbal swell with a sharp card fan whoosh, victorious card game sting, no speech, no vocals"
+    },
+    {
+      "key": "unlucky7",
+      "duration": 0.9,
+      "volume": 0.65,
+      "text": "A quick riffle of several playing cards swept clean off a table in one motion, sharp reset whoosh, no speech, no vocals"
+    },
+    {
+      "key": "steal-swap",
+      "duration": 0.8,
+      "volume": 0.65,
+      "text": "Two playing cards exchanged in a quick sleight of hand snap, sly card trick swish, no speech, no vocals"
+    },
+    {
+      "key": "turn",
+      "duration": 0.6,
+      "volume": 0.6,
+      "text": "Short bright double tap notification bell, clear turn alert chime, no speech, no vocals"
+    },
+    {
+      "key": "brutal-strike",
+      "duration": 1,
+      "volume": 0.8,
+      "text": "Heavy dramatic drum hit layered with a dark metallic clang, aggressive strike impact, no speech, no vocals"
+    }
+  ]
+}

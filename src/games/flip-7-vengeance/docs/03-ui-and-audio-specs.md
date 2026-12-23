@@ -32,14 +32,14 @@ PRD menyebut "Audio & VO Dispatcher ... reuse penuh" tetapi tidak merinci event 
 
 | Event Flip 7 | SFX | Sumber berkas |
 | --- | --- | --- |
-| HIT (kartu masuk baris pemain) | `draw` | **Sudah disalin** dari `card-draw.mp3` Nine Lives → `public/audio/flip-7-vengeance/sfx/draw.mp3` |
-| Kartu Action/Modifier dipasang ke meja | `play` | **Sudah disalin** dari `card-play.mp3` Nine Lives → `public/audio/flip-7-vengeance/sfx/play.mp3` |
-| STAY | sfx baru (mis. tanda tunggu) | Dibuat di Fase 4 TASKS (lihat `sfx-pack.json` milik Flip 7 sendiri) |
-| BUST | sfx baru | idem |
-| Flip 7 / menang ronde | sfx baru | idem |
-| Unlucky 7 (bersihkan baris) | sfx baru | idem |
-| Steal / Swap selesai | sfx baru | idem |
-| Giliran pemain / pilih target | sfx baru | idem |
-| Brutal Strike (`-15` ke lawan) | sfx baru | idem |
+| HIT (kartu masuk baris pemain) | `draw` | `public/audio/flip-7-vengeance/sfx/draw.mp3` (sebelumnya disalin dari `card-draw.mp3` Nine Lives; sudah diganti dengan audio asli) |
+| Kartu Action/Modifier dipasang ke meja | `play` | `public/audio/flip-7-vengeance/sfx/play.mp3` (sebelumnya disalin dari `card-play.mp3` Nine Lives; sudah diganti dengan audio asli) |
+| STAY | `stay` | `public/audio/flip-7-vengeance/sfx/stay.mp3` |
+| BUST | `bust` | `public/audio/flip-7-vengeance/sfx/bust.mp3` |
+| Flip 7 / menang ronde | `flip7` | `public/audio/flip-7-vengeance/sfx/flip7.mp3` |
+| Unlucky 7 (bersihkan baris) | `unlucky7` | `public/audio/flip-7-vengeance/sfx/unlucky7.mp3` |
+| Steal / Swap selesai | `steal-swap` | `public/audio/flip-7-vengeance/sfx/steal-swap.mp3` |
+| Giliran pemain / pilih target | `turn` | `public/audio/flip-7-vengeance/sfx/turn.mp3` |
+| Brutal Strike (`-15` ke lawan) | `brutal-strike` | `public/audio/flip-7-vengeance/sfx/brutal-strike.mp3` |
 
-Sisanya (belum ada audio) dibuat lewat `sfx-pack.json` khusus Flip 7 dan skrip generator sendiri (meniru pola `scripts/generate-nine-lives-sfx.mjs` → `npm run sfx:generate`, bukan dipanggil lintas game — setiap game tetap *self-contained* dengan skrip dan `package.json` key sendiri, mis. `sfx:generate:flip7`). Tidak ada VO/narator diperlukan untuk Flip 7.
+Semua sembilan file di atas sudah digenerate dengan ElevenLabs Sound Effects lewat `sfx-pack.json` khusus Flip 7 (`src/games/flip-7-vengeance/sfx/sfx-pack.json`) dan skrip generator sendiri (`scripts/generate-flip-7-vengeance-sfx.mjs` → `npm run sfx:generate:flip7`, meniru pola `scripts/generate-nine-lives-sfx.mjs`, tidak dipanggil lintas game — setiap game tetap *self-contained* dengan skrip dan `package.json` key sendiri). File audionya sudah ada; `ui/sfx.ts`/`ui/table-sounds.ts` yang memutarnya masih pekerjaan Fase 3. Tidak ada VO/narator diperlukan untuk Flip 7.
