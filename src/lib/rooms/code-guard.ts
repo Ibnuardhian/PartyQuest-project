@@ -1,6 +1,6 @@
 import { headers } from "next/headers";
 import { apiError } from "@/lib/api";
-import { RateLimiter } from "@/lib/rate-limit";
+import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
 import { findRoomByCode, isActiveMember, type RoomRow } from "@/lib/rooms/repository";
 
 /**
@@ -14,17 +14,9 @@ const MISS_WINDOW_MS = 10 * 60_000;
 const missesByGuest = new RateLimiter(8, MISS_WINDOW_MS);
 const missesByIp = new RateLimiter(20, MISS_WINDOW_MS);
 
-/** The client address as our own proxy saw it: Vercel's x-real-ip, else the last X-Forwarded-For hop (the one Nginx appended; earlier entries come from the client and can be forged). */
-export function clientIp(forwardedFor: string | null, realIp: string | null) {
-  if (realIp?.trim()) return realIp.trim();
-  const hops = forwardedFor?.split(",").map((hop) => hop.trim()).filter(Boolean) ?? [];
-  return hops.at(-1) ?? null;
-}
-
 async function requestIp() {
   try {
-    const list = await headers();
-    return clientIp(list.get("x-forwarded-for"), list.get("x-real-ip"));
+    return clientIpFromHeaders(await headers());
   } catch {
     return null;
   }
@@ -44,8 +36,8 @@ export async function findRoomForCode(code: string, options: RoomLookupOptions):
   const ip = await requestIp();
   const keys: Array<[RateLimiter, string]> = [];
   if (options.userId) keys.push([missesByGuest, `guest:${options.userId}`]);
-  if (ip) keys.push([missesByIp, `ip:${ip}`]);
-  const limited = keys.some(([limiter, key]) => limiter.isLimited(key));
+  if (ip) keys.push([missesByIp, `ip:${ip}`]); // clientIpFromHeaders always returns a string ("local" when unknown), so this is never skipped
+  const limited = keys.some(([limiter, key]) => !limiter.peek(key));
   const room = await findRoomByCode(code);
   if (!room) {
     for (const [limiter, key] of keys) limiter.allow(key);

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { clientIp } from "@/lib/rooms/code-guard";
 import { INVITE_KEY_PATTERN, inviteKey, isValidInviteKey } from "@/lib/rooms/invite";
 import { invitePath } from "@/lib/room-code";
 
@@ -28,14 +27,5 @@ describe("room invite key", () => {
   it("builds the share path with the token as k", () => {
     expect(invitePath("ABC234", "a-b_c")).toBe("/room/ABC234?k=a-b_c");
     expect(invitePath("ABC234", null)).toBe("/room/ABC234");
-  });
-});
-
-describe("clientIp", () => {
-  it("prefers x-real-ip, else the last forwarded hop that our proxy appended", () => {
-    expect(clientIp("1.1.1.1, 2.2.2.2", "9.9.9.9")).toBe("9.9.9.9");
-    expect(clientIp("6.6.6.6 , 203.0.113.7", null)).toBe("203.0.113.7");
-    expect(clientIp("203.0.113.7", "  ")).toBe("203.0.113.7");
-    expect(clientIp(null, null)).toBeNull();
   });
 });

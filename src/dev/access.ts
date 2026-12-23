@@ -8,12 +8,13 @@ export type DevToolsMode = "open" | "locked" | "off";
 type Env = Record<string, string | undefined>;
 
 /**
- * Who may open /dev. Development and ENABLE_DEV_TOOLS=1 are open; a production server that sets DEV_TOOLS_PASSWORD
- * serves the pages behind that password (the sandbox runs entirely in the browser, so no game data is exposed);
- * everything else is a 404.
+ * Who may open /dev. Development is open, including with `ENABLE_DEV_TOOLS=1`. In production that
+ * flag has no effect — /dev is never password-free there, even if it leaked into the environment —
+ * so a production server either serves the pages behind DEV_TOOLS_PASSWORD (the sandbox runs
+ * entirely in the browser, so no game data is exposed) or 404s.
  */
 export function devToolsMode(env: Env = process.env): DevToolsMode {
-  if (env.NODE_ENV !== "production" || env.ENABLE_DEV_TOOLS === "1") return "open";
+  if (env.NODE_ENV !== "production") return "open";
   return env.DEV_TOOLS_PASSWORD ? "locked" : "off";
 }
 

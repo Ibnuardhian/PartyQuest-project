@@ -3,12 +3,13 @@ import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } fro
 import { requireGuest } from "@/lib/auth/require-guest";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
+import { displayNameSchema } from "@/lib/validation";
 import { renameRoomMember } from "@/lib/rooms/repository";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 export const runtime = "nodejs";
 
-const bodySchema = z.object({ displayName: z.string().trim().min(1).max(24) }).strict();
+const bodySchema = z.object({ displayName: displayNameSchema }).strict();
 const userIdSchema = z.string().uuid();
 
 /**
