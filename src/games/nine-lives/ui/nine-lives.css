@@ -166,6 +166,7 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-setup-copy .nl-quick li { align-items: center; max-width: 54ch; }
 .nl-setup .nl-room-card { gap: 0; padding: 32px 28px 28px; }
 .nl-setup .nl-room-card .gx-section { gap: 24px; }
+.nl-setup .nl-room-card .gx-section-divided { border-top: 0; }
 .nl-setup .nl-room-card .gx-heading { gap: 6px; }
 .nl-setup .nl-room-card [role="tabpanel"] { gap: 16px; }
 .nl-setup .nl-room-card [role="tabpanel"] form { display: flex; flex-direction: column; gap: 16px; }
