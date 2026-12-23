@@ -13,7 +13,7 @@ export const FLIP_7_BONUS = 15;
 /** Short rules text for the in-game "Aturan Singkat" sheet (docs/02, docs/05 task 2.2), reused by the phone UI. */
 export const QUICK_RULES = [
   "Giliran: Tarik Kartu (HIT) untuk menambah satu kartu angka, atau Berhenti (STAY) untuk berhenti di baris kamu ronde ini.",
-  "Kartu angka kembar membuatmu Meledak (BUST) dan kehilangan skor ronde — kecuali Unlucky 7 (membersihkan barismu) dan Lucky 13 (boleh dua kali).",
+  "Kartu angka kembar membuatmu Meledak (BUST) dan kehilangan skor ronde, kecuali Unlucky 7 (membersihkan barismu) dan Lucky 13 (boleh dua kali).",
   "The Zero mengunci skor ronde ke 0 dan melarang STAY; kamu wajib terus HIT sampai berhenti dengan cara lain.",
   "Negative Modifier dan kartu Action (Just One More, Flip Four, Swap, Steal, Discard) langsung dieksekusi ke target saat ditarik.",
   "Kumpulkan 7 kartu angka (Flip 7) untuk bonus +15 dan mengakhiri ronde seketika.",
