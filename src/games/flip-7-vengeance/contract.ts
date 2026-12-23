@@ -127,12 +127,24 @@ export interface Flip7PublicState {
   topDiscard: Card | null;
   /** Set once at GAME_OVER; null while the game is still running. */
   winnerId: string | null;
+  /**
+   * Non-null only while a Sudden Death decider is in progress ([F2]): the ids of the players who tied for the
+   * highest total score the round the target was first reached. The next round is still a normal round for
+   * everyone, but only these contenders' round score decides the winner; a repeat tie keeps this list (narrowed
+   * to just the players still tied) and plays another decider round.
+   */
+  suddenDeathContenderIds: string[] | null;
   /** Non-null while a Negative Modifier or Action card needs a target (or further target) picked; phase mirrors `step`. */
   pendingAction: PendingAction | null;
   /** Non-null only in `PENDING_BRUTAL_FLIP7_CHOICE`: the player who just reached Flip 7 under Brutal Mode. */
   pendingBrutalFlip7: { playerId: string } | null;
-  /** Set while a Just One More's forced draw (and anything it triggers) is still resolving; that player becomes STAY once everything settles, unless they Busted, hit Flip 7, or are holding The Zero ([F5]). */
-  justOneMoreTargetId: string | null;
+  /**
+   * One entry per Just One More forced draw still resolving this episode (appended, never overwritten, so a
+   * Just One More that triggers another nested or queued Just One More doesn't lose the earlier target): each
+   * listed player becomes STAY once everything settles, unless they Busted, hit Flip 7, or are holding The Zero
+   * ([F5]). Empty while none are pending.
+   */
+  justOneMoreTargetIds: string[];
   /** Modifier/Action cards drawn mid-Flip-Four, waiting their turn to be resolved one at a time after the forced draws finish ([F4]). */
   deferredQueue: DeferredQueueItem[];
   /** Last resolved event, for the Last Action Banner (docs/05 task 2.1); null before anything has happened. */

@@ -93,8 +93,8 @@ describe("hit", () => {
       state = hit(state, "p1");
     }
     expect(state.public.phase).toBe("ROUND_OVER");
-    expect(state.public.players[0].roundScore).toBe(15);
-    expect(state.public.players[0].totalScore).toBe(15);
+    expect(state.public.players[0].roundScore).toBe(29); // floor(29/2)=14, +15 bonus = 29
+    expect(state.public.players[0].totalScore).toBe(29);
   });
 
   it("ends the round once every player is STAY or BUST", () => {

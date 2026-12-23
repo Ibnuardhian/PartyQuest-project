@@ -163,7 +163,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     </div>}
 
     {pub.phase === "ROUND_OVER" && <div className="f7v-actions">
-      <p className="f7v-state" role="status">Ronde selesai. Lanjut ke ronde berikutnya saat semua siap.</p>
+      <p className="f7v-state" role="status">Ronde selesai. Siapa saja boleh melanjutkan ke ronde berikutnya.</p>
       <GameButton wide disabled={busy} onClick={() => void send({ type: "next-round" })}>Ronde Berikutnya</GameButton>
     </div>}
 

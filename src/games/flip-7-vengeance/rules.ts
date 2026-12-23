@@ -1,10 +1,9 @@
 /**
  * Scoring and card-effect rules, full Phase 1 scope (Standard and Brutal Mode). Rules: docs/02 §2-3.
  *
- * Deviation (not covered by the PRD, documented here instead of a new open question since it only
- * affects the DIV_2 card's exact arithmetic): DIV_2 halves the round subtotal (floor) one more time,
- * applied after the fixed round ÷2 step and after the flat-amount modifiers (-2/-4/.../-10) subtract.
- * Modifiers apply in the order they were drawn (attached).
+ * Deviation (not covered by the PRD, documented here instead of a new open question since it only affects the
+ * DIV_2 card's exact arithmetic): every attached Negative Modifier, DIV_2 included, applies in the order it was
+ * drawn (attached) on top of the fixed round ÷2 step, so e.g. `[DIV_2, -4]` and `[-4, DIV_2]` score differently.
  */
 
 import type { ModifierEffect, NumberCard, PendingActionType, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
@@ -59,25 +58,30 @@ export function roundScore(numberCards: readonly NumberCard[], modifierEffects: 
     if (!brutalMode) return 0;
     return applyModifiers(0, modifierEffects);
   }
-  if (isFlip7(numberCards)) return FLIP_7_BONUS;
-  if (hasZeroLock(numberCards)) {
+  const flip7 = isFlip7(numberCards);
+  if (hasZeroLock(numberCards) && !flip7) {
     // Standard: locked at 0 outright. Brutal: locked at 0 base, but still reduced by attached modifiers.
     return brutalMode ? applyModifiers(0, modifierEffects) : 0;
   }
-  const subtotal = applyModifiers(Math.floor(numberSum(numberCards) / 2), modifierEffects);
+  // Flip 7 is a +15 bonus on top of the normal formula (docs/02 §3's "Bonus Flip 7"), not a replacement for it;
+  // reaching it also lifts The Zero's lock (docs/02 §3 "kecuali Flip 7"), so the normal formula runs either way.
+  const subtotal = applyModifiers(Math.floor(numberSum(numberCards) / 2), modifierEffects) + (flip7 ? FLIP_7_BONUS : 0);
   return brutalMode ? subtotal : Math.max(0, subtotal);
 }
 
 /**
  * True when adding `incoming` to `existing` busts the player: a duplicate number value, except Unlucky 7
- * (never busts; it clears the row instead, handled by the engine) and a second copy of value 13 while
- * Lucky 13 is in play (a third 13 does bust). Docs/02 §1-2.
+ * (never busts; it clears the row instead, handled by the engine) and a second copy of value 13 when the
+ * Lucky 13 card itself is one of the two 13s involved (a third 13 always busts, Lucky 13 or not). Docs/02 §1-2.
  */
 export function wouldBust(existing: readonly NumberCard[], incoming: NumberCard): boolean {
   if (incoming.special === "UNLUCKY_7") return false;
   const duplicateCount = existing.filter((card) => card.value === incoming.value).length;
   if (duplicateCount === 0) return false;
-  if (incoming.value === 13) return duplicateCount >= 2;
+  if (incoming.value === 13 && duplicateCount === 1) {
+    const luckyInPlay = incoming.special === "LUCKY_13" || existing.some((card) => card.value === 13 && card.special === "LUCKY_13");
+    if (luckyInPlay) return false;
+  }
   return true;
 }
 
@@ -90,12 +94,13 @@ export function validModifierTargets(players: readonly PlayerPublicState[], brut
 /**
  * Players eligible as an Action card's target: anyone not BUST, STAY included (docs/02 §2.2), regardless
  * of game mode. Steal's target must be an opponent ("lawan"); the other four Action kinds allow self-targeting.
- * DISCARD additionally requires the target to hold a card: picking a target then stalls on an empty
- * card-choice step with nothing to select and no way to resolve it.
+ * Steal/Swap/Discard each additionally require the target to actually hold the kind of card they move: picking
+ * a target with nothing to pick from stalls the pending card-choice step with no way to resolve it.
  */
 export function validActionTargets(players: readonly PlayerPublicState[], type: PendingActionType, actorId: string): string[] {
   const nonBust = players.filter((player) => player.status !== "BUST");
-  if (type === "STEAL") return nonBust.filter((player) => player.id !== actorId).map((player) => player.id);
+  if (type === "STEAL") return nonBust.filter((player) => player.id !== actorId && player.numberCards.length > 0).map((player) => player.id);
+  if (type === "SWAP") return nonBust.filter((player) => player.numberCards.length > 0).map((player) => player.id);
   if (type === "DISCARD") return nonBust.filter((player) => player.numberCards.length + player.modifiers.length > 0).map((player) => player.id);
   return nonBust.map((player) => player.id);
 }

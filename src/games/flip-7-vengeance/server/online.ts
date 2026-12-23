@@ -8,6 +8,7 @@ import {
   hit,
   pickTargetCard,
   pickTargetPlayer,
+  randomSeatOrder,
   restartGame,
   stay,
   startNextRound,
@@ -53,8 +54,10 @@ function restoreState(session: StoredSession): Flip7EngineState {
   return session.secretState as Flip7EngineState;
 }
 
+/** The platform keeps `room_members.is_alive` in sync from `players[].alive`; nobody is knocked out in Flip 7 (everyone stays seated after a BUST/STAY). */
 function toStored(state: Flip7EngineState): { publicState: NewRound["publicState"]; secretState: Flip7EngineState } {
-  return { publicState: state.public as unknown as NewRound["publicState"], secretState: state };
+  const publicState = { ...state.public, players: state.public.players.map((player) => ({ ...player, alive: true })) };
+  return { publicState: publicState as unknown as NewRound["publicState"], secretState: state };
 }
 
 export const flip7VengeanceOnline: OnlineGameServer = {
@@ -73,7 +76,8 @@ export const flip7VengeanceOnline: OnlineGameServer = {
   },
 
   createRound(members, settings) {
-    const state = createGame(members.map((member) => ({ id: member.userId, name: member.displayName })), settings as Flip7Settings);
+    const seats = randomSeatOrder(members.map((member) => ({ id: member.userId, name: member.displayName })));
+    const state = createGame(seats, settings as Flip7Settings);
     const stored = toStored(state);
     return { publicState: stored.publicState, secretState: stored.secretState, playerPrivate: members.map((member) => ({ playerId: member.userId })) };
   },
@@ -90,6 +94,10 @@ export const flip7VengeanceOnline: OnlineGameServer = {
       if (parsed.data.type === "pick-target-card") return toStored(pickTargetCard(state, ctx.userId, parsed.data.targetPlayerId, parsed.data.cardId));
       if (parsed.data.type === "choose-flip7-bonus") return toStored(chooseFlip7Bonus(state, ctx.userId, parsed.data.mode, parsed.data.targetPlayerId));
       if (parsed.data.type === "restart-game") return toStored(restartGame(state));
+      // next-round is retryable (anyone may advance once the round is over), so a retry that lands after
+      // another player's call already started the next round must not surface "Ronde belum selesai" to the
+      // second phone: the round has already moved on, so treat it as the no-op success it effectively is.
+      if (state.public.phase !== "ROUND_OVER") return toStored(state);
       return toStored(startNextRound(state));
     } catch (error) {
       if (error instanceof Flip7RuleError) throw new OnlineGameError(409, "invalid_action", error.message);

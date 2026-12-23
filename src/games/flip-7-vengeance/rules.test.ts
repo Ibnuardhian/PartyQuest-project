@@ -37,17 +37,29 @@ describe("roundScore (Standard Mode, docs/02 §3)", () => {
     expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", false)).toBe(0); // floor(3/2)=1, 1-10 -> floored to 0
   });
 
-  it("applies DIV_2 as one more halving (floored) after the flat modifiers", () => {
+  it("applies DIV_2 as one more halving (floored) on top of the round ÷2 step", () => {
     expect(roundScore([num(8), num(9)], ["DIV_2"], "ACTIVE", false)).toBe(4); // floor(17/2)=8, floor(8/2)=4
+  });
+
+  it("applies every modifier, DIV_2 included, strictly in draw order, so the two orders score differently", () => {
+    // floor(17/2)=8; DIV_2 first: floor(8/2)=4, then -4 => 0 (floored at 0 in Standard Mode, would be -4 otherwise)
+    expect(roundScore([num(8), num(9)], ["DIV_2", "-4"], "ACTIVE", false)).toBe(0);
+    // -4 first: 8-4=4, then DIV_2: floor(4/2)=2
+    expect(roundScore([num(8), num(9)], ["-4", "DIV_2"], "ACTIVE", false)).toBe(2);
   });
 
   it("locks the round score to 0 while The Zero sits in the row, Flip 7 aside", () => {
     expect(roundScore([num(0, "ZERO"), num(12)], ["-2"], "ACTIVE", false)).toBe(0);
   });
 
-  it("scores the Flip 7 bonus instead of the normal formula once 7 cards are collected", () => {
+  it("adds the Flip 7 bonus on top of the normal formula once 7 cards are collected (docs/02 §3: a bonus, not a replacement)", () => {
     const seven = [num(1), num(2), num(3), num(4), num(5), num(6), num(8)];
-    expect(roundScore(seven, ["-2"], "ACTIVE", false)).toBe(15);
+    expect(roundScore(seven, ["-2"], "ACTIVE", false)).toBe(27); // floor(29/2)=14, -2=12, +15 bonus = 27
+  });
+
+  it("lets Flip 7 override The Zero's lock: the normal formula plus the bonus runs instead of locking to 0", () => {
+    const sevenWithZero = [num(0, "ZERO"), num(1), num(2), num(3), num(4), num(5), num(6)];
+    expect(roundScore(sevenWithZero, [], "ACTIVE", false)).toBe(25); // floor(21/2)=10, +15 bonus = 25
   });
 
   it("always scores 0 for a BUSTed player, ignoring their leftover cards and modifiers", () => {
@@ -93,6 +105,12 @@ describe("validModifierTargets / validActionTargets (docs/02 §2.2, §3)", () =>
     const withEmptyHand = [player("p1", "ACTIVE", [num(5)]), player("p2", "ACTIVE")];
     expect(validActionTargets(withEmptyHand, "DISCARD", "p1")).toEqual(["p1"]);
   });
+
+  it("STEAL and SWAP also exclude a non-BUST player with no number card to move, so neither stalls on an empty pick", () => {
+    const mixedHands = [player("p1", "ACTIVE", [num(5)]), player("p2", "ACTIVE"), player("p3", "ACTIVE", [num(9)])];
+    expect(validActionTargets(mixedHands, "STEAL", "p1")).toEqual(["p3"]); // excludes the actor (no card) and p2 (no card)
+    expect(validActionTargets(mixedHands, "SWAP", "p1")).toEqual(["p1", "p3"]); // Swap allows self-targeting
+  });
 });
 
 describe("wouldBust (docs/02 §2.3, §1 Unlucky 7 / Lucky 13)", () => {
@@ -108,5 +126,9 @@ describe("wouldBust (docs/02 §2.3, §1 Unlucky 7 / Lucky 13)", () => {
   it("allows a second copy of 13 (Lucky 13) but busts on a third", () => {
     expect(wouldBust([num(13)], num(13, "LUCKY_13"))).toBe(false);
     expect(wouldBust([num(13), num(13, "LUCKY_13")], num(13))).toBe(true);
+  });
+
+  it("busts on a second ordinary 13 when Lucky 13 isn't one of the two 13s involved", () => {
+    expect(wouldBust([num(13)], num(13))).toBe(true);
   });
 });

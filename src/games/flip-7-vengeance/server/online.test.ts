@@ -28,7 +28,16 @@ describe("Flip 7: Vengeance online adapter", () => {
     const session = newSession();
     expect(pub(session).targetScore).toBe(200);
     expect(pub(session).brutalMode).toBe(false);
-    expect(pub(session).players.map((player) => player.id)).toEqual(ids);
+    // Round 1 seats everyone in a random order (randomSeatOrder), so compare the seated set, not the order.
+    expect(pub(session).players.map((player) => player.id).slice().sort()).toEqual([...ids].sort());
+  });
+
+  it("seats every new round in a random order, not the lobby's member order", () => {
+    const orders = new Set<string>();
+    for (let round = 0; round < 40; round += 1) {
+      orders.add(pub(newSession()).players.map((player) => player.id).join(","));
+    }
+    expect(orders.size).toBeGreaterThan(1);
   });
 
   it("rejects settings outside the allowed target scores", () => {
@@ -105,8 +114,8 @@ describe("Flip 7: Vengeance online adapter", () => {
   it("only lets the pending action's actor answer a target card pick (DISCARD)", () => {
     const session = newSession();
     const state = restore(session);
-    const players = state.public.players.map((player, index) =>
-      index === 1 ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "n9", value: 9, special: null }, ...player.numberCards] } : player,
+    const players = state.public.players.map((player) =>
+      player.id === ids[1] ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "n9", value: 9, special: null }, ...player.numberCards] } : player,
     );
     const forced: Flip7EngineState = {
       ...state,

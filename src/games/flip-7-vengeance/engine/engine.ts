@@ -47,7 +47,23 @@ function topDiscard(discardPile: readonly Card[]): Card | null {
   return discardPile.length > 0 ? discardPile[discardPile.length - 1] : null;
 }
 
-/** Deals a fresh game: shuffles the deck, seats players in the given order, and starts round 1 (first player by seat order; docs/README.md F3 says later rounds start with the previous winner). */
+function cryptoRandom(): number {
+  const sample = new Uint32Array(1);
+  globalThis.crypto.getRandomValues(sample);
+  return sample[0]! / 0x1_0000_0000;
+}
+
+/**
+ * The first round starts in a random seat order, not lobby order (docs/02 §4 [F3], AGENTS.md's platform-wide
+ * "fresh random order" convention, same as Nine Lives' `randomSeatOrder`). The adapter's `createRound` applies
+ * this before `createGame`; `createGame` itself always seats players in the order it's given, so engine tests
+ * stay deterministic.
+ */
+export function randomSeatOrder<T>(players: readonly T[], random: () => number = cryptoRandom): T[] {
+  return shuffle(players, random);
+}
+
+/** Deals a fresh game: shuffles the deck, seats players in the given order (round 1's random order is `randomSeatOrder`'s job, applied by the caller), and starts round 1 (first player by seat order; docs/README.md F3 says later rounds start with the previous winner). */
 export function createGame(
   players: ReadonlyArray<{ id: string; name: string }>,
   settings: Flip7Settings = { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE },
@@ -66,9 +82,10 @@ export function createGame(
       discardPileCount: 0,
       topDiscard: null,
       winnerId: null,
+      suddenDeathContenderIds: null,
       pendingAction: null,
       pendingBrutalFlip7: null,
-      justOneMoreTargetId: null,
+      justOneMoreTargetIds: [],
       deferredQueue: [],
       lastAction: null,
     },
@@ -116,9 +133,11 @@ function roundShouldEnd(players: readonly PlayerPublicState[]): boolean {
 }
 
 /**
- * Scores the finished round, adds it to each player's total, and checks the target score (docs/README.md F2: ties
- * settle by that round's score only). `override` lets `chooseFlip7Bonus` redirect the Flip 7 bonus from +15 self
- * to -15 on a chosen opponent in Brutal Mode, after the base scores (including the self +15) are computed.
+ * Scores the finished round, adds it to each player's total, and decides the winner (docs/02 §3: the highest
+ * TOTAL score wins among everyone who reached the target this round; a true tie plays a Sudden Death decider,
+ * docs/README.md F2, where only the tied contenders' round score for that one decider round counts). `override`
+ * lets `chooseFlip7Bonus` redirect the Flip 7 bonus from +15 self to -15 on a chosen opponent in Brutal Mode,
+ * after the base scores (including the self +15) are computed.
  */
 function finishRound(state: Flip7EngineState, override?: (scored: PlayerPublicState[]) => PlayerPublicState[]): Flip7EngineState {
   let scored = state.public.players.map((player) => {
@@ -126,16 +145,43 @@ function finishRound(state: Flip7EngineState, override?: (scored: PlayerPublicSt
     return { ...player, roundScore: score, totalScore: player.totalScore + score };
   });
   if (override) scored = override(scored);
-  const qualifiers = scored.filter((player) => player.totalScore >= state.public.targetScore);
+
   let winnerId: string | null = null;
-  if (qualifiers.length === 1) winnerId = qualifiers[0].id;
-  else if (qualifiers.length > 1) {
-    const best = Math.max(...qualifiers.map((player) => player.roundScore));
-    const leaders = qualifiers.filter((player) => player.roundScore === best);
+  let nextContenderIds: string[] | null = null;
+  const contenderIds = state.public.suddenDeathContenderIds;
+  if (contenderIds) {
+    // Sudden Death decider: everyone still plays the round normally, but only the recorded contenders are
+    // eligible, and only this round's own score decides among them (docs/README.md F2), regardless of anyone
+    // else's total score this round.
+    const contenders = scored.filter((player) => contenderIds.includes(player.id));
+    const best = Math.max(...contenders.map((player) => player.roundScore));
+    const leaders = contenders.filter((player) => player.roundScore === best);
     if (leaders.length === 1) winnerId = leaders[0].id;
-    // A true tie keeps winnerId null; startNextRound plays the Sudden Death round (docs/README.md F2).
+    else nextContenderIds = leaders.map((player) => player.id); // still tied: another decider round among just them.
+  } else {
+    const qualifiers = scored.filter((player) => player.totalScore >= state.public.targetScore);
+    if (qualifiers.length === 1) winnerId = qualifiers[0].id;
+    else if (qualifiers.length > 1) {
+      const best = Math.max(...qualifiers.map((player) => player.totalScore));
+      const leaders = qualifiers.filter((player) => player.totalScore === best);
+      if (leaders.length === 1) winnerId = leaders[0].id;
+      else nextContenderIds = leaders.map((player) => player.id); // a true tie at the target: Sudden Death.
+    }
   }
-  return { ...state, public: { ...state.public, players: scored, phase: winnerId ? "GAME_OVER" : "ROUND_OVER", winnerId, pendingAction: null, pendingBrutalFlip7: null, justOneMoreTargetId: null, deferredQueue: [] } };
+  return {
+    ...state,
+    public: {
+      ...state.public,
+      players: scored,
+      phase: winnerId ? "GAME_OVER" : "ROUND_OVER",
+      winnerId,
+      suddenDeathContenderIds: nextContenderIds,
+      pendingAction: null,
+      pendingBrutalFlip7: null,
+      justOneMoreTargetIds: [],
+      deferredQueue: [],
+    },
+  };
 }
 
 function syncPileCounts(state: Flip7EngineState): Flip7EngineState {
@@ -179,11 +225,10 @@ function applyNumberDraw(state: Flip7EngineState, recipientIndex: number, card: 
   return { state: next, outcome };
 }
 
-/** Ends the current pending-action episode: applies the Just One More forced-STAY (unless exempt), then resumes the main turn or ends the round. */
+/** Ends the current pending-action episode: applies every still-pending Just One More forced-STAY (unless exempt), then resumes the main turn or ends the round. */
 function finishPendingChain(state: Flip7EngineState): Flip7EngineState {
   let working = state;
-  const targetId = working.public.justOneMoreTargetId;
-  if (targetId) {
+  for (const targetId of working.public.justOneMoreTargetIds) {
     const { player, index } = requirePlayer(working, targetId);
     const exempt = player.status === "BUST" || hasZeroLock(player.numberCards as NumberCard[]) || isFlip7(player.numberCards as NumberCard[]);
     if (!exempt) {
@@ -191,8 +236,8 @@ function finishPendingChain(state: Flip7EngineState): Flip7EngineState {
       players[index] = { ...player, status: "STAY" };
       working = { ...working, public: { ...working.public, players } };
     }
-    working = { ...working, public: { ...working.public, justOneMoreTargetId: null } };
   }
+  working = { ...working, public: { ...working.public, justOneMoreTargetIds: [] } };
   return finalizeTurn(working);
 }
 
@@ -208,8 +253,19 @@ function finalizeTurn(state: Flip7EngineState): Flip7EngineState {
   return { ...state, public: { ...state.public, phase: "DRAWING", pendingAction: null, currentPlayerIndex: advance ?? state.public.currentPlayerIndex } };
 }
 
-/** Pops the next deferred Flip Four card (if any) and begins resolving it; otherwise the episode is done. */
+/**
+ * Pops the next deferred Flip Four card (if any) and begins resolving it; otherwise the episode is done.
+ * If the round should already end (a Flip 7, or everyone's STAY/BUST) — e.g. a queued Steal/Swap just pushed
+ * someone to 7 cards — stop draining the backlog instead of resolving more Action cards against a round
+ * that's already over ("Ronde berakhir seketika" applies here too, docs/02 §2.2.4); any cards still queued
+ * are cancelled unresolved, same as mid-Flip-Four's own cancellation, so the deck stays at 108 cards.
+ */
 function advanceDeferredOrFinish(state: Flip7EngineState): Flip7EngineState {
+  if (roundShouldEnd(state.public.players)) {
+    let working = state;
+    for (const item of working.public.deferredQueue) working = discardUnresolved(working, item.card);
+    return finishPendingChain({ ...working, public: { ...working.public, deferredQueue: [], pendingAction: null } });
+  }
   const [head, ...rest] = state.public.deferredQueue;
   if (!head) return finishPendingChain({ ...state, public: { ...state.public, pendingAction: null } });
   const withoutHead: Flip7EngineState = { ...state, public: { ...state.public, deferredQueue: rest, pendingAction: null } };
@@ -322,14 +378,14 @@ function resolveJustOneMore(state: Flip7EngineState, actorId: string, targetPlay
   const card = drawn.card;
   let next: Flip7EngineState = { ...drawn.state, public: { ...drawn.state.public, pendingAction: null } };
   if (card.kind === "MODIFIER" || card.kind === "ACTION") {
-    next = { ...next, public: { ...next.public, justOneMoreTargetId: targetPlayerId } };
+    next = { ...next, public: { ...next.public, justOneMoreTargetIds: [...next.public.justOneMoreTargetIds, targetPlayerId] } };
     return beginAction(next, targetPlayerId, card);
   }
   const result = applyNumberDraw(next, targetIndex, card as NumberCard);
   next = bumpLastAction(result.state, "JUST_ONE_MORE", actorId, targetPlayerId, card);
   // Exception: drawing The Zero via Just One More does not force STAY (docs/02 §1, [F5]).
   if (result.outcome === "ZERO") return advanceDeferredOrFinish(next);
-  next = { ...next, public: { ...next.public, justOneMoreTargetId: targetPlayerId } };
+  next = { ...next, public: { ...next.public, justOneMoreTargetIds: [...next.public.justOneMoreTargetIds, targetPlayerId] } };
   return advanceDeferredOrFinish(next);
 }
 
@@ -402,7 +458,7 @@ export function pickTargetPlayer(state: Flip7EngineState, actorId: string, targe
       ? pending.type === "MODIFIER"
         ? validModifierTargets(state.public.players, state.public.brutalMode)
         : validActionTargets(state.public.players, pending.type, pending.actorId)
-      : state.public.players.filter((player) => player.status !== "BUST").map((player) => player.id);
+      : validActionTargets(state.public.players, pending.type, pending.actorId).filter((id) => id !== pending.firstPlayerId);
   if (!validTargets.includes(targetPlayerId)) fail("Target pemain tidak sah.");
   return resolvePlayerPick(state, pending, targetPlayerId);
 }
@@ -443,7 +499,16 @@ export function chooseFlip7Bonus(state: Flip7EngineState, playerId: string, mode
 export function restartGame(state: Flip7EngineState): Flip7EngineState {
   return {
     ...state,
-    public: { ...state.public, phase: "GAME_OVER", winnerId: null, pendingAction: null, pendingBrutalFlip7: null, justOneMoreTargetId: null, deferredQueue: [] },
+    public: {
+      ...state.public,
+      phase: "GAME_OVER",
+      winnerId: null,
+      suddenDeathContenderIds: null,
+      pendingAction: null,
+      pendingBrutalFlip7: null,
+      justOneMoreTargetIds: [],
+      deferredQueue: [],
+    },
   };
 }
 
@@ -466,7 +531,7 @@ export function startNextRound(state: Flip7EngineState, random: () => number = M
       topDiscard: null,
       pendingAction: null,
       pendingBrutalFlip7: null,
-      justOneMoreTargetId: null,
+      justOneMoreTargetIds: [],
       deferredQueue: [],
       lastAction: { seq: (state.public.lastAction?.seq ?? 0) + 1, kind: "NEW_ROUND", byPlayerId: startPlayerId, targetPlayerId: null, secondTargetPlayerId: null, card: null },
     },
