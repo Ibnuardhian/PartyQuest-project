@@ -45,7 +45,9 @@ PRD menulis "reuse penuh" dari Nine Lives untuk beberapa komponen, tetapi saat P
 
 **v1 selesai dan terbukti bisa dimainkan (10 Desember 2026):** `contract.ts`, `deck.ts`, `rules.ts`, `engine/engine.ts` (28 tes), `server/online.ts` (adapter tanpa privasi, semua kartu terbuka), `dev/bots.ts`, `dev/flip-7-vengeance-bench.tsx` di `/dev/flip-7-vengeance`. Diverifikasi dengan klik sungguhan lewat Edge headless: beberapa ronde penuh berjalan (hit, Bust, Lucky 13, giliran bergilir, skor ronde terakumulasi ke total, ronde baru dibuka). **TV belum dibuat**: perlu alur pairing TV (`code`) yang terpisah dari alur HP dan belum diverifikasi strukturnya; jadi bench ini HP-only untuk sekarang. Delivery Gate `antislop` ada di laporan commit.
 
-Belum dikerjakan: Action card + deferred queue, Brutal Mode, adapter online sungguhan, migrasi tambahan (tidak terlihat perlu — lihat §3).
+**Fase 1 penuh selesai (108 kartu, lihat `05-implementation-tasklist.md`):** `contract.ts`/`deck.ts` punya deck resmi 108 kartu (10 kartu Action, 2 masing-masing); `rules.ts` punya skor Standard/Brutal lengkap; `engine/engine.ts` punya state machine penuh untuk Negative Modifier bertarget, kelima kartu Action (Just One More, Flip Four + deferred queue, Swap, Steal, Discard), dan pilihan bonus Flip 7 Brutal Mode (+15 sendiri / -15 lawan), dengan 51 tes Vitest (termasuk skenario F2-F5 di `engine/engine-actions.test.ts`). `server/online.ts` baru punya `brutalMode` di `Flip7Settings`/skema; intent `pick-target-player`/`pick-target-card`/`choose-flip7-bonus` BELUM disambungkan ke adapter (`applyIntent` masih hanya `hit`/`stay`/`next-round`) — akibatnya sandbox `/dev` existing akan macet begitu kartu Modifier/Action dengan lebih dari satu target sah ditarik, sampai Fase 2 menyambungkannya. Itu sesuai rencana: Fase 2 TASKS yang menyambungkan adapter online dan Fase 3 yang membangun UI picker target.
+
+Belum dikerjakan: adapter online sungguhan untuk intent baru (Fase 2), UI TV/HP (Fase 3-4), migrasi tambahan (tidak terlihat perlu — lihat §3).
 
 ## 5. Pertanyaan terbuka sebelum Fase 1 TASKS dikerjakan
 

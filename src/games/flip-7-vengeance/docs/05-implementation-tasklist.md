@@ -16,10 +16,10 @@
 
 ## Fase 1 penuh (108 kartu, setelah v1 terbukti bisa dimainkan — TASK-1.1–1.5)
 - [x] **1.1** Registrasi katalog (sudah) + konfigurasi lobi Host: `targetScore` (150|200|250, default 200), `brutalMode` (boolean, default false). *(`Flip7Settings`, `flip7SettingsSchema`/`defaultSettings` di `server/online.ts`; `RoomSettingsEditor` UI menyusul Fase 3/4 bersama layar HP/TV.)*
-- [ ] **1.2** `contract.ts` + `deck.ts`: tipe `Card`, `NumberCard`, `SpecialNumberCard` (`THE_ZERO`, `UNLUCKY_7`, `LUCKY_13`), `NegativeModifierCard`, `ActionCard`; generator 108 kartu + auto-reshuffle (TASK-1.2).
-- [ ] **1.3** `rules.ts`: skor Standard/Brutal, efek Unlucky 7, proteksi Lucky 13, kunci Zero (TASK-1.3).
-- [ ] **1.4** `engine/engine.ts`: state machine `hit`/`stay`/Negative Modifier/Just One More/Steal/Swap/Discard, deferred FIFO queue Flip Four, Stay tetap jadi target sah (TASK-1.4).
-- [ ] **1.5** Vitest skenario kritis dari PRD §3.2 dan F1–F5 (TASK-1.5).
+- [x] **1.2** `contract.ts` + `deck.ts`: tipe `Card`, `NumberCard`, `SpecialNumberCard` (`THE_ZERO`, `UNLUCKY_7`, `LUCKY_13`), `NegativeModifierCard`, `ActionCard`; generator 108 kartu + auto-reshuffle (TASK-1.2). *(10 kartu Action: 2 masing-masing dari `JUST_ONE_MORE`/`FLIP_FOUR`/`SWAP`/`STEAL`/`DISCARD`, diverifikasi ke `docs/source/PRD.md` §3.1.)*
+- [x] **1.3** `rules.ts`: skor Standard/Brutal, efek Unlucky 7, proteksi Lucky 13, kunci Zero (TASK-1.3). *(`roundScore` kini menerima `status`/`brutalMode`; `canStay`, `validModifierTargets`, `validActionTargets` baru.)*
+- [x] **1.4** `engine/engine.ts`: state machine `hit`/`stay`/Negative Modifier/Just One More/Steal/Swap/Discard, deferred FIFO queue Flip Four, Stay tetap jadi target sah (TASK-1.4). *(`pickTargetPlayer`/`pickTargetCard`/`chooseFlip7Bonus` baru; adapter online (`server/online.ts`) belum disambungkan ke intent baru ini — menyusul Fase 2.)*
+- [x] **1.5** Vitest skenario kritis dari PRD §3.2 dan F1–F5 (TASK-1.5). *(`engine/engine-actions.test.ts`, 16 tes: Just One More + chaining [F5], Flip Four + reshuffle [F4] + pembatalan saat Bust, Steal/Swap Bust, Discard, Brutal Mode (modifier ke BUST, pilihan bonus Flip 7), Sudden Death [F2], giliran pertama ronde berikutnya [F3].)*
 
 ## Fase 2: Sinkronisasi real-time dan adapter online (TASK-2.1–2.2)
 - [ ] **2.1** `server/online.ts`: tambah `game_key` ke constraint DB, sinkronisasi state, kunci input pemain lain saat ada yang `PENDING_*`, payload `lastAction` (TASK-2.1).
