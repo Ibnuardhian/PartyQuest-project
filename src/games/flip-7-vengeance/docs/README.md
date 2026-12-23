@@ -49,15 +49,17 @@ PRD menulis "reuse penuh" dari Nine Lives untuk beberapa komponen, tetapi saat P
 
 Belum dikerjakan: adapter online sungguhan untuk intent baru (Fase 2), UI TV/HP (Fase 3-4), migrasi tambahan (tidak terlihat perlu — lihat §3).
 
-## 5. Pertanyaan terbuka sebelum Fase 1 TASKS dikerjakan
+## 5. Keputusan desain sebelum Fase 1 TASKS dikerjakan (diputuskan 23 Desember 2026)
 
-| # | Pertanyaan | Mengapa penting | Usulan |
-| --- | --- | --- | --- |
-| F1 | TV wajib atau opsional (seperti Werewolf/Nine Lives)? PRD §5 mengasumsikan TV selalu ada. | Menentukan apakah HP butuh fallback "Lihat Meja". | Ikuti pola platform: TV opsional; tanpa TV, HP Host memutar SFX dan satu HP bisa membuka panel meja ringkas (mirip `table-sheet.tsx`, disederhanakan). |
-| F2 | *Sudden Death* saat seri di skor target: berapa kartu/ronde, dan apakah modifier/action tetap berlaku? | PRD §4 hanya bilang "1 ronde" tanpa detail. | Ronde normal biasa (bukan ronde khusus), skor direset ke 0 hanya untuk ronde itu, dimenangkan pemain tertinggi di akhir ronde itu; sejenis tetap tunduk ke Brutal Mode yang aktif. |
-| F3 | Giliran pertama tiap ronde (bukan ronde pertama game). | Tidak disebutkan PRD. | Pemenang poin terbanyak ronde sebelumnya mulai duluan; ronde pertama acak. |
-| F4 | `Flip Four` saat Draw Pile habis di tengah 4 tarikan. | PRD §3.1 menyebut auto-reshuffle Discard→Draw saat habis, tetapi tidak menegaskan ini berlaku di tengah Flip Four. | Reshuffle otomatis tetap berlaku (termasuk di tengah Flip Four), sesuai aturan umum §3.1. |
-| F5 | `Just One More` yang menarik kartu Action lain (mis. `Flip Four`) — apakah Action baru itu dieksekusi dulu, lalu target tetap STAY? | PRD §3.2 butir 1 bilang Action/Modifier "wajib langsung dieksekusi"; §3.1 `Just One More` bilang "otomatis STAY kecuali Bust/Flip7/Zero". | Action yang ditarik akibat `Just One More` dieksekusi penuh dulu (termasuk Flip Four 4 tarikan jika itu yang keluar), baru setelah seluruhnya selesai status target menjadi STAY (kecuali Bust/Flip7/Zero terjadi di prosesnya). |
+Lima pertanyaan berikut diputuskan oleh pengguna sesuai usulan di bawah, tanpa perubahan. Keputusan ini mengikat untuk Fase 1 penuh dan seterusnya.
+
+| # | Pertanyaan | Keputusan |
+| --- | --- | --- |
+| F1 | TV wajib atau opsional (seperti Werewolf/Nine Lives)? PRD §5 mengasumsikan TV selalu ada. | TV opsional, mengikuti pola platform. Tanpa TV, HP Host memutar SFX dan satu HP bisa membuka panel meja ringkas (mirip `table-sheet.tsx`, disederhanakan). |
+| F2 | *Sudden Death* saat seri di skor target: berapa kartu/ronde, dan apakah modifier/action tetap berlaku? | Satu ronde normal biasa (bukan ronde khusus). Skor direset ke 0 hanya untuk ronde itu. Pemenang adalah pemain dengan skor tertinggi di akhir ronde itu. Brutal Mode yang aktif tetap berlaku di ronde ini. |
+| F3 | Giliran pertama tiap ronde (bukan ronde pertama game). | Pemenang poin terbanyak di ronde sebelumnya mulai duluan. Ronde pertama game memakai urutan acak. |
+| F4 | `Flip Four` saat Draw Pile habis di tengah 4 tarikan. | Reshuffle otomatis Discard→Draw (aturan umum §3.1) tetap berlaku, termasuk di tengah proses Flip Four. |
+| F5 | `Just One More` yang menarik kartu Action lain (mis. `Flip Four`) — apakah Action baru itu dieksekusi dulu, lalu target tetap STAY? | Action yang ditarik akibat `Just One More` dieksekusi penuh dulu, termasuk keempat tarikan Flip Four jika itu yang keluar. Setelah seluruh proses itu selesai, status target menjadi STAY, kecuali Bust, Flip 7, atau Zero terjadi selama proses tersebut. |
 
 ## 6. Indeks spesifikasi
 

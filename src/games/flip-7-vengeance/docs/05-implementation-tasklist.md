@@ -1,12 +1,12 @@
 # 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
 
-**Status: hanya Fase 0 selesai (dokumen + kartu katalog + 2 berkas SFX placeholder).** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task asli di `source/TASKS.md`.
+**Status: Fase 0 dan v1 selesai; keputusan desain F1–F5 diputuskan 23 Desember 2026.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task asli di `source/TASKS.md`.
 
 ## Fase 0: Scaffolding dan audit (selesai di branch `flip-7-v`)
 - [x] **0.1** PRD dan TASKS dilebur ke `docs/` dengan koreksi klaim reuse PRD §2 (lihat `README.md` §2).
 - [x] **0.2** Kartu katalog "Segera hadir" terdaftar di `registry.ts`.
 - [x] **0.3** Dua SFX dipinjam dari Nine Lives (`draw.mp3`, `play.mp3`) sebagai placeholder di `public/audio/flip-7-vengeance/sfx/`.
-- [ ] **0.4** Jawab F1–F5 di `README.md` §5 sebelum Fase 1 (TV wajib/opsional, Sudden Death, giliran pertama ronde, Flip Four + reshuffle, Just One More + Action berantai).
+- [x] **0.4** F1–F5 diputuskan (lihat `README.md` §5): TV opsional, aturan Sudden Death, giliran pertama ronde, Flip Four + reshuffle, Just One More + Action berantai.
 
 ## Fase 1 v1 (vertical slice, disetujui 10 Desember 2026)
 - [x] **1.2v1** `contract.ts` + `deck.ts` v1: kartu angka 0-13 (Zero/Unlucky 7/Lucky 13) + 6 Negative Modifier = 98 kartu, auto-reshuffle Discard->Draw. 7 tes Vitest lolos.
