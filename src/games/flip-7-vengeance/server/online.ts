@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { OnlineGameError, type ActionContext, type NewRound, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
-import { MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings } from "@/games/flip-7-vengeance/contract";
+import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings } from "@/games/flip-7-vengeance/contract";
 import { Flip7RuleError, createGame, hit, stay, startNextRound, type Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
 
 /**
@@ -10,7 +10,12 @@ import { Flip7RuleError, createGame, hit, stay, startNextRound, type Flip7Engine
  * (no real Online Room game), so production rooms cannot be created with it until Fase 2/3 of the full tasklist.
  */
 
-export const flip7SettingsSchema = z.object({ targetScore: z.union([z.literal(150), z.literal(200), z.literal(250)]) }).strict();
+export const flip7SettingsSchema = z
+  .object({
+    targetScore: z.union([z.literal(150), z.literal(200), z.literal(250)]),
+    brutalMode: z.boolean(),
+  })
+  .strict();
 
 export const flip7IntentSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("hit") }).strict(),
@@ -39,13 +44,13 @@ export const flip7VengeanceOnline: OnlineGameServer = {
   maxPlayers: MAX_PLAYERS,
 
   parseSettings(input: unknown): Flip7Settings {
-    const parsed = flip7SettingsSchema.safeParse(input ?? {});
+    const parsed = flip7SettingsSchema.safeParse(input ?? { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE });
     if (!parsed.success) throw new OnlineGameError(400, "invalid_settings", "Pengaturan Flip 7: Vengeance tidak valid.");
     return parsed.data;
   },
 
   defaultSettings(): Flip7Settings {
-    return { targetScore: 200 };
+    return { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE };
   },
 
   createRound(members, settings) {

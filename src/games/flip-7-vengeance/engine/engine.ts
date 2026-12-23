@@ -5,7 +5,7 @@
  */
 
 import type { Card, Flip7PublicState, Flip7Settings, ModifierEffect, NumberCard, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
-import { DEFAULT_TARGET_SCORE } from "@/games/flip-7-vengeance/contract";
+import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE } from "@/games/flip-7-vengeance/contract";
 import { buildDeck, drawCard, shuffle } from "@/games/flip-7-vengeance/deck";
 import { isFlip7, roundScore, wouldBust } from "@/games/flip-7-vengeance/rules";
 
@@ -30,13 +30,18 @@ function topDiscard(discardPile: readonly Card[]): Card | null {
 }
 
 /** Deals a fresh game: shuffles the deck, seats players in the given order, and starts round 1 (first player by seat order; docs/README.md F3 says later rounds start with the previous winner). */
-export function createGame(players: ReadonlyArray<{ id: string; name: string }>, settings: Flip7Settings = { targetScore: DEFAULT_TARGET_SCORE }, random: () => number = Math.random): Flip7EngineState {
+export function createGame(
+  players: ReadonlyArray<{ id: string; name: string }>,
+  settings: Flip7Settings = { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE },
+  random: () => number = Math.random,
+): Flip7EngineState {
   if (players.length < 2 || players.length > 8) fail("Flip 7: Vengeance membutuhkan 2 sampai 8 pemain.");
   const drawPile = shuffle(buildDeck(), random);
   return {
     public: {
       phase: "DRAWING",
       targetScore: settings.targetScore,
+      brutalMode: settings.brutalMode,
       players: players.map((player) => ({ id: player.id, name: player.name, status: "ACTIVE", numberCards: [], modifiers: [], roundScore: 0, totalScore: 0 })),
       currentPlayerIndex: 0,
       drawPileCount: drawPile.length,

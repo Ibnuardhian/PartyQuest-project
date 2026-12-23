@@ -35,11 +35,13 @@ export const PLAYER_STATUSES = ["ACTIVE", "STAY", "BUST"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
 export interface Flip7Settings {
-  /** v1 always uses Standard scoring (round floor 0); Brutal Mode is v2. */
   targetScore: 150 | 200 | 250;
+  /** Brutal Mode (docs/02 §3): no round-score floor, Negative Modifiers can target BUST players, and Flip 7 pays +15 self or -15 to a chosen opponent. Default false (Standard Mode). */
+  brutalMode: boolean;
 }
 
 export const DEFAULT_TARGET_SCORE = 200;
+export const DEFAULT_BRUTAL_MODE = false;
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 8;
 /** Cards needed to end the round by collecting seven distinct number values (The Zero and Lucky 13's second 13 still count toward it). */
@@ -60,6 +62,7 @@ export interface PlayerPublicState {
 export interface Flip7PublicState {
   phase: Flip7Phase;
   targetScore: number;
+  brutalMode: boolean;
   players: PlayerPublicState[];
   currentPlayerIndex: number;
   drawPileCount: number;
