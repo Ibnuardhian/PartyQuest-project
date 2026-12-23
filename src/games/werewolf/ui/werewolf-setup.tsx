@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
 import { RulesSheet } from "@/components/ui/rules-sheet";
+import { SwapPanel } from "@/components/ui/swap-panel";
 import { QUICK_RULES, RULE_SECTIONS } from "@/games/werewolf/rules";
 import { AccentPill, FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameLinkButton, GameTabs } from "@/components/ui/game-ui";
 import { RoleFlipGrid } from "@/games/werewolf/ui/role-flip-grid";
@@ -75,7 +76,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
             <FilledInput id="ww-name" maxLength={24} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder="Nama yang dilihat teman" />
           </GameField>
           <GameTabs id="ww" label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={tab} onChange={(next) => { setTab(next); setMessage(""); }} />
-          <div id="ww-panel" role="tabpanel" aria-labelledby={`ww-${tab}`} className="gx-section">
+          <SwapPanel swapKey={tab} id="ww-panel" role="tabpanel" aria-labelledby={`ww-${tab}`} className="gx-section">
             {tab === "create"
               ? <form className="gx-field" onSubmit={(event) => void submit(event, "create")}>
                 <GameButton variant="primary" wide disabled={!ready || working}>Buat room baru</GameButton>
@@ -87,7 +88,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
                 </GameField>
                 <GameButton variant="primary" wide disabled={!ready || working}>Gabung ke Room</GameButton>
               </form>}
-          </div>
+          </SwapPanel>
           {!ready && !message && <p className="gx-hint">Menghubungkan sesi tamu…</p>}
           {message && <p className="ww-alert" role="alert">{message}</p>}
         </GameCardSection>
