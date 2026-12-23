@@ -9,6 +9,7 @@ const BENCHES: Record<DevGameKey, ComponentType> = {
   werewolf: dynamic(() => import("@/games/werewolf/dev/dev-sandbox"), { ssr: false }),
   undercover: dynamic(() => import("@/games/undercover/dev/undercover-bench"), { ssr: false }),
   "nine-lives": dynamic(() => import("@/games/nine-lives/dev/nine-lives-bench"), { ssr: false }),
+  "flip-7-vengeance": dynamic(() => import("@/games/flip-7-vengeance/dev/flip-7-vengeance-bench"), { ssr: false }),
 };
 
 export default function DevBench({ gameKey }: { gameKey: DevGameKey }) {

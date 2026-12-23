@@ -1,0 +1,33 @@
+{
+  "name": "Flip 7: Vengeance · PartyQuest",
+  "short_name": "Flip 7: Vengeance",
+  "start_url": "/games/flip-7-vengeance",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#dc2626",
+  "theme_color": "#dc2626",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icons/flip-7-vengeance/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/flip-7-vengeance/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/flip-7-vengeance/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/flip-7-vengeance/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
