@@ -64,6 +64,13 @@ export interface PendingAction {
   secondPlayerId?: string;
 }
 
+/** A Modifier/Action card drawn mid-Flip-Four, held until the forced 4 draws finish ([F4], docs/02 §1 footer). */
+export interface DeferredQueueItem {
+  /** Always the Flip Four target: they drew the card, so they control its eventual target choices. */
+  actorId: string;
+  card: Card;
+}
+
 export const PLAYER_STATUSES = ["ACTIVE", "STAY", "BUST"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
@@ -109,4 +116,6 @@ export interface Flip7PublicState {
   pendingBrutalFlip7: { playerId: string } | null;
   /** Set while a Just One More's forced draw (and anything it triggers) is still resolving; that player becomes STAY once everything settles, unless they Busted, hit Flip 7, or are holding The Zero ([F5]). */
   justOneMoreTargetId: string | null;
+  /** Modifier/Action cards drawn mid-Flip-Four, waiting their turn to be resolved one at a time after the forced draws finish ([F4]). */
+  deferredQueue: DeferredQueueItem[];
 }

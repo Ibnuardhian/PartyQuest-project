@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Card } from "@/games/flip-7-vengeance/contract";
 import { resetCardIds } from "@/games/flip-7-vengeance/deck";
-import { createGame, Flip7RuleError, hit, stay, startNextRound, type Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
+import { createGame, Flip7RuleError, hit, pickTargetPlayer, stay, startNextRound, type Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
 
 beforeEach(() => resetCardIds());
 
@@ -60,7 +60,9 @@ describe("hit", () => {
     state = withDrawPile(state, [num(5), modifier("-2"), numWith(7, "UNLUCKY_7")]);
     state = hit(state, "p1");
     state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
-    state = hit(state, "p1");
+    state = hit(state, "p1"); // draws the Modifier: both players are legal targets, so this pauses for a pick.
+    expect(state.public.phase).toBe("PENDING_TARGET_PLAYER");
+    state = pickTargetPlayer(state, "p1", "p1");
     state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
     state = hit(state, "p1");
     const p1 = state.public.players[0];
@@ -71,12 +73,16 @@ describe("hit", () => {
     expect(p1.modifiers).toHaveLength(0);
   });
 
-  it("attaches a Negative Modifier to the drawing player instead of a number card (v1 self-target)", () => {
+  it("pauses for a player-target pick when a Negative Modifier is drawn and more than one target is legal", () => {
     let state = createGame(players);
     state = withDrawPile(state, [modifier("-4")]);
     state = hit(state, "p1");
-    expect(state.public.players[0].numberCards).toHaveLength(0);
-    expect(state.public.players[0].modifiers).toHaveLength(1);
+    expect(state.public.phase).toBe("PENDING_TARGET_PLAYER");
+    expect(state.public.pendingAction?.type).toBe("MODIFIER");
+    state = pickTargetPlayer(state, "p1", "p2");
+    expect(state.public.players[0].modifiers).toHaveLength(0);
+    expect(state.public.players[1].modifiers).toHaveLength(1);
+    expect(state.public.phase).toBe("DRAWING");
   });
 
   it("ends the round and scores it once a player reaches Flip 7", () => {
