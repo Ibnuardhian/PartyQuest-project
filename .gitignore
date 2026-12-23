@@ -16,3 +16,6 @@ coverage/
 
 # Graphify state and generated files; already-tracked final outputs remain tracked
 /graphify-out/
+
+# One-off prompt, not project documentation
+/partyquest_prd_codex_prompt.md

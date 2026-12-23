@@ -26,13 +26,22 @@ HTTPS dan domain ditangani **Nginx di host VPS** (sudah terpasang di server ini)
        proxy_pass http://127.0.0.1:3005;
        proxy_http_version 1.1;
        proxy_set_header Host $host;
-       proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+       proxy_set_header X-Real-IP $remote_addr;
+       proxy_set_header X-Forwarded-For $remote_addr;
        proxy_set_header X-Forwarded-Proto $scheme;
        proxy_buffering off;      # Server-Sent Events: /api/rooms/<kode>/events
        proxy_read_timeout 1h;
      }
    }
    ```
+   **Kenapa `X-Forwarded-For $remote_addr`, bukan `$proxy_add_x_forwarded_for`:** baris ini menimpa (overwrite) header `X-Forwarded-For`, bukan menambah (append) ke nilai yang mungkin sudah dikirim klien. Hasilnya, header itu selalu berisi satu alamat IP yang benar — alamat koneksi nyata ke Nginx — dan aplikasi memakainya untuk rate limiting (lihat bagian "Multiplayer Security" di `AGENTS.md`). Baris `X-Real-IP $remote_addr` di atasnya **tidak dibaca oleh aplikasi sama sekali**; itu hanya untuk keperluan log akses Nginx sendiri. Karena itu, klien yang mengirim header `X-Real-IP` buatannya sendiri tidak berpengaruh ke aplikasi — baris itu boleh ada atau dihapus, hasilnya sama bagi aplikasi.
+
+   **Langkah manual jika VPS ini sudah berjalan dengan konfigurasi lama:** cek dulu apakah server block Anda masih memakai baris `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` (tanpa baris `X-Real-IP`). Jika ya:
+   1. Buka file server block Anda, biasanya `/etc/nginx/sites-available/<domain>` (atau path lain sesuai setup Anda).
+   2. Ganti dua baris itu persis seperti snippet di atas: tambahkan `proxy_set_header X-Real-IP $remote_addr;`, dan ubah `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;` menjadi `proxy_set_header X-Forwarded-For $remote_addr;`.
+   3. Validasi lalu muat ulang Nginx: `nginx -t && systemctl reload nginx`.
+
+   **Penting:** push kode baru ke `main` (lewat `.github/workflows/deploy.yml`) **tidak** otomatis mengubah konfigurasi Nginx yang sudah berjalan di VPS — Nginx berjalan di host, di luar Docker, jadi langkah di atas harus dilakukan manual, sekali saja, di VPS yang bersangkutan.
 
 ## 2. Ambil kode dan isi konfigurasi
 

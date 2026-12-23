@@ -4,6 +4,7 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { OnlineGameError } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { generateRoomCode } from "@/lib/room-code";
+import { displayNameSchema } from "@/lib/validation";
 import { assignFreeColor, createRoom } from "@/lib/rooms/repository";
 import { isDatabaseError } from "@/lib/db/pool";
 
@@ -11,7 +12,7 @@ export const runtime = "nodejs";
 
 const createRoomSchema = z.object({
   gameKey: z.string().default("undercover"),
-  displayName: z.string().trim().min(1).max(24),
+  displayName: displayNameSchema,
   settings: z.unknown().optional(),
 }).strict();
 
