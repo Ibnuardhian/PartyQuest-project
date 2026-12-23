@@ -65,6 +65,9 @@ export function buildPublicView(state: ClassicGameState) {
     secondVoteQueued: pub.secondVoteQueued,
     /** The configured role list is public, like a physical deck on the table. */
     composition: state.settings.roles,
+    /** Whether the pack could attack on night 1 (a host setting, not a secret): tells the TV not to narrate
+        night 1's ordinary, by-design "no attack possible" as if it were a notable peaceful night. */
+    firstNightKill: state.settings.firstNightKill === true,
     deadRevealMode: state.settings.deadRevealMode,
     nightTurnSeconds: state.settings.nightTurnSeconds,
     dayDiscussionSeconds: state.settings.dayDiscussionSeconds,

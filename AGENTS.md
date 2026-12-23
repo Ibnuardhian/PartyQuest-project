@@ -1,61 +1,209 @@
 # AGENTS.md
 
-Single source of truth for every agent (Claude Code and OpenCode). Full rules and architecture: `docs/ARCHITECTURE.md` (read only the section you need). Handoff state: `STATUS.md`.
+## Project Overview
 
-## Stack and map
-- Next.js App Router + TypeScript + Tailwind; PostgreSQL via `pg` (server-only, no Supabase); Vitest; Docker Compose. Replies to the user in Indonesian.
-- `src/app/` pages and route handlers (`api/rooms`, `api/guest`, `api/tv`, `api/games`); `room/[code]` lobby and play; `games/<game>` setup and TV pages; `dev/` sandbox.
-- `src/games/<game>/` one self-contained game each (undercover, werewolf, nine-lives): engine, `rules.ts`, `server/` adapter, `ui/`, `dev/` bench, `index.ts`. Registries: `registry.ts`, `online-registry.ts`, `dev-games.ts`.
-- `src/components/` platform UI only (catalog, lobby, site, tv, ui kit). `src/lib/` server modules: `db`, `rooms` (repository, code guard, invites), `auth` (guest cookie), `realtime` (LISTEN/NOTIFY to SSE), `tts`.
-- `db/migrations/*.sql` applied by `scripts/migrate.mjs`. Deploy: `compose.prod.yaml`, `deploy/HOSTINGER.md`, `.github/workflows/deploy.yml`.
-- Commands (inside Docker only): `docker compose up` (web on :3100), `docker compose run --rm web sh -c "npx tsc --noEmit && npx eslint src && npx vitest run"`.
+PartyQuest is a lightweight multiplayer web game for **Undercover / Tebak Kata**.
 
-## Non-negotiables (details in docs/ARCHITECTURE.md)
-- Platform code never holds game rules or labels; games plug in through `GameModule` and `OnlineGameServer`.
-- Server derives the user from the signed `pq_guest` cookie only; validate membership, phase, and turn server-side; never send secret words or roles to a client that may not see them; NOTIFY/SSE carry only the room id.
-- Room lookups go through `findRoomForCode` (brute-force guard); share links carry the invite token.
-- Secrets live in runtime env only: never read or edit `.env`, never commit secrets or the dev password.
-- UI copy: Indonesian, no emoji, no em dashes, tap targets at least 44 px.
-- Never claim tests, builds, or deploys passed without running them. Commit or push only when the user asks, one commit per context, no co-author line.
+The MVP supports:
+- Pass-and-Play using one device.
+- Online multiplayer with each player using their own device.
+- Guest access without email or password registration.
+- Local development using Docker.
+- Deployment to Vercel with a managed PostgreSQL database for online multiplayer.
 
-## Token protocol
-- Prefix every terminal command with `rtk` (OpenCode and plain bash): `rtk git status`, `rtk git diff`, `rtk npm run build`, `rtk tsc --noEmit`. In Claude Code the `rtk hook claude` PreToolUse hook rewrites commands already. Use `rtk bypass <cmd>` only when condensed output is unusable.
-- Never read `node_modules` (except the Next guide in `node_modules/next/dist/docs/`), `.next`, `dist`, `build`, `.git`, `graphify-out`, or lockfiles.
-- Read line ranges or grep for symbols instead of whole large files (`docs/ARCHITECTURE.md`, `README.md`, `CHANGELOG.md`, engine files).
-- Keep replies short: changed files, checks run with results, open risks.
+## Technology Stack
 
-## Token-saving policy (Claude Code)
-- Default: do not write or edit large code here. Post a short plan (max 10 points), update `STATUS.md`, then suggest the user press **Hand off** to OpenCode `deepseek-v4.1-flash-1017` for the coding.
-- Direct coding here is still allowed when: 1) the user explicitly asks for it ("kerjakan langsung di sini", "jangan hand off"); 2) the edit is tiny (≤ 20 lines) so the hand-off costs more than doing it here; 3) fallback, after OpenCode/DeepSeek failed to fix the same error twice.
-- Keep the task structure and memory short through the `ponytail` skill.
+- Next.js App Router
+- TypeScript
+- Tailwind CSS
+- Plain PostgreSQL through `pg` (server-only); no Supabase
+- Signed HttpOnly guest cookies for anonymous auth
+- ElevenLabs for the Werewolf voice moderator by default, with Microsoft Edge Neural TTS (`node-edge-tts`) as fallback, cached on disk
+- Postgres `LISTEN/NOTIFY` relayed to browsers with Server-Sent Events
+- Docker and Docker Compose
+- Built-in unit testing capabilities of the selected test runner
 
-## Model routing in Synara
-- Claude Code: Plan Mode, architecture and design, Ponytail orchestration, auth and security work, and reviewing `rtk git diff` before every commit.
-- OpenCode `ariaseta/deepseek-v4.1-flash-1017` (default): main executor for feature implementation, multi-file edits, refactors, and unit tests.
-- OpenCode `ariaseta/deepseek-v4.1-flash:fast`: fast debugging and real-time UI or logic iteration.
-- Claude Code subagents in `.claude/agents/` (code-searcher, implementer, test-runner, reviewer) stay available; never review code with the model that wrote it.
+Do not introduce additional frameworks or dependencies unless required and justified.
 
-## Ponytail (smallest complete change)
-- Skill `ponytail` v5.3.2 (plugin cache `~/.claude/plugins/cache/ponytail/ponytail/5.3.2/skills/ponytail/SKILL.md`). Levels: `lite`, `full` (default), `ultra`; switch with `/ponytail <level>`, stop with "stop ponytail".
-- Before writing, list every place the change must reach: callers, tests, fixtures, config, exports, and what it could break.
-- Pick the first option that fully works: skip what nobody asked for; reuse what the codebase has; then the standard library or platform; then an installed dependency; never add a dependency for a few lines.
-- No speculative abstractions, options, or "for later" code; keep the existing structure; deletion beats addition.
-- Bug fix: grep every caller first, fix the root cause once in the shared code.
-- New non-trivial logic (branching, parsing, money, security) ships with one small test. A known shortcut gets `// shortcut: <limit>, <when to upgrade>`.
-- Never cut validation at trust boundaries, data-loss handling, security, or accessibility.
-- End each reply with one or two lines: what was skipped or not checked, and any risk.
+`next` is pinned to a specific minor (`^16.5.3`), not `"latest"`: version `16.4.2` had an upstream bug where its implicit `/_global-error` and `/_not-found` pages crashed during `next build` (`TypeError: Cannot read properties of null (reading 'useContext')` inside Next's internal `LayoutRouter`), fixed upstream by `16.5.3`. `src/app/global-error.tsx` and `src/app/not-found.tsx` exist so the app always has its own version of these routes instead of relying on Next's synthesized ones.
 
-## Pipeline review and verification
-- 1. Implementation in OpenCode `deepseek-v4.1-flash-1017`.
-- 2. Code review by a Claude model other than the implementer: read `rtk git diff` for logic, security, and edge cases; read-only, no edits.
-- 3. E2E verification through the `e2e-deepseek` subagent (`deepseek-v4.1-flash:fast`) for any change that touches code; record the result in `STATUS.md`.
-- 4. Final audit (Claude Opus): check `STATUS.md` and `rtk git diff` as the last gate before `git commit`.
-- Docs-only changes skip steps 2 and 3 but still get the final audit.
+## Engineering Principles
 
-## Self-update rules (mandatory for every agent)
-- After each finished subtask, before ending a session, and before Synara's Hand off: update `STATUS.md` without being asked (Last Updated, Current Focus, Recent Changes, Next Action for Handoff). Keep it under 50 lines; drop the oldest changes.
-- When folders, dependencies, API routes, or the database schema change: update the matching lines in this file and the section in `docs/ARCHITECTURE.md` in the same change, so both match the code.
-- Game rules changed: update the game's `rules.ts` and `README.md` with the engine.
+1. Inspect the existing codebase before modifying files.
+2. Prefer small, focused changes over unnecessary rewrites.
+3. Keep game rules independent from React components, the database, and network APIs.
+4. Reuse the same game engine for Pass-and-Play and online multiplayer.
+5. Keep TypeScript strict and avoid `any` unless unavoidable and documented.
+6. Validate all external input and game actions.
+7. Never trust client-submitted game state.
+8. Never expose secret words or another player's private information.
+9. Avoid premature abstractions and unnecessary dependencies.
+10. Preserve existing working functionality.
+
+## Game Module Architecture
+
+PartyQuest is a multi-game platform. Keep each game self-contained in `src/games/<game>/`:
+- Rules/engine, word data, local session, server adapter (`server/`), UI (`ui/`, including the game's theme CSS), and `index.ts` exporting a `GameModule`.
+- Register UI modules in `src/games/registry.ts` and online adapters (`OnlineGameServer`) in `src/games/online-registry.ts`.
+- Platform code (`src/components/catalog`, `src/components/lobby`, `src/components/site`, `src/lib`, `src/app/api`) must not contain game rules or game-specific labels; it reaches games only through these contracts.
+- A new online game also needs its `game_key` allowed by a migration.
+- `OnlineGameServer.applyIntent` receives `{ userId, isHost, now, onlineUserIds }` and may return secret state; commutative intents opt into `retryOnConflict`.
+- Werewolf voice: ElevenLabs is the default voice pack generator and runtime provider; Microsoft Edge Neural is an explicit alternate and fallback. Static lines are the committed voice pack in `public/audio/werewolf/elevenlabs/` (default) and `public/audio/werewolf/microsoft/` (fallback), each split into `classic/` (with `classic/narration/`) and `onuw/` (regenerate with `npm run voice:generate`, then `npm run voice:measure` to refresh each line's measured `seconds`, which the server adds to phase deadlines so the narrator speaks before the clock runs); named announcements are synthesized on demand. Keep the generic-clip and Web Speech fallbacks. The TTS routes must only voice those named templates (`isAllowedNarration`) and only for the session host; night turn lines name roles only.
+- Shared TV screen: TV token stored only as a SHA-256 hash, read-only public view (`OnlineGameServer.publicView`); while a TV is connected it is the only narrator device. Pairing is device-code first (like YouTube or Netflix, migration `202612080001_tv_link_codes.sql`): the TV page (`TvPairScreen`, `src/components/tv/`) asks `POST /api/tv/link` for a 6-digit code (10 minutes; the response also carries a random secret the TV page keeps in memory with that code and sends on every poll, RFC 8628 style, so overlapping requests never pair a code with the wrong secret; only its hash is stored), shows it with a QR code to `/tv-link/<code>`, and polls `POST /api/tv/link/redeem`; the host claims it by typing the code in the lobby, by scanning it with the lobby's in-page scanner ("Pindai QR di TV", `TvQrScanner`: the browser asks for camera permission, `BarcodeDetector` with the `jsqr` fallback, only this site's own `/tv-link/<code>` address is accepted (`linkCodeFromQr`), claimed for that room without a confirmation page; cameras need HTTPS or localhost), or by scanning with the phone's camera app and tapping "Hubungkan TV" (`POST /api/tv/link/claim`; `claim_tv_link` re-checks host, game, and room; without a room code it picks the host's newest open room of the TV's game), and the TV then receives the `pq_tv` token and opens the room by itself. The older host-issued code typed on the TV stays as the fallback ("Ketik kode dari HP host"), built for a remote: room field focused on load, a full code moves on by itself, the last digit connects, Up/Down move like Tab. A game's setup card offers "Jadikan device ini TV" (`TvDeviceSection`) linking to its TV route. Before a round every TV shows the shared waiting lobby (`TvWaitingLobby` + `tv-lobby.css` in `src/components/tv/`): a square join QR card, the room code with "LOBI TERBUKA · min–max PEMAIN", a seat grid (at least four seats, one free seat after the last player, up to the room maximum; HOST, Siap, Offline; three columns with icon-only badges past eight seats), and one status line (`lobbyStatus`: players still missing, then readiness, then the host's start button). `GET /api/rooms/<code>/tv` carries `minPlayers`, `maxPlayers`, and each member's `color` and `isHost` for it. A game only sets the `--tvl-*` colour tokens and passes its caption, optional seat colours, and decoration (Nine Lives: fan cards and 0/9 corners in a spectrum frame; Werewolf: moonlit night colours and a crescent on the frame, with the sound switch in the top bar).
+- Optional ElevenLabs provider (`TTS_PROVIDER=elevenlabs` + `ELEVENLABS_API_KEY`): the key stays in runtime server env only (never `NEXT_PUBLIC_`, never a build arg, never committed); failures fall back to Microsoft. Voice presets, dramatic effects, and the bilingual role-name option live in `voice-pack.json`.
+- The catalog renders every game through `GameCatalogCard` (`src/components/catalog/`); a game's `CatalogCard` only passes metadata, accent, and banner artwork. The catalog always ends with one "Segera hadir" card (more while there are fewer than three games).
+- Site theme: the catalog home and site chrome follow a light / dark / system choice (`ThemeSwitch` in `src/components/site/theme-switch.tsx`, stored in localStorage `pq-theme`, `src/lib/theme.ts`). `THEME_INIT_SCRIPT` in the root layout sets `<html data-theme>` before the first paint (no flash); colours are `--pq-*` tokens in `globals.css` (dark default, light from the brand paper/ink/green). Game banners keep their artwork in both themes, and game screens keep their own identity themes.
+- Icons: each game has its own favicon, home-screen icon, and web manifest in `public/icons/<game-key>/` (the platform's in `public/icons/partyquest/`): `icon.svg` master (constructed paths, no text; every icon is the PartyQuest "P" on the brand tile with the cut bottom-left corner, in the game's colours plus one motif: Undercover a rose redaction bar, Werewolf a sky crescent moon in the bowl, Nine Lives cat ears), `favicon.ico` (16/32/48), `icon-192/512.png`, full-bleed `apple-touch-icon.png` and `maskable-512.png`, `site.webmanifest`. A game route gets them from `src/app/games/<game>/layout.tsx` via `siteIcons(key)` (`src/lib/site-icons.ts`), and the header brand mark shows the same icon (`SiteHeader icon="<key>"` / `BrandMark`; the room lobby passes the room's game key); `site-icons.test.ts` checks every file exists for each registered game. A new game needs its own set.
+- Every game screen links back to the catalog (`CatalogLink`), except inside an active Online Room lobby, whose only exit is the confirmed "Keluar dari Room" flow (with a Back-button guard); the catalog header offers a universal room-code quick-join instead of a per-game Online Room button.
+- Game landing/setup screens use the platform UI kit `src/components/ui/game-ui.tsx` (cards, filled inputs, buttons, stepper tiles, sliders, validation banner); a game theme only sets `--game-accent`/`--game-accent-ink`.
+- Werewolf Classic has an `advanced` room setting (default off): twist roles (`TWIST_ROLES`) are rejected by the server and excluded from AUTO until it is on (`recommendedAdvancedComposition`). Roles that wake at night or end the game need voice lines for both voices; `voice-coverage.test.ts` enforces it (checklist in `docs/03` §1.2b).
+- Werewolf lets the host rename lobby members (`OnlineGameServer.hostCanRenameMembers`, `PATCH /api/rooms/<code>/members/<id>` → `rename_room_member`): host-only, lobby/finished phase only, unique per room ignoring case and extra spaces, room-scoped (guest profile untouched).
+- Dev sandbox (`/dev`; open in development, including with `ENABLE_DEV_TOOLS=1`; in production that flag has no effect and `/dev` is a 404 unless `DEV_TOOLS_PASSWORD` is set in `.env.production`, which puts every `/dev` page behind `/dev/unlock` with a signed HttpOnly `pq_dev` cookie via `src/dev/access.ts` and `guard.ts`; never commit the password): the shared core lives in `src/dev/` (adapter runner, `fetch` bridge, UI kit, `AdapterBench`); each game keeps only its own bench, bots, and default settings in `src/games/<game>/dev/` and is registered in `src/games/dev-games.ts` + `dev-benches.tsx`. A new online game gets a sandbox by supplying its adapter, screen, valid settings, and optional bots to `AdapterBench`. Platform code must not import a game's rules; only the registry files in `src/games/` do.
+- Nine Lives (`nine-lives`, playable from the catalog as an Online Room MVP: phase 1 done, i.e. the 91-card master data `deck.ts`, theme tokens `theme.ts`, rules text `rules.ts`, and the pure engine `engine/engine.ts` with chess clock, steals, and Vitest; phase 2 platform changes done in `202612050001_nine_lives_platform.sql`; phase 3 adapter `server/online.ts` and the `/dev/nine-lives` bench done; MVP screens done: setup `/games/nine-lives`, lobby clock editor, phone controller with the half-screen table sheet and Curi 9 modal, optional TV at `/games/nine-lives/tv` whose waiting lobby (`ui/tv-lobby.tsx`) is the shared `TvWaitingLobby` in its bright colours with each seat in the player's card colour; SFX, card plotting, and the release checks remain): spec bundle in `src/games/nine-lives/docs/` (start with its `README.md`; all ten decisions K1-K10 are settled there; TV is optional with a half-screen table sheet on phones). Platform support it relies on: rooms store a per-game minimum (`game_rooms.min_players` from `OnlineGameServer.minPlayers`, 2 for Nine Lives, older rooms 3; `max_players` may now be 2-16), and room-scoped member colors (`room_members.color`, unique among active members, `set_member_color`, `POST /api/rooms/<code>/color`) offered by a game through `OnlineGameServer.memberColors` (new members get the first free one); the lobby shows a picker when the game module also supplies `memberColorOptions` (labels and hex), and `RoundMember.color` carries the color into the round. A game that sets `OnlineGameServer.usesPresence` gets `{ lastSeenAt }` (each active member's last heartbeat) as the third `advance` argument from the view route, so it can act on a player who went offline on their turn (Nine Lives K6: 45 s unseen, counted from the later of turn start and last heartbeat; the phone keeps a Screen Wake Lock during a round so a TV-watching player's phone keeps its heartbeat). Other games skip that query. Every game seats the players in a fresh random order (`randomSeatOrder` in the engine, applied by the adapter's `createRound`; not the lobby order), so the first turn and the turn order change from game to game, rematches included. The chess-style per-player clock (3 minutes by default, host-configurable, running only on that player's turn) lives in the engine. Host modes: "Santai" (the default: `playerSeconds: 0`, no clock; `public.untimed`, no deadline, clocks hidden in the UI; the 45 s offline rule still applies) or "Rapid" (3 minutes per player) and other lengths of 1–10 minutes. Card actions are named in Indonesian everywhere (REVERSE, SKIP, CURI 9, SET KE 0/9; "Siaga Curi 9"), and piles are "Deck" and "Pot". While a TV is connected the phone is only a controller (task 4.8): hand, own points, the "GILIRAN KAMU" banner, Aturan, the Curi 9 picker, the final screen, and one line about you during a bust (`controllerNote`); the table box, "Lihat Meja", other players' scores, the effect burst, and the loot scene stay on the TV, and the full phone view returns when the TV drops. The phone controller (`ui/online-game.tsx`, `ui/phone-parts.tsx`) has three tiers (nav with a host-only menu holding the two-step "Ulang game", room sub-header, utility bar), a table box with one total circle, the play-order flow and the last card played, and a hand fan whose selected card shows its action and the resulting total ("Total jadi 8", or "meledak") in the tray, also while a TV is connected; on your turn a card can also be dragged up onto a drop zone to play it (the zone shows the table total, and "total → result" while dragging, so a phone with a TV still sees the total on its own turn; the zone sits in the middle of the phone while a TV is connected and appears over the table while dragging without one; tap-to-select and "Mainkan Kartu" stay as the alternative); card numbers are sans-serif with tabular-nums. The Skip card is drawn with a fast-forward icon (`SkipIcon`, like `ReverseIcon`); the engine records each Skip/Reverse in `public.lastEffect` (`seq`, who skipped whom, new direction) and `EffectBurst` (`ui/fx.tsx`) shows it once as a big centered "SKIP!" / "REVERSE!" on phones and TV. On each bust `LootScene` plays the transfer in the middle of the screen (the robbed player and the Pot on top, chips drawn into the receiver, the gain counting up; Web Animations API), `PlayDrawFlight` flies played and drawn cards on the TV (targets `data-nl-player` / `data-nl-pot` / `data-nl-deck`), and scores roll with `TweenNumber`. Sound effects (no words) are ElevenLabs Sound Effects files committed in `public/audio/nine-lives/sfx/` (prompts in `src/games/nine-lives/sfx/sfx-pack.json`, `npm run sfx:generate`); `ui/sfx.ts` plays them with Web Audio and falls back to short synthesized tones when a file is missing, `ui/table-sounds.ts` maps table changes to sounds with one table speaker per room (the TV; without a TV, the host phone), while every phone plays only its own sounds (select tap, your turn, your draw, gain, robbed, with a short vibration), and both screens have a mute toggle (browsers need a tap first). The engine keeps a public per-player track record (`public.stats`: busts, best bust streak, biggest single haul, points stolen); at `GAME_OVER` the TV shows a leaderboard (`ui/final.tsx`) and both screens list each player's track record. The host can restart a running game with the host-only intent `restart-game` ("Ulang game" in the HUD): it ends the round with `endReason: "host-restart"`, no winners and no points, and everyone returns to the lobby through the normal rematch flow to change the mode and start again. Cards are named SKIP and REVERSE (other actions stay Indonesian), the bust pause is 7 s (`BUST_ANIMATION_MS`) with a countdown bar, and the `/dev` bench shows a score log (`AdapterBench` `describe`, `dev/score-log.ts`: cards, Curi 9 armed/expired, who picked or was auto-picked after 10 s, points moved). The Nine Lives bench autoplays (`autoStart`, `loop` props of `AdapterBench`). In the bench each device frame (`DevStage`, `.dev-frame`) is its own screen: `contain: paint` keeps a game's fixed overlays (bursts, scenes, sheets) inside the phone or TV frame, and the frame is a size container, so the Nine Lives TV, sized in container units (`cqh`/`cqw`, which fall back to the viewport outside the bench), always fits one frame without scrolling; a game root sized to the window (`min-height: 100dvh`) fills the frame instead, so the phone frame only scrolls when its content is taller. Like the other games it must ship with a `/dev` sandbox bench (`AdapterBench`, bots, `now` taken from the intent context so pause/step-back work). Its catalog card opens the setup page (`GameModule.comingSoon` is off).
+- Flip 7: Vengeance (`flip-7-vengeance`, catalog card still `comingSoon: true`; no `/games/flip-7-vengeance` route, setup page, or TV/HP UI yet): spec bundle in `src/games/flip-7-vengeance/docs/` (start with its `README.md`; the five open rule questions F1-F5 are settled there). Fase 1 (engine) and Fase 2 (online adapter) are done with Vitest coverage: the 108-card deck (`deck.ts`), Standard/Brutal scoring and card-effect rules (`rules.ts`), and the engine state machine (`engine/engine.ts`: Negative Modifiers, all five Action cards, the Flip Four deferred queue that cancels any card still queued once the round should already end, Just One More chaining that remembers every nested forced-draw target, and Sudden Death narrowed to only the originally tied players via `suddenDeathContenderIds`). `server/online.ts` wires every intent (`hit`/`stay`/`pick-target-player`/`pick-target-card`/`choose-flip7-bonus`/`next-round`/`restart-game`) into the adapter, seats round 1 in a random order via `randomSeatOrder` from the adapter's `createRound` (same convention as Nine Lives), and syncs `alive: true` for every player into `toStored` since the platform's `apply_game_action` always needs it. No new min-player migration was needed (`game_rooms.min_players`/`max_players` are already per-room from Nine Lives' migration); `202612230001_flip_7_vengeance.sql` extends the `game_key` check constraint to allow it. Playable today only through the `/dev/flip-7-vengeance` sandbox. Known limitation: unlike Nine Lives, it doesn't set `OnlineGameServer.usesPresence` yet, so an offline player mid-turn or mid-pending-choice stalls the room for everyone until the host uses "Ulang game"; deferred to Fase 3 alongside the real UI.
+- Werewolf specs live in `src/games/werewolf/docs/` (start with its `README.md`). They are adapted to this platform's stack; where they conflict with this file, this file wins.
+
+## Game Rules
+
+Implement one original Undercover game with configurable player counts and word categories. The selected voting tie rule is one revote among tied players; a second tie ends that voting without elimination and starts a new clue round. Mr. White wins immediately by correctly guessing the Civilian word after elimination. Civilians win when no Undercover or Mr. White remains; Undercover wins when its living count is at least the living Civilian count. Mr. White does not count as an Undercover for that threshold. With no Undercover left, Mr. White also wins as soon as the living Civilians are no more than Mr. White (one against one), because a two-player vote can only tie and would otherwise repeat forever.
+
+For Pass-and-Play, clue, discussion, and voting happen verbally offline. Use one maximum-three-minute clue-round timer, store no clue turns/content or votes, and let players confirm the eliminated player in the app. Online Room retains turn-based clues and in-app voting/revote; clues are spoken freely, so the clue phase is one constant server-deadline window shown on every phone (no per-player turn; living players other than the host can ask for early voting with `request-vote` and a strict majority of all living players opens voting at once; the host may always skip straight to voting with `end-clue`, a veto over the wait; players can open "Lihat kata saya" at any time after the reveal). The host picks its length (`clueMinutes`: 1, 3, or 5; default 3). There is exactly one window per round (`cluePassesForRound` = 1) and it is never restarted: expiry is advanced server-side by `endClueWindow`, which goes straight to voting. Online rooms keep a per-room scoreboard (winning Civilians +1 each, winning Undercover +2 each, a winning Mr. White +3) via `OnlineGameServer.roundPoints`. The private Pass-and-Play reveal shows the word without a role label (Mr. White has no word, so that card reads "Kamu adalah Mr. White!" by design); reveal roles only when the game is finished (except the Mr. White guess mechanic after elimination).
+
+The game should support:
+- Civilian players sharing one secret word.
+- Undercover players receiving a different but related word.
+- An optional Mr. White role, if included in the implemented rules.
+- Private word reveal.
+- Player clue turns.
+- Voting and elimination.
+- Role-specific victory conditions.
+- Round progression and game-over results.
+- Rematch (a new round from the lobby: a finished room only reopens as a lobby once every member who is still online (seen within 30 s) is back via `return_to_lobby`, or the host forces it).
+
+Keep the role distribution and victory conditions in one authoritative rules module. Document all implemented rules and edge cases.
+
+## Multiplayer Security
+
+- Authenticate online guests with the server-issued `pq_guest` cookie (HttpOnly, HMAC-SHA256 signed with `GUEST_SESSION_SECRET`, 30-day max age) backed by a `guest_users` row.
+- Derive the acting user only from the verified cookie; never accept a browser-supplied user id or full game state.
+- Validate room membership, phase, turn, and permitted actions on the server.
+- Keep private words in server-controlled private state.
+- Return only the information authorized for the requesting player.
+- Never send private words through NOTIFY or the SSE stream.
+- Database access goes through server-only modules (`src/lib/db`, `src/lib/rooms`). The browser never connects to PostgreSQL; `DATABASE_URL` and `GUEST_SESSION_SECRET` stay server-only.
+- Migrations revoke `PUBLIC` privileges on tables and functions. Mutations run through PL/pgSQL functions that lock rows and re-validate host, membership, phase, and player counts.
+- Verify the guest cookie and active membership before reading private state or running a mutation.
+- The session view returns one player's private assignment; reveal all assignments only after the engine ends the game. NOTIFY/SSE events carry only the room id as an invalidation signal.
+- Compare `expectedVersion` while locking the session row before persisting a server-computed public state.
+- Persist the spoken-clue deadline in public session state, create it from server time, and advance expired turns through the same version-checked RPC. The browser timer displays the remaining server deadline; refreshing must not restart it.
+- Preserve active membership during a running round so a transient disconnect can reconnect without stranding a turn; explicit leave is allowed from the lobby or after the round finishes.
+- Security response headers (CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `poweredByHeader: false`) are set centrally in `next.config.ts`. Room join (`POST /api/rooms/join`) is rate-limited both per authenticated guest and per client IP; minting a brand-new guest session (`POST /api/guest/session`) is separately rate-limited per client IP, so it cannot be used to reset the per-guest join limit (`src/lib/rate-limit.ts`'s `clientIpFromHeaders` reads the last `X-Forwarded-For` entry, which is the one our own reverse proxy sets from the real connection, not a client-controlled entry before it; deliberately not `X-Real-IP`, since that header is only trustworthy once a proxy is confirmed to overwrite it). `/dev`'s unlock attempts are rate-limited the same way; `ENABLE_DEV_TOOLS=1` has no effect in production. TV pairing (`POST /api/tv/link/claim` and `/redeem`) is rate-limited per guest, per IP, per guessed code, and by a server-wide budget of failed claims (closes the "spread guesses across many guests/IPs" loophole a per-key limiter alone can't). Werewolf's TTS routes (narrator + pilot) share a `TTS_DAILY_BUDGET`-configurable daily call budget on top of their per-room/per-guest/per-IP limits; on exhaustion they return their existing fallback response so the game keeps working.
+
+## Ponytail and RTK
+
+Before using Ponytail or RTK:
+1. Check whether the tools are installed and available in the current environment.
+2. Inspect their current documentation and repository instructions.
+3. Use them only when compatible with the task and environment.
+4. Do not assume local tool installations are available in cloud sessions.
+5. Do not install extra tooling automatically without a clear need.
+
+RTK may be used to reduce noisy terminal output when available. If unavailable, use ordinary shell commands with focused output. Ponytail (`/ponytail <level>`) may be used to keep task structure and memory short when available.
+
+`STATUS.md`, where present, is a living handoff note used elsewhere in this repo's workflow (last updated, current focus, recent changes, next action); update it briefly after a significant subtask if it exists, alongside — not instead of — the documentation updates in this file.
+
+Do not use the Agency Agents repository or introduce multi-agent orchestration frameworks for this MVP. The four Claude Code subagents below are allowed.
+
+## Model routing (who cooks what)
+
+Subagents live in `.claude/agents/`; each pins its own model and effort in frontmatter.
+- Search, lookups, renames, boilerplate → `code-searcher` subagent (Haiku 5.5, low).
+- Build a planned feature → `implementer` subagent (Sonnet 5.5, medium).
+- Tests → `test-runner` subagent (Sonnet 5.5, low).
+- UI, auth/guest sessions, hard bugs → the main session on Opus 5.5 (xhigh for auth; max only when stuck).
+- Plans and security audits → Fable 5.2 (`/model fable`; high, xhigh for audits).
+- Code review → `reviewer` subagent (Opus 5.5, high) before every merge. Never review with the model that wrote the code.
+
+## Testing
+
+Use the existing unit test runner or the smallest built-in-compatible option already available in the repository. This empty project uses Vitest as its single unit-test runner.
+
+Prioritize tests for:
+- Role distribution.
+- Word assignment and privacy.
+- Valid and invalid game actions.
+- Voting and elimination.
+- Victory conditions.
+- Invalid phase transitions.
+- Unauthorized player actions.
+- State version conflicts in online mode.
+
+Do not add Playwright, pgTAP, or another testing framework unless explicitly requested or technically necessary.
+
+Run relevant unit tests, lint, type checking, production build, and Docker checks where supported by the project. Run Node and application dependencies in Docker; do not require local host Node/npm installations.
+
+Never claim tests passed unless they were actually executed.
+
+## Docker and Deployment
+
+- Maintain a working Dockerfile and Docker Compose configuration for local development.
+- Compose runs PostgreSQL (host loopback `POSTGRES_PORT`, default 5432) as the Online Room backend; `web` waits for it, runs `npm run db:migrate`, then starts Next.js.
+- Keep secrets in environment variables.
+- Provide `.env.example` containing variable names and safe placeholders only.
+- Document local Docker setup and PostgreSQL configuration.
+- Pass `DATABASE_URL` and `GUEST_SESSION_SECRET` as runtime environment values only, never as Docker build arguments.
+- Migrations live in `db/migrations/` and are applied by `scripts/migrate.mjs` (one transaction per file, tracked in `schema_migrations`). `202611220001_initial_undercover.sql` defines 12-hour room expiry and `cleanup_expired_rooms()` (extended by `202611250003` to also drop finished/abandoned rooms idle for 1 hour; `compose.prod.yaml` runs it every 10 minutes in the `cleanup` service); `202611230001_multi_game_rooms.sql` adds multi-game rooms (up to 16 players), lobby settings, presence, and secret-state persistence. `202612050001_nine_lives_platform.sql` adds `nine-lives`, `game_rooms.min_players`, and room-scoped `room_members.color`. `202611260002` extends it to delete guests with their rooms (never a member or host of a surviving room, never one seen in the last 5 minutes; idle guests with no room go after 1 hour); a deleted guest with a valid cookie gets the same id back from `POST /api/guest/session`.
+- `LISTEN/NOTIFY` needs a direct or session-pooled connection; with transaction pooling, clients fall back to polling.
+- Ensure the application can also be deployed to Vercel.
+- Production on a VPS (Hostinger) uses `compose.prod.yaml` (Postgres, one-shot `migrate` from the `runner` image, `web` on `127.0.0.1:3005`; HTTPS terminates in the host Nginx) with secrets in `.env.production` only; see `deploy/HOSTINGER.md`. `.github/workflows/deploy.yml` verifies every push to `main` and, when `DEPLOY_ENABLED=true`, deploys that exact commit over SSH (pinned host key; app secrets never leave the VPS).
+- Do not claim deployment is complete without verifying it.
+
+## Documentation Maintenance
+
+Whenever a feature is completed, a bug is fixed, or a significant architectural decision changes:
+
+1. Update `AGENTS.md` if the project-wide instructions or architecture have changed.
+2. Update the README if setup, commands, configuration, game rules, or deployment steps have changed.
+3. Keep documentation concise and consistent with the actual implementation.
+
+Do not mark a task complete while relevant tests are failing or required documentation is outdated.
+
+## Token Efficiency
+
+- Inspect only files relevant to the current task.
+- Avoid repeatedly reading unchanged files.
+- Use concise terminal output.
+- Do not generate lengthy reports unless requested.
+- Work in small, verifiable milestones.
+- Report changed files, tests executed, results, and unresolved issues concisely.
+
+## Definition of Done
+
+A task is complete only when:
+- The requested behavior is implemented.
+- Relevant unit tests pass.
+- Type checking and production build pass where supported.
+- Security and privacy requirements remain satisfied.
+- Relevant documentation is updated.
+- Remaining limitations are explicitly reported.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
+
+Rules:
+- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- Dirty graphify-out/ files are expected after hooks or incremental updates; dirty graph files are not a reason to skip graphify. Only skip graphify if the task is about stale or incorrect graph output, or the user explicitly says not to use it.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.
+
+# graphify
+- **graphify** (`.claude/skills/graphify/SKILL.md`) - any input to knowledge graph. Trigger: `/graphify`
+When the user types `/graphify`, use the installed graphify skill or instructions before doing anything else.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -66,3 +214,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

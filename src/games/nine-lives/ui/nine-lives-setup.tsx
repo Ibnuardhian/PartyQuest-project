@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
 import { FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameTabs } from "@/components/ui/game-ui";
+import { SwapPanel } from "@/components/ui/swap-panel";
 import { TvDeviceSection } from "@/components/tv/tv-device-section";
 import { NINE_LIVES_TV_PATH } from "@/games/nine-lives/paths";
 import { QUICK_RULES } from "@/games/nine-lives/rules";
@@ -78,7 +79,7 @@ export default function NineLivesSetup() {
             <FilledInput id="nl-name" maxLength={24} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder="Masukkan nama panggilan…" />
           </GameField>
           <GameTabs id="nl" label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={tab} onChange={pick} />
-          <div id="nl-panel" role="tabpanel" aria-labelledby={`nl-${tab}`}>
+          <SwapPanel swapKey={tab} id="nl-panel" role="tabpanel" aria-labelledby={`nl-${tab}`}>
             {tab === "create"
               ? <form className="gx-field" onSubmit={(event) => void submit(event, "create")}>
                 <GameButton variant="primary" wide disabled={!ready || working}>Buat room baru</GameButton>
@@ -90,7 +91,7 @@ export default function NineLivesSetup() {
                 </GameField>
                 <GameButton variant="primary" wide disabled={!ready || working}>Gabung ke Room</GameButton>
               </form>}
-          </div>
+          </SwapPanel>
           {!ready && !message && <p className="gx-hint">Menghubungkan sesi tamu…</p>}
           {message && <p className="nl-error" role="alert">{message}</p>}
         </GameCardSection>

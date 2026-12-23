@@ -9,13 +9,12 @@ import { TvWaitingLobby, type TvLobbyMember } from "@/components/tv/tv-waiting-l
 import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
 import { FACTION_LABELS, PHASE_LABELS, roleName, type WerewolfView } from "@/games/werewolf/ui/labels";
-import { FACTION_LABEL, deathInfo, factionOf, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
+import { FACTION_LABEL, deathInfo, factionOf, isDesignedPeacefulFirstNight, timeline, tvTheme, winnerTone, type DeathInfo } from "@/games/werewolf/ui/tv-model";
 import { SoundToggle } from "@/games/werewolf/ui/sound-toggle";
 import { MegaphoneIcon, MoonIcon, SunIcon, TrophyIcon } from "@/games/werewolf/ui/tv-icons";
 import { formatSeconds, useCountdown } from "@/games/werewolf/ui/use-countdown";
 import { useNarration } from "@/games/werewolf/ui/use-narration";
-import { VoteArrows } from "@/games/werewolf/ui/vote-arrows";
-import { abstainLast } from "@/games/werewolf/ui/vote-order";
+import { VoteLeaderboard } from "@/games/werewolf/ui/vote-leaderboard";
 
 export interface TvData {
   room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
@@ -32,18 +31,24 @@ function VoteRecap({ view, nameOf }: { view: View; nameOf: NameOf }) {
   const votes = view.lastVoteReveal ?? [];
   return <div className="tv-panel tv-recap">
     <span className="section-kicker">HASIL VOTING TERBUKA</span>
-    <VoteArrows players={view.players} votes={votes} />
-    <ul className="ww-matrix">{abstainLast(votes).map((vote) => <li key={vote.voterId} className={vote.targetId ? undefined : "is-abstain"}><span>{nameOf(vote.voterId)}</span><span aria-hidden="true">→</span><strong>{vote.targetId ? nameOf(vote.targetId) : "tidak memilih"}</strong>{vote.weight > 1 && <small>×{vote.weight}</small>}</li>)}</ul>
+    <VoteLeaderboard players={view.players} votes={votes} nameOf={nameOf} className="is-tv" limit={3} showAbstentions={false} />
   </div>;
 }
 
 function Roster({ view, deaths }: { view: View; deaths: Record<string, DeathInfo> }) {
-  return <ul className="tv-roster" aria-label="Pemain">{view.players.map((player) => {
+  // More columns past 8 players (same threshold as the shared waiting lobby's `.tvl.is-many`) keeps rows short
+  // enough that the grid's `1fr` rows can still absorb a full 16-player roster without needing to scroll.
+  const many = view.players.length > 8;
+  const voteEntry = [...view.log].reverse().find((entry) => entry.type === "EXECUTION" && entry.day === view.dayNumber);
+  const revealedVotes = view.phase === "TIE_DEFENSE" ? view.lastVoteReveal : (view.phase === "NIGHT_INTRO" || view.phase === "HUNTER_REVENGE") && voteEntry?.type === "EXECUTION" ? voteEntry.votes : null;
+  const voteSummary = new Map<string, { count: number; voters: string[] }>();
+  for (const vote of revealedVotes ?? []) if (vote.targetId) { const item = voteSummary.get(vote.targetId) ?? { count: 0, voters: [] }; item.count += vote.weight; item.voters.push(view.players.find((player) => player.id === vote.voterId)?.name ?? "—"); voteSummary.set(vote.targetId, item); }
+  return <ul className={`tv-roster${many ? " is-many" : ""}`} aria-label="Pemain">{view.players.map((player) => {
     const info = deaths[player.id]!;
     const voted = view.votedPlayerIds.includes(player.id);
     return <li key={player.id} className={`tv-card is-${info.state}${voted ? " has-voted" : ""}${view.tiedPlayerIds.includes(player.id) ? " is-tied" : ""}`}>
-      <strong className="tv-name">{player.name}</strong>
-      <span className={`tv-pill is-${info.state}`}>{info.label}</span>
+      <div className="tv-card-header"><strong className="tv-name">{player.name}</strong><span className={`tv-pill is-${info.state}`}>{info.label}</span></div>
+      {voteSummary.get(player.id) && <small className="tv-vote-details"><strong>{voteSummary.get(player.id)!.count} suara</strong><span>Dipilih oleh: {voteSummary.get(player.id)!.voters.join(", ")}</span></small>}
       {view.revealedPrinceIds.includes(player.id) && info.state === "alive" && <span className="tv-pill is-prince">Pangeran</span>}
       {info.state === "alive" && (voted || player.hasAfkPenalty) && <small className="tv-note">{voted ? "✓ sudah memilih" : "AFK"}</small>}
     </li>;
@@ -55,7 +60,8 @@ function GameOver({ view, deaths, nameOf, code }: { view: View; deaths: Record<s
   const winners = new Set(winner.playerIds);
   const tone = winnerTone(winner.faction);
   const history = timeline(view);
-  return <>
+  const many = view.players.length > 8;
+  return <div className="tv-gameover">
     <section className={`tv-hero tone-${tone}`} aria-live="polite">
       <span className="section-kicker">PERMAINAN SELESAI</span>
       <h2 className="tv-hero-title">{FACTION_LABELS[winner.faction]} menang!</h2>
@@ -65,7 +71,7 @@ function GameOver({ view, deaths, nameOf, code }: { view: View; deaths: Record<s
       </div>
     </section>
 
-    <ul className="tv-reveal" aria-label="Role semua pemain">{view.players.map((player) => {
+    <ul className={`tv-reveal${many ? " is-many" : ""}`} aria-label="Role semua pemain">{view.players.map((player) => {
       const role = view.finalRoles?.[player.id] as ClassicRole | undefined;
       const faction = role ? factionOf(role) : "neutral";
       const info = deaths[player.id]!;
@@ -94,7 +100,7 @@ function GameOver({ view, deaths, nameOf, code }: { view: View; deaths: Record<s
       </aside>
     </div>
     <Link className="tv-cta" href={`/room/${code}`}>Kembali ke lobi untuk main ulang</Link>
-  </>;
+  </div>;
 }
 
 /**
@@ -139,7 +145,7 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
   const lastDawn = view ? [...view.log].reverse().find((entry) => entry.type === "DAWN") : undefined;
   const dawnVictims = lastDawn?.type === "DAWN" ? lastDawn.deadPlayerIds.map(nameOf) : [];
   const showDawn = view && (view.phase === "DAY_DISCUSSION" || view.phase === "OPEN_VOTING") && lastDawn?.type === "DAWN" && lastDawn.night === view.dayNumber;
-  const recap = view && view.lastVoteReveal && view.lastVoteReveal.length > 0 && ["TIE_DEFENSE", "NIGHT_INTRO", "HUNTER_REVENGE"].includes(view.phase);
+  const skipPeaceBanner = view && lastDawn?.type === "DAWN" && isDesignedPeacefulFirstNight(view, lastDawn);
   const lastEntry = view?.log.at(-1);
   const princeName = lastEntry?.type === "PRINCE" ? nameOf(lastEntry.playerId) : null;
   const urgent = !night && secondsLeft !== null && secondsLeft > 0 && secondsLeft < 10;
@@ -151,10 +157,12 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
       // Before a round the lobby itself shows the room; the top bar keeps the sound switch so the TV can become the narrator.
       ? <span className="ww-tvl-bar"><span className="topbar-note"><span className="live-dot" /> LOBI TV</span><SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} /></span>
       : <span className="topbar-note"><span className="live-dot" /> TV · ROOM {code}</span>}</SiteHeader>
+    {/* Always exactly three grid rows (header / main / narration), whatever the phase, so `.tv-stage` can give the
+        flexible middle row a definite height instead of growing with however many banners or panels a phase has. */}
     <section className="tv-stage">
       {error && !data && <div className="tv-panel"><p className="ww-alert" role="alert">{error}</p><Link className="ww-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</Link></div>}
       {data && <>
-        {view && <header className="tv-top">
+        {view ? <header className="tv-top">
           <span className="tv-code">{data.room.code}</span>
           <div className="tv-phase">
             <span className={`tv-badge is-${theme}`}>{night ? <MoonIcon /> : <SunIcon />}{view ? (night ? `MALAM ${Math.max(1, view.nightNumber)}` : `HARI ${view.dayNumber}`) : "LOBI"}</span>
@@ -164,23 +172,29 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
             ? <span className="tv-timer is-wait">Narator berbicara…</span>
             : <time className={`tv-timer${urgent ? " is-urgent" : ""}`}>{formatSeconds(secondsLeft)}</time>)}
           <SoundToggle enabled={narration.enabled} onEnable={() => void narration.enable()} onDisable={narration.disable} />
-        </header>}
+        </header> : <span />}
 
-        {!view && <TvWaitingLobby code={data.room.code} inviteKey={data.room.inviteKey} members={data.members} minPlayers={data.room.minPlayers} maxPlayers={data.room.maxPlayers}
-          caption="Pindai QR pakai kamera HP untuk bergabung ke desa"
-          decor={{ frame: <span className="ww-tvl-moon" aria-hidden="true"><MoonIcon /></span> }} />}
+        <div className="tv-main">
+          {!view && <TvWaitingLobby code={data.room.code} inviteKey={data.room.inviteKey} members={data.members} minPlayers={data.room.minPlayers} maxPlayers={data.room.maxPlayers}
+            caption="Pindai QR pakai kamera HP untuk bergabung ke desa"
+            decor={{ frame: <span className="ww-tvl-moon" aria-hidden="true"><MoonIcon /></span> }} />}
 
-        {view && view.phase === "GAME_OVER" && view.winner && <GameOver view={view} deaths={deaths} nameOf={nameOf} code={data.room.code} />}
+          {view && view.phase === "GAME_OVER" && view.winner && <GameOver view={view} deaths={deaths} nameOf={nameOf} code={data.room.code} />}
 
-        {view && view.phase !== "GAME_OVER" && <>
-          {showDawn && (dawnVictims.length > 0
-            ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
-            : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai — tidak ada korban semalam.</strong></div>)}
-          {view.secondVoteQueued && view.phase === "OPEN_VOTING" && <div className="tv-banner is-prince" role="status"><strong>Troublemaker memanggil voting kedua hari ini!</strong><span className="tv-banner-pill is-gold">VOTING KEDUA</span></div>}
-          {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran — eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
-          <Roster view={view} deaths={deaths} />
-          {recap && <VoteRecap view={view} nameOf={nameOf} />}
-        </>}
+          {view && view.phase !== "GAME_OVER" && <div className="tv-night-main">
+            {/* Always rendered (even empty) so this wrapper is always this row's only sibling to size against;
+                an absent banner slot would otherwise let the roster below spill into the "auto" banner row instead
+                of the flexible one. */}
+            <div className="tv-banners">
+              {showDawn && !skipPeaceBanner && (dawnVictims.length > 0
+                ? <div className="tv-banner is-loss" role="status"><strong>Korban semalam: {dawnVictims.join(", ")}</strong><span className="tv-banner-pill">TEWAS SEMALAM</span></div>
+                : <div className="tv-banner is-peace" role="status"><strong>Malam berlalu damai. Tidak ada korban semalam.</strong></div>)}
+              {view.secondVoteQueued && view.phase === "OPEN_VOTING" && <div className="tv-banner is-prince" role="status"><strong>Troublemaker memanggil voting kedua hari ini!</strong><span className="tv-banner-pill is-gold">VOTING KEDUA</span></div>}
+              {princeName && <div className="tv-banner is-prince" role="status"><strong>{princeName} ternyata seorang Pangeran. Eksekusi dibatalkan!</strong><span className="tv-banner-pill is-gold">PANGERAN</span></div>}
+            </div>
+            <Roster view={view} deaths={deaths} />
+          </div>}
+        </div>
 
         {/* Live moderator subtitle bar (docs/03 §3). */}
         <p className="tv-narration" aria-live="polite">{night ? <MoonIcon /> : <MegaphoneIcon />}<span>{narration.subtitle || (narration.enabled ? "…" : "Suara dimatikan. Ketuk ikon speaker agar TV menjadi narator.")}</span></p>

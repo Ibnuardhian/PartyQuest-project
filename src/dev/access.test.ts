@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import { checkDevPassword, createDevToken, DEV_SESSION_SECONDS, devToolsMode, safeDevPath, verifyDevToken } from "@/dev/access";
 
 describe("devToolsMode", () => {
-  it("is open in development and with ENABLE_DEV_TOOLS=1", () => {
+  it("is open in development, with or without ENABLE_DEV_TOOLS=1", () => {
     expect(devToolsMode({ NODE_ENV: "development" })).toBe("open");
-    expect(devToolsMode({ NODE_ENV: "production", ENABLE_DEV_TOOLS: "1" })).toBe("open");
+    expect(devToolsMode({ NODE_ENV: "development", ENABLE_DEV_TOOLS: "1" })).toBe("open");
   });
-  it("is locked in production when a password is set, off otherwise", () => {
+  it("is locked in production when a password is set, off otherwise — ENABLE_DEV_TOOLS=1 never opens production", () => {
     expect(devToolsMode({ NODE_ENV: "production", DEV_TOOLS_PASSWORD: "secret" })).toBe("locked");
     expect(devToolsMode({ NODE_ENV: "production" })).toBe("off");
     expect(devToolsMode({ NODE_ENV: "production", DEV_TOOLS_PASSWORD: "" })).toBe("off");
+    expect(devToolsMode({ NODE_ENV: "production", ENABLE_DEV_TOOLS: "1" })).toBe("off");
+    expect(devToolsMode({ NODE_ENV: "production", ENABLE_DEV_TOOLS: "1", DEV_TOOLS_PASSWORD: "secret" })).toBe("locked");
   });
 });
 

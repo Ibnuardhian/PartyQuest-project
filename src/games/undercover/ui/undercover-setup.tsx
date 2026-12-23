@@ -12,6 +12,7 @@ import { UNDERCOVER_ONLINE_SETUP_PATH, UNDERCOVER_SETUP_PATH } from "@/games/und
 import { CategorySelect } from "@/games/undercover/ui/category-select";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { GameTabs } from "@/components/ui/game-ui";
+import { SwapPanel } from "@/components/ui/swap-panel";
 import { RulesSheet } from "@/components/ui/rules-sheet";
 import { QUICK_RULES, RULE_SECTIONS } from "@/games/undercover/rules";
 
@@ -124,7 +125,7 @@ export default function UndercoverSetup() {
       <section className="setup-card" aria-labelledby="setup-title">
         <div className="card-heading"><div><span className="section-kicker">{setupMode === "local" ? "MODE LOKAL" : "MODE ONLINE"}</span><h2 id="setup-title">{setupMode === "local" ? "Siapkan permainan" : "Main bareng teman"}</h2></div><span className="card-icon">{setupMode === "local" ? "♧" : "⌁"}</span></div>
         <div className="setup-mode-switch" data-mode={setupMode} role="group" aria-label="Pilih mode permainan"><span className="mode-pill" aria-hidden="true" /><button type="button" className={setupMode === "local" ? "mode-option active" : "mode-option"} aria-pressed={setupMode === "local"} onClick={() => changeSetupMode("local")}>Pass-and-Play</button><button type="button" className={setupMode === "online" ? "mode-option active" : "mode-option"} aria-pressed={setupMode === "online"} onClick={() => changeSetupMode("online")}>Online Room</button></div>
-        <div key={setupMode} className="uc-mode-body">{setupMode === "local" ? <>
+        <SwapPanel swapKey={setupMode}>{setupMode === "local" ? <>
           <label className="field-label" htmlFor="player-names">Nama pemain <span>· satu nama per baris</span></label>
           <textarea id="player-names" className="names-input" value={namesInput} onChange={(event) => setNamesInput(event.target.value)} rows={5} maxLength={360} placeholder={"Alya\nBima\nCitra"} />
           <div className="input-caption"><span>Minimal 3, maksimal 12 pemain</span><span className={playerCount >= 3 && playerCount <= 12 ? "count-ok" : "count-warning"}>{playerCount}/12</span></div>
@@ -139,14 +140,14 @@ export default function UndercoverSetup() {
         </> : <div className="uc-online-stack">
           <div className="uc-field"><label className="field-label" htmlFor="online-player-name">Nama tampilan</label><input className="text-input online-text-input" id="online-player-name" maxLength={24} value={onlineName} onChange={(event) => { setOnlineName(event.target.value); setOnlineMessage(""); }} placeholder="Nama yang dilihat teman" /></div>
           <GameTabs id="uc-online" label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={onlineTab} onChange={(next) => { setOnlineTab(next); setOnlineMessage(""); }} />
-          <div id="uc-online-panel" role="tabpanel" aria-labelledby={`uc-online-${onlineTab}`} className="uc-online-stack">
+          <SwapPanel swapKey={onlineTab} id="uc-online-panel" role="tabpanel" aria-labelledby={`uc-online-${onlineTab}`} className="uc-online-stack">
             {onlineTab === "create"
               ? <form className="uc-online-stack" onSubmit={(event) => void submitOnlineRoom(event, "create")}><p className="uc-caption">Atur kategori &amp; role di lobi setelah room dibuat.</p><button className="primary-button" disabled={!onlineReady || onlineWorking}>Buat room <span>→</span></button></form>
               : <form className="uc-online-stack" onSubmit={(event) => void submitOnlineRoom(event, "join")}><div className="uc-field"><label className="field-label" htmlFor="online-join-code">Kode room</label><input className="text-input online-text-input code-input" id="online-join-code" maxLength={6} autoCapitalize="characters" autoComplete="off" value={onlineRoomCode} onChange={(event) => { setOnlineRoomCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setOnlineMessage(""); }} placeholder="ABC234" /></div><button className="primary-button" disabled={!onlineReady || onlineWorking}>Gabung ke room <span>→</span></button></form>}
-          </div>
+          </SwapPanel>
           {!onlineReady && !onlineMessage && <p className="status-note">Menghubungkan sesi tamu…</p>}{onlineMessage && <p className="error-message" role="alert">{onlineMessage}</p>}
           <p className="privacy-note">Sesi tamu tidak memakai email atau kata sandi.</p>
-        </div>}</div>
+        </div>}</SwapPanel>
       </section>
     </section>
     {rulesOpen && <RulesSheet gameName="Undercover" quick={QUICK_RULES} sections={RULE_SECTIONS} onClose={() => setRulesOpen(false)} />}

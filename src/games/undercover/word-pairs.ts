@@ -1,19 +1,20 @@
 // Undercover word library: pairs of related words (civilian word, undercover word). Which of the two
 // becomes the civilian word is randomised per game in the engine, so the order here carries no meaning.
 // Curated from kamus_undercover_import.json v3.0.0 (25 pairs per category, most familiar first). Unordered,
-// case-insensitive duplicates are not allowed (words.test.ts enforces this).
+// case-insensitive duplicates are not allowed, and the two words of a pair never share a word ("Sate ayam" vs
+// "Sate kambing" gives the game away): prefer single words. words.test.ts enforces both.
 
 export type WordPair = readonly [string, string];
 
 export const MAKANAN_PAIRS: ReadonlyArray<WordPair> = [
-  ["Nasi goreng", "Mi goreng"],
-  ["Nasi uduk", "Nasi kuning"],
-  ["Nasi Padang", "Nasi rames"],
-  ["Bubur ayam", "Bubur kacang hijau"],
-  ["Soto ayam", "Sop ayam"],
+  ["Bihun", "Kwetiau"],
+  ["Tumpeng", "Nasi kuning"],
+  ["Klepon", "Onde-onde"],
+  ["Bubur", "Nasi tim"],
+  ["Soto", "Sop"],
   ["Rawon", "Semur"],
-  ["Opor ayam", "Kari ayam"],
-  ["Sate ayam", "Sate kambing"],
+  ["Opor", "Kari"],
+  ["Sate", "Tongseng"],
   ["Rendang", "Gulai"],
   ["Siomay", "Batagor"],
   ["Bakso", "Mi ayam"],
@@ -21,16 +22,16 @@ export const MAKANAN_PAIRS: ReadonlyArray<WordPair> = [
   ["Pempek", "Tekwan"],
   ["Gado-gado", "Ketoprak"],
   ["Pecel", "Karedok"],
-  ["Ayam goreng", "Ayam bakar"],
-  ["Ikan goreng", "Ikan bakar"],
-  ["Ikan asin", "Ikan pindang"],
-  ["Tahu goreng", "Tempe goreng"],
-  ["Lele goreng", "Nila goreng"],
-  ["Telur dadar", "Telur ceplok"],
+  ["Geprek", "Penyet"],
+  ["Pepes", "Botok"],
+  ["Ikan asin", "Teri"],
+  ["Tahu", "Tempe"],
+  ["Lele", "Nila"],
+  ["Telur dadar", "Omelet"],
   ["Risol", "Pastel"],
-  ["Tahu isi", "Bakwan"],
   ["Cireng", "Cimol"],
-  ["Lumpia", "Martabak telur"],
+  ["Lumpia", "Kroket"],
+  ["Martabak", "Terang bulan"],
 ];
 
 export const HEWAN_PAIRS: ReadonlyArray<WordPair> = [
@@ -45,7 +46,7 @@ export const HEWAN_PAIRS: ReadonlyArray<WordPair> = [
   ["Zebra", "Jerapah"],
   ["Tikus", "Marmut"],
   ["Orangutan", "Simpanse"],
-  ["Beruang kutub", "Beruang cokelat"],
+  ["Rusa", "Kijang"],
   ["Panda", "Beruang"],
   ["Serigala", "Rubah"],
   ["Buaya", "Komodo"],
@@ -76,7 +77,7 @@ export const BENDA_PAIRS: ReadonlyArray<WordPair> = [
   ["Spons", "Sikat"],
   ["Lap", "Serbet"],
   ["Sabun", "Sampo"],
-  ["Sikat gigi", "Pasta gigi"],
+  ["Pasta gigi", "Obat kumur"],
   ["Handuk", "Tisu"],
   ["Bantal", "Guling"],
   ["Selimut", "Sprei"],
@@ -84,9 +85,9 @@ export const BENDA_PAIRS: ReadonlyArray<WordPair> = [
   ["Lemari", "Rak"],
   ["Kursi", "Sofa"],
   ["Meja", "Bangku"],
-  ["Lampu bohlam", "Lampu LED"],
+  ["Bohlam", "Neon"],
   ["Senter", "Lampu darurat"],
-  ["Jam tangan", "Jam dinding"],
+  ["Jam tangan", "Gelang"],
 ];
 
 export const TEMPAT_PAIRS: ReadonlyArray<WordPair> = [
@@ -98,10 +99,10 @@ export const TEMPAT_PAIRS: ReadonlyArray<WordPair> = [
   ["Gudang", "Toko"],
   ["Minimarket", "Supermarket"],
   ["Mal", "Pasar"],
-  ["Pasar tradisional", "Pasar modern"],
+  ["Alun-alun", "Lapangan"],
   ["Restoran", "Rumah makan"],
   ["Kafe", "Kedai kopi"],
-  ["Toko roti", "Toko kue"],
+  ["Salon", "Barbershop"],
   ["Warung", "Kantin"],
   ["Rumah sakit", "Klinik"],
   ["Puskesmas", "Posyandu"],
@@ -118,16 +119,16 @@ export const TEMPAT_PAIRS: ReadonlyArray<WordPair> = [
 ];
 
 export const PEKERJAAN_PAIRS: ReadonlyArray<WordPair> = [
-  ["Dokter", "Dokter gigi"],
+  ["Dokter", "Apoteker"],
   ["Perawat", "Bidan"],
-  ["Apoteker", "Asisten apoteker"],
+  ["Satpam", "Polisi"],
   ["Guru les", "Tutor"],
   ["Guru", "Dosen"],
   ["Insinyur", "Teknisi"],
   ["Arsitek", "Desainer interior"],
   ["Pengembang web", "Desainer grafis"],
   ["Programmer", "Teknisi komputer"],
-  ["Analis data", "Ilmuwan data"],
+  ["Akuntan", "Auditor"],
   ["Fotografer", "Videografer"],
   ["Editor", "Penulis"],
   ["Jurnalis", "Reporter"],
@@ -135,7 +136,7 @@ export const PEKERJAAN_PAIRS: ReadonlyArray<WordPair> = [
   ["Aktor", "Komedian"],
   ["Sutradara", "Produser"],
   ["Penyanyi", "Musisi"],
-  ["Penari", "Pelatih tari"],
+  ["Penari", "Koreografer"],
   ["Koki", "Pembuat kue"],
   ["Barista", "Bartender"],
   ["Pelukis", "Pematung"],

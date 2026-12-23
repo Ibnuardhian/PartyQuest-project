@@ -2,6 +2,8 @@ import { z } from "zod";
 import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { ROOM_CODE_PATTERN } from "@/lib/room-code";
+import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
+import { displayNameSchema } from "@/lib/validation";
 import { getOnlineGame } from "@/games/online-registry";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 import { INVITE_KEY_PATTERN, isValidInviteKey } from "@/lib/rooms/invite";
@@ -9,11 +11,17 @@ import { assignFreeColor, joinRoom, touchMember } from "@/lib/rooms/repository";
 
 export const runtime = "nodejs";
 
-const joinSchema = z.object({ code: z.string().trim().toUpperCase().regex(ROOM_CODE_PATTERN), displayName: z.string().trim().min(1).max(24), key: z.string().regex(INVITE_KEY_PATTERN).optional() }).strict();
+const joinSchema = z.object({ code: z.string().trim().toUpperCase().regex(ROOM_CODE_PATTERN), displayName: displayNameSchema, key: z.string().regex(INVITE_KEY_PATTERN).optional() }).strict();
+// Guessing a 6-char room code is cheap per attempt, so cap attempts per guest well below brute-force range.
+const joinLimiter = new RateLimiter(15, 60_000);
+// Second limiter keyed by IP: a fresh guest cookie alone (free to mint) must not reset the per-user limit above.
+const joinIpLimiter = new RateLimiter(30, 60_000);
 
 export async function POST(request: Request) {
   const guest = await requireGuest();
   if (!guest) return apiError(401, "unauthorized", UNAUTHORIZED_MESSAGE);
+  if (!joinIpLimiter.allow(clientIpFromHeaders(request.headers))) return apiError(429, "rate_limited", "Terlalu banyak percobaan bergabung. Coba lagi sebentar.");
+  if (!joinLimiter.allow(guest.userId)) return apiError(429, "rate_limited", "Terlalu banyak percobaan bergabung. Coba lagi sebentar.");
   const body = joinSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return apiError(400, "invalid_input", "Kode room atau nama pemain tidak valid.");
   try {

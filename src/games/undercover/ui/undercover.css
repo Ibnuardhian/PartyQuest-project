@@ -154,9 +154,9 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-hero .mode-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 6px); background: #1b263b; border: 1px solid #8b0000; box-shadow: 2px 2px 0 #8b000055; transition: transform .2s ease-out; }
 .uc-hero .setup-mode-switch[data-mode="online"] .mode-pill { transform: translateX(calc(100% + 4px)); }
 .uc-hero .mode-option.active { color: #e5e0d8; }
-.uc-mode-body { animation: uc-fade-in .2s ease-out both; }.uc-fade { animation: uc-fade-in .2s ease-out both; }
+.uc-fade { animation: uc-fade-in .2s ease-out both; }
 @keyframes uc-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: reduce) { .uc-mode-body, .uc-fade { animation: none; } .uc-hero .mode-pill, .uc-hero .mode-option { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .uc-fade { animation: none; } .uc-hero .mode-pill, .uc-hero .mode-option { transition: none; } }
 .uc-hero .uc-online-stack { gap: 12px; }
 .uc-caption { margin: 0; font-size: 11px; color: #8a8175; }
 .uc-hero .field-label { margin-bottom: 6px; }
@@ -260,4 +260,5 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-intro-close:hover { background: rgba(20, 25, 35, .1); }
 
 .uc-online-stack .gx-tabs { --game-accent: #8b0000; --gx-tab-bg: #d2c8bc; --gx-tab-ink: #5c5247; --gx-tab-active-bg: #1b2740; --gx-tab-active-ink: #ffffff; border-radius: 2px; }
+.uc-online-stack .gx-tab-pill { border-radius: 1px; }
 .uc-online-stack .gx-tabs button { border-radius: 1px; letter-spacing: .12em; text-transform: uppercase; font-size: 10px; }
