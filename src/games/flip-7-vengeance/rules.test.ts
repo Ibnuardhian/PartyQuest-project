@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ModifierEffect, NumberCard } from "@/games/flip-7-vengeance/contract";
-import { hasZeroLock, isFlip7, numberSum, roundScore, wouldBust } from "@/games/flip-7-vengeance/rules";
+import type { NumberCard, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
+import { canStay, hasZeroLock, isFlip7, numberSum, roundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 
 const num = (value: number, special: NumberCard["special"] = null): NumberCard => ({ kind: "NUMBER", id: `n${value}-${Math.random()}`, value, special });
+
+const player = (id: string, status: PlayerPublicState["status"]): PlayerPublicState => ({ id, name: id, status, numberCards: [], modifiers: [], roundScore: 0, totalScore: 0 });
 
 describe("numberSum / hasZeroLock / isFlip7", () => {
   it("sums card values, ignores The Zero's own value when locking, and counts 7 cards as Flip 7", () => {
@@ -16,28 +18,67 @@ describe("numberSum / hasZeroLock / isFlip7", () => {
 
 describe("roundScore (Standard Mode, docs/02 §3)", () => {
   it("halves the sum and floors it, with no modifiers", () => {
-    expect(roundScore([num(5), num(6)], [])).toBe(5); // (5+6)/2 = 5.5 -> 5
+    expect(roundScore([num(5), num(6)], [], "ACTIVE", false)).toBe(5); // (5+6)/2 = 5.5 -> 5
   });
 
   it("subtracts flat modifiers after the round floor division", () => {
-    expect(roundScore([num(5), num(6)], ["-2"])).toBe(3); // 5 - 2
+    expect(roundScore([num(5), num(6)], ["-2"], "ACTIVE", false)).toBe(3); // 5 - 2
   });
 
   it("floors the final score at 0, never going negative in Standard Mode", () => {
-    expect(roundScore([num(1), num(2)], ["-10"])).toBe(0); // floor(3/2)=1, 1-10 -> floored to 0
+    expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", false)).toBe(0); // floor(3/2)=1, 1-10 -> floored to 0
   });
 
   it("applies DIV_2 as one more halving (floored) after the flat modifiers", () => {
-    expect(roundScore([num(8), num(9)], ["DIV_2"])).toBe(4); // floor(17/2)=8, floor(8/2)=4
+    expect(roundScore([num(8), num(9)], ["DIV_2"], "ACTIVE", false)).toBe(4); // floor(17/2)=8, floor(8/2)=4
   });
 
   it("locks the round score to 0 while The Zero sits in the row, Flip 7 aside", () => {
-    expect(roundScore([num(0, "ZERO"), num(12)], ["-2"])).toBe(0);
+    expect(roundScore([num(0, "ZERO"), num(12)], ["-2"], "ACTIVE", false)).toBe(0);
   });
 
   it("scores the Flip 7 bonus instead of the normal formula once 7 cards are collected", () => {
     const seven = [num(1), num(2), num(3), num(4), num(5), num(6), num(8)];
-    expect(roundScore(seven, ["-2"])).toBe(15);
+    expect(roundScore(seven, ["-2"], "ACTIVE", false)).toBe(15);
+  });
+
+  it("always scores 0 for a BUSTed player, ignoring their leftover cards and modifiers", () => {
+    expect(roundScore([num(5), num(6)], ["-2"], "BUST", false)).toBe(0);
+  });
+});
+
+describe("roundScore (Brutal Mode, docs/02 §3)", () => {
+  it("never floors at 0: a round score can go negative", () => {
+    expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", true)).toBe(-9); // floor(3/2)=1, 1-10
+  });
+
+  it("still locks The Zero's base to 0, but keeps applying modifiers on top of it", () => {
+    expect(roundScore([num(0, "ZERO")], ["-2"], "ACTIVE", true)).toBe(-2);
+  });
+
+  it("lets a BUSTed player's round score go negative from a Negative Modifier", () => {
+    expect(roundScore([num(5), num(6)], ["-2"], "BUST", true)).toBe(-2);
+  });
+});
+
+describe("canStay", () => {
+  it("is false while The Zero sits in the row, true otherwise", () => {
+    expect(canStay([num(0, "ZERO"), num(5)])).toBe(false);
+    expect(canStay([num(5)])).toBe(true);
+  });
+});
+
+describe("validModifierTargets / validActionTargets (docs/02 §2.2, §3)", () => {
+  const players = [player("p1", "ACTIVE"), player("p2", "STAY"), player("p3", "BUST")];
+
+  it("Standard Mode excludes BUST players from Negative Modifier targets; Brutal Mode includes them", () => {
+    expect(validModifierTargets(players, false)).toEqual(["p1", "p2"]);
+    expect(validModifierTargets(players, true)).toEqual(["p1", "p2", "p3"]);
+  });
+
+  it("Action targets exclude BUST players regardless of mode, and STEAL additionally excludes the actor", () => {
+    expect(validActionTargets(players, "DISCARD", "p1")).toEqual(["p1", "p2"]);
+    expect(validActionTargets(players, "STEAL", "p1")).toEqual(["p2"]);
   });
 });
 

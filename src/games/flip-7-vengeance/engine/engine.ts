@@ -82,12 +82,17 @@ function roundShouldEnd(players: readonly PlayerPublicState[]): boolean {
   return players.every((player) => player.status !== "ACTIVE") || players.some((player) => isFlip7(player.numberCards as NumberCard[]));
 }
 
-/** Scores the finished round, adds it to each player's total, and checks the target score (docs/README.md F2: ties settle by that round's score only). */
-function finishRound(state: Flip7EngineState): Flip7EngineState {
-  const scored = state.public.players.map((player) => {
-    const score = roundScore(player.numberCards as NumberCard[], modifierEffects(player.modifiers));
+/**
+ * Scores the finished round, adds it to each player's total, and checks the target score (docs/README.md F2: ties
+ * settle by that round's score only). `override` lets `chooseFlip7Bonus` (task 1.4) redirect the Flip 7 bonus from
+ * +15 self to -15 on a chosen opponent in Brutal Mode, after the base scores (including the self +15) are computed.
+ */
+function finishRound(state: Flip7EngineState, override?: (scored: PlayerPublicState[]) => PlayerPublicState[]): Flip7EngineState {
+  let scored = state.public.players.map((player) => {
+    const score = roundScore(player.numberCards as NumberCard[], modifierEffects(player.modifiers), player.status, state.public.brutalMode);
     return { ...player, roundScore: score, totalScore: player.totalScore + score };
   });
+  if (override) scored = override(scored);
   const qualifiers = scored.filter((player) => player.totalScore >= state.public.targetScore);
   let winnerId: string | null = null;
   if (qualifiers.length === 1) winnerId = qualifiers[0].id;
