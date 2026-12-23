@@ -122,10 +122,15 @@ function finishRound(state: Flip7EngineState, override?: (scored: PlayerPublicSt
   return { ...state, public: { ...state.public, players: scored, phase: winnerId ? "GAME_OVER" : "ROUND_OVER", winnerId, pendingAction: null, pendingBrutalFlip7: null, justOneMoreTargetId: null, deferredQueue: [] } };
 }
 
+function syncPileCounts(state: Flip7EngineState): Flip7EngineState {
+  return { ...state, public: { ...state.public, drawPileCount: state.drawPile.length, discardPileCount: state.discardPile.length, topDiscard: topDiscard(state.discardPile) } };
+}
+
+/** Draws one card, auto-reshuffling the discard pile into the draw pile first if needed (docs/02 §1 footer, [F4]). Keeps `drawPileCount`/`discardPileCount`/`topDiscard` in sync immediately, since a reshuffle changes both piles even when nothing else does. */
 function drawOne(state: Flip7EngineState): { card: Card; state: Flip7EngineState } {
   const { card, drawPile, discardPile } = drawCard(state.drawPile, state.discardPile);
   if (!card) fail("Draw Pile dan Discard Pile sama-sama habis.");
-  return { card, state: { ...state, drawPile, discardPile } };
+  return { card, state: syncPileCounts({ ...state, drawPile, discardPile }) };
 }
 
 type NumberDrawOutcome = "BUST" | "UNLUCKY7" | "ZERO" | "NORMAL";
@@ -295,7 +300,7 @@ function resolveJustOneMore(state: Flip7EngineState, targetPlayerId: string): Fl
   const { index: targetIndex } = requirePlayer(state, targetPlayerId);
   const drawn = drawOne(state);
   const card = drawn.card;
-  let next: Flip7EngineState = { ...drawn.state, public: { ...drawn.state.public, drawPileCount: drawn.state.drawPile.length, pendingAction: null } };
+  let next: Flip7EngineState = { ...drawn.state, public: { ...drawn.state.public, pendingAction: null } };
   if (card.kind === "MODIFIER" || card.kind === "ACTION") {
     next = { ...next, public: { ...next.public, justOneMoreTargetId: targetPlayerId } };
     return beginAction(next, targetPlayerId, card);
@@ -323,7 +328,7 @@ function resolveFlipFour(state: Flip7EngineState, targetPlayerId: string): Flip7
   for (let draw = 0; draw < 4; draw += 1) {
     const drawn = drawOne(working);
     const card = drawn.card;
-    working = { ...drawn.state, public: { ...drawn.state.public, drawPileCount: drawn.state.drawPile.length } };
+    working = drawn.state;
     if (card.kind === "MODIFIER" || card.kind === "ACTION") {
       deferred.push({ actorId: targetPlayerId, card });
       continue;
@@ -349,7 +354,7 @@ export function hit(state: Flip7EngineState, playerId: string): Flip7EngineState
   const { index } = requirePlayer(state, playerId);
   const drawn = drawOne(state);
   const card = drawn.card;
-  let next: Flip7EngineState = { ...drawn.state, public: { ...drawn.state.public, drawPileCount: drawn.state.drawPile.length } };
+  let next: Flip7EngineState = drawn.state;
   if (card.kind === "MODIFIER" || card.kind === "ACTION") return beginAction(next, playerId, card);
   const result = applyNumberDraw(next, index, card as NumberCard);
   next = result.state;

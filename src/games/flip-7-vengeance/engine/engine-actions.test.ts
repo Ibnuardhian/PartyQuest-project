@@ -1,0 +1,273 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import type { Card } from "@/games/flip-7-vengeance/contract";
+import { resetCardIds } from "@/games/flip-7-vengeance/deck";
+import {
+  chooseFlip7Bonus,
+  createGame,
+  hit,
+  pickTargetCard,
+  pickTargetPlayer,
+  stay,
+  startNextRound,
+  type Flip7EngineState,
+} from "@/games/flip-7-vengeance/engine/engine";
+
+/**
+ * Critical-scenario tests for Phase 1 task 1.5: docs/source/PRD.md §3.2 edge cases plus the F1-F5 decisions
+ * in docs/README.md §5 (F1/TV is UI-only, out of scope here).
+ */
+
+beforeEach(() => resetCardIds());
+
+const players = [
+  { id: "p1", name: "Ayu" },
+  { id: "p2", name: "Budi" },
+];
+
+function withDrawPile(state: Flip7EngineState, cards: Card[]): Flip7EngineState {
+  return { ...state, drawPile: cards, public: { ...state.public, drawPileCount: cards.length } };
+}
+
+const num = (value: number, special: "ZERO" | "UNLUCKY_7" | "LUCKY_13" | null = null): Card => ({ kind: "NUMBER", id: `n${value}-${Math.random()}`, value, special });
+const modifier = (effect: "-2" | "-4" | "-6" | "-8" | "-10" | "DIV_2"): Card => ({ kind: "MODIFIER", id: `m-${Math.random()}`, effect });
+const action = (kind: "JUST_ONE_MORE" | "FLIP_FOUR" | "SWAP" | "STEAL" | "DISCARD"): Card => ({ kind: "ACTION", id: `a-${Math.random()}`, action: kind });
+
+describe("Just One More (docs/02 §1 Action, [F5])", () => {
+  it("forces the target to draw one card and become STAY once it resolves", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [action("JUST_ONE_MORE"), num(5)]);
+    state = hit(state, "p1"); // drawn by p1; both players are legal targets -> pause for a pick
+    expect(state.public.phase).toBe("PENDING_TARGET_PLAYER");
+    state = pickTargetPlayer(state, "p1", "p2");
+    expect(state.public.players[1].numberCards).toHaveLength(1);
+    expect(state.public.players[1].status).toBe("STAY");
+    expect(state.public.phase).toBe("DRAWING");
+  });
+
+  it("does not force STAY when the forced draw is The Zero ([F5] exception)", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [action("JUST_ONE_MORE"), num(0, "ZERO")]);
+    state = hit(state, "p1");
+    state = pickTargetPlayer(state, "p1", "p2");
+    expect(state.public.players[1].status).toBe("ACTIVE");
+    expect(state.public.players[1].numberCards[0].kind === "NUMBER" && state.public.players[1].numberCards[0].special).toBe("ZERO");
+  });
+
+  it("does not force STAY when the forced draw Busts the target", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [num(5), action("JUST_ONE_MORE"), num(5)]);
+    state = hit(state, "p1"); // p1 draws a 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = hit(state, "p1"); // p1 draws Just One More, forces p1 or p2
+    state = pickTargetPlayer(state, "p1", "p1"); // p1 draws a second 5 -> Bust
+    expect(state.public.players[0].status).toBe("BUST");
+  });
+
+  it("[F5] fully resolves a Modifier/Action drawn by the forced draw before the target becomes STAY", () => {
+    let state = createGame(players);
+    // p1 draws Just One More targeting p2; p2's forced draw is itself a Negative Modifier.
+    state = withDrawPile(state, [action("JUST_ONE_MORE"), modifier("-4")]);
+    state = hit(state, "p1");
+    state = pickTargetPlayer(state, "p1", "p2");
+    // The drawn Modifier must resolve fully (target picked) before p2 is forced to STAY.
+    expect(state.public.phase).toBe("PENDING_TARGET_PLAYER");
+    expect(state.public.pendingAction?.type).toBe("MODIFIER");
+    expect(state.public.pendingAction?.actorId).toBe("p2"); // p2 drew it via the forced draw, so p2 controls its target.
+    state = pickTargetPlayer(state, "p2", "p1");
+    expect(state.public.players[0].modifiers).toHaveLength(1);
+    expect(state.public.players[1].status).toBe("STAY"); // only forced to STAY once the Modifier chain fully resolved.
+    expect(state.public.phase).toBe("DRAWING");
+  });
+
+  it("[F5] chains a Flip Four drawn via Just One More: all 4 forced draws finish before the original target becomes STAY", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [action("JUST_ONE_MORE"), action("FLIP_FOUR"), num(1), num(2), num(3), num(4)]);
+    state = hit(state, "p1");
+    state = pickTargetPlayer(state, "p1", "p2"); // p2's forced draw is a Flip Four
+    expect(state.public.pendingAction?.type).toBe("FLIP_FOUR");
+    expect(state.public.pendingAction?.actorId).toBe("p2");
+    state = pickTargetPlayer(state, "p2", "p2"); // p2's Flip Four also targets p2 (self-chain)
+    expect(state.public.players[1].numberCards).toHaveLength(4);
+    expect(state.public.players[1].status).toBe("STAY"); // forced STAY only after the whole Flip Four finished.
+    expect(state.public.phase).toBe("DRAWING");
+  });
+});
+
+describe("Flip Four (docs/02 §1 Action, [F4])", () => {
+  it("draws up to 4 cards for the target, defers any Modifier/Action drawn mid-sequence, and resolves it right after", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [action("FLIP_FOUR"), num(1), modifier("-2"), num(2), num(3)]);
+    state = hit(state, "p1");
+    state = pickTargetPlayer(state, "p1", "p2");
+    // The 3 number cards land on p2; the deferred Modifier is resolved immediately after, still needing a target pick.
+    expect(state.public.players[1].numberCards.map((c) => c.kind === "NUMBER" && c.value).sort()).toEqual([1, 2, 3]);
+    expect(state.public.phase).toBe("PENDING_TARGET_PLAYER");
+    expect(state.public.pendingAction?.type).toBe("MODIFIER");
+    expect(state.public.pendingAction?.actorId).toBe("p2");
+    state = pickTargetPlayer(state, "p2", "p1");
+    expect(state.public.players[0].modifiers).toHaveLength(1);
+    expect(state.public.phase).toBe("DRAWING");
+    expect(state.public.currentPlayerIndex).toBe(1); // p1's episode ends; turn passes on to p2 as normal.
+  });
+
+  it("[F4] keeps drawing through an auto-reshuffle mid-Flip-Four when the draw pile runs out", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [action("FLIP_FOUR"), num(1)]); // only 1 card left in the draw pile after Flip Four itself
+    state = { ...state, discardPile: [num(9), num(10), num(11)] }; // reshuffled in once the draw pile empties mid-sequence
+    state = hit(state, "p1");
+    state = pickTargetPlayer(state, "p1", "p2");
+    expect(state.public.players[1].numberCards).toHaveLength(4);
+    expect(state.public.discardPileCount).toBe(0);
+    expect(state.public.drawPileCount).toBe(0);
+  });
+
+  it("cancels the remaining forced draws and discards everything deferred so far once the target Busts", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [num(5)]);
+    state = hit(state, "p1"); // p1 now holds a 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = withDrawPile(state, [action("FLIP_FOUR"), action("DISCARD"), num(5), num(9)]);
+    state = hit(state, "p1"); // draws Flip Four targeting p1 themself
+    state = pickTargetPlayer(state, "p1", "p1");
+    // Draw 1 = Discard (deferred). Draw 2 = a second 5 -> duplicate -> Bust, cancelling the rest and the deferred Discard.
+    expect(state.public.players[0].status).toBe("BUST");
+    expect(state.public.deferredQueue).toHaveLength(0);
+    expect(state.public.pendingAction).toBeNull();
+  });
+});
+
+describe("Steal and Swap bust validation (docs/02 §2.3)", () => {
+  it("Steal moves a number card to the actor's row and Busts the actor on a duplicate value", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [num(5)]);
+    state = hit(state, "p1"); // p1 holds a 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = withDrawPile(state, [num(5), action("STEAL")]);
+    state = hit(state, "p2"); // p2 draws a 5 too
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2"); // p2 draws Steal, targeting p1 (the only opponent)
+    expect(state.public.pendingAction?.type).toBe("STEAL");
+    state = pickTargetCard(state, "p2", "p1", state.public.players[0].numberCards[0].id);
+    expect(state.public.players[1].status).toBe("BUST"); // p2 already had a 5, stealing another one Busts them.
+  });
+
+  it("Swap moves cards between two players and Busts a receiver on a duplicate value", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [num(5), num(9)]);
+    state = hit(state, "p1"); // p1 holds a 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2"); // p2 holds a 9
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = withDrawPile(state, [num(9), action("SWAP")]);
+    state = hit(state, "p1"); // p1 draws a second 9... wait p1 only has a 5 so far, this gives p1 a 9 too
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = hit(state, "p1"); // p1 draws Swap
+    state = pickTargetPlayer(state, "p1", "p1"); // first player: p1
+    state = pickTargetCard(state, "p1", "p1", state.public.players[0].numberCards.find((c) => c.kind === "NUMBER" && c.value === 5)!.id);
+    state = pickTargetPlayer(state, "p1", "p2"); // second player: p2
+    state = pickTargetCard(state, "p1", "p2", state.public.players[1].numberCards[0].id); // p2's only card, value 9
+    // p1 gave away their 5 and received p2's 9; p1 already held a 9, so p1 Busts on the incoming duplicate.
+    expect(state.public.players[0].status).toBe("BUST");
+  });
+});
+
+describe("Discard (docs/02 §1 Action)", () => {
+  it("discards a target's card via the pending-target flow, including the actor's own row", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [num(5), action("DISCARD")]);
+    state = hit(state, "p1"); // p1 holds a 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = hit(state, "p1"); // p1 draws Discard
+    state = pickTargetPlayer(state, "p1", "p1"); // discard from their own row
+    const cardId = state.public.players[0].numberCards[0].id;
+    state = pickTargetCard(state, "p1", "p1", cardId);
+    expect(state.public.players[0].numberCards).toHaveLength(0);
+  });
+});
+
+describe("Brutal Mode (docs/02 §3)", () => {
+  it("lets a Negative Modifier target a BUST player, driving their round score negative", () => {
+    let state = createGame(players, { targetScore: 200, brutalMode: true });
+    state = withDrawPile(state, [num(5), num(5)]);
+    state = hit(state, "p1");
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = hit(state, "p1"); // Busts on the second 5
+    expect(state.public.players[0].status).toBe("BUST");
+    state = withDrawPile(state, [modifier("-4")]);
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2"); // p2 draws the Modifier; Brutal Mode allows targeting the BUST p1 too.
+    expect(state.public.pendingAction?.type).toBe("MODIFIER");
+    state = pickTargetPlayer(state, "p2", "p1");
+    state = stay(state, "p2");
+    expect(state.public.phase).toBe("ROUND_OVER");
+    expect(state.public.players[0].roundScore).toBe(-4); // BUST base 0, minus the Modifier.
+  });
+
+  it("pauses for a +15 self / -15 opponent choice when Flip 7 is reached", () => {
+    let state = createGame(players, { targetScore: 200, brutalMode: true });
+    state = withDrawPile(state, [num(1), num(2), num(3), num(4), num(5), num(6), num(8)]);
+    for (let i = 0; i < 7; i += 1) {
+      state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+      state = hit(state, "p1");
+    }
+    expect(state.public.phase).toBe("PENDING_BRUTAL_FLIP7_CHOICE");
+    expect(state.public.pendingBrutalFlip7).toEqual({ playerId: "p1" });
+    state = chooseFlip7Bonus(state, "p1", "opponent", "p2");
+    expect(state.public.players[0].roundScore).toBe(0); // forwent the self bonus
+    expect(state.public.players[1].roundScore).toBe(-15); // took the -15 strike instead
+    expect(state.public.phase).toBe("ROUND_OVER");
+  });
+
+  it("gives the self +15 bonus when chosen, same as Standard Mode's automatic bonus", () => {
+    let state = createGame(players, { targetScore: 200, brutalMode: true });
+    state = withDrawPile(state, [num(1), num(2), num(3), num(4), num(5), num(6), num(8)]);
+    for (let i = 0; i < 7; i += 1) {
+      state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+      state = hit(state, "p1");
+    }
+    state = chooseFlip7Bonus(state, "p1", "self");
+    expect(state.public.players[0].roundScore).toBe(15);
+  });
+});
+
+describe("Sudden Death ([F2])", () => {
+  it("keeps the round open on a true tie at target score, then settles it by the next round's score alone", () => {
+    let state = createGame(players, { targetScore: 5, brutalMode: false });
+    // Round 1: both players STAY with identical hands, tying exactly at the target score.
+    state = withDrawPile(state, [num(10), num(10)]);
+    state = hit(state, "p1");
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2");
+    state = stay(state, "p1");
+    state = stay(state, "p2");
+    expect(state.public.phase).toBe("ROUND_OVER");
+    expect(state.public.players.map((p) => p.totalScore)).toEqual([5, 5]); // floor(10/2)=5 each, tied, no winner yet
+    expect(state.public.winnerId).toBeNull();
+
+    // Sudden Death: just a normal next round; this time p1 scores higher this round, settling it by that round alone
+    // (both players' totals already clear the target, so only the round's own score decides, per [F2]).
+    let next = startNextRound(state);
+    next = withDrawPile(next, [num(12), num(2)]);
+    next = hit(next, next.public.players[next.public.currentPlayerIndex].id);
+    next = hit(next, next.public.players[next.public.currentPlayerIndex].id);
+    next = stay(next, next.public.players[next.public.currentPlayerIndex].id);
+    next = stay(next, next.public.players[next.public.currentPlayerIndex].id);
+    expect(next.public.phase).toBe("GAME_OVER");
+    expect(next.public.winnerId).toBe("p1"); // p1 drew the 12 (roundScore 6) vs p2's 2 (roundScore 1).
+  });
+});
+
+describe("Turn order after round 1 ([F3])", () => {
+  it("opens the next round with the previous round's top scorer, not seat order", () => {
+    let state = createGame(players, { targetScore: 200, brutalMode: false });
+    state = withDrawPile(state, [num(10), num(2)]);
+    state = hit(state, "p1"); // p1: floor(10/2) = 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2"); // p2: floor(2/2) = 1
+    state = stay(state, "p1");
+    state = stay(state, "p2");
+    expect(state.public.players[0].roundScore).toBeGreaterThan(state.public.players[1].roundScore);
+    const next = startNextRound(state);
+    expect(next.public.currentPlayerIndex).toBe(0); // p1 scored higher, so p1 opens round 2.
+  });
+});

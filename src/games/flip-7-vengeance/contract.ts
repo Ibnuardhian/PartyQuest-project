@@ -75,7 +75,8 @@ export const PLAYER_STATUSES = ["ACTIVE", "STAY", "BUST"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
 export interface Flip7Settings {
-  targetScore: 150 | 200 | 250;
+  /** The lobby only offers 150/200/250 (enforced by `flip7SettingsSchema`); the engine itself accepts any positive target so tests can use small values. */
+  targetScore: number;
   /** Brutal Mode (docs/02 §3): no round-score floor, Negative Modifiers can target BUST players, and Flip 7 pays +15 self or -15 to a chosen opponent. Default false (Standard Mode). */
   brutalMode: boolean;
 }
