@@ -15,7 +15,7 @@
 - [x] **1.5v1** UI HP sederhana (`ui/online-game.tsx`), skill antislop mode DURING. TV ditunda (butuh alur pairing TV terpisah yang belum diverifikasi; lihat README §4). Delivery Gate dijalankan, lolos (laporan commit).
 
 ## Fase 1 penuh (108 kartu, setelah v1 terbukti bisa dimainkan — TASK-1.1–1.5)
-- [ ] **1.1** Registrasi katalog (sudah) + konfigurasi lobi Host: `targetScore` (150|200|250, default 200), `brutalMode` (boolean, default false). *(Sisa dari TASK-1.1: hanya bagian settings yang belum, kartu katalog sudah.)*
+- [x] **1.1** Registrasi katalog (sudah) + konfigurasi lobi Host: `targetScore` (150|200|250, default 200), `brutalMode` (boolean, default false). *(`Flip7Settings`, `flip7SettingsSchema`/`defaultSettings` di `server/online.ts`; `RoomSettingsEditor` UI menyusul Fase 3/4 bersama layar HP/TV.)*
 - [ ] **1.2** `contract.ts` + `deck.ts`: tipe `Card`, `NumberCard`, `SpecialNumberCard` (`THE_ZERO`, `UNLUCKY_7`, `LUCKY_13`), `NegativeModifierCard`, `ActionCard`; generator 108 kartu + auto-reshuffle (TASK-1.2).
 - [ ] **1.3** `rules.ts`: skor Standard/Brutal, efek Unlucky 7, proteksi Lucky 13, kunci Zero (TASK-1.3).
 - [ ] **1.4** `engine/engine.ts`: state machine `hit`/`stay`/Negative Modifier/Just One More/Steal/Swap/Discard, deferred FIFO queue Flip Four, Stay tetap jadi target sah (TASK-1.4).
