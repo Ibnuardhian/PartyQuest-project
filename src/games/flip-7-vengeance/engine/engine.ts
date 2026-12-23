@@ -48,6 +48,9 @@ export function createGame(
       discardPileCount: 0,
       topDiscard: null,
       winnerId: null,
+      pendingAction: null,
+      pendingBrutalFlip7: null,
+      justOneMoreTargetId: null,
     },
     drawPile,
     discardPile: [],
@@ -113,8 +116,11 @@ export function hit(state: Flip7EngineState, playerId: string): Flip7EngineState
   let updatedPlayer: PlayerPublicState = player;
 
   if (card.kind === "MODIFIER") {
-    // v1 shortcut: Negative Modifiers always self-target (no Action cards yet to pick another target).
+    // v1 shortcut: Negative Modifiers always self-target. Full targeting (and Action cards) lands in task 1.4.
     updatedPlayer = { ...player, modifiers: [...player.modifiers, card] };
+  } else if (card.kind === "ACTION") {
+    // v1 shortcut, replaced by task 1.4's pending-target state machine: discard Action cards unresolved for now.
+    next = { ...next, discardPile: [...next.discardPile, card] };
   } else if (card.special === "UNLUCKY_7") {
     next = { ...next, discardPile: [...next.discardPile, ...player.numberCards, ...player.modifiers] };
     updatedPlayer = { ...player, numberCards: [card], modifiers: [] };
@@ -154,7 +160,18 @@ export function startNextRound(state: Flip7EngineState, random: () => number = M
   const drawPile = shuffle([...state.drawPile, ...state.discardPile, ...state.public.players.flatMap((player) => [...player.numberCards, ...player.modifiers])], random);
   const players = state.public.players.map((player) => ({ ...player, status: "ACTIVE" as const, numberCards: [], modifiers: [], roundScore: 0 }));
   return {
-    public: { ...state.public, phase: "DRAWING", players, currentPlayerIndex: startIndex < 0 ? 0 : startIndex, drawPileCount: drawPile.length, discardPileCount: 0, topDiscard: null },
+    public: {
+      ...state.public,
+      phase: "DRAWING",
+      players,
+      currentPlayerIndex: startIndex < 0 ? 0 : startIndex,
+      drawPileCount: drawPile.length,
+      discardPileCount: 0,
+      topDiscard: null,
+      pendingAction: null,
+      pendingBrutalFlip7: null,
+      justOneMoreTargetId: null,
+    },
     drawPile,
     discardPile: [],
   };

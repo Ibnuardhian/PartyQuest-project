@@ -20,10 +20,10 @@ const numWith = (value: number, special: "ZERO" | "UNLUCKY_7" | "LUCKY_13"): Car
 const modifier = (effect: "-2" | "-4" | "-6" | "-8" | "-10" | "DIV_2"): Card => ({ kind: "MODIFIER", id: `m-${Math.random()}`, effect });
 
 describe("createGame", () => {
-  it("seats every player ACTIVE at 0 total and deals the full 98-card deck into the draw pile", () => {
+  it("seats every player ACTIVE at 0 total and deals the full 108-card deck into the draw pile", () => {
     const state = createGame(players);
     expect(state.public.players.map((p) => p.status)).toEqual(["ACTIVE", "ACTIVE"]);
-    expect(state.public.drawPileCount).toBe(98);
+    expect(state.public.drawPileCount).toBe(108);
     expect(state.public.phase).toBe("DRAWING");
   });
 

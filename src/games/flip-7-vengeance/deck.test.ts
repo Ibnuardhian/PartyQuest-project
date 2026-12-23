@@ -4,9 +4,18 @@ import { buildDeck, deckComposition, drawCard, resetCardIds, shuffle } from "@/g
 beforeEach(() => resetCardIds());
 
 describe("buildDeck", () => {
-  it("has 98 cards: 92 number cards and 6 Negative Modifiers (v1 omits the 10 Action cards)", () => {
+  it("has 108 cards: 92 number cards, 6 Negative Modifiers, and 10 Action cards (2 of each of the 5 kinds)", () => {
     const composition = deckComposition(buildDeck());
-    expect(composition).toEqual({ total: 98, numberCards: 92, modifierCards: 6, zeros: 1, unlucky7s: 1, lucky13s: 1 });
+    expect(composition).toEqual({
+      total: 108,
+      numberCards: 92,
+      modifierCards: 6,
+      actionCards: 10,
+      zeros: 1,
+      unlucky7s: 1,
+      lucky13s: 1,
+      actionCounts: [2, 2, 2, 2, 2],
+    });
   });
 
   it("has exactly 13 copies of value 13 and 7 copies of value 7, matching docs/02 §1", () => {

@@ -1,16 +1,18 @@
 /**
- * Flip 7: Vengeance shared types, v1 scope only (docs/05 §Fase 1, v1 cut agreed with the user).
- * v1 deck: number cards 0-13 plus Negative Modifiers. Action cards (Just One More, Flip Four, Swap,
- * Steal, Discard) and Brutal Mode are v2 (docs/README.md §4 "Ditunda ke v2").
+ * Flip 7: Vengeance shared types, full Phase 1 scope (108-card deck, docs/05 §Fase 1 penuh).
  * Rules: docs/02-game-rules-and-deck.md. State shape: docs/04-architecture-and-platform-integration.md §3.
  */
 
-export const CARD_KINDS = ["NUMBER", "MODIFIER"] as const;
+export const CARD_KINDS = ["NUMBER", "MODIFIER", "ACTION"] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
 /** `DIV_2` halves the table's running sum and rounds down; the other modifiers subtract their value. */
 export const MODIFIER_EFFECTS = ["-2", "-4", "-6", "-8", "-10", "DIV_2"] as const;
 export type ModifierEffect = (typeof MODIFIER_EFFECTS)[number];
+
+/** docs/02 §1: 2 copies each, 10 Action cards total. */
+export const ACTION_KINDS = ["JUST_ONE_MORE", "FLIP_FOUR", "SWAP", "STEAL", "DISCARD"] as const;
+export type ActionKind = (typeof ACTION_KINDS)[number];
 
 export interface NumberCard {
   kind: "NUMBER";
@@ -26,10 +28,41 @@ export interface ModifierCard {
   effect: ModifierEffect;
 }
 
-export type Card = NumberCard | ModifierCard;
+export interface ActionCard {
+  kind: "ACTION";
+  id: string;
+  action: ActionKind;
+}
 
-export const FLIP_7_PHASES = ["DRAWING", "ROUND_OVER", "GAME_OVER"] as const;
+export type Card = NumberCard | ModifierCard | ActionCard;
+
+export const FLIP_7_PHASES = [
+  "DRAWING",
+  "PENDING_TARGET_PLAYER",
+  "PENDING_TARGET_CARD",
+  "PENDING_BRUTAL_FLIP7_CHOICE",
+  "ROUND_OVER",
+  "GAME_OVER",
+] as const;
 export type Flip7Phase = (typeof FLIP_7_PHASES)[number];
+
+/** Which card is being resolved by a pending target selection: a Negative Modifier or one of the five Action cards. */
+export type PendingActionType = "MODIFIER" | ActionKind;
+
+/** Multi-step picks (Swap needs two player+card pairs); Steal/Discard only use PLAYER then CARD. */
+export const PENDING_STEPS = ["PLAYER", "CARD", "SECOND_PLAYER", "SECOND_CARD"] as const;
+export type PendingStep = (typeof PENDING_STEPS)[number];
+
+export interface PendingAction {
+  type: PendingActionType;
+  /** The player who controls this pending action's target choices: normally whoever drew the card, or the Flip Four/Just One More target when the card surfaced from one of those (docs/02 §2.5, [F5]). */
+  actorId: string;
+  card: Card;
+  step: PendingStep;
+  firstPlayerId?: string;
+  firstCardId?: string;
+  secondPlayerId?: string;
+}
 
 export const PLAYER_STATUSES = ["ACTIVE", "STAY", "BUST"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
@@ -70,4 +103,10 @@ export interface Flip7PublicState {
   topDiscard: Card | null;
   /** Set once at GAME_OVER; null while the game is still running. */
   winnerId: string | null;
+  /** Non-null while a Negative Modifier or Action card needs a target (or further target) picked; phase mirrors `step`. */
+  pendingAction: PendingAction | null;
+  /** Non-null only in `PENDING_BRUTAL_FLIP7_CHOICE`: the player who just reached Flip 7 under Brutal Mode. */
+  pendingBrutalFlip7: { playerId: string } | null;
+  /** Set while a Just One More's forced draw (and anything it triggers) is still resolving; that player becomes STAY once everything settles, unless they Busted, hit Flip 7, or are holding The Zero ([F5]). */
+  justOneMoreTargetId: string | null;
 }
