@@ -435,6 +435,18 @@ export function chooseFlip7Bonus(state: Flip7EngineState, playerId: string, mode
   );
 }
 
+/**
+ * Host-only restart (docs/05 task 2.2, same convention as Nine Lives `restart-game`): ends the game right away
+ * with no winner and no round points, regardless of the current phase. Everyone returns to the lobby through the
+ * platform's normal rematch flow (`return-to-lobby`); the host-only check happens in the adapter, not here.
+ */
+export function restartGame(state: Flip7EngineState): Flip7EngineState {
+  return {
+    ...state,
+    public: { ...state.public, phase: "GAME_OVER", winnerId: null, pendingAction: null, pendingBrutalFlip7: null, justOneMoreTargetId: null, deferredQueue: [] },
+  };
+}
+
 /** Starts the next round from a `ROUND_OVER` state: resets every player's row, keeps totals, and opens with the previous round's top scorer (docs/README.md F3). */
 export function startNextRound(state: Flip7EngineState, random: () => number = Math.random): Flip7EngineState {
   if (state.public.phase !== "ROUND_OVER") fail("Ronde saat ini belum selesai.");

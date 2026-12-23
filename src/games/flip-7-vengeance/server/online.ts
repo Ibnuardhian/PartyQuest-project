@@ -8,6 +8,7 @@ import {
   hit,
   pickTargetCard,
   pickTargetPlayer,
+  restartGame,
   stay,
   startNextRound,
   type Flip7EngineState,
@@ -36,6 +37,7 @@ export const flip7IntentSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("pick-target-player"), targetPlayerId: z.string().min(1) }).strict(),
   z.object({ type: z.literal("pick-target-card"), targetPlayerId: z.string().min(1), cardId: z.string().min(1) }).strict(),
   z.object({ type: z.literal("choose-flip7-bonus"), mode: z.union([z.literal("self"), z.literal("opponent")]), targetPlayerId: z.string().min(1).optional() }).strict(),
+  z.object({ type: z.literal("restart-game") }).strict(),
 ]);
 export type Flip7Intent = z.infer<typeof flip7IntentSchema>;
 
@@ -43,6 +45,8 @@ export interface Flip7View extends Record<string, unknown> {
   public: Flip7PublicState;
   /** Which seated player this viewer is, so the phone knows which row is "you"; null for a spectator (e.g. the TV). */
   meId: string | null;
+  /** So the phone can show the host-only "Ulang game" control (docs/05 task 2.2). */
+  isHost: boolean;
 }
 
 function restoreState(session: StoredSession): Flip7EngineState {
@@ -77,6 +81,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
   applyIntent(session, intent, ctx: ActionContext) {
     const parsed = flip7IntentSchema.safeParse(intent);
     if (!parsed.success) throw new OnlineGameError(400, "invalid_intent", "Aksi tidak dikenal.");
+    if (parsed.data.type === "restart-game" && !ctx.isHost) throw new OnlineGameError(403, "host_required", "Hanya host yang dapat mengulang permainan.");
     const state = restoreState(session);
     try {
       if (parsed.data.type === "hit") return toStored(hit(state, ctx.userId));
@@ -84,6 +89,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
       if (parsed.data.type === "pick-target-player") return toStored(pickTargetPlayer(state, ctx.userId, parsed.data.targetPlayerId));
       if (parsed.data.type === "pick-target-card") return toStored(pickTargetCard(state, ctx.userId, parsed.data.targetPlayerId, parsed.data.cardId));
       if (parsed.data.type === "choose-flip7-bonus") return toStored(chooseFlip7Bonus(state, ctx.userId, parsed.data.mode, parsed.data.targetPlayerId));
+      if (parsed.data.type === "restart-game") return toStored(restartGame(state));
       return toStored(startNextRound(state));
     } catch (error) {
       if (error instanceof Flip7RuleError) throw new OnlineGameError(409, "invalid_action", error.message);
@@ -93,10 +99,11 @@ export const flip7VengeanceOnline: OnlineGameServer = {
 
   // hit/stay/the target pickers/the Flip 7 bonus choice all depend on exact turn order and pending state, so a
   // stale version must be rejected, not silently retried; only `next-round` (anyone may advance once the round
-  // is over) is commutative.
+  // is over) is commutative. `restart-game` ends the game outright regardless of version, so it is also safe to
+  // retry (mirrors Nine Lives' restart-game).
   retryOnConflict(intent) {
     const parsed = flip7IntentSchema.safeParse(intent);
-    return parsed.success && parsed.data.type === "next-round";
+    return parsed.success && (parsed.data.type === "next-round" || parsed.data.type === "restart-game");
   },
 
   advance() {
@@ -107,11 +114,11 @@ export const flip7VengeanceOnline: OnlineGameServer = {
   view(session: StoredSession, viewer: Viewer): Flip7View {
     const state = restoreState(session);
     const seated = state.public.players.some((player) => player.id === viewer.userId);
-    return { public: state.public, meId: seated ? viewer.userId : null };
+    return { public: state.public, meId: seated ? viewer.userId : null, isHost: viewer.isHost };
   },
 
   publicView(session: StoredSession): Flip7View {
-    return { public: restoreState(session).public, meId: null };
+    return { public: restoreState(session).public, meId: null, isHost: false };
   },
 
   // Lobby scoreboard only: the winner scores +1, separate from each player's internal running total-to-target
