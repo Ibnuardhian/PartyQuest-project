@@ -4,7 +4,15 @@ import { canStay, hasZeroLock, isFlip7, numberSum, roundScore, validActionTarget
 
 const num = (value: number, special: NumberCard["special"] = null): NumberCard => ({ kind: "NUMBER", id: `n${value}-${Math.random()}`, value, special });
 
-const player = (id: string, status: PlayerPublicState["status"]): PlayerPublicState => ({ id, name: id, status, numberCards: [], modifiers: [], roundScore: 0, totalScore: 0 });
+const player = (id: string, status: PlayerPublicState["status"], numberCards: NumberCard[] = []): PlayerPublicState => ({
+  id,
+  name: id,
+  status,
+  numberCards,
+  modifiers: [],
+  roundScore: 0,
+  totalScore: 0,
+});
 
 describe("numberSum / hasZeroLock / isFlip7", () => {
   it("sums card values, ignores The Zero's own value when locking, and counts 7 cards as Flip 7", () => {
@@ -69,7 +77,7 @@ describe("canStay", () => {
 });
 
 describe("validModifierTargets / validActionTargets (docs/02 §2.2, §3)", () => {
-  const players = [player("p1", "ACTIVE"), player("p2", "STAY"), player("p3", "BUST")];
+  const players = [player("p1", "ACTIVE", [num(5)]), player("p2", "STAY", [num(6)]), player("p3", "BUST")];
 
   it("Standard Mode excludes BUST players from Negative Modifier targets; Brutal Mode includes them", () => {
     expect(validModifierTargets(players, false)).toEqual(["p1", "p2"]);
@@ -79,6 +87,11 @@ describe("validModifierTargets / validActionTargets (docs/02 §2.2, §3)", () =>
   it("Action targets exclude BUST players regardless of mode, and STEAL additionally excludes the actor", () => {
     expect(validActionTargets(players, "DISCARD", "p1")).toEqual(["p1", "p2"]);
     expect(validActionTargets(players, "STEAL", "p1")).toEqual(["p2"]);
+  });
+
+  it("DISCARD also excludes a non-BUST player holding no card at all, so it never stalls on an empty pick", () => {
+    const withEmptyHand = [player("p1", "ACTIVE", [num(5)]), player("p2", "ACTIVE")];
+    expect(validActionTargets(withEmptyHand, "DISCARD", "p1")).toEqual(["p1"]);
   });
 });
 

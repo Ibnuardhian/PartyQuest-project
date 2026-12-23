@@ -102,6 +102,51 @@ describe("Flip 7: Vengeance online adapter", () => {
     expect(flip7VengeanceOnline.roundPoints!(finished)).toEqual({ [ids[1]!]: 1 });
   });
 
+  it("only lets the pending action's actor answer a target card pick (DISCARD)", () => {
+    const session = newSession();
+    const state = restore(session);
+    const players = state.public.players.map((player, index) =>
+      index === 1 ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "n9", value: 9, special: null }, ...player.numberCards] } : player,
+    );
+    const forced: Flip7EngineState = {
+      ...state,
+      public: {
+        ...state.public,
+        players,
+        phase: "PENDING_TARGET_CARD",
+        pendingAction: { type: "DISCARD", actorId: ids[0]!, card: { kind: "ACTION", id: "act_1", action: "DISCARD" }, step: "CARD", firstPlayerId: ids[1]! },
+      },
+    };
+    const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+    expectError(() => apply(pending, ids[1]!, { type: "pick-target-card", targetPlayerId: ids[1]!, cardId: "n9" }), "invalid_action");
+    const resolved = apply(pending, ids[0]!, { type: "pick-target-card", targetPlayerId: ids[1]!, cardId: "n9" });
+    expect(pub(resolved).players.find((player) => player.id === ids[1])!.numberCards.map((card) => card.id)).not.toContain("n9");
+    expect(pub(resolved).phase).not.toBe("PENDING_TARGET_CARD");
+  });
+
+  it("resolves the Brutal Mode Flip 7 bonus against a chosen opponent", () => {
+    const session = newSession({ targetScore: 200, brutalMode: true });
+    const state = restore(session);
+    const forced: Flip7EngineState = {
+      ...state,
+      public: {
+        ...state.public,
+        brutalMode: true,
+        phase: "PENDING_BRUTAL_FLIP7_CHOICE",
+        pendingBrutalFlip7: { playerId: ids[0]! },
+      },
+    };
+    const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+    expectError(() => apply(pending, ids[1]!, { type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: ids[2]! }), "invalid_action");
+    const resolved = apply(pending, ids[0]!, { type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: ids[1]! });
+    expect(pub(resolved).pendingBrutalFlip7).toBeNull();
+    expect(["ROUND_OVER", "GAME_OVER"]).toContain(pub(resolved).phase);
+    const actor = pub(resolved).players.find((player) => player.id === ids[0])!;
+    const opponent = pub(resolved).players.find((player) => player.id === ids[1])!;
+    expect(actor.totalScore).toBeLessThan(0);
+    expect(opponent.totalScore).toBeLessThan(0);
+  });
+
   it("shows the viewer which seat is theirs, and no seat for a spectator", () => {
     const session = newSession();
     const view = flip7VengeanceOnline.view(session, { userId: ids[0]!, isHost: true }) as Flip7View;

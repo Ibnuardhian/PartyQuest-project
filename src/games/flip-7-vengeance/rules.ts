@@ -90,9 +90,12 @@ export function validModifierTargets(players: readonly PlayerPublicState[], brut
 /**
  * Players eligible as an Action card's target: anyone not BUST, STAY included (docs/02 §2.2), regardless
  * of game mode. Steal's target must be an opponent ("lawan"); the other four Action kinds allow self-targeting.
+ * DISCARD additionally requires the target to hold a card: picking a target then stalls on an empty
+ * card-choice step with nothing to select and no way to resolve it.
  */
 export function validActionTargets(players: readonly PlayerPublicState[], type: PendingActionType, actorId: string): string[] {
-  const nonBust = players.filter((player) => player.status !== "BUST").map((player) => player.id);
-  if (type === "STEAL") return nonBust.filter((id) => id !== actorId);
-  return nonBust;
+  const nonBust = players.filter((player) => player.status !== "BUST");
+  if (type === "STEAL") return nonBust.filter((player) => player.id !== actorId).map((player) => player.id);
+  if (type === "DISCARD") return nonBust.filter((player) => player.numberCards.length + player.modifiers.length > 0).map((player) => player.id);
+  return nonBust.map((player) => player.id);
 }

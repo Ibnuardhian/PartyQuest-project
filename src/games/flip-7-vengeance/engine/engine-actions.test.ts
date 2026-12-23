@@ -174,12 +174,26 @@ describe("Steal and Swap bust validation (docs/02 §2.3)", () => {
 describe("Discard (docs/02 §1 Action)", () => {
   it("discards a target's card via the pending-target flow, including the actor's own row", () => {
     let state = createGame(players);
-    state = withDrawPile(state, [num(5), action("DISCARD")]);
+    state = withDrawPile(state, [num(9), num(5), action("DISCARD")]);
     state = hit(state, "p1"); // p1 holds a 5
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2"); // p2 holds a 9, so both players have a card and stay eligible DISCARD targets
     state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
     state = hit(state, "p1"); // p1 draws Discard
     state = pickTargetPlayer(state, "p1", "p1"); // discard from their own row
     const cardId = state.public.players[0].numberCards[0].id;
+    state = pickTargetCard(state, "p1", "p1", cardId);
+    expect(state.public.players[0].numberCards).toHaveLength(0);
+  });
+
+  it("auto-resolves onto the only eligible target when the rest of the table holds no card to discard", () => {
+    let state = createGame(players);
+    state = withDrawPile(state, [num(5), action("DISCARD")]);
+    state = hit(state, "p1"); // p1 holds a 5; p2 has drawn nothing yet
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
+    state = hit(state, "p1"); // p1 draws Discard; p1 is the only valid target since p2's hand is empty
+    expect(state.public.phase).toBe("PENDING_TARGET_CARD");
+    const cardId = state.public.players[0].numberCards[0]!.id;
     state = pickTargetCard(state, "p1", "p1", cardId);
     expect(state.public.players[0].numberCards).toHaveLength(0);
   });
