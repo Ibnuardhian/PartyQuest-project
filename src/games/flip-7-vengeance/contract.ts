@@ -71,6 +71,22 @@ export interface DeferredQueueItem {
   card: Card;
 }
 
+export const LAST_ACTION_KINDS = ["HIT", "STAY", "MODIFIER", ...ACTION_KINDS, "FLIP7_BONUS", "NEW_ROUND"] as const;
+export type LastActionKind = (typeof LAST_ACTION_KINDS)[number];
+
+/**
+ * Structured "what just happened" event for the TV/HP Last Action Banner (docs/04 §3, docs/05 task 2.1). A new
+ * round bumps `seq` so the UI can tell two different events with the same kind/actor apart.
+ */
+export interface LastAction {
+  seq: number;
+  kind: LastActionKind;
+  byPlayerId: string;
+  targetPlayerId: string | null;
+  secondTargetPlayerId: string | null;
+  card: Card | null;
+}
+
 export const PLAYER_STATUSES = ["ACTIVE", "STAY", "BUST"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
@@ -119,4 +135,6 @@ export interface Flip7PublicState {
   justOneMoreTargetId: string | null;
   /** Modifier/Action cards drawn mid-Flip-Four, waiting their turn to be resolved one at a time after the forced draws finish ([F4]). */
   deferredQueue: DeferredQueueItem[];
+  /** Last resolved event, for the Last Action Banner (docs/05 task 2.1); null before anything has happened. */
+  lastAction: LastAction | null;
 }
