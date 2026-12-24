@@ -13,7 +13,7 @@
       "key": "card-draw",
       "duration": 0.5,
       "volume": 0.6,
-      "text": "A playing card quickly slid off the top of a deck and flipped over, soft paper swish, no speech, no vocals"
+      "text": "One single playing card dealt onto a table, one short crisp paper flick and soft landing, dry close-up, starts immediately, no music, no speech, no vocals"
     },
     {
       "key": "skip",
@@ -23,9 +23,9 @@
     },
     {
       "key": "reverse",
-      "duration": 1,
+      "duration": 1.5,
       "volume": 0.7,
-      "text": "Playful tape rewind swoosh that reverses direction, bright arcade game effect, no speech, no vocals"
+      "text": "Clear reverse sound effect, a fast tape rewind whirr with a whoosh that sweeps backwards and turns around, rising suction ending in a crisp stop, playful arcade game, starts immediately, no speech, no vocals"
     },
     {
       "key": "set",

@@ -7,7 +7,7 @@
       "key": "draw",
       "duration": 0.5,
       "volume": 0.6,
-      "text": "A single tactical playing card snapped quickly off the top of a deck and set down face up, crisp dry paper flick, no speech, no vocals"
+      "text": "One single playing card dealt onto a table, one short crisp paper flick and soft landing, dry close-up, starts immediately, no music, no speech, no vocals"
     },
     {
       "key": "play",
@@ -23,9 +23,9 @@
     },
     {
       "key": "bust",
-      "duration": 1.3,
+      "duration": 2.0,
       "volume": 0.85,
-      "text": "Short dramatic glass shatter crash layered with a deep orchestral stab, sudden card game bust impact, no speech, no vocals"
+      "text": "Original sad descending brass fail sound, solo muted trombone playing three falling notes, wah wah waaah, the last note long and drooping, comedic game loss, starts immediately, no other instruments, no speech, no vocals"
     },
     {
       "key": "flip7",
