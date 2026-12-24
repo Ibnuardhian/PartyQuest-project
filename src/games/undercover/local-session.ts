@@ -27,11 +27,13 @@ const localStateSchema = z.object({
     resultReason: z.string().nullable(),
     lastRoundTied: z.boolean(),
     voteRequests: z.array(z.string()).default([]),
+    opener: z.object({ firstPlayerId: z.string(), roundNumber: z.number().int().min(1) }).optional(),
   }),
   secret: z.object({
     civilianWord: z.string(),
     undercoverWord: z.string(),
     assignments: z.array(z.object({ playerId: z.string(), role: z.enum(["civilian", "undercover", "mr-white"]), word: z.string().nullable() })),
+    openerGameId: z.string().optional(),
   }),
   settings: z.object({
     category: z.enum(["makanan", "hewan", "benda", "tempat", "pekerjaan", "campuran"]),

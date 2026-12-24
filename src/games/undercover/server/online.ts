@@ -68,14 +68,14 @@ export const undercoverOnline: OnlineGameServer = {
       throw new OnlineGameError(400, "invalid_input", "Pengaturan room tidak valid.");
     }
   },
-  createRound(members, rawSettings) {
+  createRound(members, rawSettings, roomId) {
     let settings: GameSettings;
     try {
       settings = undercoverGame.validateSettings(rawSettings, members.length);
     } catch (cause) {
       throw new OnlineGameError(409, "invalid_settings", cause instanceof Error ? cause.message : "Pengaturan tidak sesuai jumlah pemain.");
     }
-    const state = undercoverGame.createInitialState(members.map((member) => member.displayName), settings, undefined, members.map((member) => member.userId));
+    const state = undercoverGame.createInitialState(members.map((member) => member.displayName), settings, undefined, members.map((member) => member.userId), roomId);
     return { publicState: state.public, secretState: state.secret, playerPrivate: state.secret.assignments };
   },
   applyIntent(session, rawIntent, ctx) {

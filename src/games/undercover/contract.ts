@@ -68,6 +68,8 @@ export interface PublicState {
   lastRoundTied: boolean;
   /** Living players who asked to start voting early during the clue window; a majority opens voting at once. */
   voteRequests: string[];
+  /** Who speaks first in clue round `roundNumber`; the table then goes clockwise. Absent in old sessions. */
+  opener?: { firstPlayerId: string; roundNumber: number };
 }
 
 export interface PrivatePlayerState {
@@ -86,6 +88,9 @@ export interface SecretState {
   civilianWord: string;
   undercoverWord: string;
   assignments: PrivatePlayerState[];
+  /** Opener bag keys (`first-player.ts`): the room (absent for Pass-and-Play) and this game. */
+  openerRoomId?: string;
+  openerGameId?: string;
 }
 
 export interface GameState {
@@ -114,7 +119,7 @@ export interface GameDefinition {
   minPlayers: number;
   maxPlayers: number;
   validateSettings(input: unknown, playerCount: number): GameSettings;
-  createInitialState(names: string[], settings: GameSettings, randomIndex?: (max: number) => number, playerIds?: string[]): GameState;
+  createInitialState(names: string[], settings: GameSettings, randomIndex?: (max: number) => number, playerIds?: string[], roomId?: string): GameState;
   validateAction(state: GameState, action: GameAction): ValidationResult;
   applyAction(state: GameState, action: GameAction, now?: number): GameState;
   getPlayerView(state: GameState, playerId: string): PlayerView | null;

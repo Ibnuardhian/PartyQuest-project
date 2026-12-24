@@ -43,8 +43,8 @@ export interface OnlineGameServer {
   memberColors?: readonly string[];
   /** The host may rename members in the lobby (stops a guest from passing as another player). Opt-in per game. */
   hostCanRenameMembers?: boolean;
-  /** Deals a new round for the verified active members. */
-  createRound(members: RoundMember[], settings: unknown): NewRound;
+  /** Deals a new round for the verified active members. `roomId` is for games that remember something per room. */
+  createRound(members: RoundMember[], settings: unknown, roomId?: string): NewRound;
   /** Applies a browser intent for the verified actor; returns the next public state and, if changed, secret state. */
   applyIntent(session: StoredSession, intent: unknown, ctx: ActionContext): { publicState: NewRound["publicState"]; secretState?: unknown };
   /**
