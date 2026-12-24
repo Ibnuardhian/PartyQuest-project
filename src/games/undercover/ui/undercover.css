@@ -103,7 +103,10 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-catalog-banner .gcc-art::before { content: ""; position: absolute; inset: 0; background: linear-gradient(145deg, transparent 49.7%, #e11d4899 49.85%, #e11d4899 50.1%, transparent 50.25%); }
 .uc-catalog-rings { position: absolute; right: -45px; bottom: -90px; width: 185px; height: 185px; border: 1px solid #e5e0d83d; border-radius: 50%; box-shadow: 0 0 0 12px #e5e0d80a, 0 0 0 32px #e5e0d808, inset 0 0 35px #8b000026; }
 .uc-catalog-file { position: absolute; right: 20px; top: 24px; color: #a9a196; font: 9px/1 ui-monospace, monospace; letter-spacing: .16em; }
-.uc-catalog-banner .gcc-banner-title { color: #e5e0d8; font-family: Cinzel, "Playfair Display", Georgia, serif; letter-spacing: .14em; }
+/* The lockup names the game, so the banner drops its set title (the card's h3 stays). */
+.uc-catalog-banner .gcc-banner-title { display: none; }
+.uc-catalog-logo { position: absolute; left: 20px; top: 50px; width: auto; height: 64px; }
+@media (max-width: 480px) { .uc-catalog-logo { top: 46px; height: 56px; } }
 
 .undercover-theme .topbar { height: 56px; }
 

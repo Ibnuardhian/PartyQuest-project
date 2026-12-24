@@ -8,6 +8,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 describe("Werewolf landing page", () => {
   const html = renderToStaticMarkup(<WerewolfSetup />);
 
+  it("shows the Werewolf lockup in the nav and hero, with the name as its alt text", () => {
+    expect(html.match(/<img class="lp-logo" src="\/icons\/werewolf\/logo-dark.svg"[^>]*alt="Werewolf"/g)).toHaveLength(2);
+    expect(html).toMatch(/<h1 class="lp-h1" id="lp-title">/);
+  });
+
   it("orders the sections like the landing plan and gives every in-page link a target", () => {
     const order = ["lp-title", "main-online", "permainan", "narator", "role", "cara-main", "lp-final-title"].map((id) => html.indexOf(`id="${id}"`));
     expect(order).not.toContain(-1);
@@ -22,6 +27,15 @@ describe("Werewolf landing page", () => {
     expect(html).toContain(`href="${WEREWOLF_TV_PATH}"`);
     expect(html).toContain(`href="${WEREWOLF_ONUW_PATH}"`);
     expect(html).toContain("Daftar role (25)");
+  });
+
+  it("keeps only mode 1 in the room card, with TV and ONUW after it", () => {
+    const [card, aside] = html.slice(html.indexOf('id="main-online"'), html.indexOf('id="permainan"')).split('class="lp-play-aside"');
+    expect(card).toContain('id="ww-name"');
+    expect(card).not.toContain(WEREWOLF_TV_PATH);
+    expect(card).not.toContain(WEREWOLF_ONUW_PATH);
+    expect(aside).toContain(`href="${WEREWOLF_TV_PATH}"`);
+    expect(aside).toContain(`href="${WEREWOLF_ONUW_PATH}"`);
   });
 
   it("counts the three factions from the roster", () => {

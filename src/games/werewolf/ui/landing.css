@@ -2,19 +2,23 @@
    skeleton. Every rule is under .ww-setup, so no night or in-game screen changes. */
 .ww-setup {
   --lp-bg: #020617; --lp-alt: #0b1224; --lp-card: #020617; --lp-card-line: var(--ww-line); --lp-line: var(--ww-line);
-  --lp-heading: #e2e8f0; --lp-text: var(--ww-text); --lp-focus: var(--ww-accent-solid); --lp-display: Georgia, 'Times New Roman', serif; --lp-weight: 400;
+  --lp-heading: #e2e8f0; --lp-text: var(--ww-text); --lp-focus: var(--ww-accent-solid); --lp-display: var(--ww-display); --lp-weight: 400;
   --lp-dark: #000; --lp-dark-heading: #e2e8f0; --lp-dark-text: var(--ww-text); --lp-dark-line: var(--ww-line); --lp-dark-focus: var(--ww-accent-solid);
 }
-.ww-setup .lp-h1, .ww-setup .lp-h2 { color: var(--lp-heading); }
+.ww-setup .lp-h1, .ww-setup .lp-h2 { color: var(--lp-heading); letter-spacing: .01em; }
+.ww-setup .lp-h3 { font-size: 28px; }
 .ww-setup .lp-h1 em { display: block; color: var(--game-accent); opacity: 1; }
 .ww-setup .lp-sticker, .ww-setup .lp-facts li, .ww-setup .lp-button.is-outline { border-color: var(--ww-accent); }
-.ww-setup .lp-room .gx-title { color: #e2e8f0; font-size: 28px; }
+.ww-setup .lp-room .gx-title { color: #e2e8f0; font-size: 32px; }
 .ww-setup .lp-room .gx-kicker { color: var(--ww-text); }
 .ww-setup .lp-room .ww-alert { font-size: 14px; }
 
+/* The two other ways in, quieter than the room card's main button. */
+.ww-setup .lp-play-aside > .gx-section { gap: 10px; padding: 14px; border: 1px solid var(--ww-line); border-radius: 12px; }
+.ww-setup .lp-play-aside .gx-kicker { color: var(--ww-text); }
+.ww-setup .lp-play-aside .gx-button { margin-top: auto; }
+
 .ww-setup .ww-lp-village { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto; border-bottom: 1px solid var(--ww-line); }
-.ww-setup .ww-lp-halo { fill: #0ea5e914; }
-.ww-setup .ww-lp-moon { fill: #e2e8f0; }
 .ww-setup .ww-lp-stars { fill: var(--ww-text); }
 .ww-setup .ww-lp-roofs { fill: #1e293b; }
 .ww-setup .ww-lp-windows { fill: var(--game-accent); }
@@ -38,7 +42,7 @@
 .ww-setup .ww-lp-factions li.is-evil { --rg: #fb7185; }
 .ww-setup .ww-lp-factions li.is-neutral { --rg: #fbbf24; }
 .ww-setup .ww-lp-factions p { margin: 0; }
-.ww-setup .ww-lp-count b { font: 400 56px/1 Georgia, serif; color: var(--rg); }
+.ww-setup .ww-lp-count b { font: 400 56px/1 var(--ww-display); color: var(--rg); }
 .ww-setup .ww-lp-factions h3 { color: var(--rg); }
 .ww-setup .ww-lp-examples { font-size: 14px; }
 .ww-setup .ww-rg-trigger { align-self: flex-start; width: min(360px, 100%); min-height: 48px; }

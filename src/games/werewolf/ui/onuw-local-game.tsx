@@ -263,7 +263,7 @@ export default function OnuwLocalGame() {
       {phase === "mismatch" && <div className="ww-panel">
         <span className="section-kicker">PERIKSA ULANG</span>
         <h2>Terjadi ketidaksesuaian jumlah kartu role!</h2>
-        <ul className="ww-role-list">{mismatches.map((item) => <li key={item.role}><span>{ONUW_ROLE_INFO[item.role].name}</span><strong>dipilih {item.selected}, di deck {item.available}</strong></li>)}</ul>
+        <ul className="ww-role-list ww-mismatch">{mismatches.map((item) => <li key={item.role}><span>{ONUW_ROLE_INFO[item.role].name}</span><strong>dipilih {item.selected}, di deck {item.available}</strong></li>)}</ul>
         <p className="ww-muted">Semua pemain memilih ulang kartunya. Nama yang sudah terdaftar tetap disimpan.</p>
         <button type="button" className="ww-button ww-primary" onClick={startRepick}>Pilih ulang</button>
       </div>}

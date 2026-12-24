@@ -32,20 +32,22 @@
 .uc-setup .lp-room .gx-button-primary { border-color: #a53a3a; box-shadow: none; letter-spacing: .1em; text-transform: uppercase; }
 .uc-setup .lp-room .error-message { margin: 0; font-size: 13px; }
 
-.uc-setup .uc-local .field-label { display: block; margin: 0 0 8px; font-size: 12px; }
+.uc-setup .uc-local .field-label { display: block; margin: 0 0 6px; font-size: 12px; }
 .uc-setup .uc-local .field-label span, .uc-setup .uc-local .toggle-row small { color: #544d44; }
-.uc-setup .uc-local .names-input { font-size: 17px; }
-.uc-setup .uc-local .input-caption { margin: 6px 0 0; font-size: 12px; color: #544d44; }
-/* One column: the category button holds a name and a pair count, which half a card cuts off. */
-.uc-setup .uc-local .form-row { grid-template-columns: minmax(0, 1fr); margin: 0; }
+/* Three ruled rows; longer lists scroll inside the box. */
+.uc-setup .uc-local .names-input { display: block; height: calc(var(--row-height) * 3 + var(--row-offset) + 2px); min-height: 0; max-height: none; font-size: 17px; }
+.uc-setup .uc-local .input-caption { margin: 4px 0 0; font-size: 12px; color: #544d44; }
+/* The category button holds a name and a pair count, so it gets the wider column. */
+.uc-setup .uc-local .form-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); margin: 0; }
 .uc-setup .uc-local .form-field { min-width: 0; margin: 0; }
-.uc-setup .uc-local .form-field select { min-height: 46px; font-size: 16px; }
-.uc-setup .uc-local .cs-trigger { min-height: 46px; border-color: #aaa194; border-radius: 0; background: #eee9e0; }
-.uc-setup .uc-local .toggle-row { gap: 12px; margin: 0; padding: 12px 1px; }
+.uc-setup .uc-local .form-field select { min-height: 44px; font-size: 16px; }
+.uc-setup .uc-local .cs-trigger { min-height: 44px; border-color: #aaa194; border-radius: 0; background: #eee9e0; }
+.uc-setup .uc-local .toggle-row { gap: 12px; margin: 0; padding: 8px 1px; }
 .uc-setup .uc-local .toggle-row strong { font-size: 14px; }
 .uc-setup .uc-local .toggle-row small { font-size: 12px; line-height: 1.45; }
 .uc-setup .uc-local .toggle-ui { flex: none; background: #6c665e; }
 .uc-setup .uc-local .toggle-row input:focus-visible + .toggle-ui { outline: 2px solid #8b0000; outline-offset: 3px; }
+.uc-setup .uc-local > .gx-hint { font-size: 11px; line-height: 1.45; text-align: center; }
 
 .uc-setup .uc-lp-dossier { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
 .uc-setup .uc-lp-paper { fill: #d8d0c4; stroke: #514a40; stroke-width: 2; }
@@ -86,6 +88,9 @@
 .uc-setup .uc-lp-role i { width: 96px; height: 18px; background: var(--role); }
 .uc-setup .uc-lp-role small { color: #544d44; font-size: 13px; }
 
+@media (max-width: 600px) {
+  .uc-setup .uc-local .form-row { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 940px) {
   .uc-setup .uc-lp-vote, .uc-setup .uc-lp-roles { grid-template-columns: minmax(0, 1fr); }
   .uc-setup .uc-lp-roles { width: 100%; max-width: 420px; margin: 0 auto; }

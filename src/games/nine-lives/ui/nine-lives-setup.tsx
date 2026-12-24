@@ -60,8 +60,9 @@ export default function NineLivesSetup() {
   const [rules, setRules] = useState(false);
   const openRules = () => setRules(true);
 
-  return <LandingPage className="nine-lives-theme nl-setup" icon="nine-lives" name="Nine Lives" links={NAV_LINKS}>
+  return <LandingPage className="nine-lives-theme nl-setup" icon="nine-lives" name="Nine Lives" logo={<Logo />} links={NAV_LINKS}>
     <LandingHero
+      logo={<Logo />}
       title={<>Hitung sampai 9, <em>jangan sampai meledak!</em></>}
       lead="Mainkan satu kartu tiap giliran dan jaga total meja tetap 9 ke bawah. Yang membuat total lewat 9 meledak, dan kartu poinnya dicuri."
       primary={{ href: "#cara-main", label: "Cara main" }}
@@ -123,6 +124,12 @@ export default function NineLivesSetup() {
     <LandingFinal title="Siapa yang berani menaikkan total ke 9?" lead="Ajak minimal satu teman, buat room, dan mulai dari total 0." onReadAll={openRules} />
     {rules && <RulesSheet onClose={() => setRules(false)} />}
   </LandingPage>;
+}
+
+/** The production lockup for light grounds (docs/logo-games): path-only SVG, so it needs no font. */
+function Logo() {
+  // eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here
+  return <img className="lp-logo" src="/icons/nine-lives/logo.svg" width={533} height={274} alt="Nine Lives" />;
 }
 
 function FlipCard({ sample }: { sample: (typeof CARD_VARIANTS)[number] }) {

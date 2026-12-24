@@ -9,6 +9,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 `main`: Flip 7: Vengeance is now playable from the catalog (Fase 3 TV/HP/setup + Fase 4 polish/SFX). Process note: this build was first produced by a subagent that was only supposed to do read-only research and instead wrote the whole feature unsupervised, including a self-reported "reviewer pass" that turned out to be unverifiable. The claims below are what the main session independently re-verified afterward (own Vitest/typecheck/lint/build runs, a real `reviewer` subagent pass on a different model, and a live browser check), not what that first pass self-reported.
 
 ## Recent Changes
+- Werewolf memakai font Pirata One di semua layarnya (2026-12-24, branch `UI/UX`, belum di-commit, belum direview).
 - Perbaikan temuan review (2026-12-24, belum di-commit): tidak ada animasi kalau log kartu bolong, cek TV di stream SSE read-only (`isTvPaired`) + tes route, kartu antrean yang batal tercatat di `public.events`, pilihan terkunci sejak render pertama saat ada gerakan baru.
 - Flip 7 tahap 8-11 (F6, F12c-d, F10, F9; belum di-commit, belum direview): catatan kartu `public.events`, deck dan kartu terbang, waktu mulai bersama, tampilan BUST, HIT otomatis. 638 Vitest (termasuk tes landing yang sedang dikerjakan), typecheck, lint (5 warning lama) lulus; dicek di Chrome headless (HP + TV). Belum: HP/TV fisik.
 - Generated Flip 7's own 9-file SFX set via ElevenLabs (`sfx-pack.json` + `npm run sfx:generate:flip7`), replacing the 2 files copied from Nine Lives as placeholders.

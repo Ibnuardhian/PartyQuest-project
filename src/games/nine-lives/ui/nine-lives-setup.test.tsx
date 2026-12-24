@@ -8,6 +8,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 describe("Nine Lives landing page", () => {
   const html = renderToStaticMarkup(<NineLivesSetup />);
 
+  it("shows the Nine Lives lockup in the nav and hero, with the name as its alt text", () => {
+    expect(html.match(/<img class="lp-logo" src="\/icons\/nine-lives\/logo.svg"[^>]*alt="Nine Lives"/g)).toHaveLength(2);
+    expect(html).toMatch(/<h1 class="lp-h1" id="lp-title">/);
+  });
+
   it("orders the sections like the landing plan and gives every in-page link a target", () => {
     const order = ["lp-title", "main-online", "permainan", "aksi", "kartu", "cara-main", "lp-final-title"].map((id) => html.indexOf(`id="${id}"`));
     expect(order).not.toContain(-1);

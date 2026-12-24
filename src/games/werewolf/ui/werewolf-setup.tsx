@@ -3,7 +3,7 @@
 import "./werewolf.css";
 import "./landing.css";
 import { useState } from "react";
-import { LandingBand, LandingFinal, LandingHero, LandingPage, LandingPlay, LandingRules, LandingSteps } from "@/components/landing/landing";
+import { LandingBand, LandingFinal, LandingHero, LandingPage, LandingPlayBand, LandingRules, LandingSteps, RoomForm } from "@/components/landing/landing";
 import { TvDeviceSection } from "@/components/tv/tv-device-section";
 import { AccentPill, GameCardHeading, GameCardSection, GameLinkButton } from "@/components/ui/game-ui";
 import { RulesSheet } from "@/components/ui/rules-sheet";
@@ -44,13 +44,14 @@ const STEPS = [
   },
 ];
 
-/** Werewolf landing and setup page: a village under the moon. Composition and timers are set by the host in the lobby. */
+/** Werewolf landing and setup page: a village at night. Composition and timers are set by the host in the lobby. */
 export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePilot?: boolean }) {
   const [rulesOpen, setRulesOpen] = useState(false);
   const openRules = () => setRulesOpen(true);
 
-  return <LandingPage className="werewolf-theme ww-setup" icon="werewolf" name="Werewolf" links={NAV_LINKS}>
+  return <LandingPage className="werewolf-theme ww-setup" icon="werewolf" name="Werewolf" logo={<Logo />} links={NAV_LINKS}>
     <LandingHero
+      logo={<Logo />}
       title={<>Desa ini <em>menyimpan rahasia.</em></>}
       lead="Setiap pemain punya role rahasia di HP-nya. Werewolf bersembunyi di antara warga, dan narator suara memandu malam dari HP host atau TV."
       primary={{ href: "#cara-main", label: "Cara main" }}
@@ -59,23 +60,30 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
       visual={<Village />}
     />
 
-    <LandingPlay
-      gameKey="werewolf"
-      idPrefix="ww"
-      kicker="MODE 1 · HYBRID CLASSIC"
-      nameLabel="Nama tampilan"
-      namePlaceholder="Nama yang dilihat teman"
-      createHint="Host mengatur komposisi role, mode pemain tereliminasi, dan durasi di lobi."
-      errorClass="ww-alert"
+    <LandingPlayBand
+      fit
+      title="Main online sekarang"
       lead="Setiap pemain beraksi dari HP sendiri. Host membuat room, teman bergabung dengan kode 6 karakter."
       facts={[`${CLASSIC_MIN_PLAYERS}–${CLASSIC_MAX_PLAYERS} pemain`, "Satu HP per pemain", "Narator suara di HP host atau TV"]}
+      aria-labelledby="ww-setup-title"
+      aside={<>
+        <TvDeviceSection href={WEREWOLF_TV_PATH} description="Putar narator & status lobi di layar besar (Mode 1)." />
+        <GameCardSection>
+          <GameCardHeading kicker="MODE 2 · ONUW" description="1 HP + kartu fisik untuk memandu malam dengan suara." />
+          <GameLinkButton wide href={WEREWOLF_ONUW_PATH} icon={<PhoneIcon />}>Main ONUW</GameLinkButton>
+        </GameCardSection>
+      </>}
     >
-      <TvDeviceSection href={WEREWOLF_TV_PATH} description="Buka halaman ini di laptop atau smart TV untuk memutar suara moderator di layar besar (Mode 1). Kodenya diberikan HP host dari lobi." />
-      <GameCardSection divided>
-        <GameCardHeading kicker="MODE 2 · ONUW (1 HP + KARTU FISIK)" description="Satu HP di tengah meja memvalidasi kartu dan memandu malam dengan suara." />
-        <GameLinkButton wide href={WEREWOLF_ONUW_PATH} icon={<PhoneIcon />}>Main ONUW</GameLinkButton>
-      </GameCardSection>
-    </LandingPlay>
+      <RoomForm
+        gameKey="werewolf"
+        idPrefix="ww"
+        kicker="MODE 1 · HYBRID CLASSIC"
+        nameLabel="Nama tampilan"
+        namePlaceholder="Nama yang dilihat teman"
+        createHint="Host atur role, eliminasi, & durasi di lobi."
+        errorClass="ww-alert"
+      />
+    </LandingPlayBand>
 
     <LandingBand id="permainan" tone="alt" title="Malam, diskusi, voting." lead="Tiga hal itu berulang sampai salah satu pihak menang.">
       <LandingSteps steps={STEPS} />
@@ -118,14 +126,15 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
   </LandingPage>;
 }
 
-/** Original line-and-shape scene: crescent moon over village roofs and pine trees. Decorative. */
+/** The production lockup for dark grounds (docs/logo-games): path-only SVG, so it needs no font. */
+function Logo() {
+  // eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here
+  return <img className="lp-logo" src="/icons/werewolf/logo-dark.svg" width={551} height={248} alt="Werewolf" />;
+}
+
+/** Original line-and-shape scene: stars over village roofs and pine trees. No moon: the logo beside it has one. Decorative. */
 function Village() {
   return <svg className="ww-lp-village" viewBox="0 0 400 360" aria-hidden="true">
-    <defs>
-      <mask id="ww-lp-crescent"><rect width="400" height="360" fill="#fff" /><circle cx="236" cy="104" r="68" fill="#000" /></mask>
-    </defs>
-    <circle className="ww-lp-halo" cx="200" cy="132" r="126" />
-    <circle className="ww-lp-moon" cx="200" cy="132" r="80" mask="url(#ww-lp-crescent)" />
     <g className="ww-lp-stars"><circle cx="52" cy="54" r="2" /><circle cx="326" cy="38" r="2.5" /><circle cx="354" cy="142" r="2" /><circle cx="36" cy="168" r="1.5" /><circle cx="296" cy="96" r="1.5" /><circle cx="104" cy="28" r="1.5" /></g>
     <path className="ww-lp-roofs" d="M0 360V274l42-34 42 34v-18l30-24 8 6v-40h14v51l32 26v-30l36-44 36 44v22l24-18 46 36v-24h12v-20h14v30l32-24 32 26v128z" />
     <g className="ww-lp-windows"><path d="M34 286h12v16H34zM198 262h12v18h-12zM312 306h11v14h-11z" /></g>

@@ -111,8 +111,9 @@ export default function UndercoverSetup() {
     window.history.replaceState(null, "", mode === "online" ? UNDERCOVER_ONLINE_SETUP_PATH : UNDERCOVER_SETUP_PATH);
   }
 
-  return <LandingPage className="undercover-theme uc-setup" icon="undercover" name="Undercover" links={NAV_LINKS} playLabel="MAIN">
+  return <LandingPage className="undercover-theme uc-setup" icon="undercover" name="Undercover" logo={<Logo />} links={NAV_LINKS} playLabel="MAIN">
     <LandingHero
+      logo={<Logo />}
       title={<>Seberapa jago<br />kamu <em>menyamar?</em></>}
       lead="Civilian memegang kata yang sama, Undercover memegang kata yang mirip, dan Mr. White tidak memegang kata apa pun. Beri petunjuk lisan tanpa menyebut katamu, lalu voting siapa yang berbeda."
       primary={{ href: "#cara-main", label: "Cara main" }}
@@ -122,6 +123,7 @@ export default function UndercoverSetup() {
     />
 
     <LandingPlayBand
+      fit
       title="Main sekarang"
       lead="Gilir satu HP di meja dengan Pass-and-Play, atau buat Online Room supaya tiap pemain memakai HP sendiri."
       facts={[`${MIN_PLAYERS}–${MAX_PLAYERS} pemain`, "15–30 menit", setupMode === "local" ? "Satu perangkat" : "Perangkat masing-masing"]}
@@ -134,14 +136,14 @@ export default function UndercoverSetup() {
             <GameCardHeading kicker="MODE LOKAL" title="Siapkan permainan" />
             <div>
               <label className="field-label" htmlFor="player-names">Nama pemain <span>· satu nama per baris</span></label>
-              <textarea id="player-names" className="names-input" value={namesInput} onChange={(event) => setNamesInput(event.target.value)} rows={5} maxLength={360} placeholder={"Alya\nBima\nCitra"} />
+              <textarea id="player-names" className="names-input" value={namesInput} onChange={(event) => setNamesInput(event.target.value)} rows={3} maxLength={360} placeholder={"Alya\nBima\nCitra"} />
               <div className="input-caption"><span>Minimal {MIN_PLAYERS}, maksimal {MAX_PLAYERS} pemain</span><span className={playerCount >= MIN_PLAYERS && playerCount <= MAX_PLAYERS ? "count-ok" : "count-warning"}>{playerCount}/{MAX_PLAYERS}</span></div>
             </div>
             <div className="form-row">
               <div className="form-field"><label className="field-label" htmlFor="category">Kategori kata</label><CategorySelect id="category" value={category} onChange={setCategory} /></div>
               <div className="form-field"><label className="field-label" htmlFor="undercover-count">Undercover</label><select id="undercover-count" value={undercoverCount} onChange={(event) => setUndercoverCount(Number(event.target.value))}>{Array.from({ length: Math.min(4, Math.max(1, playerCount - Number(mrWhiteEnabled) - 2)) }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} orang</option>)}</select></div>
             </div>
-            <label className="toggle-row"><span><strong>Tambahkan Mr. White</strong><small>Tidak memegang kata, tapi menang kalau bisa menebak kata Civilian setelah tereliminasi</small></span><input type="checkbox" checked={mrWhiteEnabled} onChange={(event) => setMrWhiteEnabled(event.target.checked)} /><span className="toggle-ui" aria-hidden="true" /></label>
+            <label className="toggle-row"><span><strong>Tambahkan Mr. White</strong><small>Tanpa kata; menang jika menebak kata Civilian.</small></span><input type="checkbox" checked={mrWhiteEnabled} onChange={(event) => setMrWhiteEnabled(event.target.checked)} /><span className="toggle-ui" aria-hidden="true" /></label>
             <GameButton variant="primary" wide type="button" onClick={() => void startLocalGame()}>Mulai permainan</GameButton>
             {error && <p className="error-message" role="alert">{error}</p>}
             <p className="gx-hint">Kata akan dibuka bergiliran di perangkat ini. Pastikan pemain lain tidak mengintip.</p>
@@ -195,6 +197,12 @@ export default function UndercoverSetup() {
     <LandingFinal title="Siapa yang sedang menyamar?" lead={`Kumpulkan minimal ${MIN_PLAYERS} pemain, lalu bagikan katanya.`} playLabel="MAIN" onReadAll={openRules} />
     {rulesOpen && <RulesSheet gameName="Undercover" quick={QUICK_RULES} sections={RULE_SECTIONS} onClose={() => setRulesOpen(false)} />}
   </LandingPage>;
+}
+
+/** The production lockup for dark grounds (docs/logo-games): path-only SVG, so it needs no font. */
+function Logo() {
+  // eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here
+  return <img className="lp-logo" src="/icons/undercover/logo-dark.svg" width={542} height={214} alt="Undercover" />;
 }
 
 function RoleCard({ role }: { role: (typeof ROLES)[number] }) {

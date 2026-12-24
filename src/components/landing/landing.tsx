@@ -17,12 +17,12 @@ import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 export interface LandingLink { href: string; label: string }
 
 /** Nav, `<main>`, and footer. The play button stays outside the phone menu, so the room form is always one tap away. */
-export function LandingPage({ className, icon, name, links, playLabel = "MAIN ONLINE", children }: { className: string; icon: string; name: string; links: readonly LandingLink[]; playLabel?: string; children: ReactNode }) {
+export function LandingPage({ className, icon, name, logo, links, playLabel = "MAIN ONLINE", children }: { className: string; icon: string; name: string; logo?: ReactNode; links: readonly LandingLink[]; playLabel?: string; children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   return <div className={`lp ${className}`}>
     <header className="lp-nav">
-      <Link className="lp-brand" href="/" title="Kembali ke katalog"><BrandMark icon={icon} />{name}</Link>
+      <Link className="lp-brand" href="/" title="Kembali ke katalog">{logo ?? <><BrandMark icon={icon} />{name}</>}</Link>
       <button type="button" className="lp-menu" aria-expanded={menu} aria-controls="lp-links" onClick={() => setMenu(!menu)}>{menu ? "Tutup" : "Menu"}</button>
       <nav id="lp-links" className={menu ? "lp-links is-open" : "lp-links"} aria-label="Bagian halaman">
         {links.map((link) => <a key={link.href} href={link.href} onClick={close}>{link.label}</a>)}
@@ -38,9 +38,10 @@ export function LandingPage({ className, icon, name, links, playLabel = "MAIN ON
   </div>;
 }
 
-export function LandingHero({ title, lead, primary, secondary, sticker, visual }: { title: ReactNode; lead: string; primary: LandingLink; secondary: LandingLink; sticker: string; visual: ReactNode }) {
+export function LandingHero({ logo, title, lead, primary, secondary, sticker, visual }: { logo?: ReactNode; title: ReactNode; lead: string; primary: LandingLink; secondary: LandingLink; sticker: string; visual: ReactNode }) {
   return <section className="lp-hero" aria-labelledby="lp-title">
     <div className="lp-hero-copy">
+      {logo}
       <h1 className="lp-h1" id="lp-title">{title}</h1>
       <p className="lp-lead">{lead}</p>
       <div className="lp-actions">
@@ -114,15 +115,19 @@ export function LandingPlay({ lead, facts, children, ...form }: RoomFormProps & 
   </LandingPlayBand>;
 }
 
-/** The layout of that section, for a game whose card holds more than the room form. `children` fill the card. */
-export function LandingPlayBand({ title, lead, facts, children, ...card }: { title: string; lead: string; facts: readonly string[]; children: ReactNode; "aria-label"?: string; "aria-labelledby"?: string }) {
-  return <section className="lp-band lp-play" id="main-online" aria-labelledby="main-online-title">
+/**
+ * The layout of that section, for a game that composes the card itself. `children` fill the card. `aside` sits under
+ * the facts (after the card on a phone). `fit` compacts the section so the whole card fits one desktop screen.
+ */
+export function LandingPlayBand({ title, lead, facts, children, aside, fit, ...card }: { title: string; lead: string; facts: readonly string[]; children: ReactNode; aside?: ReactNode; fit?: boolean; "aria-label"?: string; "aria-labelledby"?: string }) {
+  return <section className={`lp-band lp-play${fit ? " is-fit" : ""}${aside ? " has-aside" : ""}`} id="main-online" aria-labelledby="main-online-title">
     <div className="lp-play-copy">
       <h2 className="lp-h2" id="main-online-title">{title}</h2>
       <p className="lp-lead">{lead}</p>
       <ul className="lp-facts">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
     </div>
     <GameCard {...card} className="lp-room">{children}</GameCard>
+    {aside && <div className="lp-play-aside">{aside}</div>}
   </section>;
 }
 

@@ -27,7 +27,11 @@ export function NineLivesCatalogCard() {
     accentColor="#7c3aed"
     accentInk="#ffffff"
     bannerClassName="nl-catalog-banner"
-    artwork={<Fan />}
+    artwork={<>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
+      <img className="nl-catalog-logo" src="/icons/nine-lives/logo.svg" width={533} height={274} alt="" />
+      <Fan />
+    </>}
     action={{ label: "Pilih game", href: NINE_LIVES_SETUP_PATH }}
   />;
 }
