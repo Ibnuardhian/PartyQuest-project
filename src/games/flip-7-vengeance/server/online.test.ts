@@ -1,3 +1,5 @@
+import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
+import { actorOf, botTurnAt } from "@/games/flip-7-vengeance/motion";
 import { describe, expect, it } from "vitest";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
 import type { Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
@@ -390,5 +392,39 @@ describe("Flip 7: Vengeance online adapter", () => {
       expect(pub(next).phase).toBe("DRAWING");
       expect(pub(next).actorSince).toBe(123_456);
     });
+  });
+});
+
+describe("bots in an Online Room", () => {
+  const members = [{ userId: "human", displayName: "Ana" }, { userId: "robot", displayName: "Bot Ara", isBot: true }];
+
+  it("flags the bot's seat and plays its turns from advance, leaving people's turns alone", () => {
+    const round = flip7VengeanceOnline.createRound(members, flip7VengeanceOnline.defaultSettings!());
+    let session = { publicState: round.publicState, secretState: round.secretState, settings: {} };
+    const pub = () => (session.secretState as { public: Flip7PublicState }).public;
+    expect(pub().players.filter((player) => player.bot).map((player) => player.id)).toEqual(["robot"]);
+
+    const later = Date.now() + 60_000;
+    let botMoves = 0;
+    for (let step = 0; step < 40 && botMoves === 0; step += 1) {
+      const next = flip7VengeanceOnline.advance(session, later + step * 10_000);
+      if (next) { if (actorOf(pub())?.id === "robot") botMoves += 1; session = { ...session, publicState: next.publicState, secretState: next.secretState }; continue; }
+      // Nothing for the server to do: it is a person's decision.
+      const actor = actorOf(pub());
+      expect(actor?.id).toBe("human");
+      const stayed = flip7VengeanceOnline.applyIntent(session, { type: pub().phase === "DRAWING" ? "stay" : "hit" }, { userId: "human", isHost: true, now: later, onlineUserIds: ["human"] });
+      session = { ...session, publicState: stayed.publicState, secretState: stayed.secretState };
+    }
+    expect(botMoves).toBeGreaterThan(0);
+  });
+
+  it("never treats a bot as offline: stale presence does not play it early", () => {
+    const bots = members.map((member) => ({ ...member, isBot: true }));
+    const round = flip7VengeanceOnline.createRound(bots, flip7VengeanceOnline.defaultSettings!());
+    const session = { publicState: round.publicState, secretState: round.secretState, settings: {} };
+    const due = botTurnAt((session.secretState as { public: Flip7PublicState }).public)!;
+    const presence = { lastSeenAt: { human: 0, robot: 0 } };
+    expect(flip7VengeanceOnline.advance(session, due - 1, presence)).toBeNull();
+    expect(flip7VengeanceOnline.advance(session, due, presence)).not.toBeNull();
   });
 });

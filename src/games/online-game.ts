@@ -6,7 +6,7 @@
  */
 
 /** `color` is the member's room color key, for games that offer `memberColors`. */
-export interface RoundMember { userId: string; displayName: string; color?: string | null }
+export interface RoundMember { userId: string; displayName: string; color?: string | null; isBot?: boolean }
 export interface NewRound { publicState: { phase: string; players: Array<{ id: string; alive: boolean }> }; secretState: unknown; playerPrivate: Array<{ playerId: string }> }
 export interface StoredSession { publicState: unknown; secretState: unknown; settings: unknown }
 
@@ -41,6 +41,11 @@ export interface OnlineGameServer {
    * gives each new member the first free one and lets them change it; the game's UI maps keys to labels and hex.
    */
   memberColors?: readonly string[];
+  /**
+   * The host may add computer players in the lobby. The game must then play their turns itself from `advance`
+   * (`RoundMember.isBot` says which members they are).
+   */
+  supportsBots?: boolean;
   /** The host may rename members in the lobby (stops a guest from passing as another player). Opt-in per game. */
   hostCanRenameMembers?: boolean;
   /** Deals a new round for the verified active members. `roomId` is for games that remember something per room. */

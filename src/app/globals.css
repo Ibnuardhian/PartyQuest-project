@@ -104,13 +104,14 @@ h1 em, h2 em { color: var(--green); font-weight: 500; }
 .qr-code svg { width: 132px; height: 132px; flex: none; border-radius: 6px; }
 .qr-code figcaption { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
 .catalog-page .topbar, .catalog-page .footer { border-color: var(--pq-line); }
-.catalog-page .brand, .catalog-page .topbar-note { color: var(--pq-strong); }
-@media (max-width: 640px) { .catalog-page .topbar-note { display: none; } }
+.catalog-page .brand { color: var(--pq-strong); }
 .catalog-page .eyebrow { color: var(--pq-muted); }
 .catalog-page .catalog-heading h1 { color: var(--pq-heading); }
 .catalog-page .catalog-heading h1 em { color: var(--pq-em); }
 .catalog-page .hero-description { color: var(--pq-text); }
-.catalog-page .footer, .catalog-page .footer span { color: var(--pq-faint); }
+.catalog-page .catalog-footer { justify-content: flex-start; gap: 10px; min-height: 72px; font-size: 13px; letter-spacing: 0; color: var(--pq-muted); }
+.catalog-page .catalog-footer span { font-size: inherit; letter-spacing: 0; color: inherit; }
+.catalog-page .catalog-footer .brand-mark { width: 24px; height: 24px; }
 
 /* Catalog home follows the site theme (light / dark / system). */
 body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-text); }

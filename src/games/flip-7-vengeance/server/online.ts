@@ -14,7 +14,8 @@ import {
   startNextRound,
   type Flip7EngineState,
 } from "@/games/flip-7-vengeance/engine/engine";
-import { LEAD_MS, autoHitAt } from "@/games/flip-7-vengeance/motion";
+import { playBotTurn } from "@/games/flip-7-vengeance/bot";
+import { LEAD_MS, autoHitAt, botTurnAt } from "@/games/flip-7-vengeance/motion";
 import { canStay, validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
 
 /**
@@ -138,6 +139,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
   usesPresence: true,
+  supportsBots: true,
 
   parseSettings(input: unknown): Flip7Settings {
     const parsed = flip7SettingsSchema.safeParse(input ?? { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE });
@@ -151,7 +153,10 @@ export const flip7VengeanceOnline: OnlineGameServer = {
 
   createRound(members, settings) {
     const seats = randomSeatOrder(members.map((member) => ({ id: member.userId, name: member.displayName })));
-    const state = stampActor(null, createGame(seats, settings as Flip7Settings), Date.now());
+    const dealt = createGame(seats, settings as Flip7Settings);
+    const bots = new Set(members.filter((member) => member.isBot).map((member) => member.userId));
+    const flagged = { ...dealt, public: { ...dealt.public, players: dealt.public.players.map((player) => (bots.has(player.id) ? { ...player, bot: true as const } : player)) } };
+    const state = stampActor(null, flagged, Date.now());
     const stored = toStored(state);
     return { publicState: stored.publicState, secretState: stored.secretState, playerPrivate: members.map((member) => ({ playerId: member.userId })) };
   },
@@ -198,8 +203,14 @@ export const flip7VengeanceOnline: OnlineGameServer = {
     const actor = responsibleActor(state.public);
     if (!actor) return null;
     const hitAt = autoHitAt(state.public);
+    const botAt = botTurnAt(state.public);
     let resolve: () => Flip7EngineState | null;
-    if (hitAt !== null && now >= hitAt) resolve = () => hit(state, actor.userId);
+    // A bot is never "offline": it plays at its own pace, or not yet.
+    if (botAt !== null) {
+      if (now < botAt) return null;
+      // Should the bot ever have no legal move, the safe offline rule plays it, so a room cannot stall on a bot.
+      resolve = () => playBotTurn(state) ?? autoResolveOfflineActor(state, actor);
+    } else if (hitAt !== null && now >= hitAt) resolve = () => hit(state, actor.userId);
     else {
       if (!presence) return null;
       const since = Math.max(state.public.actorSince ?? 0, presence.lastSeenAt[actor.userId] ?? 0);

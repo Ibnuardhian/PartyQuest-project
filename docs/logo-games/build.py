@@ -354,6 +354,40 @@ def build_rasters():
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# The platform's own icon: the same folded card with a "P" cut out, in the PartyQuest green. No wordmark: the site
+# header sets the name in Bricolage Grotesque beside it.
+PQ_TILE, PQ_PAPER, PQ_FOLD = "#3c745d", "#f4f7f5", "#7dd3c0"
+PQ_P = (poly([(88, 56), (152, 56), (176, 80), (176, 128), (152, 152), (124, 152), (124, 196), (88, 196)])
+        + poly([(124, 88), (140, 88), (140, 120), (124, 120)]))
+PQ_SMALL = ("M56 16H200A24 24 0 0 1 224 40V144H144V240H56A24 24 0 0 1 32 216V40A24 24 0 0 1 56 16Z"
+            + poly([(64, 48), (160, 48), (176, 64), (176, 128), (160, 144), (112, 144), (112, 208), (64, 208)])
+            + poly([(112, 80), (128, 80), (128, 112), (112, 112)]))
+
+
+def build_platform(render, write_ico):
+    public = ICONS / "partyquest"
+
+    def large(scale, background=TILE):
+        move = 128 - 128 * scale
+        mark_ = path(card(52, 16, 204, 240) + PQ_P, PQ_PAPER) + path(flap(204, 240), PQ_FOLD)
+        return svg("PartyQuest", path(background, PQ_TILE) + f'<g transform="translate({move:.1f} {move:.1f}) scale({scale})">{mark_}</g>')
+
+    small = svg("PartyQuest", path(TILE, PQ_TILE) + path(PQ_SMALL, PQ_PAPER) + path(SMALL_FLAP, PQ_FOLD))
+    (public / "icon.svg").write_text(small, encoding="utf-8")
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, body in [("large", large(0.9)), ("apple", large(0.84, FULL)), ("maskable", large(0.69, FULL))]:
+            (Path(tmp) / f"{name}.svg").write_text(body, encoding="utf-8")
+        for source, name, size in [("large", "icon-192", 192), ("large", "icon-512", 512),
+                                   ("apple", "apple-touch-icon", 180), ("maskable", "maskable-512", 512)]:
+            render(str(Path(tmp) / f"{source}.svg"), str(public / f"{name}.png"), size, size)
+        pngs = []
+        for source, size in [(public / "icon.svg", 16), (public / "icon.svg", 32), (Path(tmp) / "large.svg", 48)]:
+            pngs.append(str(Path(tmp) / f"{size}.png"))
+            render(str(source), pngs[-1], size, size)
+        write_ico(pngs, str(public / "favicon.ico"))
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # Preview sheets.
 def place(source, x, y, width, height):
     """Nests an SVG file at a given box, keeping its aspect ratio."""
@@ -398,8 +432,8 @@ def build_preview(render):
 
 def build_favicons(render):
     """All four games at 16, 32 and 128 px on a light and a dark tab bar, plus the real 16 px pixels enlarged."""
-    keys = [*GAMES, "flip-7-vengeance"]
-    out = [rect(0, 0, 420, 620, "#DEE1E6"), rect(420, 0, 420, 620, "#202124")]
+    keys = [*GAMES, "flip-7-vengeance", "partyquest"]
+    out = [rect(0, 0, 420, 770, "#DEE1E6"), rect(420, 0, 420, 770, "#202124")]
     with tempfile.TemporaryDirectory() as tmp:
         for row, key in enumerate(keys):
             source = ICONS / key / "icon.svg"
@@ -413,12 +447,13 @@ def build_favicons(render):
                 out.append(f'<image x="{left + 260}" y="{y}" width="128" height="128" style="image-rendering:pixelated" '
                            f'href="data:image/png;base64,{data}"/>')
         sheet = OUT / "_favicons.svg"
-        sheet.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 620" width="840" height="620">{"".join(out)}</svg>', encoding="utf-8")
-        render(str(sheet), str(OUT / "favicons.png"), 840, 620)
+        sheet.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 770" width="840" height="770">{"".join(out)}</svg>', encoding="utf-8")
+        render(str(sheet), str(OUT / "favicons.png"), 840, 770)
         sheet.unlink()
 
 
 build_kit()
 build_rasters()
+build_platform(*renderer())
 build_preview(renderer()[0])
 build_favicons(renderer()[0])
