@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { OnlineGameError, type ActionContext, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
-import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings, type NumberCard } from "@/games/flip-7-vengeance/contract";
+import { BOT_STYLES, DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings, type NumberCard } from "@/games/flip-7-vengeance/contract";
 import {
   Flip7RuleError,
   chooseFlip7Bonus,
@@ -16,7 +16,7 @@ import {
 } from "@/games/flip-7-vengeance/engine/engine";
 import { playBotTurn } from "@/games/flip-7-vengeance/bot";
 import { LEAD_MS, autoHitAt, botTurnAt } from "@/games/flip-7-vengeance/motion";
-import { canStay, validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
+import { canStay, rowCards, validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
 
 /**
  * Flip 7: Vengeance adapter for both `/dev` and Online Room (docs/05 Fase 2 task 2.1). Every card on the table is
@@ -26,6 +26,9 @@ import { canStay, validActionTargets, validModifierTargets } from "@/games/flip-
  * engine (`requireTurn`, `pickTargetPlayer`, `pickTargetCard`, `chooseFlip7Bonus`), so the adapter only needs to
  * route each intent to the matching engine function and translate `Flip7RuleError` into an `OnlineGameError`.
  */
+
+/** Indonesian spelling alphabet: the next free letter names the next bot. */
+const BOT_NAMES = ["Ambon", "Bandung", "Cepu", "Demak", "Ende", "Flores", "Garut", "Halong", "Irian", "Jepara", "Kendal", "Lombok", "Medan", "Namlea", "Opak", "Pati", "Quibek", "Rembang", "Solo", "Timor", "Ungaran", "Victor", "Wilis", "Ekstra", "Yogya", "Zainal"].map((word) => `Bot ${word}`);
 
 export const flip7SettingsSchema = z
   .object({
@@ -40,6 +43,8 @@ export const flip7IntentSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("next-round") }).strict(),
   z.object({ type: z.literal("pick-target-player"), targetPlayerId: z.string().min(1) }).strict(),
   z.object({ type: z.literal("pick-target-card"), targetPlayerId: z.string().min(1), cardId: z.string().min(1) }).strict(),
+  // The whole choice in one operation, in pick order (Swap has two); see `applyPicks`.
+  z.object({ type: z.literal("pick-targets"), picks: z.array(z.object({ targetPlayerId: z.string().min(1), cardId: z.string().min(1).optional() }).strict()).min(1).max(2) }).strict(),
   z.object({ type: z.literal("choose-flip7-bonus"), mode: z.union([z.literal("self"), z.literal("opponent")]), targetPlayerId: z.string().min(1).optional() }).strict(),
   z.object({ type: z.literal("restart-game") }).strict(),
 ]);
@@ -130,8 +135,38 @@ function autoResolveOfflineActor(state: Flip7EngineState, actor: { userId: strin
   // PENDING_TARGET_CARD: the row being picked from is the first player for a CARD step, the second for SECOND_CARD.
   const rowPlayerId = pending.step === "CARD" ? pending.firstPlayerId : pending.secondPlayerId;
   const row = pub.players.find((player) => player.id === rowPlayerId);
-  const card = row ? (pending.type === "DISCARD" ? [...row.numberCards, ...row.modifiers] : row.numberCards)[0] : undefined;
+  const card = row ? rowCards(row)[0] : undefined;
   return row && card ? pickTargetCard(state, actor.userId, row.id, card.id) : null;
+}
+
+/**
+ * Applies everything left to pick for the pending action, or nothing: a rejected or incomplete list throws, so the
+ * stored session never holds half a choice. The list starts at the server's current step, so it also finishes a
+ * pick the engine began by auto-picking the only legal player (or one started with the single-step intents).
+ */
+function applyPicks(state: Flip7EngineState, actorId: string, picks: Extract<Flip7Intent, { type: "pick-targets" }>["picks"]): Flip7EngineState {
+  const actionId = state.public.pendingAction?.card.id;
+  // Still waiting on this same card (a later queued card is a different decision).
+  const waiting = (at: Flip7EngineState) => (actionId !== undefined && at.public.pendingAction?.card.id === actionId ? at.public.pendingAction : null);
+  let working = state;
+  for (const pick of picks) {
+    const pending = waiting(working);
+    if (!pending) throw new Flip7RuleError("Tidak ada aksi yang menunggu pilihan ini.");
+    if (pending.step === "PLAYER" || pending.step === "SECOND_PLAYER") working = pickTargetPlayer(working, actorId, pick.targetPlayerId);
+    if (pick.cardId === undefined) continue;
+    if (!waiting(working)) throw new Flip7RuleError("Aksi ini tidak memilih kartu.");
+    working = pickTargetCard(working, actorId, pick.targetPlayerId, pick.cardId);
+  }
+  if (waiting(working)) throw new Flip7RuleError("Pilihan belum lengkap.");
+  return asOneEvent(state.public, working);
+}
+
+/** Each engine step opens its own log entry; screens get one for the whole operation, and older entries survive. */
+function asOneEvent(before: Flip7PublicState, next: Flip7EngineState): Flip7EngineState {
+  const old = before.events ?? [];
+  const seq = (old.at(-1)?.seq ?? 0) + 1;
+  const moves = (next.public.events ?? []).filter((event) => event.seq >= seq).flatMap((event) => event.moves);
+  return { ...next, public: { ...next.public, events: [...old.slice(-3), { seq, startAt: null, moves }] } };
 }
 
 export const flip7VengeanceOnline: OnlineGameServer = {
@@ -140,6 +175,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
   maxPlayers: MAX_PLAYERS,
   usesPresence: true,
   supportsBots: true,
+  botNames: BOT_NAMES,
 
   parseSettings(input: unknown): Flip7Settings {
     const parsed = flip7SettingsSchema.safeParse(input ?? { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE });
@@ -155,7 +191,10 @@ export const flip7VengeanceOnline: OnlineGameServer = {
     const seats = randomSeatOrder(members.map((member) => ({ id: member.userId, name: member.displayName })));
     const dealt = createGame(seats, settings as Flip7Settings);
     const bots = new Set(members.filter((member) => member.isBot).map((member) => member.userId));
-    const flagged = { ...dealt, public: { ...dealt.public, players: dealt.public.players.map((player) => (bots.has(player.id) ? { ...player, bot: true as const } : player)) } };
+    // Styles are dealt from a shuffled set, so bots at one table differ until there are more bots than styles.
+    const styles = randomSeatOrder(BOT_STYLES);
+    let dealtBots = 0;
+    const flagged = { ...dealt, public: { ...dealt.public, players: dealt.public.players.map((player) => (bots.has(player.id) ? { ...player, bot: true as const, botStyle: styles[dealtBots++ % styles.length]! } : player)) } };
     const state = stampActor(null, flagged, Date.now());
     const stored = toStored(state);
     return { publicState: stored.publicState, secretState: stored.secretState, playerPrivate: members.map((member) => ({ playerId: member.userId })) };
@@ -172,6 +211,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
       if (parsed.data.type === "stay") return done(stay(state, ctx.userId));
       if (parsed.data.type === "pick-target-player") return done(pickTargetPlayer(state, ctx.userId, parsed.data.targetPlayerId));
       if (parsed.data.type === "pick-target-card") return done(pickTargetCard(state, ctx.userId, parsed.data.targetPlayerId, parsed.data.cardId));
+      if (parsed.data.type === "pick-targets") return done(applyPicks(state, ctx.userId, parsed.data.picks));
       if (parsed.data.type === "choose-flip7-bonus") return done(chooseFlip7Bonus(state, ctx.userId, parsed.data.mode, parsed.data.targetPlayerId));
       if (parsed.data.type === "restart-game") return done(restartGame(state));
       // next-round is retryable (anyone may advance once the round is over), so a retry that lands after
@@ -194,7 +234,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
     return parsed.success && (parsed.data.type === "next-round" || parsed.data.type === "restart-game");
   },
 
-  // Two server-time rules. A turn with no number card HITs by itself (`autoHitAt`), online or not. And the K6-style
+  // Two server-time rules. A turn where STAY is not allowed (no number card, or The Zero) HITs by itself (`autoHitAt`), online or not. And the K6-style
   // offline rule (mirrors Nine Lives): the player responsible for the next decision is skipped once they've gone
   // unseen for OFFLINE_TURN_MS of their own responsibility, counted from the later of `actorSince` and their last
   // heartbeat, so a stale heartbeat from before it was their turn doesn't instantly skip them.

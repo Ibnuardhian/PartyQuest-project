@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUST_ANIMATION_MS, NineLivesRuleError, SUPER_STEAL_SELECT_MS, type Card, type NineLivesState } from "@/games/nine-lives/contract";
+import { BUST_ANIMATION_MS, NineLivesRuleError, REVERSE_HOLD_MS, SUPER_STEAL_SELECT_MS, turnHeld, type Card, type NineLivesState } from "@/games/nine-lives/contract";
 import { buildDeck, CARD_VARIANTS, deckComposition, totalAfter, validateDeck } from "@/games/nine-lives/deck";
 import { advanceNineLives, applyNineLivesAction, autoPlayCard, autoPlayCurrentTurn, countAllCards, createNineLivesGame, describeBust, drawCounterLabel, randomSeatOrder, standings, validateNineLivesSettings } from "@/games/nine-lives/engine/engine";
 
@@ -404,6 +404,7 @@ describe("Nine Lives full games", () => {
           now += 1000;
           const after = advanceNineLives(game, { now, random });
           if (after) { game = after; continue; }
+          if (turnHeld(game.public, now)) continue;
           if (game.public.phase === "PLAYING") {
             const playerId = turnOf(game);
             const hand = game.secret.hands[playerId]!;
@@ -467,5 +468,26 @@ describe("host restart", () => {
     expect(next.public.endReason).toBe("host-restart");
     expect(next.public.winnerIds).toEqual([]);
     expect(next.public.phaseDeadlineAt).toBeNull();
+  });
+});
+
+describe("REVERSE hold", () => {
+  const reversed = (playerSeconds: number) => play(plot(newGame(3, { playerSeconds }), { hands: { p1: [V.REV1, V.ONE], p3: [V.ONE, V.ONE] }, turn: 0 }), "p1");
+  const start = T0 + 1000 + REVERSE_HOLD_MS;
+
+  it.each([0, 180])("refuses the next player until the hold ends, without running their clock (%i s)", (playerSeconds) => {
+    const game = reversed(playerSeconds);
+    expect(game.public.clockPlayerId).toBe("p3");
+    expect(game.public.clockStartedAt).toBe(new Date(start).toISOString());
+    expect(game.public.phaseDeadlineAt).toBe(playerSeconds ? new Date(start + playerSeconds * 1000).toISOString() : null);
+    expect(() => play(game, "p3", 0, start - 1)).toThrow(NineLivesRuleError);
+    expect(advanceNineLives(game, { now: start - 1 })).toBeNull();
+    const next = play(game, "p3", 0, start + 500);
+    expect(next.public.players[2]!.clockRemainingMs).toBe(playerSeconds ? playerSeconds * 1000 - 500 : 0);
+  });
+
+  it("does not hold a SKIP", () => {
+    const game = play(plot(newGame(3), { hands: { p1: [V.SKIP1, V.ONE] }, turn: 0 }), "p1");
+    expect(game.public.clockStartedAt).toBe(new Date(T0 + 1000).toISOString());
   });
 });

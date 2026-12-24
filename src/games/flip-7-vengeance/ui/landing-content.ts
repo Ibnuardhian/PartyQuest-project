@@ -21,8 +21,8 @@ export const LOOP = [
 ];
 
 export const ACTION_MOMENTS = [
-  { card: act("moment-steal", "STEAL"), title: "Steal", text: "Ambil satu kartu angka milik lawan ke barisanmu." },
-  { card: mod("moment-div", "DIV_2"), title: "Modifier ÷2", text: "Pangkas setengah nilai ronde seorang pemain." },
+  { card: act("moment-steal", "STEAL"), title: "Steal", text: "Ambil satu kartu angka atau modifier milik lawan ke barisanmu." },
+  { card: mod("moment-div", "DIV_2"), title: "Modifier ÷2", text: "Pangkas setengah jumlah angka seorang pemain." },
   { card: act("moment-four", "FLIP_FOUR"), title: "Flip Four", text: "Paksa seorang pemain menarik sampai empat kartu, kecuali ia BUST atau mencapai Flip 7 lebih dulu." },
 ];
 

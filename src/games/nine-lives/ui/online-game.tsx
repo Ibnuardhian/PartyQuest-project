@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import { CatalogLink } from "@/components/site/catalog-link";
-import { BUST_LIMIT, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
+import { botTurnAt } from "@/games/nine-lives/bot";
+import { BUST_LIMIT, turnHeld, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { totalAfter } from "@/games/nine-lives/deck";
 import type { NineLivesPlayerView } from "@/games/nine-lives/server/online";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
@@ -111,10 +112,20 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     return () => window.clearTimeout(timer);
   }, [deadlineAt, snapshot, load]);
 
+  // A bot's turn is played by the server when someone asks, so ask when it is due.
+  const botAt = pub ? botTurnAt(pub) : null;
+  useEffect(() => {
+    if (botAt === null || !snapshot) return;
+    const timer = window.setTimeout(() => void load(), Math.max(300, botAt - snapshot.serverNow + 100));
+    return () => window.clearTimeout(timer);
+  }, [botAt, snapshot, load]);
+
   const me = pub?.players.find((player) => player.id === snapshot?.playerId);
   const turnPlayer = pub?.players[pub.currentTurnIndex];
-  const myTurn = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
-  useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost });
+  const nextIsMe = pub?.phase === "PLAYING" && turnPlayer?.id === snapshot?.playerId;
+  // During the REVERSE hold the turn is already mine but not open yet.
+  const myTurn = nextIsMe && !!snapshot && !turnHeld(pub, now ?? snapshot.serverNow);
+  useTableSounds(pub ?? null, { mode: "phone", viewerId: snapshot?.playerId, tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost, serverNow: snapshot?.serverNow });
   useHeartbeat(pub ?? null, { mode: "phone", tvConnected: snapshot?.tvConnected, isHost: snapshot?.isHost });
   useEffect(() => { if (myTurn) navigator.vibrate?.(80); }, [myTurn]);
 
@@ -216,8 +227,10 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
 
 
   // Without a TV the turn banner rides on top of the sticky hand, so the hand can never cover it on a short screen.
-  const turnBanner = pub && pub.phase === "PLAYING" && (myTurn || !tvMode) ? (myTurn
+  const turnBanner = pub && pub.phase === "PLAYING" && (nextIsMe || !tvMode) ? (myTurn
     ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
+    : nextIsMe
+    ? <p className="nl-turn" role="status"><span>Arah berbalik. Giliranmu sebentar lagi...</span></p>
     : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>) : null;
   return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="nl-nav">
@@ -270,7 +283,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
           {selected && preview && myTurn && pub.phase === "PLAYING"
             ? <><p className="nl-tray-total" role="status"><b>{effectName(selected) ?? selected.label}</b><span>{microDesc(selected)}</span><em className={`nl-tray-next is-${preview.busts ? "bust" : preview.zone}`}>{preview.busts ? `Total ${preview.next}, meledak` : `Total jadi ${preview.next}`}</em></p>
               <button type="button" className="nl-confirm-button" disabled={busy} onClick={() => void perform({ type: "play-card", cardId: selected.id })}>Mainkan Kartu</button></>
-            : <p className="nl-hint">{selected && !myTurn ? "Belum giliranmu. Kartu ini bisa dimainkan saat giliranmu tiba." : myTurn ? "Geser kartu ke atas, atau ketuk untuk lihat dampaknya" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
+            : <p className="nl-hint">{selected && !nextIsMe ? "Belum giliranmu. Kartu ini bisa dimainkan saat giliranmu tiba." : myTurn ? "Geser kartu ke atas, atau ketuk untuk lihat dampaknya" : "Kartu siap dimainkan begitu giliranmu tiba"}</p>}
         </div>
       </section>}
 

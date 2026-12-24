@@ -63,8 +63,15 @@ export const SUPER_STEAL_MAX = 9;
 export const SUPER_STEAL_SELECT_MS = 10_000;
 /** Pause after a bust so screens can show the explosion before the next round. */
 export const BUST_ANIMATION_MS = 7_000;
+/**
+ * After a REVERSE the next turn starts this much later, so the 1.9 s burst and the `reverse` sound (about 1.2 s, cued
+ * 180 ms in) finish first, with room for the state to reach the screens. The next player's clock starts after it.
+ */
+export const REVERSE_HOLD_MS = 2_300;
 
 export interface PublicPlayer {
+  /** A computer player: the server plays its turns (`bot.ts`). */
+  bot?: true;
   id: string;
   name: string;
   seatIndex: number;
@@ -178,3 +185,8 @@ export type NineLivesAction =
   | { type: "restart-game"; playerId: string };
 
 export class NineLivesRuleError extends Error {}
+
+/** True while the running turn has not started yet (the REVERSE hold): nobody may play, and no clock runs. */
+export function turnHeld(pub: Pick<NineLivesPublicState, "phase" | "clockStartedAt">, now: number) {
+  return pub.phase === "PLAYING" && !!pub.clockStartedAt && now < Date.parse(pub.clockStartedAt);
+}

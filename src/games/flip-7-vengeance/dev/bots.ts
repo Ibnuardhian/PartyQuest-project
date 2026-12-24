@@ -1,6 +1,6 @@
 import type { DevBotMove, DevBots } from "@/dev/adapter-sandbox";
 import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
-import { validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
+import { rowCards, validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
 
 /**
  * Three stand-in styles (docs/05 Fase 2 task 2.3): "aman" stays early and protects itself when picking a target,
@@ -49,7 +49,7 @@ export const flip7Bots: DevBots = (sandbox, { exceptId }) => {
       // CARD / SECOND_CARD: only Steal/Swap/Discard reach here.
       const rowPlayerId = pending.step === "CARD" ? pending.firstPlayerId : pending.secondPlayerId;
       const row = pub.players.find((player) => player.id === rowPlayerId);
-      const options = row ? (pending.type === "DISCARD" ? [...row.numberCards, ...row.modifiers] : row.numberCards) : [];
+      const options = row ? rowCards(row) : [];
       const card = style === "nekat" ? options[Math.floor(scatter(sandbox.version) * options.length)] : options[0];
       if (card && rowPlayerId) moves.push({ userId: pending.actorId, intent: { type: "pick-target-card", targetPlayerId: rowPlayerId, cardId: card.id } });
     }

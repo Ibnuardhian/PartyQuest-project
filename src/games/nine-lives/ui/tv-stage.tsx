@@ -14,6 +14,7 @@ import { RulesSheet } from "@/games/nine-lives/ui/rules-sheet";
 import { SoundIcon } from "@/games/nine-lives/ui/phone-parts";
 import { DirectionPill, TvBoard } from "@/games/nine-lives/ui/tv-board";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
+import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import { TvLobby } from "@/games/nine-lives/ui/tv-lobby";
 
 interface TvData {
@@ -54,6 +55,8 @@ export default function NineLivesTvStage({ code }: { code: string }) {
     const poll = window.setInterval(() => void load(), 1500);
     return () => { window.clearTimeout(first); window.clearInterval(poll); };
   }, [load]);
+  // The poll alone can be 1.5 s late, which would leave the REVERSE sound playing after the hold has ended.
+  useRoomEvents(data ? code : null, load);
 
   const now = useServerNow(data?.serverNow ?? null, receivedAt);
   const pub = data?.session?.view.public ?? null;

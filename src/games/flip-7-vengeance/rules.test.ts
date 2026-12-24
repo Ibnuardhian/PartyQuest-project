@@ -26,27 +26,23 @@ describe("numberSum / hasZeroLock / isFlip7", () => {
 });
 
 describe("roundScore (Standard Mode, docs/02 §3)", () => {
-  it("halves the sum and floors it, with no modifiers", () => {
-    expect(roundScore([num(5), num(6)], [], "ACTIVE", false)).toBe(5); // (5+6)/2 = 5.5 -> 5
+  it("counts the number cards in full, with no modifiers", () => {
+    expect(roundScore([num(12)], [], "ACTIVE", false)).toBe(12);
+    expect(roundScore([num(5), num(6)], [], "ACTIVE", false)).toBe(11);
   });
 
-  it("subtracts flat modifiers after the round floor division", () => {
-    expect(roundScore([num(5), num(6)], ["-2"], "ACTIVE", false)).toBe(3); // 5 - 2
+  it("halves the sum, rounded down, only with the ÷2 modifier", () => {
+    expect(roundScore([num(12)], ["DIV_2"], "ACTIVE", false)).toBe(6);
+    expect(roundScore([num(8), num(9)], ["DIV_2"], "ACTIVE", false)).toBe(8); // floor(17/2)
+  });
+
+  it("halves before subtracting, whatever order the modifiers were attached", () => {
+    expect(roundScore([num(8), num(9)], ["DIV_2", "-4"], "ACTIVE", false)).toBe(4);
+    expect(roundScore([num(8), num(9)], ["-4", "DIV_2"], "ACTIVE", false)).toBe(4);
   });
 
   it("floors the final score at 0, never going negative in Standard Mode", () => {
-    expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", false)).toBe(0); // floor(3/2)=1, 1-10 -> floored to 0
-  });
-
-  it("applies DIV_2 as one more halving (floored) on top of the round ÷2 step", () => {
-    expect(roundScore([num(8), num(9)], ["DIV_2"], "ACTIVE", false)).toBe(4); // floor(17/2)=8, floor(8/2)=4
-  });
-
-  it("applies every modifier, DIV_2 included, strictly in draw order, so the two orders score differently", () => {
-    // floor(17/2)=8; DIV_2 first: floor(8/2)=4, then -4 => 0 (floored at 0 in Standard Mode, would be -4 otherwise)
-    expect(roundScore([num(8), num(9)], ["DIV_2", "-4"], "ACTIVE", false)).toBe(0);
-    // -4 first: 8-4=4, then DIV_2: floor(4/2)=2
-    expect(roundScore([num(8), num(9)], ["-4", "DIV_2"], "ACTIVE", false)).toBe(2);
+    expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", false)).toBe(0);
   });
 
   it("locks the round score to 0 while The Zero sits in the row, Flip 7 aside", () => {
@@ -55,12 +51,12 @@ describe("roundScore (Standard Mode, docs/02 §3)", () => {
 
   it("adds the Flip 7 bonus on top of the normal formula once 7 cards are collected (docs/02 §3: a bonus, not a replacement)", () => {
     const seven = [num(1), num(2), num(3), num(4), num(5), num(6), num(8)];
-    expect(roundScore(seven, ["-2"], "ACTIVE", false)).toBe(27); // floor(29/2)=14, -2=12, +15 bonus = 27
+    expect(roundScore(seven, ["-2"], "ACTIVE", false)).toBe(42); // 29 - 2 + 15
   });
 
   it("lets Flip 7 override The Zero's lock: the normal formula plus the bonus runs instead of locking to 0", () => {
     const sevenWithZero = [num(0, "ZERO"), num(1), num(2), num(3), num(4), num(5), num(6)];
-    expect(roundScore(sevenWithZero, [], "ACTIVE", false)).toBe(25); // floor(21/2)=10, +15 bonus = 25
+    expect(roundScore(sevenWithZero, [], "ACTIVE", false)).toBe(36); // 21 + 15
   });
 
   it("always scores 0 for a BUSTed player, ignoring their leftover cards and modifiers", () => {
@@ -70,7 +66,7 @@ describe("roundScore (Standard Mode, docs/02 §3)", () => {
 
 describe("roundScore (Brutal Mode, docs/02 §3)", () => {
   it("never floors at 0: a round score can go negative", () => {
-    expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", true)).toBe(-9); // floor(3/2)=1, 1-10
+    expect(roundScore([num(1), num(2)], ["-10"], "ACTIVE", true)).toBe(-7); // 3 - 10
   });
 
   it("still locks The Zero's base to 0, but keeps applying modifiers on top of it", () => {
@@ -86,7 +82,7 @@ describe("liveRoundScore (docs/02 §3, the public-row estimate shown on a live s
   it("matches roundScore for an in-progress ACTIVE hand", () => {
     const row = { ...player("p1", "ACTIVE", [num(5), num(6)]), modifiers: [modifierCard("-2")] };
     expect(liveRoundScore(row, false)).toBe(roundScore([num(5), num(6)], ["-2"], "ACTIVE", false));
-    expect(liveRoundScore(row, false)).toBe(3); // floor(11/2)=5, 5-2=3
+    expect(liveRoundScore(row, false)).toBe(9); // 11 - 2
   });
 
   it("filters out anything that isn't a NUMBER/MODIFIER card before scoring, per its Card[] parameter types", () => {
@@ -103,7 +99,7 @@ describe("liveRoundScore (docs/02 §3, the public-row estimate shown on a live s
   it("scores Lucky 13's forgiven duplicate through the normal formula", () => {
     const row = player("p1", "ACTIVE", [num(13), num(13, "LUCKY_13")]);
     expect(liveRoundScore(row, false)).toBe(roundScore([num(13), num(13, "LUCKY_13")], [], "ACTIVE", false));
-    expect(liveRoundScore(row, false)).toBe(13); // floor(26/2)=13
+    expect(liveRoundScore(row, false)).toBe(26);
   });
 
   it("reads 0 for a BUST status regardless of leftover cards and modifiers, mirroring roundScore", () => {
@@ -142,6 +138,16 @@ describe("validModifierTargets / validActionTargets (docs/02 §2.2, §3)", () =>
     const mixedHands = [player("p1", "ACTIVE", [num(5)]), player("p2", "ACTIVE"), player("p3", "ACTIVE", [num(9)])];
     expect(validActionTargets(mixedHands, "STEAL", "p1")).toEqual(["p3"]); // excludes the actor (no card) and p2 (no card)
     expect(validActionTargets(mixedHands, "SWAP", "p1")).toEqual(["p1", "p3"]); // Swap allows self-targeting
+  });
+});
+
+describe("Action targets count modifiers", () => {
+  const rows = [player("p1", "ACTIVE"), { ...player("p2", "STAY"), modifiers: [{ kind: "MODIFIER" as const, id: "m", effect: "-4" as const }] }, player("p3", "ACTIVE", [num(9)])];
+
+  it("lets STEAL, SWAP and DISCARD reach a player holding only a modifier", () => {
+    expect(validActionTargets(rows, "STEAL", "p1")).toEqual(["p2", "p3"]);
+    expect(validActionTargets(rows, "SWAP", "p1")).toEqual(["p2", "p3"]);
+    expect(validActionTargets(rows, "DISCARD", "p1")).toEqual(["p2", "p3"]);
   });
 });
 

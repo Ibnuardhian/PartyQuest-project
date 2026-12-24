@@ -18,6 +18,7 @@ import type {
   Flip7Settings,
   LastAction,
   LastActionKind,
+  ModifierCard,
   ModifierEffect,
   NumberCard,
   PendingAction,
@@ -26,7 +27,7 @@ import type {
 } from "@/games/flip-7-vengeance/contract";
 import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE } from "@/games/flip-7-vengeance/contract";
 import { buildDeck, drawCard, shuffle } from "@/games/flip-7-vengeance/deck";
-import { FLIP_7_BONUS, canStay, isFlip7, roundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
+import { FLIP_7_BONUS, canStay, isFlip7, roundScore, rowCards, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 
 export interface Flip7EngineState {
   public: Flip7PublicState;
@@ -246,6 +247,25 @@ function applyNumberDraw(state: Flip7EngineState, recipientIndex: number, card: 
   return { state: next, outcome };
 }
 
+/** Takes one card, number or modifier, out of a row. The caller says where it goes. */
+function takeCard(state: Flip7EngineState, playerId: string, cardId: string, missing: string): { state: Flip7EngineState; card: NumberCard | ModifierCard } {
+  const { player, index } = requirePlayer(state, playerId);
+  const card = rowCards(player).find((candidate) => candidate.id === cardId) as NumberCard | ModifierCard | undefined;
+  if (!card) fail(missing);
+  const players = [...state.public.players];
+  players[index] = { ...player, numberCards: player.numberCards.filter((candidate) => candidate.id !== cardId), modifiers: player.modifiers.filter((candidate) => candidate.id !== cardId) };
+  return { state: { ...state, public: { ...state.public, players } }, card };
+}
+
+/** Hands a stolen or swapped card to a row: a number follows the draw rules, a modifier just attaches (it cannot bust). */
+function receiveCard(state: Flip7EngineState, recipientIndex: number, card: NumberCard | ModifierCard, from: string, together = false): Flip7EngineState {
+  if (card.kind === "NUMBER") return applyNumberDraw(state, recipientIndex, card, from, together).state;
+  const player = state.public.players[recipientIndex]!;
+  const players = [...state.public.players];
+  players[recipientIndex] = { ...player, modifiers: [...player.modifiers, card] };
+  return recordMove({ ...state, public: { ...state.public, players } }, { card, from, to: player.id, ...(together ? { together: true as const } : {}) });
+}
+
 /** Ends the current pending-action episode: applies every still-pending Just One More forced-STAY (unless exempt), then resumes the main turn or ends the round. */
 function finishPendingChain(state: Flip7EngineState): Flip7EngineState {
   let working = state;
@@ -292,6 +312,10 @@ function advanceDeferredOrFinish(state: Flip7EngineState): Flip7EngineState {
   const [head, ...rest] = state.public.deferredQueue;
   if (!head) return finishPendingChain({ ...state, public: { ...state.public, pendingAction: null } });
   const withoutHead: Flip7EngineState = { ...state, public: { ...state.public, deferredQueue: rest, pendingAction: null } };
+  // Whoever busted after queueing this card no longer plays it (docs/source/TASKS.md).
+  if (state.public.players.some((player) => player.id === head.actorId && player.status === "BUST")) {
+    return advanceDeferredOrFinish(recordMove(discardUnresolved(withoutHead, head.card), { card: head.card, from: head.actorId, to: "discard" }));
+  }
   return beginAction(withoutHead, head.actorId, head.card);
 }
 
@@ -343,54 +367,33 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
   const { type } = pending;
   if (type === "STEAL") {
     const fromId = pending.firstPlayerId as string;
-    const { player: fromPlayer, index: fromIndex } = requirePlayer(state, fromId);
-    const moving = fromPlayer.numberCards.find((candidate) => candidate.id === cardId) as NumberCard | undefined;
-    if (!moving) fail("Kartu curian tidak ditemukan.");
+    const taken = takeCard(state, fromId, cardId, "Kartu curian tidak ditemukan.");
     const { index: actorIndex } = requirePlayer(state, pending.actorId);
-    const players = [...state.public.players];
-    players[fromIndex] = { ...fromPlayer, numberCards: fromPlayer.numberCards.filter((candidate) => candidate.id !== cardId) };
-    let next: Flip7EngineState = { ...state, public: { ...state.public, players } };
-    next = applyNumberDraw(discardUnresolved(next, pending.card), actorIndex, moving, fromId).state;
-    const marked = bumpLastAction(next, "STEAL", pending.actorId, fromId, moving);
+    const next = receiveCard(discardUnresolved(taken.state, pending.card), actorIndex, taken.card, fromId);
+    const marked = bumpLastAction(next, "STEAL", pending.actorId, fromId, taken.card);
     return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
   }
   if (type === "DISCARD") {
     const fromId = pending.firstPlayerId as string;
-    const { player: fromPlayer, index: fromIndex } = requirePlayer(state, fromId);
-    const discarded = [...fromPlayer.numberCards, ...fromPlayer.modifiers].find((candidate) => candidate.id === cardId);
-    if (!discarded) fail("Kartu yang dibuang tidak ditemukan.");
-    const players = [...state.public.players];
-    players[fromIndex] = {
-      ...fromPlayer,
-      numberCards: fromPlayer.numberCards.filter((candidate) => candidate.id !== cardId),
-      modifiers: fromPlayer.modifiers.filter((candidate) => candidate.id !== cardId),
-    };
-    const next = recordDiscards(discardUnresolved(discardUnresolved({ ...state, public: { ...state.public, players } }, pending.card), discarded), [discarded], fromId);
-    const marked = bumpLastAction(next, "DISCARD", pending.actorId, fromId, discarded);
+    const taken = takeCard(state, fromId, cardId, "Kartu yang dibuang tidak ditemukan.");
+    const next = recordDiscards(discardUnresolved(discardUnresolved(taken.state, pending.card), taken.card), [taken.card], fromId);
+    const marked = bumpLastAction(next, "DISCARD", pending.actorId, fromId, taken.card);
     return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
   }
   // SWAP
   if (pending.step === "CARD") {
-    const fromId = pending.firstPlayerId as string;
-    const { player: fromPlayer } = requirePlayer(state, fromId);
-    const picked = fromPlayer.numberCards.find((candidate) => candidate.id === cardId);
-    if (!picked) fail("Kartu Swap pertama tidak ditemukan.");
+    const { player: fromPlayer } = requirePlayer(state, pending.firstPlayerId as string);
+    if (!rowCards(fromPlayer).some((candidate) => candidate.id === cardId)) fail("Kartu Swap pertama tidak ditemukan.");
     return { ...state, public: { ...state.public, phase: "PENDING_TARGET_PLAYER", pendingAction: { ...pending, step: "SECOND_PLAYER", firstCardId: cardId } } };
   }
   const firstPlayerId = pending.firstPlayerId as string;
-  const firstCardId = pending.firstCardId as string;
   const secondPlayerId = pending.secondPlayerId as string;
-  const { player: p1, index: i1 } = requirePlayer(state, firstPlayerId);
-  const { player: p2, index: i2 } = requirePlayer(state, secondPlayerId);
-  const card1 = p1.numberCards.find((candidate) => candidate.id === firstCardId) as NumberCard | undefined;
-  const card2 = p2.numberCards.find((candidate) => candidate.id === cardId) as NumberCard | undefined;
-  if (!card1 || !card2) fail("Kartu Swap tidak ditemukan.");
-  const players = [...state.public.players];
-  players[i1] = { ...p1, numberCards: p1.numberCards.filter((candidate) => candidate.id !== firstCardId) };
-  players[i2] = { ...p2, numberCards: p2.numberCards.filter((candidate) => candidate.id !== cardId) };
-  let next: Flip7EngineState = { ...state, public: { ...state.public, players } };
-  next = applyNumberDraw(discardUnresolved(next, pending.card), i1, card2, secondPlayerId).state;
-  next = applyNumberDraw(next, i2, card1, firstPlayerId, true).state;
+  const first = takeCard(state, firstPlayerId, pending.firstCardId as string, "Kartu Swap tidak ditemukan.");
+  const second = takeCard(first.state, secondPlayerId, cardId, "Kartu Swap tidak ditemukan.");
+  const { index: i1 } = requirePlayer(state, firstPlayerId);
+  const { index: i2 } = requirePlayer(state, secondPlayerId);
+  let next = receiveCard(discardUnresolved(second.state, pending.card), i1, second.card, secondPlayerId);
+  next = receiveCard(next, i2, first.card, firstPlayerId, true);
   const marked = bumpLastAction(next, "SWAP", pending.actorId, firstPlayerId, null, secondPlayerId);
   return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
 }

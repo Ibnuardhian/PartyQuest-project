@@ -144,9 +144,23 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 /* Picking on the table: what cannot be picked dims; a pickable row is one big button, a pickable card its own. */
 .f7v-player.is-dimmed { opacity: .45; }
 .f7v-player.is-pickable { box-shadow: 0 0 0 3px var(--purple); border-color: var(--purple); }
-.f7v-row-pick { position: absolute; z-index: 3; inset: 0; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.f7v-row-pick { position: absolute; z-index: 3; inset: 0; scroll-margin: 8px 0 170px; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; }
 .f7v-row-pick span { position: absolute; top: -11px; right: 10px; max-width: calc(100% - 20px); overflow: hidden; padding: 2px 10px; border-radius: 999px; background: var(--purple); color: #fff; font: 800 14px/1.3 var(--display); text-overflow: ellipsis; white-space: nowrap; }
-.f7v-card-pick { display: inline-flex; padding: 0; border: 0; border-radius: 6px; background: none; outline: 3px solid var(--purple); outline-offset: 2px; cursor: pointer; }
+.f7v-card-pick { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; width: min-content; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--navy); outline: 3px solid var(--purple); outline-offset: 1px; cursor: pointer; }
+.f7v-card-risk, .f7v-card-tag { align-self: stretch; padding: 3px; border-radius: 4px; background: #a82b1c; color: #fff; font-size: 11px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.f7v-card-tag { background: var(--purple); }
+.f7v-theme .f7c.is-picked { outline: 4px solid var(--purple); outline-offset: 1px; }
+/* The selected row: larger cards, and a scroll margin that clears the action bar with Swap's note in it. */
+.f7v-player.is-open { scroll-margin-bottom: 170px; border-color: var(--purple); box-shadow: 0 0 0 4px var(--purple); }
+.f7v-player.is-open .f7v-player-cards { align-items: flex-start; gap: 14px 8px; margin-top: 10px; }
+.f7v-pick-hint { margin: 8px 0 0; font-weight: 800; line-height: 1.4; }
+.f7v-row-confirm { margin-top: 10px; }
+.f7v-theme .f7v-row-confirm .gx-button { min-height: 56px; font-size: 22px; overflow-wrap: anywhere; }
+.f7v-first-pick { display: flex; align-items: center; gap: 10px; }
+.f7v-action-bar .f7v-first-pick { margin-bottom: 8px; }
+.f7v-first-pick p { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.f7v-dialog:has(.f7v-players) { padding: 14px; }
+.f7v-dialog .f7v-players { padding: 0; }
 .f7v-theme .f7v-card-pick:focus-visible { outline: 4px solid var(--navy); box-shadow: 0 0 0 7px var(--yellow); }
 
 .f7v-action-bar { position: sticky; z-index: 10; bottom: 0; margin: auto -12px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 3px solid var(--navy); background: var(--cream); }
@@ -161,13 +175,11 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-dialog::backdrop { background: #172B50b3; }
 .f7v-dialog > * { flex: none; }
 .f7v-dialog-title { margin: 0; font: 800 28px/1.15 var(--display); text-align: center; text-wrap: balance; }
-.f7v-dialog .f7v-risk-badge { align-self: center; }
 .f7v-pending-card { display: flex; justify-content: center; }
 .f7v-choice-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .f7v-choice-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
 .f7v-choice-item:hover:not(:disabled) { background: var(--mint); }
 .f7v-choice-item:disabled { opacity: .6; cursor: not-allowed; }
-.f7v-risk-badge { flex: none; margin: 0; padding: 4px 10px; border-radius: 999px; background: #a82b1c; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
 
 /* Sheets: rules and host menu. */
 .f7v-sheet-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: #172B50b3; }

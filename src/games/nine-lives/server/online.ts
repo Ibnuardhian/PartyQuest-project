@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { OnlineGameError, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
+import { botTurnAt, isBotTurn, playBotTurn } from "@/games/nine-lives/bot";
 import {
   DEFAULT_PLAYER_SECONDS, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
   type Card, type NineLivesAction, type NineLivesPublicState, type NineLivesSecretState, type NineLivesSettings, type NineLivesState,
@@ -12,6 +13,9 @@ import { PLAYER_COLORS } from "@/games/nine-lives/theme";
 /** K6: a player who is offline this long into their own turn gets the automatic lowest safe card. */
 export const OFFLINE_TURN_MS = 45_000;
 export const NINE_LIVES_COLOR_KEYS: readonly string[] = PLAYER_COLORS.map((color) => color.key);
+
+/** NATO spelling alphabet: the next free letter names the next bot. */
+const BOT_NAMES = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike", "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-ray", "Yankee", "Zulu"].map((word) => `Bot ${word}`);
 
 export const nineLivesSettingsSchema = z.object({
   playerSeconds: z.number().int().refine((seconds) => seconds === UNTIMED_PLAYER_SECONDS || (seconds >= MIN_PLAYER_SECONDS && seconds <= MAX_PLAYER_SECONDS)),
@@ -96,6 +100,8 @@ export const nineLivesOnline: OnlineGameServer = {
   maxPlayers: MAX_PLAYERS,
   memberColors: NINE_LIVES_COLOR_KEYS,
   usesPresence: true,
+  supportsBots: true,
+  botNames: BOT_NAMES,
   defaultSettings: () => ({ playerSeconds: DEFAULT_PLAYER_SECONDS }),
   parseSettings(input) {
     const parsed = nineLivesSettingsSchema.safeParse(input ?? { playerSeconds: DEFAULT_PLAYER_SECONDS });
@@ -109,6 +115,8 @@ export const nineLivesOnline: OnlineGameServer = {
       // A fresh random seating every game (R3): the first turn and the turn order are not the lobby order.
       const seats = randomSeatOrder(members.map((member) => ({ id: member.userId, name: member.displayName, color: colors[member.userId] ?? null })));
       state = createNineLivesGame(seats, rawSettings, { now: Date.now() });
+      const bots = new Set(members.filter((member) => member.isBot).map((member) => member.userId));
+      state.public.players = state.public.players.map((player) => (bots.has(player.id) ? { ...player, bot: true as const } : player));
     } catch (cause) {
       throw new OnlineGameError(409, "invalid_settings", cause instanceof Error ? cause.message : "Permainan belum dapat dimulai.");
     }
@@ -133,7 +141,19 @@ export const nineLivesOnline: OnlineGameServer = {
     let changed = false;
     const due = advanceNineLives(state, { now });
     if (due) { state = due; changed = true; }
-    if (presence && offlineTurnDue(state, now, presence)) {
+    // One bot step per request, so people see each bot's card before the next one.
+    const botAt = botTurnAt(state.public);
+    if (botAt !== null && now >= botAt) {
+      // A rule error here must never break the view route every phone polls; the clock still moves the bot on.
+      try {
+        const played = playBotTurn(state, now);
+        if (played) { state = played; changed = true; }
+      } catch (cause) {
+        if (!(cause instanceof NineLivesRuleError)) throw cause;
+      }
+    }
+    // A bot is never "offline": it plays at its own pace, or not yet.
+    if (presence && !isBotTurn(state.public) && offlineTurnDue(state, now, presence)) {
       const played = autoPlayCurrentTurn(state, { now });
       if (played) { state = played; changed = true; }
     }

@@ -3,7 +3,8 @@
  * the automatic HIT fire) and the screens (when does each card move), so both agree on how long an animation is.
  */
 
-import type { CardMove, Flip7PublicState, MotionEvent, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
+import type { CardMove, Flip7PublicState, MotionEvent, NumberCard, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
+import { canStay } from "@/games/flip-7-vengeance/rules";
 
 /** How far ahead of the server's clock an event starts, so every screen has it by then. */
 export const LEAD_MS = 300;
@@ -12,7 +13,7 @@ export const STEP_GAP_MS = 150;
 /** The bust card lies open next to its duplicate this long, then the row closes and only later the score drops. */
 export const BUST_HOLD_MS = 1500;
 export const BUST_CLOSE_MS = 500;
-/** A turn with no number card HITs by itself after this long. */
+/** A turn where STAY is not allowed (no number card, or The Zero) HITs by itself after this long. */
 export const AUTO_HIT_MS = 1200;
 /** A bot "thinks" this long before it plays, so people can follow what it does. */
 export const BOT_THINK_MS = 1500;
@@ -73,7 +74,7 @@ export function applyMove(pub: Flip7PublicState, move: CardMove): Flip7PublicSta
 export function autoHitAt(pub: Flip7PublicState): number | null {
   if (pub.phase !== "DRAWING" || pub.pendingAction) return null;
   const current = pub.players[pub.currentPlayerIndex];
-  if (!current || current.status !== "ACTIVE" || current.numberCards.length > 0) return null;
+  if (!current || current.status !== "ACTIVE" || canStay(current.numberCards as NumberCard[])) return null;
   const startAt = pub.events?.at(-1)?.startAt;
   const turnStart = Math.max(pub.actorSince ?? 0, startAt ? startAt - LEAD_MS : 0);
   return Math.max(turnStart + AUTO_HIT_MS, motionEndsAt(pub.events) + STEP_GAP_MS);

@@ -53,16 +53,30 @@ function step(state: Flip7EngineState, random: () => number): Flip7EngineState {
 
 describe("card conservation", () => {
   it("keeps all 108 cards in the game through many random games", () => {
+    const movedModifiers = { STEAL: 0, SWAP: 0 };
     for (let seed = 1; seed <= 60; seed += 1) {
       const next = pcg32(BigInt(seed), 7n);
       const random = () => next() / 0x1_0000_0000;
       let state = createGame(players, { targetScore: 200, brutalMode: seed % 2 === 0 }, random);
       for (let turn = 0; turn < 600 && state.public.phase !== "GAME_OVER"; turn += 1) {
+        const before = state.public.lastAction?.seq;
         state = step(state, random);
+        const { lastAction, events } = state.public;
+        if (lastAction && lastAction.seq !== before && (lastAction.kind === "STEAL" || lastAction.kind === "SWAP")) {
+          const moved = events!.at(-1)!.moves.some((move) => move.card.kind === "MODIFIER" && move.from !== "deck" && move.to !== "discard");
+          if (moved) movedModifiers[lastAction.kind] += 1;
+        }
+        for (const player of state.public.players) {
+          expect(player.numberCards.every((card) => card.kind === "NUMBER")).toBe(true);
+          expect(player.modifiers.every((card) => card.kind === "MODIFIER")).toBe(true);
+        }
         const ids = cardsInGame(state);
         expect(ids.length, `seed ${seed}, turn ${turn}, ${state.public.lastAction?.kind}`).toBe(108);
         expect(new Set(ids).size).toBe(108);
       }
     }
+    // The random games really did move modifiers both ways.
+    expect(movedModifiers.STEAL).toBeGreaterThan(0);
+    expect(movedModifiers.SWAP).toBeGreaterThan(0);
   }, 30_000);
 });

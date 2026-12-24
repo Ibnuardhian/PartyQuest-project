@@ -3,49 +3,37 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { GameButton } from "@/components/ui/game-ui";
 import { CardFace, cardLabel } from "@/games/flip-7-vengeance/ui/card-face";
-import type { Choice } from "@/games/flip-7-vengeance/ui/choices";
+import type { FirstPick } from "@/games/flip-7-vengeance/ui/choices";
+
+/** Keeps Swap's first card in sight while the second is chosen; `onChange` takes it back. */
+export function FirstPickNote({ first, name, onChange }: { first: FirstPick; name: string; onChange: (() => void) | null }) {
+  return <div className="f7v-first-pick">
+    <CardFace card={first.card} size="mini" tip={false} focusable={false} />
+    <p>Kartu pertama: <b>{cardLabel(first.card)}</b> milik {name}</p>
+    {onChange && <button type="button" className="f7v-chip-button" onClick={onChange}>Ganti</button>}
+  </div>;
+}
 
 /**
- * The one modal of a pick. With `list` set (a TV is connected, so the phone shows no other rows) it offers the
- * choices; once one is `selected` it asks to confirm it, with the card shown large.
+ * The one modal of a pick, for a phone with a TV connected (it shows no other rows): the players, then the chosen
+ * player's row. `onBack` returns to the players; a required pick itself cannot be dismissed.
  */
-export function PickDialog({ title, list, selected, busy, nameOf, extra, onSelect, onConfirm, onCancel }: {
+export function PickDialog({ title, openId, onBack, children }: {
   title: string;
-  list: Choice[] | null;
-  selected: Choice | null;
-  busy: boolean;
-  nameOf: (playerId: string) => string;
-  /** A choice that needs no confirmation, under the list. */
-  extra?: ReactNode;
-  onSelect: (choice: Choice) => void;
-  onConfirm: (choice: Choice) => void;
-  onCancel: () => void;
+  /** The player whose row is showing, or null for the list of players. */
+  openId: string | null;
+  onBack: (() => void) | null;
+  children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { if (ref.current && !ref.current.open) ref.current.showModal(); }, []);
-  // Escape only steps back from a confirmation; a required pick stays on screen.
+  // The button just tapped is gone once the view changes: keep the keyboard on the next thing to choose.
+  useEffect(() => { ref.current?.querySelector<HTMLElement>(".f7v-card-pick, .f7v-row-confirm button, .f7v-choice-item")?.focus(); }, [openId]);
   // Browsers close a modal on a second Escape even when `cancel` is prevented, so a closed one is shown again.
-  return <dialog ref={ref} className="f7v-dialog" aria-label={selected?.question ?? title} onCancel={(event) => { event.preventDefault(); onCancel(); }}
-    onClose={() => { if (ref.current && !ref.current.open) { onCancel(); ref.current.showModal(); } }}>
-    {selected ? <>
-      <p className="f7v-dialog-title">{selected.question}</p>
-      {selected.card && <div className="f7v-pending-card"><CardFace card={selected.card} size="hero" tip={false} /></div>}
-      {selected.risk && <p className="f7v-risk-badge">{selected.risk}</p>}
-      <div className="f7v-action-pair">
-        <GameButton wide autoFocus variant="secondary" disabled={busy} onClick={onCancel}>Batal</GameButton>
-        <GameButton wide variant="primary" disabled={busy} onClick={() => onConfirm(selected)}>Ya</GameButton>
-      </div>
-    </> : <>
-      <p className="f7v-dialog-title">{title}</p>
-      <ul className="f7v-choice-list">
-        {list?.map((choice) => <li key={choice.id}><button type="button" className="f7v-choice-item" disabled={busy} onClick={() => onSelect(choice)}>
-          {choice.cardId && choice.card
-            ? <><CardFace card={choice.card} size="mini" focusable={false} tip={false} /><span>{cardLabel(choice.card)}</span></>
-            : <span>{choice.label ?? nameOf(choice.playerId)}</span>}
-          {choice.risk && <span className="f7v-risk-badge">{choice.risk}</span>}
-        </button></li>)}
-      </ul>
-      {extra}
-    </>}
+  return <dialog ref={ref} className="f7v-dialog" aria-label={title} onCancel={(event) => { event.preventDefault(); onBack?.(); }}
+    onClose={() => { if (ref.current && !ref.current.open) { onBack?.(); ref.current.showModal(); } }}>
+    <p className="f7v-dialog-title">{title}</p>
+    {children}
+    {onBack && <GameButton wide variant="secondary" onClick={onBack}>Kembali ke pemain</GameButton>}
   </dialog>;
 }

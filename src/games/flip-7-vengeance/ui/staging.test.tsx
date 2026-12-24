@@ -45,7 +45,7 @@ describe("stage", () => {
     expect(openRow.mark(openRow.numbers[1]!)).toBe("is-match is-open");
 
     expect(row(closed.pub, 0).status).toBe("BUST");
-    expect(closed.busts[0]).toMatchObject({ closed: true, score: { total: 2, round: 2 } }); // floor(5 / 2), still shown
+    expect(closed.busts[0]).toMatchObject({ closed: true, score: { total: 5, round: 5 } }); // the lone 5, still shown
     expect(row(after, 0).status).toBe("BUST"); // the settled table: score 0 again
     expect(frames.every((frame) => frame.running)).toBe(true);
   });
@@ -59,7 +59,7 @@ describe("stage", () => {
     expect(html(1)).not.toContain(">BUST<");
     expect(html(2).match(/f7c-back/g)).toHaveLength(2);
     expect(html(2)).toContain(">BUST</span>");
-    expect(html(2)).toContain('aria-label="Skor 2"');
+    expect(html(2)).toContain('aria-label="Skor 5"');
   });
 
   it("deals Flip Four one card at a time, and a following event waits its turn", () => {

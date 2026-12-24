@@ -44,11 +44,12 @@ Pendaftaran: `src/games/registry.ts` (sudah, langkah ini), `src/games/online-reg
 | `stay` | Pemain giliran aktif | Fase `DRAWING`, punya kartu angka, tidak memegang The Zero |
 | `pick-target-player { playerId }` | Pemain pemilik Action/Modifier yang pending | Fase `PENDING_TARGET_PLAYER` |
 | `pick-target-card { playerId, cardId }` | Sama | Fase `PENDING_TARGET_CARD` (Steal/Swap/Discard) |
+| `pick-targets { picks: [{ targetPlayerId, cardId? }] }` | Sama | Fase `PENDING_TARGET_*`; seluruh pilihan sekaligus, urut (Swap dua), mulai dari langkah yang sedang berjalan, diterapkan semua atau tidak sama sekali. Dipakai UI HP; intent satu langkah tetap untuk bot dan `/dev` |
 | `choose-flip7-bonus { mode: "self" | "opponent", targetPlayerId? }` | Pemain yang memicu Flip 7 di Brutal Mode | Fase `PENDING_BRUTAL_FLIP7_CHOICE` |
 | `start` | Host | Lobi, minimal 2 pemain siap |
 | `return-to-lobby` | Pemain | Aturan rematch platform |
 
-`advance` sekarang menjalankan dua aturan waktu server: HIT otomatis untuk barisan tanpa kartu angka (`autoHitAt` di `motion.ts`; hanya route `view` yang memanggil `advance`, jadi tiap HP meminta view tepat pada waktunya) dan penyelesaian otomatis pemain offline. Catatan rencana awal: `advance` kemungkinan tidak dipakai untuk timer (tidak ada batas waktu), tetapi tetap perlu untuk transisi otomatis (`ROUND_OVER` → ronde baru setelah jeda singkat tampilan, `GAME_OVER` setelah Sudden Death). `hit`/`stay`/picker tidak boleh `retryOnConflict` (urutan dan pilihan penting); intent generik seperti `return-to-lobby` boleh.
+`advance` sekarang menjalankan dua aturan waktu server: HIT otomatis untuk barisan tanpa kartu angka atau yang memegang The Zero (`autoHitAt` di `motion.ts`; hanya route `view` yang memanggil `advance`, jadi tiap HP meminta view tepat pada waktunya) dan penyelesaian otomatis pemain offline. Catatan rencana awal: `advance` kemungkinan tidak dipakai untuk timer (tidak ada batas waktu), tetapi tetap perlu untuk transisi otomatis (`ROUND_OVER` → ronde baru setelah jeda singkat tampilan, `GAME_OVER` setelah Sudden Death). `hit`/`stay`/picker tidak boleh `retryOnConflict` (urutan dan pilihan penting); intent generik seperti `return-to-lobby` boleh.
 
 ## 5. Perubahan platform yang dibutuhkan
 

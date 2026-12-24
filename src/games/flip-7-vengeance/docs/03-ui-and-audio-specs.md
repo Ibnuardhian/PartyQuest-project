@@ -13,9 +13,9 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 - Header status: nama pemain, status giliran, skor saat ini (`Total / Target`).
 - Satu baris per pemain (menggantikan "Personal Mini-Card Strip" di PRD, 24 Desember 2026): nama, status, skor berjalan, kartu; baris sendiri berlabel "KAMU" dan memuat peringatan The Zero atau Lucky 13. Saat TV tersambung hanya baris sendiri yang tampil.
 - Zona aksi utama:
-  - Tombol HIT dan STAY menempel di bawah layar (STAY terkunci bila memegang The Zero atau belum punya kartu angka).
+  - Tombol HIT dan STAY menempel di bawah layar (STAY terkunci bila memegang The Zero atau belum punya kartu angka; bila memegang The Zero, HIT juga terkunci karena berjalan otomatis, dengan banner "The Zero: HIT berjalan otomatis.").
   - Daftar tombol pemilih pemain target saat kartu Action/Negative Modifier aktif.
-  - Pemilih kartu spesifik milik target untuk Steal/Swap/Discard (label `[RISIKO BUST]` bila kartu itu kembar dengan kartu milik pemain).
+  - Pemilih kartu spesifik milik target untuk Steal/Swap/Discard (semuanya menawarkan kartu angka dan Negative Modifier; label `[RISIKO BUST]` bila kartu angka itu kembar dengan kartu milik penerimanya).
   - Pilihan `+15 Poin Sendiri` vs `-15 Poin Lawan` saat memicu Flip 7 di Brutal Mode.
 
 > **Adaptasi:** kode room platform 6 karakter (bukan "4-digit" seperti disebut PRD §2). TV mengikuti pola `publicView` Werewolf/Nine Lives; apakah TV wajib atau opsional masih `[F1]` di `README.md` §5. Grid pemain, Last Action Banner, dan picker target dibangun baru (tidak ada komponen platform generik untuk ini); kerangka layar (shell TV/HP, pairing, tombol tersier Aturan/Ulang Game/Bubarkan Room) meniru `src/games/nine-lives/ui/{tv-stage,tv-lobby,online-game}.tsx`.

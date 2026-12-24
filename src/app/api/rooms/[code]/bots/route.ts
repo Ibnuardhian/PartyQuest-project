@@ -4,12 +4,11 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { getOnlineGame } from "@/games/online-registry";
 import { RateLimiter } from "@/lib/rate-limit";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { addBot, listActiveMembers, removeBot } from "@/lib/rooms/repository";
+import { addBot, assignFreeColor, listActiveMembers, removeBot } from "@/lib/rooms/repository";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 export const runtime = "nodejs";
 
-const BOT_NAMES = ["Ara", "Beni", "Cila", "Dodo", "Eno", "Fifi", "Gogo", "Hana", "Iwan", "Jeje", "Koko", "Lala", "Momo", "Nana", "Oki", "Pupu"].map((name) => `Bot ${name}`);
 // One guest cannot keep creating bots (each new one is a guest row).
 const addLimiter = new RateLimiter(30, 60_000);
 const removeSchema = z.object({ userId: z.uuid() }).strict();
@@ -32,11 +31,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ co
     const found = await hostRoom(params);
     if ("error" in found) return found.error;
     if (!addLimiter.allow(found.hostId)) return apiError(429, "rate_limited", "Terlalu sering menambah bot. Coba lagi sebentar.");
-    if (!getOnlineGame(found.room.game_key)?.supportsBots) return apiError(400, "bots_not_supported", "Game ini belum punya bot.");
+    const game = getOnlineGame(found.room.game_key);
+    if (!game?.supportsBots) return apiError(400, "bots_not_supported", "Game ini belum punya bot.");
     const taken = new Set((await listActiveMembers(found.room.id)).map((member) => member.display_name.toLowerCase()));
-    const name = BOT_NAMES.find((candidate) => !taken.has(candidate.toLowerCase()));
+    const name = game.botNames?.find((candidate) => !taken.has(candidate.toLowerCase()));
     if (!name) return apiError(409, "room_full", "Room sudah penuh.");
-    await addBot(found.room.id, found.hostId, name);
+    const added = await addBot(found.room.id, found.hostId, name);
+    // Games with seat colours give a bot the first free one, like any new member.
+    if (added && game.memberColors?.length) await assignFreeColor(found.room.id, added.add_bot, game.memberColors);
     return apiSuccess({ name }, 201);
   } catch (error) {
     return databaseErrorResponse(error, FAILURE);

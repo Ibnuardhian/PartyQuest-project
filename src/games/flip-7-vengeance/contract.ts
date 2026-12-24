@@ -6,7 +6,7 @@
 export const CARD_KINDS = ["NUMBER", "MODIFIER", "ACTION"] as const;
 export type CardKind = (typeof CARD_KINDS)[number];
 
-/** `DIV_2` halves the table's running sum and rounds down; the other modifiers subtract their value. */
+/** `DIV_2` halves the number sum (rounded down) before the other modifiers subtract their value. */
 export const MODIFIER_EFFECTS = ["-2", "-4", "-6", "-8", "-10", "DIV_2"] as const;
 export type ModifierEffect = (typeof MODIFIER_EFFECTS)[number];
 
@@ -126,9 +126,15 @@ export const MAX_PLAYERS = 8;
 /** Cards needed to end the round by collecting seven distinct number values (The Zero and Lucky 13's second 13 still count toward it). */
 export const FLIP_7_COUNT = 7;
 
+/** "aman" banks early, "greedy" pushes further, "pemburu" chases Flip 7. */
+export const BOT_STYLES = ["aman", "greedy", "pemburu"] as const;
+export type BotStyle = (typeof BOT_STYLES)[number];
+
 export interface PlayerPublicState {
   /** A computer player: the server plays its turns (`bot.ts`). */
   bot?: true;
+  /** How a bot plays, drawn at random for each game. */
+  botStyle?: BotStyle;
   id: string;
   name: string;
   status: PlayerStatus;

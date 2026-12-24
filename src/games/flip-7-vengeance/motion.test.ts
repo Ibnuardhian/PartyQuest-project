@@ -38,6 +38,34 @@ const withRows = (state: Flip7EngineState, rows: NumberCard[][]): Flip7EngineSta
 const lastMoves = (state: Flip7EngineState) => state.public.events!.at(-1)!.moves;
 const short = (moves: CardMove[]) => moves.map((move) => `${move.card.id}:${move.from}>${move.to}${move.bust ? " bust" : ""}${move.together ? " together" : ""}`);
 
+describe("a moved modifier", () => {
+  it("lands in the receiver's row when the log is replayed", () => {
+    const rows = [[num("x", 2)], []];
+    const start = withRows(createGame(two), rows);
+    const table = { ...start, public: { ...start.public, players: start.public.players.map((player) => (player.id === "p2" ? { ...player, modifiers: [minus4] } : player)) } };
+    let state = hit(withDrawPile(table, [action("STEAL")]), "p1");
+    const before = state.public;
+    state = pickTargetCard(state, "p1", "p2", "mod-4");
+    expect(short(lastMoves(state))).toEqual(["mod-4:p2>p1"]);
+    const replayed = lastMoves(state).reduce(applyMove, before);
+    expect(replayed.players.map((player) => player.modifiers.map((card) => card.id))).toEqual([["mod-4"], []]);
+  });
+
+  it("changes places with a number in one Swap step", () => {
+    const start = withRows(createGame(two), [[num("x", 2)], []]);
+    const table = { ...start, public: { ...start.public, players: start.public.players.map((player) => (player.id === "p2" ? { ...player, modifiers: [minus4] } : player)) } };
+    let state = hit(withDrawPile(table, [action("SWAP")]), "p1");
+    state = pickTargetPlayer(state, "p1", "p1");
+    state = pickTargetCard(state, "p1", "p1", "x");
+    state = pickTargetPlayer(state, "p1", "p2");
+    const before = state.public;
+    state = pickTargetCard(state, "p1", "p2", "mod-4");
+    expect(short(lastMoves(state))).toEqual(["mod-4:p2>p1", "x:p1>p2 together"]);
+    const replayed = lastMoves(state).reduce(applyMove, before);
+    expect(replayed.players.map((player) => [player.numberCards.map((card) => card.id), player.modifiers.map((card) => card.id)])).toEqual([[[], ["mod-4"]], [["x"], []]]);
+  });
+});
+
 describe("public card log", () => {
   it("records a number draw, and flags the one that busts", () => {
     let state = withDrawPile(createGame(two), [num("a", 5), num("b", 3), num("c", 5)]);
@@ -191,6 +219,30 @@ describe("timing", () => {
     expect(autoHitAt(withRows(createGame(two), [[num("a", 1)]]).public)).toBeNull();
     expect(autoHitAt({ ...pub, phase: "ROUND_OVER" })).toBeNull();
     expect(autoHitAt({ ...pub, phase: "PENDING_TARGET_PLAYER" })).toBeNull();
+  });
+
+  it("HITs for a Zero holder, whatever else is in the row, after the bust reveal too", () => {
+    const zero = num("z", 0, "ZERO");
+    for (const row of [[zero], [num("a", 5), zero]]) {
+      const pub = withRows(createGame(two), [row]).public;
+      expect(autoHitAt({ ...pub, actorSince: 10_000 })).toBe(10_000 + AUTO_HIT_MS);
+      expect(autoHitAt({ ...pub, phase: "PENDING_TARGET_PLAYER" })).toBeNull();
+      expect(autoHitAt({ ...pub, phase: "PENDING_TARGET_CARD" })).toBeNull();
+      const events = [{ seq: 1, startAt: 10_000 + LEAD_MS, moves: [{ ...draw("b"), bust: true as const }] }];
+      expect(autoHitAt({ ...pub, actorSince: 10_000, events })).toBeGreaterThan(10_000 + LEAD_MS + FLIGHT_MS + BUST_HOLD_MS + BUST_CLOSE_MS);
+    }
+  });
+
+  it("is due again for a player who receives The Zero by Steal", () => {
+    let state = withDrawPile(createGame(two), [num("a", 5), num("z", 0, "ZERO"), action("STEAL"), num("b", 3)]);
+    state = hit(state, "p1");
+    state = hit(state, "p2"); // p2 draws The Zero
+    state = hit(state, "p1"); // p1 draws Steal
+    expect(autoHitAt(state.public)).toBeNull(); // still picking
+    state = pickTargetCard(state, "p1", "p2", "z");
+    state = hit(state, "p2");
+    expect(state.public.players[state.public.currentPlayerIndex]!.id).toBe("p1");
+    expect(autoHitAt(state.public)).not.toBeNull();
   });
 
   it("waits for a bust reveal to finish", () => {
