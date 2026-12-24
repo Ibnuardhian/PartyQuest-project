@@ -4,18 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./flip-7-vengeance.css";
 import { GameButton } from "@/components/ui/game-ui";
 import type { Card, Flip7PublicState, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
-import { QUICK_RULES, validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
+import { hasZeroLock, liveRoundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
+import { RulesSheet } from "@/games/flip-7-vengeance/ui/rules-sheet";
+import { sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
+import { useTableSounds } from "@/games/flip-7-vengeance/ui/table-sounds";
+import { ACTION_LABEL, cardLabel } from "@/games/flip-7-vengeance/ui/tv-board";
 
 /**
- * Flip 7: Vengeance phone controller (docs/05 Fase 2 task 2.1-2.2). Deliberately plain: every player's row,
- * cards, and modifiers are public (docs/04 §3), so there is nothing to hide and nothing to tab between. Target
- * pickers, the Brutal Flip 7 bonus choice, a short rules sheet, and the host-only restart are functional-only
- * here (no visual polish); that is Fase 3/4's job.
+ * Flip 7: Vengeance phone controller (docs/05 Fase 2-3, docs/03 §1 "Layar HP"). Every player's row, cards, and
+ * modifiers are public (docs/04 §3), so there is nothing to hide and nothing to tab between. The host-only
+ * restart menu stays a plain inline sheet (a different concern from the shared Aturan sheet).
  * Design Read: MVP utility screen for a party game, dial ENERGY 2 / RHYTHM 1 / MOTION 1 (one accent on
  * danger/bust, no section variety needed for a single always-visible screen, hover/active states only).
  */
 
-interface ViewPayload { stateVersion: number; public: Flip7PublicState; meId: string | null; isHost: boolean }
+interface ViewPayload { stateVersion: number; public: Flip7PublicState; meId: string | null; isHost: boolean; tvConnected?: boolean }
 interface ApiPayload { data?: ViewPayload & Record<string, unknown>; error?: { message?: string } }
 
 const POLL_MS = 1500;
@@ -26,19 +29,22 @@ function statusLabel(status: PlayerPublicState["status"]) {
   return "Aktif";
 }
 
-const CARD_LABEL: Record<number, string> = { 0: "0" };
-function modifierLabel(effect: string) {
-  return effect === "DIV_2" ? "÷2" : effect;
-}
-
-function cardLabel(card: Card): string {
-  if (card.kind === "NUMBER") return CARD_LABEL[card.value] ?? String(card.value);
-  if (card.kind === "MODIFIER") return modifierLabel(card.effect);
-  return card.action;
-}
-
 function nameOf(pub: Flip7PublicState, playerId: string | null): string {
   return pub.players.find((player) => player.id === playerId)?.name ?? "Pemain";
+}
+
+/** True when any of this player's number cards is The Zero or Lucky 13: both deserve a Mini-Card Strip warning. */
+function hasWarningCard(player: PlayerPublicState | null): boolean {
+  return !!player?.numberCards.some((card) => card.kind === "NUMBER" && (card.special === "ZERO" || card.special === "LUCKY_13"));
+}
+
+/** Lucky 13 forgives exactly one extra ordinary 13 (docs/02 §1): once two 13s are already in hand, the next one busts. */
+function lucky13Warning(player: PlayerPublicState | null): string | null {
+  const thirteens = player?.numberCards.filter((card) => card.kind === "NUMBER" && card.value === 13).length ?? 0;
+  if (thirteens === 0) return null;
+  return thirteens >= 2
+    ? "Kamu sudah punya dua kartu 13: kartu 13 berikutnya tetap membuatmu meledak."
+    : "Kamu memegang Lucky 13: satu kartu 13 lagi masih aman, yang ketiga tetap meledak.";
 }
 
 export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
@@ -49,12 +55,16 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   const [showHostMenu, setShowHostMenu] = useState(false);
   const [restartConfirm, setRestartConfirm] = useState(false);
   const versionRef = useRef(0);
+  const sound = useSfxState();
 
   const load = useCallback(async () => {
     try {
       const response = await fetch(`/api/sessions/${sessionId}/view`);
       const payload = (await response.json()) as ApiPayload;
       if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Permainan belum dapat dimuat."); return; }
+      // The 1.5s poll and a just-sent action's own re-fetch can race; an older response landing after a newer
+      // one would replay sound cues and walk `versionRef` backwards, breaking the next action's expectedVersion.
+      if (payload.data.stateVersion < versionRef.current) return;
       versionRef.current = payload.data.stateVersion;
       setView(payload.data);
       setError(null);
@@ -81,66 +91,117 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     }
   }, [sessionId, load]);
 
+  useTableSounds(view?.public ?? null, { mode: "phone", viewerId: view?.meId ?? null, tvConnected: view?.tvConnected, isHost: view?.isHost });
+
   if (error && !view) return <p className="f7v-state f7v-state-error" role="alert">{error}</p>;
   if (!view) return <p className="f7v-state" role="status">Memuat permainan Flip 7: Vengeance...</p>;
 
   const { public: pub, meId, isHost } = view;
   const me = pub.players.find((player) => player.id === meId) ?? null;
+  const liveScore = me ? (pub.phase === "ROUND_OVER" || pub.phase === "GAME_OVER" ? me.roundScore : liveRoundScore(me, pub.brutalMode)) : 0;
   const current = pub.players[pub.currentPlayerIndex];
   const myTurn = pub.phase === "DRAWING" && me !== null && current?.id === meId && me.status === "ACTIVE";
   const pending = pub.pendingAction;
   const iAmActor = pending !== null && pending.actorId === meId;
   const brutalChoice = pub.pendingBrutalFlip7;
   const iAmBrutalChooser = brutalChoice !== null && brutalChoice.playerId === meId;
+  const myZeroLock = me ? hasZeroLock(me.numberCards.filter((card): card is Extract<Card, { kind: "NUMBER" }> => card.kind === "NUMBER")) : false;
 
-  return <div className="f7v-screen">
+  // Audio unlock only works from a real user gesture, but it must never gate the actual game action behind its
+  // own await: a slow/stalled `resume()` (iOS, backgrounded tabs) would otherwise leave HIT doing nothing, and
+  // without `busy` held during the wait a double-tap could queue two draws.
+  function unlockAndPlay(callback: () => void) {
+    void sfx().unlock();
+    callback();
+  }
+
+  return <div className="f7v-screen" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="f7v-header">
       <h1>Flip 7: Vengeance</h1>
-      <p className="f7v-sub">Room {roomCode} &middot; Target {pub.targetScore} poin</p>
+      <p className="f7v-sub">Room {roomCode}{me && <> &middot; Total <b>{me.totalScore}</b> / Target <b>{pub.targetScore}</b></>}</p>
       <div className="f7v-utility">
-        <GameButton variant="secondary" onClick={() => setShowRules(true)}>Aturan Singkat</GameButton>
+        <GameButton variant="secondary" onClick={() => void unlockAndPlay(() => setShowRules(true))}>Aturan Singkat</GameButton>
+        <button type="button" className="f7v-chip-button f7v-sound-button" aria-pressed={!sound.muted && sound.ready} onClick={() => { if (sound.muted) sfx().setMuted(false); else if (!sound.ready) void sfx().unlock(); else sfx().setMuted(true); }}>{sound.muted ? "Suara mati" : sound.ready ? "Suara nyala" : "Aktifkan suara"}</button>
         {isHost && <GameButton variant="secondary" onClick={() => setShowHostMenu(true)}>Host</GameButton>}
       </div>
     </header>
 
     {error && <p className="f7v-state f7v-state-error" role="alert">{error}</p>}
 
+    {me && pub.phase !== "GAME_OVER" && <section className="f7v-mini-strip" aria-label="Kartu kamu">
+      <div className="f7v-mini-strip-head">
+        <b>Kartu Kamu</b>
+        <span className="f7v-mini-strip-score">Ronde ini: {liveScore >= 0 ? "+" : ""}{liveScore}</span>
+      </div>
+      <div className="f7v-mini-strip-cards">
+        {me.numberCards.length === 0 && me.modifiers.length === 0
+          ? <span className="f7v-mini-empty">Belum ada kartu ronde ini.</span>
+          : <>
+            {me.numberCards.map((card) => <span key={card.id} className={`f7v-mini-card${card.kind === "NUMBER" && card.special ? " is-special" : ""}`}>{cardLabel(card)}</span>)}
+            {me.modifiers.map((card) => <span key={card.id} className="f7v-mini-card is-modifier">{cardLabel(card)}</span>)}
+          </>}
+      </div>
+      {hasWarningCard(me) && <p className="f7v-mini-warning" role="status">
+        {myZeroLock ? "Kamu memegang The Zero: skor ronde terkunci ke 0 dan kamu wajib terus menarik kartu." : lucky13Warning(me)}
+      </p>}
+    </section>}
+
     {pub.phase === "DRAWING" && !pending && !brutalChoice && <p className="f7v-banner" role="status">{myTurn ? "Giliranmu! Tarik kartu atau berhenti." : `Menunggu giliran ${current?.name ?? "pemain lain"}...`}</p>}
 
     {pending && <div className="f7v-pending" role="status">
       {iAmActor ? <>
         {(pending.step === "PLAYER" || pending.step === "SECOND_PLAYER") && <>
-          <p className="f7v-banner">Pilih target untuk {pending.type}.</p>
-          <div className="f7v-picker">
+          <p className="f7v-banner">Pilih target untuk {ACTION_LABEL[pending.type]}.</p>
+          <ul className="f7v-choice-list">
             {(pending.type === "MODIFIER" ? validModifierTargets(pub.players, pub.brutalMode) : validActionTargets(pub.players, pending.type, pending.actorId))
               .filter((id) => pending.step !== "SECOND_PLAYER" || id !== pending.firstPlayerId)
-              .map((id) => <GameButton key={id} wide disabled={busy} onClick={() => void send({ type: "pick-target-player", targetPlayerId: id })}>{nameOf(pub, id)}</GameButton>)}
-          </div>
+              .map((id) => <li key={id}><button type="button" className="f7v-choice-item" disabled={busy} onClick={() => void send({ type: "pick-target-player", targetPlayerId: id })}>{nameOf(pub, id)}</button></li>)}
+          </ul>
         </>}
         {(pending.step === "CARD" || pending.step === "SECOND_CARD") && (() => {
           const rowPlayerId = pending.step === "CARD" ? pending.firstPlayerId! : pending.secondPlayerId!;
           const row = pub.players.find((player) => player.id === rowPlayerId);
           const cards = row ? (pending.type === "DISCARD" ? [...row.numberCards, ...row.modifiers] : row.numberCards) : [];
+          // Risk only applies to the player who actually receives the card: Steal always gives it to the actor;
+          // Swap's second pick gives it to the first-picked player (minus the card that player already gave away).
+          // Swap's first pick and every Discard have no "receiving hand" yet to check against.
+          const recipientNumberCards: Array<Extract<Card, { kind: "NUMBER" }>> = (() => {
+            if (pending.type === "STEAL") {
+              const actor = pub.players.find((player) => player.id === pending.actorId);
+              return actor?.numberCards.filter((candidate): candidate is Extract<Card, { kind: "NUMBER" }> => candidate.kind === "NUMBER") ?? [];
+            }
+            if (pending.type === "SWAP" && pending.step === "SECOND_CARD") {
+              const firstPlayer = pub.players.find((player) => player.id === pending.firstPlayerId);
+              return firstPlayer?.numberCards.filter((candidate): candidate is Extract<Card, { kind: "NUMBER" }> => candidate.kind === "NUMBER" && candidate.id !== pending.firstCardId) ?? [];
+            }
+            return [];
+          })();
           return <>
-            <p className="f7v-banner">Pilih kartu milik {nameOf(pub, rowPlayerId)} untuk {pending.type}.</p>
-            <div className="f7v-picker">
-              {cards.map((card) => <GameButton key={card.id} wide disabled={busy} onClick={() => void send({ type: "pick-target-card", targetPlayerId: rowPlayerId, cardId: card.id })}>{cardLabel(card)}</GameButton>)}
-            </div>
+            <p className="f7v-banner">Pilih kartu milik {nameOf(pub, rowPlayerId)} untuk {ACTION_LABEL[pending.type]}.</p>
+            <ul className="f7v-choice-list">
+              {cards.map((card) => {
+                const risky = card.kind === "NUMBER" && recipientNumberCards.length > 0 && wouldBust(recipientNumberCards, card);
+                return <li key={card.id}><button type="button" className="f7v-choice-item" disabled={busy} onClick={() => void send({ type: "pick-target-card", targetPlayerId: rowPlayerId, cardId: card.id })}>
+                  <span>{cardLabel(card)}</span>
+                  {risky && <span className="f7v-risk-badge">RISIKO BUST</span>}
+                </button></li>;
+              })}
+            </ul>
           </>;
         })()}
-      </> : <p className="f7v-banner">Menunggu {nameOf(pub, pending.actorId)} memilih target {pending.type}...</p>}
+      </> : <p className="f7v-banner">Menunggu {nameOf(pub, pending.actorId)} memilih {(pending.step === "CARD" || pending.step === "SECOND_CARD") ? "kartu" : "target"} untuk {ACTION_LABEL[pending.type]}...</p>}
     </div>}
 
     {brutalChoice && <div className="f7v-pending" role="status">
-      {iAmBrutalChooser ? <>
+      {iAmBrutalChooser ? <div className="f7v-brutal-choice">
         <p className="f7v-banner f7v-banner-win">Flip 7! Pilih bonusmu.</p>
         <div className="f7v-picker">
-          <GameButton wide disabled={busy} onClick={() => void send({ type: "choose-flip7-bonus", mode: "self" })}>+15 untuk diri sendiri</GameButton>
+          <GameButton wide highlighted disabled={busy} onClick={() => void send({ type: "choose-flip7-bonus", mode: "self" })}>+15 untuk diri sendiri</GameButton>
           {pub.players.filter((player) => player.id !== meId).map((player) => (
             <GameButton key={player.id} wide variant="secondary" disabled={busy} onClick={() => void send({ type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: player.id })}>-15 ke {player.name}</GameButton>
           ))}
         </div>
-      </> : <p className="f7v-banner f7v-banner-win">{nameOf(pub, brutalChoice.playerId)} mencapai Flip 7, memilih bonus...</p>}
+      </div> : <p className="f7v-banner f7v-banner-win">{nameOf(pub, brutalChoice.playerId)} mencapai Flip 7, memilih bonus...</p>}
     </div>}
 
     <ul className="f7v-players">
@@ -150,16 +211,16 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
           <span className="f7v-player-status">{statusLabel(player.status)}</span>
         </div>
         <p className="f7v-player-cards">
-          Kartu: {player.numberCards.length === 0 ? "belum ada" : player.numberCards.map((card) => (card.kind === "NUMBER" ? (CARD_LABEL[card.value] ?? String(card.value)) : "")).join(", ")}
-          {player.modifiers.length > 0 && ` · Modifier: ${player.modifiers.map((card) => (card.kind === "MODIFIER" ? modifierLabel(card.effect) : "")).join(", ")}`}
+          Kartu: {player.numberCards.length === 0 ? "belum ada" : player.numberCards.map((card) => cardLabel(card)).join(", ")}
+          {player.modifiers.length > 0 && ` · Modifier: ${player.modifiers.map((card) => cardLabel(card)).join(", ")}`}
         </p>
         <p className="f7v-player-score">Total {player.totalScore}{(pub.phase === "ROUND_OVER" || pub.phase === "GAME_OVER") && ` (ronde ini: ${player.roundScore})`}</p>
       </li>)}
     </ul>
 
     {pub.phase === "DRAWING" && <div className="f7v-actions">
-      <GameButton wide disabled={!myTurn || busy} onClick={() => void send({ type: "hit" })}>Tarik Kartu</GameButton>
-      <GameButton wide variant="secondary" disabled={!myTurn || busy || me?.numberCards.some((card) => card.kind === "NUMBER" && card.special === "ZERO")} onClick={() => void send({ type: "stay" })}>Berhenti</GameButton>
+      <GameButton wide disabled={!myTurn || busy} onClick={() => void unlockAndPlay(() => void send({ type: "hit" }))}>Tarik Kartu</GameButton>
+      <GameButton wide variant="secondary" disabled={!myTurn || busy || myZeroLock} onClick={() => void send({ type: "stay" })}>Berhenti</GameButton>
     </div>}
 
     {pub.phase === "ROUND_OVER" && <div className="f7v-actions">
@@ -171,12 +232,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
       {pub.winnerId ? `${nameOf(pub, pub.winnerId)} menang dengan ${pub.players.find((player) => player.id === pub.winnerId)?.totalScore} poin!` : "Permainan selesai."}
     </p>}
 
-    {showRules && <div className="f7v-sheet-backdrop" onClick={() => setShowRules(false)}>
-      <section className="f7v-sheet" role="dialog" aria-modal="true" aria-label="Aturan singkat Flip 7: Vengeance" onClick={(event) => event.stopPropagation()}>
-        <header className="f7v-sheet-head"><b>Aturan Singkat</b><button type="button" onClick={() => setShowRules(false)} aria-label="Tutup aturan">&times;</button></header>
-        <ul>{QUICK_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ul>
-      </section>
-    </div>}
+    {showRules && <RulesSheet onClose={() => setShowRules(false)} />}
 
     {showHostMenu && <div className="f7v-sheet-backdrop" onClick={() => { setShowHostMenu(false); setRestartConfirm(false); }}>
       <section className="f7v-sheet" role="dialog" aria-modal="true" aria-label="Kontrol host" onClick={(event) => event.stopPropagation()}>

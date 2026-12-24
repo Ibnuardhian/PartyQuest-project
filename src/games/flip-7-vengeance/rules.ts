@@ -6,7 +6,7 @@
  * drawn (attached) on top of the fixed round ÷2 step, so e.g. `[DIV_2, -4]` and `[-4, DIV_2]` score differently.
  */
 
-import type { ModifierEffect, NumberCard, PendingActionType, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
+import type { Card, ModifierEffect, NumberCard, PendingActionType, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
 
 export const FLIP_7_BONUS = 15;
 
@@ -45,6 +45,17 @@ function applyModifiers(subtotal: number, modifierEffects: readonly ModifierEffe
     result = effect === "DIV_2" ? Math.floor(result / 2) : result + Number(effect);
   }
   return result;
+}
+
+/**
+ * `roundScore` for a player straight from their public row (UI convenience): the engine only writes
+ * `player.roundScore` once the round actually ends, so a live screen must compute its own estimate from the
+ * cards on the table while the round is still running (the formula is identical either way).
+ */
+export function liveRoundScore(player: Pick<PlayerPublicState, "numberCards" | "modifiers" | "status">, brutalMode: boolean): number {
+  const numberCards = player.numberCards.filter((card): card is NumberCard => card.kind === "NUMBER");
+  const modifierEffects = player.modifiers.filter((card): card is Extract<Card, { kind: "MODIFIER" }> => card.kind === "MODIFIER").map((card) => card.effect);
+  return roundScore(numberCards, modifierEffects, player.status, brutalMode);
 }
 
 /**

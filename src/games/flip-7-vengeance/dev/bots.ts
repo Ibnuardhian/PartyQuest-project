@@ -41,12 +41,8 @@ export const flip7Bots: DevBots = (sandbox, { exceptId }) => {
   if (pending && pending.actorId !== exceptId) {
     const style = styleOf(pub.players.findIndex((player) => player.id === pending.actorId));
     if (pending.step === "PLAYER" || pending.step === "SECOND_PLAYER") {
-      const options =
-        pending.step === "PLAYER"
-          ? pending.type === "MODIFIER"
-            ? validModifierTargets(pub.players, pub.brutalMode)
-            : validActionTargets(pub.players, pending.type, pending.actorId)
-          : pub.players.filter((player) => player.status !== "BUST" && player.id !== pending.firstPlayerId).map((player) => player.id);
+      const baseOptions = pending.type === "MODIFIER" ? validModifierTargets(pub.players, pub.brutalMode) : validActionTargets(pub.players, pending.type, pending.actorId);
+      const options = pending.step === "SECOND_PLAYER" ? baseOptions.filter((id) => id !== pending.firstPlayerId) : baseOptions;
       const target = pickPlayer(options, pending.actorId, style, sandbox.version);
       if (target) moves.push({ userId: pending.actorId, intent: { type: "pick-target-player", targetPlayerId: target } });
     } else {

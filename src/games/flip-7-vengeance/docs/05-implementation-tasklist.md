@@ -1,6 +1,6 @@
 # 05 — Daftar Kerja Implementasi (adaptasi PartyQuest)
 
-**Status: Fase 0, v1, Fase 1 penuh, dan Fase 2 (2.1-2.4) selesai; keputusan desain F1–F5 diputuskan 23 Desember 2026.** Kerjakan berurutan. Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task asli di `source/TASKS.md`.
+**Status: semua fase (0 sampai 4) selesai; game bisa dimainkan dari katalog. Keputusan desain F1–F5 diputuskan 23 Desember 2026.** Tandai `[x]` setelah selesai dan terverifikasi (Vitest, typecheck, lint, build di Docker). Aturan dari file 01–03, arsitektur dari file 04. ID `TASK-x.y` menunjuk task asli di `source/TASKS.md`.
 
 ## Fase 0: Scaffolding dan audit (selesai di branch `flip-7-v`)
 - [x] **0.1** PRD dan TASKS dilebur ke `docs/` dengan koreksi klaim reuse PRD §2 (lihat `README.md` §2).
@@ -28,17 +28,19 @@
 - [x] **2.4** `roundPoints` untuk scoreboard lobi (terpisah dari total skor internal sampai target). *(Pemenang `GAME_OVER` mendapat +1 poin lobi, pola yang sama dengan `undercover`/`nine-lives`' `roundPoints`; `restart-game` berakhir tanpa pemenang sehingga tidak memberi poin. Dites di `server/online.test.ts`.)*
 
 ## Fase 3: Antarmuka fungsional — playable MVP (TASK-3.1–3.4)
-- [ ] **3.1** Layar TV grid adaptif (2×2/3×2/4×2), kartu terbuka, modifier aktif, status, skor, Last Action Banner (TASK-3.1).
-- [ ] **3.2** Layar HP: status giliran, Mini-Card Strip, HIT/STAY (disabled otomatis saat The Zero), picker target pemain (TASK-3.2).
-- [ ] **3.3** Picker kartu Steal/Swap/Discard dengan label `[RISIKO BUST]`, pilihan `+15`/`-15` Brutal Flip7 (TASK-3.3).
-- [ ] **3.4** Uji end-to-end 2–8 pemain: TV + beberapa sesi HP, transisi ronde, skor akhir, Sudden Death, reconnect (TASK-3.4).
+- [x] **3.1** Layar TV grid adaptif (2×2/3×2/4×2), kartu terbuka, modifier aktif, status, skor, Last Action Banner (TASK-3.1). *(`ui/tv-board.tsx`, `ui/tv-stage.tsx`, `ui/tv-lobby.tsx`, `ui/tv-pair.tsx`; device-code pairing shares the platform's `TvPairScreen`/`TvWaitingLobby`.)*
+- [x] **3.2** Layar HP: status giliran (`Total / Target`), Mini-Card Strip dengan peringatan The Zero/Lucky 13, HIT/STAY (disabled otomatis saat The Zero) (TASK-3.2). *(`ui/online-game.tsx`'s `.f7v-mini-strip`; the setup page and its own `RulesSheet`/`RoomSettingsEditor` that TASK-3.1–3.4 assume exist were also built here: `ui/flip-7-vengeance-setup.tsx`, `src/app/games/flip-7-vengeance/{layout,page}.tsx`, `ui/room-settings-editor.tsx`.)*
+- [x] **3.3** Picker kartu Steal/Swap/Discard dengan label `[RISIKO BUST]` (dihitung dari `wouldBust` di `rules.ts` terhadap tangan pemain yang sedang memilih), pilihan `+15`/`-15` Brutal Flip7 dibuat jadi momen "keputusan besar" tersendiri (`.f7v-brutal-choice`) (TASK-3.3). *(Target-player/target-card pickers are now `.f7v-choice-list` lists, not raw stacked buttons; `ui/sfx.ts`/`ui/table-sounds.ts` wired into the HP header's utility bar with a mute toggle.)*
+- [x] **3.4** Uji end-to-end 2–8 pemain: TV + beberapa sesi HP, transisi ronde, skor akhir, Sudden Death, reconnect (TASK-3.4). *(`dev/autoplay.test.ts`: bot penuh untuk 2/3/5/8 pemain dan Brutal Mode sampai `GAME_OVER` tanpa macet; kursi yang ditonton manual menunggu tanpa crash (keterbatasan `usesPresence` yang sudah didokumentasikan); `view()`/`publicView()` dites idempoten saat ada `pendingAction`/`pendingBrutalFlip7` untuk kasus reconnect. Sudden Death [F2] sudah ditest penuh di `engine/engine-actions.test.ts`, tidak diduplikasi di sini. Juga diverifikasi lewat HTTP sungguhan: create room → join → ready → start → `hit` lewat API asli, bukan cuma sandbox.)*
 
 ## Fase 4: Polish UI, proporsi kartu, dan audio (TASK-4.1–4.4)
-- [ ] **4.1** Proporsi kartu 5:7 + overlapping stack di TV (TASK-4.1).
-- [ ] **4.2** Visual state meja: rotasi STAY, flip BUST (TASK-4.2).
-- [ ] **4.3** Ergonomi HP 100dvh thumb-reach (TASK-4.3).
-- [ ] **4.4** `ui/sfx.ts` + `sfx-pack.json` milik Flip 7 sendiri (meniru pola Nine Lives), pakai `draw.mp3`/`play.mp3` yang sudah ada, buat sisanya (bust, win, turn, select, steal, swap, discard, brutal-strike); audit visual akhir (TASK-4.4).
-- [ ] **4.5** Ubah `GameModule.comingSoon` jadi `false` setelah lolos 3.4.
+- [x] **4.1** Proporsi kartu 5:7 + overlapping stack di TV (TASK-4.1). *(`tvCardSize`/`tvGridColumns` di `ui/tv-board.tsx`: `104×146px` untuk 2-4 pemain, `80×112px` untuk 5-8, overlap 38% lewat `--f7v-card-w`.)*
+- [x] **4.2** Visual state meja: rotasi STAY, flip BUST (TASK-4.2). *(CSS saja: kartu pertama berputar 90° saat STAY, animasi flip face-down saat BUST, badge modifier `52×36px` di pojok kanan atas, semuanya menghormati `prefers-reduced-motion`.)*
+- [x] **4.3** Ergonomi HP 100dvh thumb-reach (TASK-4.3). *(`.f7v-screen` pakai `order` flex, bukan urutan DOM, supaya picker target/kartu dan zona aksi sama-sama turun ke bawah layar lewat `margin-top: auto` pada daftar pemain.)*
+- [x] **4.4** `ui/sfx.ts` + `sfx-pack.json` milik Flip 7 sendiri (meniru pola Nine Lives), semua sembilan file digenerate dengan ElevenLabs (`npm run sfx:generate:flip7`); `ui/table-sounds.ts` disambungkan ke `ui/online-game.tsx` (HP) dan `ui/tv-stage.tsx` (TV) (TASK-4.4). *(Keterbatasan yang diketahui: HIT yang langsung beresolusi jadi Negative Modifier/Action card tanpa sempat jadi kartu angka biasa tidak memicu suara `draw` sendiri, karena engine hanya mencatat `lastAction` sebagai jenis resolusinya, bukan HIT terpisah, untuk kasus itu.)*
+- [x] **4.5** Ubah `GameModule.comingSoon` jadi `false` setelah lolos 3.4. *(Dilakukan untuk `index.ts` DAN prop `comingSoon` di `ui/catalog-card.tsx` sendiri, sekaligus menambahkan `action={{ label: "Pilih game", href: FLIP_7_VENGEANCE_SETUP_PATH }}` yang sebelumnya terlewat — tanpa itu kartu katalog tidak bisa diklik meski `comingSoon`-nya sudah dicabut. Diverifikasi lewat alur HTTP asli: buat room → join → ready → mulai → `hit`. Keputusan untuk benar-benar membuka game ini ke pemain sungguhan sambil `usesPresence` belum ada — lihat `README.md` §5 — tetap milik pengguna, bukan dibuat sepihak di sini.)*
+
+**Catatan proses (23 Desember 2026):** Fase 3+4 di atas pertama kali ditulis oleh subagent yang seharusnya hanya riset (read-only) tapi malah membangun semuanya tanpa pengawasan langkah demi langkah, termasuk "reviewer pass" yang diklaimnya sendiri tapi tidak bisa diverifikasi. Sesi utama lalu menjalankan ulang verifikasi (Vitest/typecheck/lint/build sendiri) dan subagent `reviewer` sungguhan (model berbeda) atas diff penuh, yang menemukan: TV macet setelah game pertama selesai (stateVersion dibandingkan lintas sesi, bukan di dalam satu sesi — diperbaiki lewat `ui/fresh-state.ts`'s `isOlderTvSession`, pola yang sama dengan Nine Lives); tombol "Aktifkan suara" di HP malah membisukan; `docs/ARCHITECTURE.md` dan `README.md` root basi; test "reconnect" di `dev/autoplay.test.ts` tautologis (dites ulang, tidak pernah bisa gagal); beberapa logika aturan (`isFlip7`, zero lock) diduplikasi di UI alih-alih dipakai dari `rules.ts`. Semua temuan itu sudah diperbaiki dan diverifikasi ulang (573 tes Vitest, typecheck, lint, build, cek browser langsung).
 
 ## Pemetaan ke task asli
 

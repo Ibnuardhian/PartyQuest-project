@@ -2,6 +2,7 @@
 
 import "./flip-7-vengeance.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
+import { FLIP_7_VENGEANCE_SETUP_PATH } from "@/games/flip-7-vengeance/paths";
 
 /** Three stacked number cards in the deck's own colors, echoing the "Flip 7" headline rule. Pure CSS, no images. */
 function Stack() {
@@ -27,6 +28,6 @@ export function Flip7VengeanceCatalogCard() {
     accentInk="#ffffff"
     bannerClassName="f7v-catalog-banner"
     artwork={<Stack />}
-    comingSoon
+    action={{ label: "Pilih game", href: FLIP_7_VENGEANCE_SETUP_PATH }}
   />;
 }
