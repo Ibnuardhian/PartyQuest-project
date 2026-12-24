@@ -12,6 +12,7 @@ import type {
   Winner,
 } from "@/games/undercover/contract";
 import { getWordPairs } from "@/games/undercover/words";
+import { randomIndex, selectFirstPlayer } from "@/games/undercover/first-player";
 
 const settingsSchema = z.object({
   category: z.enum(["makanan", "hewan", "benda", "tempat", "pekerjaan", "campuran"]),
@@ -20,25 +21,6 @@ const settingsSchema = z.object({
   clueMinutes: z.number().refine(isClueMinutesOption, "Waktu clue harus 1, 3, atau 5 menit.").optional(),
 });
 const guessSchema = z.string().trim().min(1).max(60);
-
-function randomIndex(max: number): number {
-  if (max <= 0) throw new Error("Rentang acak tidak valid.");
-  const cryptoApi = globalThis.crypto;
-  if (!cryptoApi?.getRandomValues) throw new Error("Sumber angka acak aman tidak tersedia.");
-  const ceiling = Math.floor(0x1_0000_0000 / max) * max;
-  const sample = new Uint32Array(1);
-  do cryptoApi.getRandomValues(sample); while (sample[0]! >= ceiling);
-  return sample[0]! % max;
-}
-
-function shuffled<T>(values: readonly T[], pick: (max: number) => number): T[] {
-  const result = [...values];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const other = pick(index + 1);
-    [result[index], result[other]] = [result[other]!, result[index]!];
-  }
-  return result;
-}
 
 function validateSettings(input: unknown, playerCount: number): GameSettings {
   if (!Number.isInteger(playerCount) || playerCount < 3 || playerCount > 12) {
@@ -109,6 +91,15 @@ function resolveVotes(state: GameState, now: number): GameState {
   return endIfWon({ ...next, public: { ...next.public, phase: "clue", round: next.public.round + 1, clueIndex: 0, clueDeadlineAt: deadlineAfter(now, state.settings), clues: [] } });
 }
 
+function shuffled<T>(values: readonly T[], pick: (max: number) => number): T[] {
+  const result = [...values];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const other = pick(index + 1);
+    [result[index], result[other]] = [result[other]!, result[index]!];
+  }
+  return result;
+}
+
 /**
  * Ends the running timed clue window (the server calls this when its deadline passes). Every round has a
  * single window, so the table moves straight to voting.
@@ -145,7 +136,7 @@ export function confirmOfflineElimination(state: GameState, playerId: string, no
     public: { ...state.public, players, eliminatedPlayerId: playerId, votes: {}, tiedPlayerIds: [], lastRoundTied: false },
   };
   if (eliminatedRole === "mr-white") return { ...next, public: { ...next.public, phase: "mr-white-guess" } };
-  return endIfWon({ ...next, public: { ...next.public, phase: "clue", round: next.public.round + 1, clueIndex: 0, clueDeadlineAt: deadlineAfter(now, state.settings), clues: [], eliminatedPlayerId: null } });
+  return withOpener(endIfWon({ ...next, public: { ...next.public, phase: "clue", round: next.public.round + 1, clueIndex: 0, clueDeadlineAt: deadlineAfter(now, state.settings), clues: [], eliminatedPlayerId: null } }));
 }
 
 function validateAction(state: GameState, action: GameAction): { valid: true } | { valid: false; error: string } {
@@ -173,6 +164,22 @@ function validateAction(state: GameState, action: GameAction): { valid: true } |
     default:
       return fail("Aksi tidak dikenal.");
   }
+}
+
+/** Picks who opens whenever the table enters the clue phase of a round that has no opener yet. */
+function withOpener(state: GameState): GameState {
+  const current = state.public;
+  if (current.phase !== "clue" || current.opener?.roundNumber === current.round) return state;
+  // Sessions started before the opener existed have no game key; they would all share one bag, so they get none.
+  const gameId = state.secret.openerGameId;
+  if (!gameId) return state;
+  const roomId = state.secret.openerRoomId ?? "local";
+  const alive = current.players.filter((player) => player.alive);
+  // Pass-and-Play seat ids change from table to table, so its bag is keyed by name.
+  const keyOf = (player: Player) => (state.secret.openerRoomId ? player.id : player.name.toLocaleLowerCase("id-ID"));
+  const { firstPlayerId } = selectFirstPlayer({ roomId, gameId, roundNumber: current.round, activePlayerIds: alive.map(keyOf) });
+  const opener = alive.find((player) => keyOf(player) === firstPlayerId)!;
+  return { ...state, public: { ...current, opener: { firstPlayerId: opener.id, roundNumber: current.round } } };
 }
 
 function applyAction(state: GameState, action: GameAction, now = Date.now()): GameState {
@@ -234,7 +241,7 @@ function toCardView(assignment: { playerId: string; word: string | null } | unde
   return assignment ? { playerId: assignment.playerId, word: assignment.word } : null;
 }
 
-function createInitialState(names: string[], input: GameSettings, pick = randomIndex, playerIds?: string[]): GameState {
+function createInitialState(names: string[], input: GameSettings, pick = randomIndex, playerIds?: string[], roomId?: string): GameState {
   const settings = validateSettings(input, names.length);
   const cleanNames = names.map((name) => name.trim());
   if (cleanNames.some((name) => name.length < 1 || name.length > 24) || new Set(cleanNames.map((name) => name.toLocaleLowerCase("id-ID"))).size !== names.length) {
@@ -264,10 +271,10 @@ function createInitialState(names: string[], input: GameSettings, pick = randomI
     phase: "reveal", players, round: 1, revealIndex: 0, revealedPlayerIds: [], clueIndex: 0, clueDeadlineAt: null, clueMinutes: settings.clueMinutes, category: settings.category, undercoverCount: settings.undercoverCount, mrWhiteEnabled: settings.mrWhiteEnabled, clues: [], votes: {}, tiedPlayerIds: [],
     revoteUsed: false, eliminatedPlayerId: null, winner: null, resultReason: null, lastRoundTied: false, voteRequests: [],
   };
-  return { public: publicState, secret: { civilianWord, undercoverWord, assignments }, settings };
+  return { public: publicState, secret: { civilianWord, undercoverWord, assignments, openerRoomId: roomId, openerGameId: globalThis.crypto.randomUUID() }, settings };
 }
 
 export const undercoverGame: GameDefinition = {
   key: "undercover", minPlayers: 3, maxPlayers: 12, validateSettings, createInitialState,
-  validateAction, applyAction, getPlayerView, getResult,
+  validateAction, applyAction: (state, action, now) => withOpener(applyAction(state, action, now)), getPlayerView, getResult,
 };
