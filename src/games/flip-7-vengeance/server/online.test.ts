@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
 import type { Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
-import { flip7VengeanceOnline, type Flip7View } from "@/games/flip-7-vengeance/server/online";
+import { OFFLINE_TURN_MS, flip7VengeanceOnline, type Flip7View } from "@/games/flip-7-vengeance/server/online";
 
 const ids = [1, 2, 3].map((index) => `00000000-0000-4000-8000-00000000000${index}`);
 const members = ids.map((userId, index) => ({ userId, displayName: ["Ayu", "Budi", "Citra"][index]! }));
@@ -163,5 +163,177 @@ describe("Flip 7: Vengeance online adapter", () => {
     expect(view.isHost).toBe(true);
     const spectator = flip7VengeanceOnline.view(session, { userId: "00000000-0000-4000-8000-000000000099", isHost: false }) as Flip7View;
     expect(spectator.meId).toBeNull();
+  });
+
+  describe("presence (usesPresence, offline-turn auto-resolve)", () => {
+    const presenceAt = (userId: string, lastSeenAt: number) => ({ lastSeenAt: Object.fromEntries(ids.map((id) => [id, id === userId ? lastSeenAt : Date.now()])) });
+
+    it("stamps actorSince for round 1's first player on createRound", () => {
+      const before = Date.now();
+      const session = newSession();
+      expect(pub(session).actorSince).toBeGreaterThanOrEqual(before);
+    });
+
+    it("restamps actorSince once responsibility moves to a different player", () => {
+      const session = newSession();
+      const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
+      const started = pub(session).actorSince!;
+      const next = apply(session, current, { type: "stay" }, started + 5_000);
+      expect(pub(next).currentPlayerIndex).not.toBe(pub(session).currentPlayerIndex);
+      expect(pub(next).actorSince).toBe(started + 5_000);
+    });
+
+    it("does NOT restamp actorSince while the same player stays responsible across a multi-step pending action (Swap)", () => {
+      const session = newSession();
+      const state = restore(session);
+      const [p1, p2, p3] = state.public.players.map((player) => player.id) as [string, string, string];
+      const forced: Flip7EngineState = {
+        ...state,
+        public: {
+          ...state.public,
+          players: state.public.players.map((player) =>
+            player.id === p2 ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "n7", value: 7, special: null }] }
+            : player.id === p3 ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "n4", value: 4, special: null }] }
+            : player,
+          ),
+          phase: "PENDING_TARGET_PLAYER",
+          currentPlayerIndex: 0, // p1 is mid-turn: resolving the Swap must return DRAWING to p1, not whoever round 1 happened to seat first.
+          pendingAction: { type: "SWAP", actorId: p1, card: { kind: "ACTION", id: "act_swap", action: "SWAP" }, step: "PLAYER" },
+          actorSince: 1_000,
+        },
+      };
+      const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+      // Step PLAYER -> CARD: p1 (the Swap actor) stays responsible throughout, so the clock must not reset here.
+      const afterFirstPlayer = apply(pending, p1, { type: "pick-target-player", targetPlayerId: p2 }, 50_000);
+      expect(pub(afterFirstPlayer).phase).toBe("PENDING_TARGET_CARD");
+      expect(pub(afterFirstPlayer).actorSince).toBe(1_000);
+      // Step CARD -> SECOND_PLAYER: still p1 deciding, still no reset.
+      const afterFirstCard = apply(afterFirstPlayer, p1, { type: "pick-target-card", targetPlayerId: p2, cardId: "n7" }, 60_000);
+      expect(pub(afterFirstCard).phase).toBe("PENDING_TARGET_PLAYER");
+      expect(pub(afterFirstCard).pendingAction!.step).toBe("SECOND_PLAYER");
+      expect(pub(afterFirstCard).actorSince).toBe(1_000);
+      // Step SECOND_PLAYER -> SECOND_CARD: still p1 deciding, still no reset.
+      const afterSecondPlayer = apply(afterFirstCard, p1, { type: "pick-target-player", targetPlayerId: p3 }, 70_000);
+      expect(pub(afterSecondPlayer).phase).toBe("PENDING_TARGET_CARD");
+      expect(pub(afterSecondPlayer).pendingAction!.step).toBe("SECOND_CARD");
+      expect(pub(afterSecondPlayer).actorSince).toBe(1_000);
+      // The Swap fully resolves and p1's turn ends, moving DRAWING to p2: responsibility now genuinely changes for
+      // the first time in this whole chain, so this is the one step where the clock is expected to reset.
+      const resolved = apply(afterSecondPlayer, p1, { type: "pick-target-card", targetPlayerId: p3, cardId: "n4" }, 80_000);
+      expect(pub(resolved).phase).toBe("DRAWING");
+      expect(pub(resolved).players[pub(resolved).currentPlayerIndex]!.id).toBe(p2);
+      expect(pub(resolved).actorSince).toBe(80_000);
+    });
+
+    it("advance() does nothing without presence, or when the actor was seen recently", () => {
+      const session = newSession();
+      const now = pub(session).actorSince! + OFFLINE_TURN_MS + 1;
+      expect(flip7VengeanceOnline.advance!(session, now)).toBeNull();
+      const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
+      expect(flip7VengeanceOnline.advance!(session, now, presenceAt(current, now - 1_000))).toBeNull();
+    });
+
+    it("auto-stays an offline player's own turn instead of stalling the room", () => {
+      const session = newSession();
+      const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
+      const started = pub(session).actorSince!;
+      const now = started + OFFLINE_TURN_MS;
+      const advanced = flip7VengeanceOnline.advance!(session, now, presenceAt(current, started - 1_000));
+      expect(advanced).not.toBeNull();
+      const next = { ...session, publicState: advanced!.publicState, secretState: advanced!.secretState ?? session.secretState };
+      expect(pub(next).players.find((player) => player.id === current)!.status).toBe("STAY");
+    });
+
+    it("auto-HITs instead of auto-STAYing an offline player holding The Zero, instead of advance() crashing the whole room's view", () => {
+      const session = newSession();
+      const state = restore(session);
+      const current = state.public.players[state.public.currentPlayerIndex]!.id;
+      // The Zero locks STAY (canStay), so a naive auto-stay would throw Flip7RuleError inside advance() and that
+      // error reaching the view route would 503 every poller in the room, not just the offline player.
+      const players = state.public.players.map((player) => (player.id === current ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "zero", value: 0, special: "ZERO" as const }] } : player));
+      const forced: Flip7EngineState = { ...state, drawPile: [{ kind: "NUMBER", id: "n5", value: 5, special: null }, ...state.drawPile], public: { ...state.public, players, actorSince: 0 } };
+      const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+      expect(() => flip7VengeanceOnline.advance!(pending, OFFLINE_TURN_MS, presenceAt(current, 0))).not.toThrow();
+      const advanced = flip7VengeanceOnline.advance!(pending, OFFLINE_TURN_MS, presenceAt(current, 0));
+      expect(advanced).not.toBeNull();
+      const next: StoredSession = { ...pending, publicState: advanced!.publicState, secretState: advanced!.secretState ?? pending.secretState };
+      const row = pub(next).players.find((player) => player.id === current)!;
+      expect(row.status).toBe("ACTIVE"); // HIT, not STAY: The Zero is still locked.
+      expect(row.numberCards).toHaveLength(2); // drew the forced n5 on top of the Zero already in hand.
+    });
+
+    it("auto-picks the first valid target for an offline actor's pending target-player choice", () => {
+      const session = newSession();
+      const state = restore(session);
+      const forced: Flip7EngineState = {
+        ...state,
+        public: { ...state.public, phase: "PENDING_TARGET_PLAYER", pendingAction: { type: "MODIFIER", actorId: ids[0]!, card: { kind: "MODIFIER", id: "mod_1", effect: "-2" }, step: "PLAYER" }, actorSince: 0 },
+      };
+      const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+      const now = OFFLINE_TURN_MS;
+      const advanced = flip7VengeanceOnline.advance!(pending, now, presenceAt(ids[0]!, 0));
+      expect(advanced).not.toBeNull();
+      const next: StoredSession = { ...pending, publicState: advanced!.publicState, secretState: advanced!.secretState ?? pending.secretState };
+      expect(pub(next).phase).not.toBe("PENDING_TARGET_PLAYER");
+      expect(pub(next).players.some((player) => player.modifiers.length === 1)).toBe(true);
+    });
+
+    it("auto-picks the first card for an offline actor's pending target-card choice", () => {
+      const session = newSession();
+      const state = restore(session);
+      const players = state.public.players.map((player) => (player.id === ids[1] ? { ...player, numberCards: [{ kind: "NUMBER" as const, id: "n9", value: 9, special: null }, ...player.numberCards] } : player));
+      const forced: Flip7EngineState = {
+        ...state,
+        public: { ...state.public, players, phase: "PENDING_TARGET_CARD", pendingAction: { type: "DISCARD", actorId: ids[0]!, card: { kind: "ACTION", id: "act_1", action: "DISCARD" }, step: "CARD", firstPlayerId: ids[1]! }, actorSince: 0 },
+      };
+      const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+      const advanced = flip7VengeanceOnline.advance!(pending, OFFLINE_TURN_MS, presenceAt(ids[0]!, 0));
+      expect(advanced).not.toBeNull();
+      const next: StoredSession = { ...pending, publicState: advanced!.publicState, secretState: advanced!.secretState ?? pending.secretState };
+      expect(pub(next).players.find((player) => player.id === ids[1])!.numberCards.map((card) => card.id)).not.toContain("n9");
+    });
+
+    it("auto-picks the self bonus for an offline actor's Flip 7 bonus choice", () => {
+      const session = newSession({ targetScore: 200, brutalMode: true });
+      const state = restore(session);
+      // The self bonus only pays out when the pending player actually holds a real Flip 7 (seven distinct values).
+      const flip7Hand = [1, 2, 3, 4, 5, 6, 7].map((value) => ({ kind: "NUMBER" as const, id: `n${value}`, value, special: null }));
+      const players = state.public.players.map((player) => (player.id === ids[0] ? { ...player, numberCards: flip7Hand } : player));
+      const forced: Flip7EngineState = {
+        ...state,
+        public: { ...state.public, players, brutalMode: true, phase: "PENDING_BRUTAL_FLIP7_CHOICE", pendingBrutalFlip7: { playerId: ids[0]! }, actorSince: 0 },
+      };
+      const pending: StoredSession = { publicState: forced.public, secretState: forced, settings: session.settings };
+      const advanced = flip7VengeanceOnline.advance!(pending, OFFLINE_TURN_MS, presenceAt(ids[0]!, 0));
+      expect(advanced).not.toBeNull();
+      const next: StoredSession = { ...pending, publicState: advanced!.publicState, secretState: advanced!.secretState ?? pending.secretState };
+      expect(pub(next).pendingBrutalFlip7).toBeNull();
+      // floor(28/2)=14 from the seven distinct values 1-7, +15 for Flip 7 itself = 29; "self" mode (not "opponent")
+      // leaves no secondTargetPlayerId, distinguishing it from the -15-to-an-opponent path at the same total score.
+      expect(pub(next).players.find((player) => player.id === ids[0])!.totalScore).toBe(29);
+      expect(pub(next).lastAction).toMatchObject({ kind: "FLIP7_BONUS", byPlayerId: ids[0], targetPlayerId: null });
+    });
+
+    it("never auto-resolves once the round or game is over, even with a stale actorSince and nobody seen", () => {
+      const session = newSession();
+      const state = restore(session);
+      const over: Flip7EngineState = { ...state, public: { ...state.public, phase: "GAME_OVER", winnerId: ids[1]!, actorSince: 0 } };
+      const finished: StoredSession = { publicState: over.public, secretState: over, settings: session.settings };
+      expect(flip7VengeanceOnline.advance!(finished, Date.now() + OFFLINE_TURN_MS * 10, { lastSeenAt: {} })).toBeNull();
+
+      const roundOver: Flip7EngineState = { ...state, public: { ...state.public, phase: "ROUND_OVER", actorSince: 0 } };
+      const roundOverSession: StoredSession = { publicState: roundOver.public, secretState: roundOver, settings: session.settings };
+      expect(flip7VengeanceOnline.advance!(roundOverSession, Date.now() + OFFLINE_TURN_MS * 10, { lastSeenAt: {} })).toBeNull();
+    });
+
+    it("clears actorSince through stampActor at ROUND_OVER, then restamps it once the next round's first player is on the clock", () => {
+      const session = newSession();
+      const state = restore(session);
+      const roundOver: Flip7EngineState = { ...state, public: { ...state.public, phase: "ROUND_OVER", pendingAction: null, pendingBrutalFlip7: null, actorSince: 999 } };
+      const roundOverSession: StoredSession = { publicState: roundOver.public, secretState: roundOver, settings: session.settings };
+      const next = apply(roundOverSession, ids[0]!, { type: "next-round" }, 123_456);
+      expect(pub(next).phase).toBe("DRAWING");
+      expect(pub(next).actorSince).toBe(123_456);
+    });
   });
 });

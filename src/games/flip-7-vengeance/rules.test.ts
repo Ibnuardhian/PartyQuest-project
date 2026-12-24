@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { NumberCard, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
-import { canStay, hasZeroLock, isFlip7, numberSum, roundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
+import type { Card, ModifierEffect, NumberCard, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
+import { canStay, hasZeroLock, isFlip7, liveRoundScore, numberSum, roundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 
 const num = (value: number, special: NumberCard["special"] = null): NumberCard => ({ kind: "NUMBER", id: `n${value}-${Math.random()}`, value, special });
+const modifierCard = (effect: ModifierEffect): Extract<Card, { kind: "MODIFIER" }> => ({ kind: "MODIFIER", id: `m-${Math.random()}`, effect });
 
 const player = (id: string, status: PlayerPublicState["status"], numberCards: NumberCard[] = []): PlayerPublicState => ({
   id,
@@ -78,6 +79,36 @@ describe("roundScore (Brutal Mode, docs/02 §3)", () => {
 
   it("lets a BUSTed player's round score go negative from a Negative Modifier", () => {
     expect(roundScore([num(5), num(6)], ["-2"], "BUST", true)).toBe(-2);
+  });
+});
+
+describe("liveRoundScore (docs/02 §3, the public-row estimate shown on a live screen before the round ends)", () => {
+  it("matches roundScore for an in-progress ACTIVE hand", () => {
+    const row = { ...player("p1", "ACTIVE", [num(5), num(6)]), modifiers: [modifierCard("-2")] };
+    expect(liveRoundScore(row, false)).toBe(roundScore([num(5), num(6)], ["-2"], "ACTIVE", false));
+    expect(liveRoundScore(row, false)).toBe(3); // floor(11/2)=5, 5-2=3
+  });
+
+  it("filters out anything that isn't a NUMBER/MODIFIER card before scoring, per its Card[] parameter types", () => {
+    const actionCard: Extract<Card, { kind: "ACTION" }> = { kind: "ACTION", id: "a1", action: "DISCARD" };
+    const withJunk = { ...player("p1", "ACTIVE", [num(5), num(6)]), numberCards: [num(5), num(6), actionCard], modifiers: [modifierCard("-2"), actionCard] };
+    expect(liveRoundScore(withJunk, false)).toBe(roundScore([num(5), num(6)], ["-2"], "ACTIVE", false));
+  });
+
+  it("locks the live score to 0 while The Zero sits in the row, Flip 7 aside", () => {
+    const row = player("p1", "ACTIVE", [num(0, "ZERO"), num(12)]);
+    expect(liveRoundScore(row, false)).toBe(0);
+  });
+
+  it("scores Lucky 13's forgiven duplicate through the normal formula", () => {
+    const row = player("p1", "ACTIVE", [num(13), num(13, "LUCKY_13")]);
+    expect(liveRoundScore(row, false)).toBe(roundScore([num(13), num(13, "LUCKY_13")], [], "ACTIVE", false));
+    expect(liveRoundScore(row, false)).toBe(13); // floor(26/2)=13
+  });
+
+  it("reads 0 for a BUST status regardless of leftover cards and modifiers, mirroring roundScore", () => {
+    const row = { ...player("p1", "BUST", [num(5), num(6)]), modifiers: [modifierCard("-2")] };
+    expect(liveRoundScore(row, false)).toBe(0);
   });
 });
 

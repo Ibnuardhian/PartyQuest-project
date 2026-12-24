@@ -149,4 +149,11 @@ export interface Flip7PublicState {
   deferredQueue: DeferredQueueItem[];
   /** Last resolved event, for the Last Action Banner (docs/05 task 2.1); null before anything has happened. */
   lastAction: LastAction | null;
+  /**
+   * Epoch ms since whoever is named by `currentPlayerIndex`/`pendingAction.actorId`/`pendingBrutalFlip7.playerId`
+   * became responsible for the next decision; null during ROUND_OVER/GAME_OVER, when nobody is. The adapter
+   * (`server/online.ts`, not the engine) stamps this on every actor change and uses it with `usesPresence` to
+   * auto-resolve an offline player's turn instead of stalling the room.
+   */
+  actorSince: number | null;
 }

@@ -88,6 +88,7 @@ export function createGame(
       justOneMoreTargetIds: [],
       deferredQueue: [],
       lastAction: null,
+      actorSince: null,
     },
     drawPile,
     discardPile: [],

@@ -162,28 +162,26 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
           const rowPlayerId = pending.step === "CARD" ? pending.firstPlayerId! : pending.secondPlayerId!;
           const row = pub.players.find((player) => player.id === rowPlayerId);
           const cards = row ? (pending.type === "DISCARD" ? [...row.numberCards, ...row.modifiers] : row.numberCards) : [];
-          // Risk only applies to the player who actually receives the card: Steal always gives it to the actor;
-          // Swap's second pick gives it to the first-picked player (minus the card that player already gave away).
-          // Swap's first pick and every Discard have no "receiving hand" yet to check against.
-          const recipientNumberCards: Array<Extract<Card, { kind: "NUMBER" }>> = (() => {
-            if (pending.type === "STEAL") {
-              const actor = pub.players.find((player) => player.id === pending.actorId);
-              return actor?.numberCards.filter((candidate): candidate is Extract<Card, { kind: "NUMBER" }> => candidate.kind === "NUMBER") ?? [];
-            }
-            if (pending.type === "SWAP" && pending.step === "SECOND_CARD") {
-              const firstPlayer = pub.players.find((player) => player.id === pending.firstPlayerId);
-              return firstPlayer?.numberCards.filter((candidate): candidate is Extract<Card, { kind: "NUMBER" }> => candidate.kind === "NUMBER" && candidate.id !== pending.firstCardId) ?? [];
-            }
-            return [];
-          })();
+          const numberCardsOf = (playerId: string) => pub.players.find((player) => player.id === playerId)?.numberCards.filter((candidate): candidate is Extract<Card, { kind: "NUMBER" }> => candidate.kind === "NUMBER") ?? [];
+          // Risk only applies to whichever hand actually receives a card: Steal always gives it to the actor; Swap
+          // trades both ways, so its SECOND_CARD step (the only step where both cards and both players are fixed)
+          // can check both directions at once: this card busting the first player, and the first player's already-
+          // chosen card busting the second player once this card leaves their hand. Swap's first pick and every
+          // Discard have no resolved recipient yet, so neither gets a hint.
+          const giveRecipientNumberCards: Array<Extract<Card, { kind: "NUMBER" }>> = pending.type === "STEAL" ? numberCardsOf(pending.actorId)
+            : pending.type === "SWAP" && pending.step === "SECOND_CARD" ? numberCardsOf(pending.firstPlayerId!).filter((card) => card.id !== pending.firstCardId)
+            : [];
+          const incomingCard = pending.type === "SWAP" && pending.step === "SECOND_CARD" ? numberCardsOf(pending.firstPlayerId!).find((card) => card.id === pending.firstCardId) : undefined;
           return <>
             <p className="f7v-banner">Pilih kartu milik {nameOf(pub, rowPlayerId)} untuk {ACTION_LABEL[pending.type]}.</p>
             <ul className="f7v-choice-list">
               {cards.map((card) => {
-                const risky = card.kind === "NUMBER" && recipientNumberCards.length > 0 && wouldBust(recipientNumberCards, card);
+                const givesBust = card.kind === "NUMBER" && giveRecipientNumberCards.length > 0 && wouldBust(giveRecipientNumberCards, card);
+                const getsBust = incomingCard?.kind === "NUMBER" && wouldBust(numberCardsOf(rowPlayerId).filter((candidate) => candidate.id !== card.id), incomingCard);
                 return <li key={card.id}><button type="button" className="f7v-choice-item" disabled={busy} onClick={() => void send({ type: "pick-target-card", targetPlayerId: rowPlayerId, cardId: card.id })}>
                   <span>{cardLabel(card)}</span>
-                  {risky && <span className="f7v-risk-badge">RISIKO BUST</span>}
+                  {givesBust && <span className="f7v-risk-badge">RISIKO BUST untuk {nameOf(pub, pending.type === "STEAL" ? pending.actorId : pending.firstPlayerId!)}</span>}
+                  {getsBust && <span className="f7v-risk-badge">RISIKO BUST untuk {nameOf(pub, rowPlayerId)}</span>}
                 </button></li>;
               })}
             </ul>

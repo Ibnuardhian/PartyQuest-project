@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { OnlineGameError, type ActionContext, type NewRound, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
-import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings } from "@/games/flip-7-vengeance/contract";
+import { OnlineGameError, type ActionContext, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
+import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings, type NumberCard } from "@/games/flip-7-vengeance/contract";
 import {
   Flip7RuleError,
   chooseFlip7Bonus,
@@ -14,6 +14,7 @@ import {
   startNextRound,
   type Flip7EngineState,
 } from "@/games/flip-7-vengeance/engine/engine";
+import { canStay, validActionTargets, validModifierTargets } from "@/games/flip-7-vengeance/rules";
 
 /**
  * Flip 7: Vengeance adapter for both `/dev` and Online Room (docs/05 Fase 2 task 2.1). Every card sits face-up on
@@ -60,10 +61,72 @@ function toStored(state: Flip7EngineState): { publicState: NewRound["publicState
   return { publicState: publicState as unknown as NewRound["publicState"], secretState: state };
 }
 
+/** A player is skipped this far into being offline on their own turn/pending choice (same threshold as Nine Lives). */
+export const OFFLINE_TURN_MS = 45_000;
+
+/**
+ * Who must act next. Identified by `userId` alone (not by phase/step) so a player who stays the one responsible
+ * across a multi-step pending action (Swap's four steps, a queued Flip Four/Just One More) is treated as one
+ * continuous episode of being on the clock, not a fresh 45s grace period at every step.
+ */
+function responsibleActor(pub: Flip7PublicState): { userId: string } | null {
+  if (pub.phase === "DRAWING") {
+    const player = pub.players[pub.currentPlayerIndex];
+    return player ? { userId: player.id } : null;
+  }
+  if ((pub.phase === "PENDING_TARGET_PLAYER" || pub.phase === "PENDING_TARGET_CARD") && pub.pendingAction) {
+    return { userId: pub.pendingAction.actorId };
+  }
+  if (pub.phase === "PENDING_BRUTAL_FLIP7_CHOICE" && pub.pendingBrutalFlip7) {
+    return { userId: pub.pendingBrutalFlip7.playerId };
+  }
+  return null; // ROUND_OVER / GAME_OVER: nobody is "on the clock".
+}
+
+/** Stamps `actorSince` to `now` whenever responsibility moved to a different player since `prevPublic`; clears it when nobody is on the clock. */
+function stampActor(prevPublic: Flip7PublicState | null, state: Flip7EngineState, now: number): Flip7EngineState {
+  const prevUserId = prevPublic ? responsibleActor(prevPublic)?.userId ?? null : null;
+  const next = responsibleActor(state.public);
+  if (!next) return state.public.actorSince === null ? state : { ...state, public: { ...state.public, actorSince: null } };
+  if (next.userId === prevUserId) return state;
+  return { ...state, public: { ...state.public, actorSince: now } };
+}
+
+/**
+ * Resolves the offline actor's pending decision the same safe way across a turn, a target pick, or the Flip7
+ * bonus. DRAWING must HIT instead of STAY while The Zero locks STAY (`canStay`), or `stay()` throws and the
+ * auto-resolve itself would crash `advance()`. A target pick prefers the actor's own id when the action allows
+ * self-targeting (every type except STEAL, per `validActionTargets`), so the player who went offline bears their
+ * own card's consequences instead of an online opponent bearing them; STEAL has no self-targeting option to prefer.
+ */
+function autoResolveOfflineActor(state: Flip7EngineState, actor: { userId: string }): Flip7EngineState | null {
+  const pub = state.public;
+  if (pub.phase === "DRAWING") {
+    const current = pub.players[pub.currentPlayerIndex];
+    const numberCards = current?.numberCards.filter((card): card is NumberCard => card.kind === "NUMBER") ?? [];
+    return current && canStay(numberCards) ? stay(state, actor.userId) : hit(state, actor.userId);
+  }
+  if (pub.phase === "PENDING_BRUTAL_FLIP7_CHOICE") return chooseFlip7Bonus(state, actor.userId, "self");
+  const pending = pub.pendingAction;
+  if (!pending) return null;
+  if (pub.phase === "PENDING_TARGET_PLAYER") {
+    const options = pending.type === "MODIFIER" ? validModifierTargets(pub.players, pub.brutalMode) : validActionTargets(pub.players, pending.type, pending.actorId);
+    const eligible = options.filter((id) => pending.step !== "SECOND_PLAYER" || id !== pending.firstPlayerId);
+    const targetId = eligible.includes(pending.actorId) ? pending.actorId : eligible[0];
+    return targetId ? pickTargetPlayer(state, actor.userId, targetId) : null;
+  }
+  // PENDING_TARGET_CARD: the row being picked from is the first player for a CARD step, the second for SECOND_CARD.
+  const rowPlayerId = pending.step === "CARD" ? pending.firstPlayerId : pending.secondPlayerId;
+  const row = pub.players.find((player) => player.id === rowPlayerId);
+  const card = row ? (pending.type === "DISCARD" ? [...row.numberCards, ...row.modifiers] : row.numberCards)[0] : undefined;
+  return row && card ? pickTargetCard(state, actor.userId, row.id, card.id) : null;
+}
+
 export const flip7VengeanceOnline: OnlineGameServer = {
   key: "flip-7-vengeance",
   minPlayers: MIN_PLAYERS,
   maxPlayers: MAX_PLAYERS,
+  usesPresence: true,
 
   parseSettings(input: unknown): Flip7Settings {
     const parsed = flip7SettingsSchema.safeParse(input ?? { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE });
@@ -77,7 +140,7 @@ export const flip7VengeanceOnline: OnlineGameServer = {
 
   createRound(members, settings) {
     const seats = randomSeatOrder(members.map((member) => ({ id: member.userId, name: member.displayName })));
-    const state = createGame(seats, settings as Flip7Settings);
+    const state = stampActor(null, createGame(seats, settings as Flip7Settings), Date.now());
     const stored = toStored(state);
     return { publicState: stored.publicState, secretState: stored.secretState, playerPrivate: members.map((member) => ({ playerId: member.userId })) };
   },
@@ -87,18 +150,19 @@ export const flip7VengeanceOnline: OnlineGameServer = {
     if (!parsed.success) throw new OnlineGameError(400, "invalid_intent", "Aksi tidak dikenal.");
     if (parsed.data.type === "restart-game" && !ctx.isHost) throw new OnlineGameError(403, "host_required", "Hanya host yang dapat mengulang permainan.");
     const state = restoreState(session);
+    const stamp = (next: Flip7EngineState) => stampActor(state.public, next, ctx.now);
     try {
-      if (parsed.data.type === "hit") return toStored(hit(state, ctx.userId));
-      if (parsed.data.type === "stay") return toStored(stay(state, ctx.userId));
-      if (parsed.data.type === "pick-target-player") return toStored(pickTargetPlayer(state, ctx.userId, parsed.data.targetPlayerId));
-      if (parsed.data.type === "pick-target-card") return toStored(pickTargetCard(state, ctx.userId, parsed.data.targetPlayerId, parsed.data.cardId));
-      if (parsed.data.type === "choose-flip7-bonus") return toStored(chooseFlip7Bonus(state, ctx.userId, parsed.data.mode, parsed.data.targetPlayerId));
-      if (parsed.data.type === "restart-game") return toStored(restartGame(state));
+      if (parsed.data.type === "hit") return toStored(stamp(hit(state, ctx.userId)));
+      if (parsed.data.type === "stay") return toStored(stamp(stay(state, ctx.userId)));
+      if (parsed.data.type === "pick-target-player") return toStored(stamp(pickTargetPlayer(state, ctx.userId, parsed.data.targetPlayerId)));
+      if (parsed.data.type === "pick-target-card") return toStored(stamp(pickTargetCard(state, ctx.userId, parsed.data.targetPlayerId, parsed.data.cardId)));
+      if (parsed.data.type === "choose-flip7-bonus") return toStored(stamp(chooseFlip7Bonus(state, ctx.userId, parsed.data.mode, parsed.data.targetPlayerId)));
+      if (parsed.data.type === "restart-game") return toStored(stamp(restartGame(state)));
       // next-round is retryable (anyone may advance once the round is over), so a retry that lands after
       // another player's call already started the next round must not surface "Ronde belum selesai" to the
       // second phone: the round has already moved on, so treat it as the no-op success it effectively is.
       if (state.public.phase !== "ROUND_OVER") return toStored(state);
-      return toStored(startNextRound(state));
+      return toStored(stamp(startNextRound(state)));
     } catch (error) {
       if (error instanceof Flip7RuleError) throw new OnlineGameError(409, "invalid_action", error.message);
       throw error;
@@ -114,9 +178,26 @@ export const flip7VengeanceOnline: OnlineGameServer = {
     return parsed.success && (parsed.data.type === "next-round" || parsed.data.type === "restart-game");
   },
 
-  advance() {
-    // v1 has no timers or deferred queues to advance server-side; rounds move forward only on player intents.
-    return null;
+  // The K6-style offline rule (mirrors Nine Lives): the player responsible for the next decision is skipped once
+  // they've gone unseen for OFFLINE_TURN_MS of their own responsibility, counted from the later of `actorSince`
+  // and their last heartbeat, so a stale heartbeat from before it was their turn doesn't instantly skip them.
+  advance(session: StoredSession, now: number, presence?: MemberPresence) {
+    if (!presence) return null;
+    const state = restoreState(session);
+    const actor = responsibleActor(state.public);
+    if (!actor) return null;
+    const since = Math.max(state.public.actorSince ?? 0, presence.lastSeenAt[actor.userId] ?? 0);
+    if (now - since < OFFLINE_TURN_MS) return null;
+    // A safety net, not the fix: autoResolveOfflineActor is written to always produce a valid engine call, but an
+    // engine rule error here must never surface as a crashed view route (every phone polls it) for the whole room.
+    let resolved: Flip7EngineState | null;
+    try {
+      resolved = autoResolveOfflineActor(state, actor);
+    } catch (cause) {
+      if (cause instanceof Flip7RuleError) return null;
+      throw cause;
+    }
+    return resolved ? toStored(stampActor(state.public, resolved, now)) : null;
   },
 
   view(session: StoredSession, viewer: Viewer): Flip7View {

@@ -54,11 +54,13 @@ describe("manual seat", () => {
           : pub.pendingAction?.actorId === viewer || pub.pendingBrutalFlip7?.playerId === viewer;
       const next = runBots(sandbox, flip7Bots, viewer);
       if (isViewersTurn) {
-        // Flip 7 has no `usesPresence` auto-skip: the step must simply wait for the viewer, never crash or force a move.
+        // Flip 7's usesPresence auto-skip needs a stale heartbeat, which the dev sandbox never simulates
+        // (adapter-sandbox.ts's advance() always marks every member seen `now`), so the step must simply wait for
+        // the viewer here, never crash or force a move.
         expect(next.version).toBe(sandbox.version);
         return;
       }
-      // Flip 7 has no timers to skip (`advance()` always returns null); a non-viewer step is always a bot move.
+      // Outside of the offline-skip above, a non-viewer step is always a bot move.
       sandbox = next;
     }
     throw new Error("the viewed seat never got a turn");

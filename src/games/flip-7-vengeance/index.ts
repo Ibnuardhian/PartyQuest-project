@@ -6,9 +6,10 @@ import { describeFlip7Settings, Flip7RoomSettingsEditor } from "@/games/flip-7-v
 
 /**
  * Flip 7: Vengeance's entry point for the platform. The engine, online adapter, and setup/lobby/HP/TV screens are
- * done (docs/05 Fase 3-4); `comingSoon` is unset, so the catalog card is clickable. Known limitation: it doesn't
- * set `OnlineGameServer.usesPresence` yet, so a player who goes offline mid-turn stalls the room until the host
- * uses "Ulang game" (see AGENTS.md's Flip 7 entry).
+ * done (docs/05 Fase 3-4); `comingSoon` is unset, so the catalog card is clickable. It also sets
+ * `OnlineGameServer.usesPresence` (server/online.ts): a player offline 45s into their own turn or a pending
+ * choice is auto-resolved (stay/hit, the first valid target, the self Flip7 bonus) instead of stalling the room
+ * (see AGENTS.md's Flip 7 entry).
  */
 export const flip7VengeanceModule: GameModule = {
   key: "flip-7-vengeance",
