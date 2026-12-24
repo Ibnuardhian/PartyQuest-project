@@ -34,13 +34,13 @@ export default function Flip7VengeanceSetup() {
       <section className="f7l-hero" aria-labelledby="f7l-title">
         <div className="f7l-hero-copy">
           <Logo />
-          <h1 id="f7l-title">PLAY BOLD.<br /><em>TRUST NO CARD.</em></h1>
+          <h1 id="f7l-title">MAIN BERANI.<br /><em>JANGAN PERCAYA KARTU.</em></h1>
           <p>Uji keberuntunganmu, hindari angka kembar, dan balikkan keadaan ke lawan. Tidak ada yang benar-benar aman.</p>
           <div className="f7l-actions">
-            <a className="f7l-button is-yellow" href="#how-to-play">HOW TO PLAY</a>
-            <a className="f7l-button is-outline" href="#the-cards">EXPLORE THE CARDS</a>
+            <a className="f7l-button is-yellow" href="#how-to-play">CARA MAIN</a>
+            <a className="f7l-button is-outline" href="#the-cards">LIHAT KARTUNYA</a>
           </div>
-          <span className="f7l-sticker">A PUSH-YOUR-LUCK CARD GAME</span>
+          <span className="f7l-sticker">GAME KARTU ADU NYALI</span>
         </div>
         <div className="f7l-fan">
           {FAN.map((card) => <span key={card.id}><CardFace card={card} size="hero" /></span>)}
@@ -51,7 +51,7 @@ export default function Flip7VengeanceSetup() {
       <RoomSection />
 
       <section className="f7l-band" id="the-game" aria-labelledby="f7l-game-title">
-        <h2 id="f7l-game-title">ONE MORE CARD. ONE MORE RISK.</h2>
+        <h2 id="f7l-game-title">SATU KARTU LAGI. SATU RISIKO LAGI.</h2>
         <p className="f7l-lead">Tarik kartu, jangan sampai angkanya kembar, lalu putuskan kapan STAY. Skor tertinggi di meja yang menang.</p>
         <ol className="f7l-loop">
           {LOOP.map((step) => <li key={step.name} className={`is-${step.tone}`}>
@@ -63,7 +63,7 @@ export default function Flip7VengeanceSetup() {
       </section>
 
       <section className="f7l-band is-navy" aria-labelledby="f7l-action-title">
-        <h2 id="f7l-action-title">THINK YOU&apos;RE SAFE? <em>THINK AGAIN.</em></h2>
+        <h2 id="f7l-action-title">MERASA AMAN? <em>PIKIR LAGI.</em></h2>
         <p className="f7l-lead">Kartu aksi dan modifier bisa mengubah barisan serta skor pemain lain, termasuk yang sudah STAY.</p>
         <ul className="f7l-moments">
           {ACTION_MOMENTS.map((moment) => <li key={moment.title}>
@@ -74,25 +74,25 @@ export default function Flip7VengeanceSetup() {
       </section>
 
       <section className="f7l-band" id="the-cards" aria-labelledby="f7l-cards-title">
-        <h2 id="f7l-cards-title">THE CARDS</h2>
+        <h2 id="f7l-cards-title">KARTUNYA</h2>
         <p className="f7l-lead">Arahkan kursor atau ketuk kartu untuk membaca efeknya. Ini contoh, bukan seluruh 108 kartu.</p>
         <ul className="f7l-gallery">{SHOWCASE.map((item) => <li key={item.card.id}><FlipCard {...item} /></li>)}</ul>
       </section>
 
       <section className="f7l-band is-teal" id="how-to-play" aria-labelledby="f7l-how-title">
-        <h2 id="f7l-how-title">HOW TO PLAY</h2>
+        <h2 id="f7l-how-title">CARA MAIN</h2>
         <ol className="f7l-rules">{QUICK_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ol>
         <p className="f7l-note">Ini ringkasan aturan versi online. Beberapa detailnya bisa berbeda dari buku aturan cetak.</p>
       </section>
 
       <section className="f7l-band is-yellow f7l-final" aria-labelledby="f7l-night-title">
         <span className="f7l-final-cards">{FAN.map((card) => <CardFace key={card.id} card={card} size="tv-small" />)}</span>
-        <h2 id="f7l-night-title">YOUR NEXT GAME NIGHT NEEDS A LITTLE CHAOS.</h2>
+        <h2 id="f7l-night-title">MALAM MAIN BERIKUTNYA BUTUH SEDIKIT KEKACAUAN.</h2>
         <div className="f7l-actions">
           <a className="f7l-button is-navy" href="#main-online">MAIN ONLINE</a>
-          <a className="f7l-button is-outline" href="#how-to-play">LEARN THE RULES</a>
+          <a className="f7l-button is-outline" href="#how-to-play">PELAJARI ATURANNYA</a>
         </div>
-        <p className="f7l-placeholder"><b>GET THE GAME</b> Link toko belum tersedia.</p>
+        <p className="f7l-placeholder"><b>BELI GAMENYA</b> Link toko belum tersedia.</p>
       </section>
     </main>
 

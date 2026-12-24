@@ -13,7 +13,7 @@ body:has(.f7l) { background: #FFF2D5; }
   color: var(--navy); background: var(--cream); overflow-x: clip; line-height: 1.55; color-scheme: light;
 }
 .f7l h1, .f7l h2, .f7l h3 { margin: 0; font-family: var(--display); font-weight: 800; line-height: 1.02; text-wrap: balance; }
-.f7l h1 { font-size: clamp(52px, 9vw, 112px); }
+.f7l h1 { font-size: clamp(44px, 6vw, 84px); }
 .f7l h2 { font-size: clamp(36px, 5.4vw, 64px); }
 .f7l h3 { font-size: 28px; }
 .f7l p { margin: 0; max-width: 58ch; }
