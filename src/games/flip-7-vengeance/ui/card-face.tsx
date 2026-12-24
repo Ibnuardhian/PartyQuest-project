@@ -78,7 +78,7 @@ const tierIcon = (bars: number) => svg(<>{Array.from({ length: bars }, (_, index
  * The only playing-card face in the game. The left 35% carries value and category, since TV rows overlap.
  * `tip={false}` for decoration or where the text is already on screen; `focusable={false}` inside a button.
  */
-export function CardFace({ card, size, tip = true, focusable = true }: { card: Card; size: CardSize; tip?: boolean; focusable?: boolean }) {
+export function CardFace({ card, size, tip = true, focusable = true, mark }: { card: Card; size: CardSize; tip?: boolean; focusable?: boolean; mark?: string }) {
   useEffect(() => { if (tip) installCardTips(); }, [tip]);
   let tone: string;
   let value: string | null = null;
@@ -110,13 +110,13 @@ export function CardFace({ card, size, tip = true, focusable = true }: { card: C
   const description = tip ? cardDescription(card) : undefined;
   // aria-description is global in ARIA 1.3; the lint rule's role table predates it.
   // eslint-disable-next-line jsx-a11y/role-supports-aria-props
-  return <span className={`f7c f7c-${size} ${tone}`} role="img" aria-label={cardLabel(card)} aria-description={description} data-card-tip={description} tabIndex={tip && focusable ? 0 : undefined}>
+  return <span className={`f7c f7c-${size} ${tone}${mark ? ` ${mark}` : ""}`} data-card={card.id} role="img" aria-label={cardLabel(card)} aria-description={description} data-card-tip={description} tabIndex={tip && focusable ? 0 : undefined}>
     <span className="f7c-key" aria-hidden="true">{value !== null && <b>{value}</b>}{icon}</span>
     <span aria-hidden="true">{art}</span>
     {ribbons.length > 0 && <span className="f7c-ribbons" aria-hidden="true">{ribbons.map((text) => <span key={text}>{text}</span>)}</span>}
   </span>;
 }
 
-export function CardBack({ size }: { size: CardSize }) {
-  return <span className={`f7c f7c-${size} f7c-back`} role="img" aria-label="Kartu tertutup"><b aria-hidden="true">F7</b></span>;
+export function CardBack({ size, cardId, mark, label = "Kartu tertutup" }: { size: CardSize; cardId?: string; mark?: string; label?: string }) {
+  return <span className={`f7c f7c-${size} f7c-back${mark ? ` ${mark}` : ""}`} data-card={cardId} role="img" aria-label={label}><b aria-hidden="true">F7</b></span>;
 }

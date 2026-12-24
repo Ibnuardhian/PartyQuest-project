@@ -122,9 +122,9 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-banner { margin: 0; padding: 10px 14px; border: 2px solid var(--navy); border-radius: 12px; background: #c9edf0; font-weight: 700; line-height: 1.4; text-align: center; }
 .f7v-banner-win { background: var(--yellow); }
 
-/* One row per player. */
+/* One row per player. The scroll margins keep a row brought into view clear of the action bar. */
 .f7v-players { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 4px 4px 4px 0; list-style: none; }
-.f7v-player { position: relative; padding: 10px 12px; border: 2px solid var(--navy); border-radius: 14px; background: var(--surface); box-shadow: 3px 3px 0 var(--navy); transition: background-color .2s ease, opacity .2s ease; }
+.f7v-player { position: relative; scroll-margin: 8px 0 100px; padding: 10px 12px; border: 2px solid var(--navy); border-radius: 14px; background: var(--surface); box-shadow: 3px 3px 0 var(--navy); transition: background-color .2s ease, opacity .2s ease; }
 .f7v-player-me { border-width: 3px; box-shadow: 4px 4px 0 var(--purple); }
 .f7v-player.is-turn { background: var(--mint); box-shadow: 0 0 0 4px var(--yellow), 4px 4px 0 4px var(--navy); }
 /* Status is never color-only: f7v-player-status always carries the word too. */
@@ -138,8 +138,6 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-player-score b { font: 800 30px/1 var(--display); }
 .f7v-player-score small { color: var(--muted); font-size: 11px; font-weight: 700; }
 .f7v-player-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 62px; margin-top: 6px; }
-.f7v-player-cards:not(.is-stay, .is-bust) .f7c { animation: f7v-mini-in .22s ease; }
-@keyframes f7v-mini-in { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: none; } }
 .f7v-mini-empty { font-size: 13px; color: var(--muted); }
 .f7v-mini-warning { margin: 8px 0 0; padding: 8px 10px; border: 2px solid var(--navy); border-radius: 10px; background: var(--yellow); font-size: 13px; font-weight: 700; line-height: 1.4; }
 
@@ -181,7 +179,27 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-rule-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; }
 .f7v-rule-badge { flex: 0 0 24px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #172B50; border-radius: 50%; background: #FFD447; color: #172B50; font-size: 12px; font-weight: 800; }
 
-@media (prefers-reduced-motion: reduce) { .f7v-player-cards .f7c { animation: none !important; } .f7v-player { transition: none; } }
+/* The table's middle: draw pile, discard pile, and the card waiting for a target. */
+.f7v-table-center { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.f7v-piles { display: flex; align-items: flex-end; justify-content: center; gap: 16px; }
+.f7v-pile { display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.f7v-pile > span:first-child { display: grid; }
+.f7v-deck .f7c { box-shadow: 2px 2px 0 var(--navy), 5px 5px 0 var(--purple); }
+.f7v-pile-empty { border-style: dashed; box-shadow: none; background: transparent; }
+
+/* Cards on the move (`CardFlights`), and what a row shows meanwhile. */
+.f7v-flight-layer { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; }
+.f7v-flight-layer > span { position: absolute; display: grid; opacity: 0; will-change: transform, opacity; }
+.f7c.is-incoming, .f7c.is-leaving { visibility: hidden; }
+.f7c.is-open { animation: f7v-open .25s ease-out; }
+@keyframes f7v-open { from { scale: .08 1; } to { scale: 1 1; } }
+/* The duplicate that busts: lifted and ringed, with the words under the row. Not raised above its neighbours, so
+   the other values stay readable in an overlapped TV row. */
+.f7c.is-match { translate: 0 -3px; outline: 3px solid #a82b1c; outline-offset: 1px; }
+.f7v-tv .f7c.is-match { translate: 0 -14px; outline-width: 4px; }
+.f7v-bust-note { align-self: flex-start; width: fit-content; margin: 6px 0 0; padding: 3px 12px; border-radius: 999px; background: #a82b1c; color: #fff; font: 800 15px/1.3 var(--display); letter-spacing: .03em; }
+
+@media (prefers-reduced-motion: reduce) { .f7c.is-open { animation: none; } .f7c.is-leaving { visibility: visible; } .f7v-player { transition: none; } }
 
 /* TV screen (docs/05 task 3.1, docs/03 §1), reusing the shared TvWaitingLobby/TvPairScreen for the lobby/pairing
    shells and building the board grid fresh. Container units (cqw/cqh) fall back to the viewport outside the /dev
@@ -208,7 +226,10 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-tv-sound.is-locked { background: var(--yellow); }
 
 .f7v-tv-board { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 1.2cqh; }
-.f7v-tv-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.f7v-tv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.f7v-tv-meta .f7v-piles { align-items: center; gap: 18px; margin-left: auto; padding-right: 8px; }
+.f7v-tv-meta .f7v-pile { grid-auto-flow: column; align-items: center; gap: 12px; font-size: clamp(12px, 1.1cqw, 18px); }
+.f7v-tv-meta .f7c { --w: max(30px, min(52px, 3.2cqw)); --h: calc(var(--w) * 1.4); }
 .f7v-tv-meta-chip { padding: 5px 14px; border-radius: 999px; background: var(--surface); border: 2px solid var(--navy); font-size: clamp(12px, 1.1cqw, 16px); font-weight: 800; }
 .f7v-tv-brutal { background: var(--navy); color: var(--yellow); letter-spacing: .04em; }
 .f7v-tv-board.is-brutal { padding: 6px; border: 6px solid; border-image: repeating-linear-gradient(45deg, #172B50 0 10px, #F06452 10px 20px) 6; }

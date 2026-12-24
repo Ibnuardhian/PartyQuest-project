@@ -2,6 +2,7 @@ import type { GameModule } from "@/games/types";
 import { FLIP_7_VENGEANCE_SETUP_PATH, FLIP_7_VENGEANCE_TV_PATH } from "@/games/flip-7-vengeance/paths";
 import { Flip7VengeanceCatalogCard } from "@/games/flip-7-vengeance/ui/catalog-card";
 import Flip7OnlineGame from "@/games/flip-7-vengeance/ui/online-game";
+import { preloadAssets } from "@/games/flip-7-vengeance/ui/sfx";
 import { describeFlip7Settings, Flip7RoomSettingsEditor } from "@/games/flip-7-vengeance/ui/room-settings-editor";
 
 /**
@@ -16,6 +17,7 @@ export const flip7VengeanceModule: GameModule = {
   title: "Flip 7: Vengeance",
   setupHref: FLIP_7_VENGEANCE_SETUP_PATH,
   themeClass: "f7v-theme",
+  preload: preloadAssets,
   onlineSetupHref: FLIP_7_VENGEANCE_SETUP_PATH,
   tvSetupHref: FLIP_7_VENGEANCE_TV_PATH,
   CatalogCard: Flip7VengeanceCatalogCard,

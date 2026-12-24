@@ -5,7 +5,7 @@ import { subscribeRoomChanges } from "@/lib/db/room-events";
 import { normalizeRoomCode } from "@/lib/room-code";
 import { isActiveMember } from "@/lib/rooms/repository";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
-import { TV_COOKIE_NAME, verifyTvToken } from "@/lib/rooms/tv";
+import { TV_COOKIE_NAME, isTvPaired } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,11 +27,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   // Rechecked while streaming: someone who left the room, or an unpaired TV, stops receiving signals.
   let stillAllowed: () => Promise<boolean>;
   try {
-    const found = await findRoomForCode(code, { userId: guest?.userId ?? null, allow: (candidate) => verifyTvToken(tvToken, candidate.id) });
+    const found = await findRoomForCode(code, { userId: guest?.userId ?? null, allow: (candidate) => isTvPaired(tvToken, candidate.id) });
     if ("error" in found) return found.error;
     const room = found.room;
     const isMember = () => (guest ? isActiveMember(room.id, guest.userId) : Promise.resolve(false));
-    stillAllowed = async () => (await isMember()) || (await verifyTvToken(tvToken, room.id));
+    stillAllowed = async () => (await isMember()) || (await isTvPaired(tvToken, room.id));
     if (!(await stillAllowed())) return apiError(403, "not_a_member", "Kamu bukan anggota room ini.");
     roomId = room.id;
   } catch {

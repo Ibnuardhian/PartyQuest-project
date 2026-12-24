@@ -1,0 +1,78 @@
+/**
+ * Timing and replay of the public card log (`Flip7PublicState.events`). Pure, and shared by the adapter (when may
+ * the automatic HIT fire) and the screens (when does each card move), so both agree on how long an animation is.
+ */
+
+import type { CardMove, Flip7PublicState, MotionEvent } from "@/games/flip-7-vengeance/contract";
+
+/** How far ahead of the server's clock an event starts, so every screen has it by then. */
+export const LEAD_MS = 300;
+export const FLIGHT_MS = 450;
+export const STEP_GAP_MS = 150;
+/** The bust card lies open next to its duplicate this long, then the row closes and only later the score drops. */
+export const BUST_HOLD_MS = 1500;
+export const BUST_CLOSE_MS = 500;
+/** A turn with no number card HITs by itself after this long. */
+export const AUTO_HIT_MS = 1200;
+
+/** Moves grouped by the moment they happen. */
+export function stepsOf(moves: readonly CardMove[]): CardMove[][] {
+  const steps: CardMove[][] = [];
+  for (const move of moves) {
+    if (move.together && steps.length > 0) steps[steps.length - 1]!.push(move);
+    else steps.push([move]);
+  }
+  return steps;
+}
+
+export const stepMs = (step: readonly CardMove[]) => FLIGHT_MS + (step.some((move) => move.bust) ? BUST_HOLD_MS + BUST_CLOSE_MS : 0);
+
+export function eventMs(moves: readonly CardMove[]): number {
+  const steps = stepsOf(moves);
+  return steps.reduce((sum, step) => sum + stepMs(step), Math.max(0, steps.length - 1) * STEP_GAP_MS);
+}
+
+/** When the last logged animation ends (events play one after another); 0 with an empty log. */
+export function motionEndsAt(events: readonly MotionEvent[] = []): number {
+  return events.reduce((end, event) => (event.startAt === null ? end : Math.max(end, event.startAt) + eventMs(event.moves)), 0);
+}
+
+/** True when the card stays in the destination row: not an Action card, and not a Modifier that still needs a target. */
+export function joinsRow(move: CardMove): boolean {
+  if (move.bust || move.to === "discard") return false;
+  return move.card.kind === "NUMBER" || (move.card.kind === "MODIFIER" && move.from !== "deck");
+}
+
+/** The rows after one move has landed. */
+export function applyMove(pub: Flip7PublicState, move: CardMove): Flip7PublicState {
+  return {
+    ...pub,
+    players: pub.players.map((player) => {
+      if (player.id !== move.from && player.id !== move.to) return player;
+      let { numberCards, modifiers } = player;
+      if (player.id === move.from) {
+        numberCards = numberCards.filter((card) => card.id !== move.card.id);
+        modifiers = modifiers.filter((card) => card.id !== move.card.id);
+      }
+      if (player.id === move.to && joinsRow(move)) {
+        if (move.card.kind === "NUMBER") numberCards = [...numberCards, move.card];
+        else modifiers = [...modifiers, move.card];
+      }
+      return { ...player, numberCards, modifiers };
+    }),
+  };
+}
+
+/**
+ * When the current player's automatic HIT is due (server epoch ms), or null when they may choose. Counted from the
+ * later of the turn's start and the last operation (the only player left keeps the same turn), and never before the
+ * animation on screen, a bust reveal included, has finished.
+ */
+export function autoHitAt(pub: Flip7PublicState): number | null {
+  if (pub.phase !== "DRAWING" || pub.pendingAction) return null;
+  const current = pub.players[pub.currentPlayerIndex];
+  if (!current || current.status !== "ACTIVE" || current.numberCards.length > 0) return null;
+  const startAt = pub.events?.at(-1)?.startAt;
+  const turnStart = Math.max(pub.actorSince ?? 0, startAt ? startAt - LEAD_MS : 0);
+  return Math.max(turnStart + AUTO_HIT_MS, motionEndsAt(pub.events) + STEP_GAP_MS);
+}

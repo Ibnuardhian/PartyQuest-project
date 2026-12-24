@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
 import type { Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
+import { AUTO_HIT_MS, LEAD_MS } from "@/games/flip-7-vengeance/motion";
 import { OFFLINE_TURN_MS, flip7VengeanceOnline, type Flip7View } from "@/games/flip-7-vengeance/server/online";
 
 const ids = [1, 2, 3].map((index) => `00000000-0000-4000-8000-00000000000${index}`);
@@ -13,6 +14,13 @@ function newSession(settingsInput?: unknown): StoredSession {
 }
 const restore = (session: StoredSession) => session.secretState as Flip7EngineState;
 const pub = (session: StoredSession) => restore(session).public;
+/** Every player holding one number card: STAY is allowed and no turn HITs by itself. */
+function withHands(session: StoredSession): StoredSession {
+  const state = restore(session);
+  const hands = state.public.players.map((player, index) => ({ ...player, numberCards: [{ kind: "NUMBER" as const, id: `hand-${index}`, value: index + 1, special: null }] }));
+  const next: Flip7EngineState = { ...state, public: { ...state.public, players: hands } };
+  return { ...session, publicState: next.public, secretState: next };
+}
 const ctx = (userId: string, now = Date.now()) => ({ userId, isHost: userId === ids[0], now, onlineUserIds: ids });
 const apply = (session: StoredSession, userId: string, intent: unknown, now?: number): StoredSession => {
   const next = flip7VengeanceOnline.applyIntent(session, intent, ctx(userId, now));
@@ -165,6 +173,53 @@ describe("Flip 7: Vengeance online adapter", () => {
     expect(spectator.meId).toBeNull();
   });
 
+  describe("shared start time and automatic HIT", () => {
+    const advanceTo = (session: StoredSession, now: number) => {
+      const next = flip7VengeanceOnline.advance!(session, now);
+      return next ? { ...session, publicState: next.publicState, secretState: next.secretState ?? session.secretState } : null;
+    };
+    const currentOf = (session: StoredSession) => pub(session).players[pub(session).currentPlayerIndex]!.id;
+    const nextCard = (session: StoredSession, value: number): StoredSession => {
+      const state = restore(session);
+      const forced: Flip7EngineState = { ...state, drawPile: [{ kind: "NUMBER", id: `forced-${value}`, value, special: null }, ...state.drawPile] };
+      return { ...session, publicState: forced.public, secretState: forced };
+    };
+
+    it("stamps each new event a moment ahead of the server's clock, and leaves older ones alone", () => {
+      let session = nextCard(newSession(), 5);
+      session = apply(session, currentOf(session), { type: "hit" }, 50_000);
+      expect(pub(session).events!.map((event) => event.startAt)).toEqual([50_000 + LEAD_MS]);
+      session = nextCard(session, 6);
+      session = apply(session, currentOf(session), { type: "hit" }, 60_000);
+      expect(pub(session).events!.map((event) => event.startAt)).toEqual([50_000 + LEAD_MS, 60_000 + LEAD_MS]);
+    });
+
+    it("HITs for a player with no number card after the delay, without any presence data", () => {
+      const session = nextCard(newSession(), 5);
+      const current = currentOf(session);
+      const due = pub(session).actorSince! + AUTO_HIT_MS;
+      expectError(() => apply(session, current, { type: "stay" }), "invalid_action");
+      expect(advanceTo(session, due - 1)).toBeNull();
+      const drawn = advanceTo(session, due)!;
+      expect(pub(drawn).players.find((player) => player.id === current)!.numberCards.map((card) => card.id)).toEqual(["forced-5"]);
+      expect(pub(drawn).events!.at(-1)!.startAt).toBe(due + LEAD_MS);
+    });
+
+    it("never HITs for a player who holds a number card", () => {
+      const session = withHands(newSession());
+      expect(advanceTo(session, pub(session).actorSince! + AUTO_HIT_MS * 10)).toBeNull();
+    });
+
+    it("keeps the draw pile out of both views", () => {
+      let session = nextCard(newSession(), 5);
+      session = apply(session, currentOf(session), { type: "hit" });
+      const views = JSON.stringify([flip7VengeanceOnline.view(session, { userId: ids[0]!, isHost: true }), flip7VengeanceOnline.publicView!(session)]);
+      const hidden = restore(session).drawPile.map((card) => `"id":"${card.id}"`);
+      expect(hidden.length).toBeGreaterThan(50);
+      expect(hidden.filter((id) => views.includes(id))).toEqual([]);
+    });
+  });
+
   describe("presence (usesPresence, offline-turn auto-resolve)", () => {
     const presenceAt = (userId: string, lastSeenAt: number) => ({ lastSeenAt: Object.fromEntries(ids.map((id) => [id, id === userId ? lastSeenAt : Date.now()])) });
 
@@ -175,7 +230,7 @@ describe("Flip 7: Vengeance online adapter", () => {
     });
 
     it("restamps actorSince once responsibility moves to a different player", () => {
-      const session = newSession();
+      const session = withHands(newSession());
       const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
       const started = pub(session).actorSince!;
       const next = apply(session, current, { type: "stay" }, started + 5_000);
@@ -226,7 +281,7 @@ describe("Flip 7: Vengeance online adapter", () => {
     });
 
     it("advance() does nothing without presence, or when the actor was seen recently", () => {
-      const session = newSession();
+      const session = withHands(newSession());
       const now = pub(session).actorSince! + OFFLINE_TURN_MS + 1;
       expect(flip7VengeanceOnline.advance!(session, now)).toBeNull();
       const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
@@ -234,7 +289,7 @@ describe("Flip 7: Vengeance online adapter", () => {
     });
 
     it("auto-stays an offline player's own turn instead of stalling the room", () => {
-      const session = newSession();
+      const session = withHands(newSession());
       const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
       const started = pub(session).actorSince!;
       const now = started + OFFLINE_TURN_MS;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Card, Flip7Phase, Flip7PublicState } from "@/games/flip-7-vengeance/contract";
+import type { Card, CardMove, Flip7Phase, Flip7PublicState } from "@/games/flip-7-vengeance/contract";
 import { isFlip7 } from "@/games/flip-7-vengeance/rules";
 import { sfx, type SfxKey } from "@/games/flip-7-vengeance/ui/sfx";
 
@@ -37,6 +37,18 @@ function actingPlayerId(pub: Flip7PublicState): string | null {
   return pub.players[pub.currentPlayerIndex]?.id ?? null;
 }
 
+/** The sounds of the cards themselves, as they leave (`landed` false) and as they arrive; one of each per moment. */
+export function moveCues(moves: readonly CardMove[], landed: boolean): SfxKey[] {
+  const keys = new Set<SfxKey>();
+  for (const { card, from, to } of moves) {
+    if (!landed && from === "deck") keys.add("draw");
+    // A Modifier or Action card played from one row onto another (or back onto its own).
+    else if (!landed && to !== "discard" && card.kind !== "NUMBER") keys.add("play");
+    if (landed && to !== "discard" && card.kind === "NUMBER" && card.special === "UNLUCKY_7") keys.add("unlucky7");
+  }
+  return [...keys];
+}
+
 /** Which sounds a change in the public table deserves on this screen (pure, so it can be tested). */
 export function soundsFor(before: Flip7PublicState, after: Flip7PublicState, options: SoundOptions): Cue[] {
   const table = isTableSpeaker(options);
@@ -49,17 +61,10 @@ export function soundsFor(before: Flip7PublicState, after: Flip7PublicState, opt
 
   if (seqChanged && table) {
     switch (action!.kind) {
-      case "HIT":
-        cues.push({ key: "draw", delay: 0 });
-        if (action!.card?.kind === "NUMBER" && action!.card.special === "UNLUCKY_7") cues.push({ key: "unlucky7", delay: 250 });
-        break;
       case "STAY":
         cues.push({ key: "stay", delay: 0 });
         break;
-      case "MODIFIER":
       case "DISCARD":
-      case "JUST_ONE_MORE":
-      case "FLIP_FOUR":
         cues.push({ key: "play", delay: 0 });
         break;
       case "STEAL":
@@ -71,17 +76,19 @@ export function soundsFor(before: Flip7PublicState, after: Flip7PublicState, opt
         // The Flip 7 fanfare already played when the 7th card landed; Brutal Mode's -15 choice only adds the strike.
         if (action!.targetPlayerId) cues.push({ key: "brutal-strike", delay: 0 });
         break;
-      case "NEW_ROUND":
+      // Draws, and cards played onto a row, sound as they move (`moveCues`).
+      default:
         break;
     }
   }
 
-  if (seqChanged && table) {
+  // By the row, not by `lastAction`: a bust turns the row before the screen announces what happened.
+  if (table) {
     for (const player of after.players) {
       const was = before.players.find((candidate) => candidate.id === player.id);
       if (!was) continue;
-      if (player.status === "BUST" && was.status !== "BUST") cues.push({ key: "bust", delay: 350 });
-      if (isFlip7(numberCardsOf(player)) && !isFlip7(numberCardsOf(was))) cues.push({ key: "flip7", delay: 300 });
+      if (player.status === "BUST" && was.status !== "BUST") cues.push({ key: "bust", delay: 0 });
+      if (isFlip7(numberCardsOf(player)) && !isFlip7(numberCardsOf(was))) cues.push({ key: "flip7", delay: 0 });
     }
   }
 

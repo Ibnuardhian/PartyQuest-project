@@ -40,6 +40,8 @@ export interface GameModule {
    * shows a picker and tints each member's avatar with it.
    */
   memberColorOptions?: ReadonlyArray<{ key: string; label: string; hex: string }>;
+  /** Called in the lobby, so the game's fonts and sounds are on the device before the first round. */
+  preload?(): void;
   /** Human-readable room settings for the lobby. */
   describeRoomSettings?(settings: unknown): Array<{ label: string; value: string }>;
 }

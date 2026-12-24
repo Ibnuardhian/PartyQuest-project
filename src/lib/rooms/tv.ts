@@ -56,6 +56,13 @@ export async function verifyTvToken(token: string | undefined, roomId: string) {
   return Boolean(row);
 }
 
+/** Whether a TV token belongs to the room, without refreshing presence (only the /tv data route does that). */
+export async function isTvPaired(token: string | undefined, roomId: string) {
+  if (!isTvTokenShape(token)) return false;
+  const row = await queryOne("select 1 from room_tv_screens where token_hash = $1 and room_id = $2", [hashTvToken(token), roomId]);
+  return Boolean(row);
+}
+
 export async function isTvConnected(roomId: string) {
   const row = await queryOne<{ connected: boolean }>(
     `select exists (select 1 from room_tv_screens where room_id = $1 and last_seen_at > now() - make_interval(secs => ${TV_PRESENCE_SECONDS})) as connected`,

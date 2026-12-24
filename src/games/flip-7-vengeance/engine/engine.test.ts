@@ -19,6 +19,12 @@ const num = (value: number, special: "ZERO" | "UNLUCKY_7" | "LUCKY_13" | null = 
 const numWith = (value: number, special: "ZERO" | "UNLUCKY_7" | "LUCKY_13"): Card => ({ kind: "NUMBER", id: `n${value}-${Math.random()}`, value, special });
 const modifier = (effect: "-2" | "-4" | "-6" | "-8" | "-10" | "DIV_2"): Card => ({ kind: "MODIFIER", id: `m-${Math.random()}`, effect });
 
+/** STAY needs a number card in the row. */
+function withHands(state: Flip7EngineState): Flip7EngineState {
+  const hands = state.public.players.map((player, index) => ({ ...player, numberCards: [{ kind: "NUMBER" as const, id: `hand-${index}`, value: index + 1, special: null }] }));
+  return { ...state, public: { ...state.public, players: hands } };
+}
+
 describe("createGame", () => {
   it("seats every player ACTIVE at 0 total and deals the full 108-card deck into the draw pile", () => {
     const state = createGame(players);
@@ -98,7 +104,7 @@ describe("hit", () => {
   });
 
   it("ends the round once every player is STAY or BUST", () => {
-    let state = createGame(players);
+    let state = withHands(createGame(players));
     state = stay(state, "p1");
     state = stay(state, "p2");
     expect(state.public.phase).toBe("ROUND_OVER");
@@ -107,7 +113,7 @@ describe("hit", () => {
 
 describe("startNextRound", () => {
   it("resets every row and status but keeps the totals, opening with the previous round's top scorer", () => {
-    let state = createGame(players);
+    let state = withHands(createGame(players));
     state = stay(state, "p1");
     state = stay(state, "p2");
     expect(state.public.phase).toBe("ROUND_OVER");

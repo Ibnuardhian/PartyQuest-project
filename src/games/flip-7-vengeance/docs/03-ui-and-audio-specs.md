@@ -11,9 +11,9 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 
 **Layar HP (100dvh pure controller):**
 - Header status: nama pemain, status giliran, skor saat ini (`Total / Target`).
-- Personal Mini-Card Strip: kartu milik pemain sendiri di ronde berjalan, skor ronde sementara, peringatan bila memegang The Zero atau Lucky 13.
+- Satu baris per pemain (menggantikan "Personal Mini-Card Strip" di PRD, 24 Desember 2026): nama, status, skor berjalan, kartu; baris sendiri berlabel "KAMU" dan memuat peringatan The Zero atau Lucky 13. Saat TV tersambung hanya baris sendiri yang tampil.
 - Zona aksi utama:
-  - Tombol HIT dan STAY saat giliran aktif (STAY terkunci/disabled bila memegang The Zero).
+  - Tombol HIT dan STAY menempel di bawah layar (STAY terkunci bila memegang The Zero atau belum punya kartu angka).
   - Daftar tombol pemilih pemain target saat kartu Action/Negative Modifier aktif.
   - Pemilih kartu spesifik milik target untuk Steal/Swap/Discard (label `[RISIKO BUST]` bila kartu itu kembar dengan kartu milik pemain).
   - Pilihan `+15 Poin Sendiri` vs `-15 Poin Lawan` saat memicu Flip 7 di Brutal Mode.
@@ -45,13 +45,22 @@ Satu komponen `ui/card-face.tsx` (`CardFace`, `CardBack`) dengan gaya di `ui/car
 
 `/games/flip-7-vengeance` adalah landing page retro arcade dengan palet tetap krem/navy (tidak mengikuti tema terang/gelap situs): hero, panel buat/gabung room, inti permainan, kartu aksi, galeri contoh kartu, cara main, ajakan, footer. Teks dan contoh kartu ada di `ui/landing-content.ts` (harus sesuai `rules.ts`), gaya di `ui/landing.css`. Link toko belum ada, jadi "GET THE GAME" tampil sebagai placeholder.
 
+### 2d. Kartu bergerak, BUST, dan waktu yang sama di semua layar (24 Desember 2026)
+
+- Deck (sisa kartu) dan tumpukan buangan terlihat di HP dan TV. Kartu terbang tertutup dari deck ke baris penerima; antar baris untuk Steal dan Swap; ke buangan untuk Discard dan Unlucky 7. HP di samping TV tidak menampilkan baris lain, jadi kartu dari atau ke pemain lain masuk dan keluar lewat tepi atas.
+- Selama kartu di udara, layar menampilkan meja sebelumnya; tombol dan pilihan menunggu sampai layar menyusul.
+- BUST: kartu terbang lalu terbuka di baris, kartu kembarnya disorot ("Angka n kembar!") selama 1,5 detik, baris menutup dengan stempel BUST dan suara, baru skor turun. Sama untuk BUST dari Flip Four, Just One More, Steal, Swap, dan BUST yang mengakhiri ronde. Dengan `prefers-reduced-motion` urutannya tetap, tanpa terbang dan balik.
+- Setiap kejadian punya waktu mulai bersama 300 ms ke depan (`startAt`); tiap layar mengoreksi jamnya dengan `serverNow`. Layar yang baru tahu lebih dari 250 ms setelahnya memutar dari saat itu; yang terlambat lebih dari 2 detik setelah selesai langsung menampilkan meja.
+- Lobi memuat suara dan font lebih dulu.
+- Durasi ada di `motion.ts` (dipakai server untuk HIT otomatis dan oleh layar); urutan gambar di `ui/staging.ts`.
+
 ## 3. Desain suara (disusun dari reuse nyata, bukan dari PRD)
 
 PRD menyebut "Audio & VO Dispatcher ... reuse penuh" tetapi tidak merinci event suara seperti PRD Nine Lives aslinya pernah lakukan. Karena Flip 7 tidak punya giliran malam bernarasi (beda dari Werewolf), kebutuhannya adalah **SFX pendek**, bukan narator TTS. Pola yang ditiru: `src/games/nine-lives/ui/sfx.ts` (satu `SfxEngine` per game, baca `sfx-pack.json` miliknya, fallback sintesis Web Audio saat berkas MP3 belum ada) dan `src/games/nine-lives/ui/table-sounds.ts` (pemetaan perubahan state publik → daftar `Cue` bersuara, dimainkan hanya di "meja" — TV atau HP Host tanpa TV).
 
 | Event Flip 7 | SFX | Sumber berkas |
 | --- | --- | --- |
-| HIT (kartu masuk baris pemain) | `draw` | `public/audio/flip-7-vengeance/sfx/draw.mp3` (sebelumnya disalin dari `card-draw.mp3` Nine Lives; sudah diganti dengan audio asli) |
+| Setiap kartu yang keluar dari deck (HIT, tarikan Action/Modifier, Flip Four) | `draw` | `public/audio/flip-7-vengeance/sfx/draw.mp3` (sebelumnya disalin dari `card-draw.mp3` Nine Lives; sudah diganti dengan audio asli) |
 | Kartu Action/Modifier dipasang ke meja | `play` | `public/audio/flip-7-vengeance/sfx/play.mp3` (sebelumnya disalin dari `card-play.mp3` Nine Lives; sudah diganti dengan audio asli) |
 | STAY | `stay` | `public/audio/flip-7-vengeance/sfx/stay.mp3` |
 | BUST | `bust` | `public/audio/flip-7-vengeance/sfx/bust.mp3` |
@@ -61,4 +70,4 @@ PRD menyebut "Audio & VO Dispatcher ... reuse penuh" tetapi tidak merinci event 
 | Giliran pemain / pilih target | `turn` | `public/audio/flip-7-vengeance/sfx/turn.mp3` |
 | Brutal Strike (`-15` ke lawan) | `brutal-strike` | `public/audio/flip-7-vengeance/sfx/brutal-strike.mp3` |
 
-Semua sembilan file di atas sudah digenerate dengan ElevenLabs Sound Effects lewat `sfx-pack.json` khusus Flip 7 (`src/games/flip-7-vengeance/sfx/sfx-pack.json`) dan skrip generator sendiri (`scripts/generate-flip-7-vengeance-sfx.mjs` → `npm run sfx:generate:flip7`, meniru pola `scripts/generate-nine-lives-sfx.mjs`, tidak dipanggil lintas game — setiap game tetap *self-contained* dengan skrip dan `package.json` key sendiri). File audionya sudah ada; `ui/sfx.ts`/`ui/table-sounds.ts` yang memutarnya masih pekerjaan Fase 3. Tidak ada VO/narator diperlukan untuk Flip 7.
+Semua sembilan file di atas sudah digenerate dengan ElevenLabs Sound Effects lewat `sfx-pack.json` khusus Flip 7 (`src/games/flip-7-vengeance/sfx/sfx-pack.json`) dan skrip generator sendiri (`scripts/generate-flip-7-vengeance-sfx.mjs` → `npm run sfx:generate:flip7`, meniru pola `scripts/generate-nine-lives-sfx.mjs`, tidak dipanggil lintas game — setiap game tetap *self-contained* dengan skrip dan `package.json` key sendiri). `ui/sfx.ts` memutarnya; `ui/table-sounds.ts` membunyikan kartu saat bergerak (`moveCues`) dan perubahan meja (`soundsFor`). Tidak ada VO/narator diperlukan untuk Flip 7.

@@ -13,6 +13,7 @@ export const FLIP_7_BONUS = 15;
 /** Short rules text for the in-game "Aturan Singkat" sheet (docs/02, docs/05 task 2.2), reused by the phone UI. */
 export const QUICK_RULES = [
   "Giliran: HIT untuk menambah satu kartu angka, atau STAY untuk mengunci barismu ronde ini.",
+  "Kalau barismu belum punya kartu angka, HIT berjalan otomatis dan STAY belum bisa dipilih.",
   "Kartu angka kembar membuatmu BUST dan kehilangan skor ronde, kecuali Unlucky 7 (membersihkan barismu) dan Lucky 13 (boleh dua kali).",
   "The Zero mengunci skor ronde ke 0 dan melarang STAY; kamu wajib terus HIT sampai barismu berakhir dengan cara lain.",
   "Negative Modifier dan kartu Action (Just One More, Flip Four, Swap, Steal, Discard) langsung dieksekusi ke target saat ditarik.",
@@ -34,9 +35,9 @@ export function isFlip7(numberCards: readonly NumberCard[]): boolean {
   return numberCards.length >= 7;
 }
 
-/** The Zero also blocks STAY: a player holding it must keep hitting (docs/02 §1). */
+/** STAY needs a number card to lock in, and The Zero blocks it: otherwise the player must HIT (docs/02 §1-2). */
 export function canStay(numberCards: readonly NumberCard[]): boolean {
-  return !hasZeroLock(numberCards);
+  return numberCards.length > 0 && !hasZeroLock(numberCards);
 }
 
 function applyModifiers(subtotal: number, modifierEffects: readonly ModifierEffect[]): number {

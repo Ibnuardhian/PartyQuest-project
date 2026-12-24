@@ -213,6 +213,10 @@ describe("Brutal Mode (docs/02 §3)", () => {
     state = hit(state, "p2"); // p2 draws the Modifier; Brutal Mode allows targeting the BUST p1 too.
     expect(state.public.pendingAction?.type).toBe("MODIFIER");
     state = pickTargetPlayer(state, "p2", "p1");
+    // p2 drew only the Modifier so far, and STAY needs a number card: draw one first.
+    state = withDrawPile(state, [num(3)]);
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2");
     state = stay(state, "p2");
     expect(state.public.phase).toBe("ROUND_OVER");
     expect(state.public.players[0].roundScore).toBe(-4); // BUST base 0, minus the Modifier.
@@ -393,6 +397,8 @@ describe("Deferred queue stops once the round should already end ([F4], review f
     expect(state.public.players[0].numberCards).toHaveLength(7); // exactly 7, the second queued Steal never resolved
     expect(state.public.players[1].numberCards.map((c) => c.kind === "NUMBER" && c.value)).toEqual([8]); // p2 kept the 8
     expect(state.public.deferredQueue).toHaveLength(0); // the remaining queued Steal was discarded, not resolved
+    // ...and the public log shows it leaving for the discard pile.
+    expect(state.public.events!.at(-1)!.moves).toContainEqual(expect.objectContaining({ card: expect.objectContaining({ action: "STEAL" }), from: "p1", to: "discard" }));
     expect(state.public.pendingAction).toBeNull();
     expect(["ROUND_OVER", "GAME_OVER"]).toContain(state.public.phase); // the round ended right away
   });

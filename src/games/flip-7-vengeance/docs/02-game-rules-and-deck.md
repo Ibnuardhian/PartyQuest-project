@@ -27,6 +27,8 @@ Sumber: PRD §3 (deck) dan §4 (skor/mode), disalin apa adanya. Celah dan keputu
 4. **Kondisi akhir ronde.** Ronde berakhir seketika bila salah satu pemain mengumpulkan 7 kartu angka (Flip 7), atau seluruh pemain di meja sudah STAY atau BUST.
 5. `[F5]` **Interaksi Just One More dengan Action lain.** Action yang ditarik akibat Just One More dieksekusi penuh dulu (termasuk Flip Four 4 tarikan bila itu yang keluar); status target baru menjadi STAY setelah seluruh proses selesai, kecuali Bust/Flip 7/Zero terjadi di tengahnya.
 
+6. **Barisan tanpa kartu angka** (keputusan pengguna, 24 Desember 2026). STAY tidak bisa dipilih, dan HIT berjalan otomatis sekitar 1,2 detik setelah giliran mulai (menunggu animasi, termasuk tampilan BUST, selesai). Berlaku setiap kali barisan kosong dari kartu angka, termasuk setelah dicuri atau dibuang. Aturan pemain offline juga memakai HIT dalam keadaan ini.
+
 ## 3. Skor & mode permainan (PRD §4)
 
 Target kemenangan default **200 poin** (host memilih `150`/`200`/`250` di lobi). Pemenang ditentukan di akhir ronde saat minimal satu pemain mencapai atau melampaui target. Jika lebih dari satu pemain melewati target di ronde yang sama, pemain dengan total skor tertinggi menang (`[F2]` Sudden Death 1 ronde biasa jika seri, skor ronde itu saja yang menentukan).
