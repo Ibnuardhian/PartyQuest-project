@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Card, Flip7PublicState, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
-import { isFlip7, liveRoundScore } from "@/games/flip-7-vengeance/rules";
+import { isFlip7, scoreline } from "@/games/flip-7-vengeance/rules";
+import { TweenNumber } from "@/components/ui/tween-number";
 import { ACTION_LABEL, CardBack, CardFace, cardLabel } from "@/games/flip-7-vengeance/ui/card-face";
 
 export { ACTION_LABEL, cardLabel };
@@ -75,7 +76,7 @@ function PlayerTile({ pub, player }: { pub: Flip7PublicState; player: PlayerPubl
   const isTurn = pub.phase === "DRAWING" && pub.players[pub.currentPlayerIndex]?.id === player.id;
   const highlight = pendingHighlight(pub, player.id);
   const showRound = pub.phase !== "GAME_OVER";
-  const roundScore = pub.phase === "ROUND_OVER" || pub.phase === "GAME_OVER" ? player.roundScore : liveRoundScore(player, pub.brutalMode);
+  const score = scoreline(player, pub.phase, pub.brutalMode);
   return <li className={`f7v-tv-player is-${player.status.toLowerCase()}${isTurn ? " is-turn" : ""}${highlight ? ` is-${highlight}` : ""}`}>
     <div className="f7v-tv-player-head">
       <span className="f7v-tv-player-name">{player.name}</span>
@@ -89,8 +90,8 @@ function PlayerTile({ pub, player }: { pub: Flip7PublicState; player: PlayerPubl
       {player.status === "BUST" && <span className="f7c-stamp">BUST</span>}
     </div>
     <div className="f7v-tv-player-score">
-      <b>{player.totalScore}</b> total
-      {showRound && <small> &middot; ronde {roundScore >= 0 ? "+" : ""}{roundScore}</small>}
+      <b><TweenNumber value={score.total} /></b>
+      {showRound && <small> &middot; {score.round >= 0 ? "+" : ""}{score.round} ronde ini</small>}
     </div>
     {isTurn && <span className="f7v-tv-turn-badge">GILIRANMU</span>}
     {highlight === "actor" && !isTurn && <span className="f7v-tv-turn-badge">MEMILIH</span>}

@@ -6,13 +6,13 @@
  * drawn (attached) on top of the fixed round ÷2 step, so e.g. `[DIV_2, -4]` and `[-4, DIV_2]` score differently.
  */
 
-import type { Card, ModifierEffect, NumberCard, PendingActionType, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
+import type { Card, Flip7Phase, ModifierEffect, NumberCard, PendingActionType, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
 
 export const FLIP_7_BONUS = 15;
 
 /** Short rules text for the in-game "Aturan Singkat" sheet (docs/02, docs/05 task 2.2), reused by the phone UI. */
 export const QUICK_RULES = [
-  "Giliran: Tarik Kartu (HIT) untuk menambah satu kartu angka, atau STAY untuk mengunci barismu ronde ini.",
+  "Giliran: HIT untuk menambah satu kartu angka, atau STAY untuk mengunci barismu ronde ini.",
   "Kartu angka kembar membuatmu BUST dan kehilangan skor ronde, kecuali Unlucky 7 (membersihkan barismu) dan Lucky 13 (boleh dua kali).",
   "The Zero mengunci skor ronde ke 0 dan melarang STAY; kamu wajib terus HIT sampai barismu berakhir dengan cara lain.",
   "Negative Modifier dan kartu Action (Just One More, Flip Four, Swap, Steal, Discard) langsung dieksekusi ke target saat ditarik.",
@@ -114,4 +114,12 @@ export function validActionTargets(players: readonly PlayerPublicState[], type: 
   if (type === "SWAP") return nonBust.filter((player) => player.numberCards.length > 0).map((player) => player.id);
   if (type === "DISCARD") return nonBust.filter((player) => player.numberCards.length + player.modifiers.length > 0).map((player) => player.id);
   return nonBust.map((player) => player.id);
+}
+
+/** What a player's row shows: banked total plus the round still on the table (it drops back on a BUST). */
+export function scoreline(player: Pick<PlayerPublicState, "numberCards" | "modifiers" | "status" | "roundScore" | "totalScore">, phase: Flip7Phase, brutalMode: boolean) {
+  // Once the round is over, `totalScore` already includes it.
+  if (phase === "ROUND_OVER" || phase === "GAME_OVER") return { total: player.totalScore, round: player.roundScore };
+  const round = liveRoundScore(player, brutalMode);
+  return { total: player.totalScore + round, round };
 }

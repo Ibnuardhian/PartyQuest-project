@@ -4,7 +4,7 @@ import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme
 import { cardBackground } from "@/games/nine-lives/ui/card-face";
 import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/games/nine-lives/ui/clock";
 import { BurstIcon, CardsIcon, chipText, CrownIcon, PlusIcon, TrophyIcon } from "@/games/nine-lives/ui/phone-parts";
-import { TweenNumber } from "@/games/nine-lives/ui/fx";
+import { TweenNumber } from "@/components/ui/tween-number";
 import { turnRoleIds } from "@/games/nine-lives/ui/turn-flow";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";

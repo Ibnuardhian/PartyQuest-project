@@ -1,5 +1,6 @@
 "use client";
 
+import "./card-face.css";
 import "./flip-7-vengeance.css";
 import { TvPairScreen } from "@/components/tv/tv-pair-screen";
 import { FLIP_7_VENGEANCE_TV_PATH } from "@/games/flip-7-vengeance/paths";
