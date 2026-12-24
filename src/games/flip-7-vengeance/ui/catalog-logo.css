@@ -1,0 +1,2 @@
+/* The Flip 7 logo card, standing in for the "7" in the catalog banner's fan. Same footprint as a mini card (44x62). */
+.f7v-catalog-logo { z-index: 1; width: 42px; height: 62px; filter: drop-shadow(1.5px 1.5px 0 #0B1730); }

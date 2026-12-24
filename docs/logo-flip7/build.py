@@ -83,7 +83,103 @@ def lockup(symbol):
     return flip + sub + f'<g transform="translate({x:.1f} 4) scale(.97)">{symbol}</g>', int(x + 250)
 
 
-for key, symbol, name in [("a", A, "Sudut Terbalik"), ("b", B, "Tujuh Kembar"), ("c", C, "Tebasan")]:
+for key, symbol, name in [("a", A, "Sudut Terlipat"), ("b", B, "Tujuh Kembar"), ("c", C, "Tebasan")]:
     (OUT / f"{key}-symbol.svg").write_text(svg(256, symbol, f"Flip 7: {name}"), encoding="utf-8")
     body, width = lockup(symbol)
     (OUT / f"{key}-lockup.svg").write_text(svg(width, body, f"Flip 7: Vengeance, {name}"), encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Production kit for the chosen concept, A "Sudut Terlipat". Masters go to kit/, served copies to
+# public/icons/flip-7-vengeance/. Colours are the landing page palette (landing.css).
+NAVY, CREAM, YELLOW, CORAL = "#172B50", "#FFF2D5", "#FFD447", "#F06452"
+KIT = OUT / "kit"
+PUBLIC = OUT.parent.parent / "public" / "icons" / "flip-7-vengeance"
+NAME = "Flip 7: Vengeance"
+
+CARD = card
+FLAP = poly([(152, 188), (204, 188), (152, 240)])
+
+
+def fill(d, colour, evenodd=False):
+    return path(d, evenodd).replace(INK, colour)
+
+
+def symbol(card_colour, flap_colour):
+    return fill(CARD, card_colour, True) + fill(FLAP, flap_colour)
+
+
+def brand_lockup(ink, flap_colour):
+    """The approved lockup, with the card's height matched to the two lines of lettering (y 34 to 234)."""
+    flip, flip_end = word("FLIP", 0, 34, 1.3, 10)
+    _, natural = word("VENGEANCE", 0, 0, 1, 9)
+    scale = flip_end / natural
+    sub, _ = word("VENGEANCE", 0, 186, scale, 9)
+    s = (186 + 100 * scale - 34) / 224
+    x = flip_end + 26
+    mark = f'<g transform="translate({x - 52 * s:.1f} {34 - 16 * s:.1f}) scale({s:.3f})">{symbol(ink, flap_colour)}</g>'
+    body = (flip + sub).replace(INK, ink) + mark
+    width, height = x + 152 * s, 100 * scale + 152
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 34 {width:.0f} {height:.0f}" '
+            f'width="{width:.0f}" height="{height:.0f}"><title>{NAME}</title>{body}</svg>\n')
+
+
+# The platform's tile: rounded, with the smaller bottom-left corner.
+TILE = "M56 0H200A56 56 0 0 1 256 56V200A56 56 0 0 1 200 256H18A18 18 0 0 1 0 238V56A56 56 0 0 1 56 0Z"
+
+
+def icon(scale, background=TILE):
+    """Large sizes: the master geometry, reversed on navy, centred on the card's own centre."""
+    mark = f'<g transform="translate({128 - 128 * scale:.1f} {128 - 128 * scale:.1f}) scale({scale})">{symbol(CREAM, YELLOW)}</g>'
+    return svg(256, fill(background, NAVY) + mark, NAME)
+
+
+# Small cut, drawn on a 16 px grid (1 px = 16 units) so the fold survives a browser tab: a 6 px notch, a 4 px flap and
+# a 1 px gap, a heavier 7, and no more card margin than it takes to separate the card from the tile.
+SMALL_CARD = ("M56 16H200A24 24 0 0 1 224 40V144H144V240H56A24 24 0 0 1 32 216V40A24 24 0 0 1 56 16Z"
+              + poly([(64, 48), (192, 48), (192, 80), (124, 192), (76, 192), (132, 88), (64, 88)]))
+SMALL_FLAP = poly([(160, 160), (224, 160), (160, 224)])
+SMALL = svg(256, fill(TILE, NAVY) + fill(SMALL_CARD, CREAM, True) + fill(SMALL_FLAP, YELLOW), NAME)
+FULL = "M0 0H256V256H0Z"
+
+
+def build_kit():
+    KIT.mkdir(exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    for key, card_colour, flap_colour in [("colour", NAVY, CORAL), ("reversed", CREAM, YELLOW),
+                                          ("black", "#000000", "#000000"), ("white", "#FFFFFF", "#FFFFFF")]:
+        (KIT / f"symbol-{key}.svg").write_text(svg(256, symbol(card_colour, flap_colour), NAME), encoding="utf-8")
+        (KIT / f"lockup-{key}.svg").write_text(brand_lockup(card_colour, flap_colour), encoding="utf-8")
+    (KIT / "icon-large.svg").write_text(icon(0.9), encoding="utf-8")
+    (KIT / "icon-apple.svg").write_text(icon(0.84, FULL), encoding="utf-8")
+    (KIT / "icon-maskable.svg").write_text(icon(0.72, FULL), encoding="utf-8")
+    (PUBLIC / "icon.svg").write_text(SMALL, encoding="utf-8")
+    (PUBLIC / "logo.svg").write_text(brand_lockup(NAVY, CORAL), encoding="utf-8")
+    (PUBLIC / "logo-card.svg").write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 16 152 224" width="152" height="224"><title>{NAME}</title>'
+        f'{fill("M72 16H184A20 20 0 0 1 204 36V180H144V240H72A20 20 0 0 1 52 220V36A20 20 0 0 1 72 16Z", CREAM)}'
+        f'{fill(poly([(80, 52), (176, 52), (176, 86), (136, 176), (98, 176), (137, 86), (80, 86)]), NAVY)}'
+        f'{fill(FLAP, CORAL)}</svg>\n', encoding="utf-8")
+
+
+def build_rasters():
+    """PNGs and favicon.ico. Needs the logo-design skill's renderer (headless Chrome)."""
+    import sys
+    import tempfile
+
+    sys.path.insert(0, str(Path.home() / ".claude" / "skills" / "logo-design" / "scripts"))
+    from render_png import render, write_ico
+
+    for source, name, size in [("icon-large", "icon-192", 192), ("icon-large", "icon-512", 512),
+                               ("icon-apple", "apple-touch-icon", 180), ("icon-maskable", "maskable-512", 512)]:
+        render(str(KIT / f"{source}.svg"), str(PUBLIC / f"{name}.png"), size, size)
+    with tempfile.TemporaryDirectory() as tmp:
+        pngs = []
+        for source, size in [(PUBLIC / "icon.svg", 16), (PUBLIC / "icon.svg", 32), (KIT / "icon-large.svg", 48)]:
+            pngs.append(str(Path(tmp) / f"{size}.png"))
+            render(str(source), pngs[-1], size, size)
+        write_ico(pngs, str(PUBLIC / "favicon.ico"))
+
+
+build_kit()
+build_rasters()

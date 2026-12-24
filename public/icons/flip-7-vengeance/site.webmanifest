@@ -4,8 +4,8 @@
   "start_url": "/games/flip-7-vengeance",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#dc2626",
-  "theme_color": "#dc2626",
+  "background_color": "#172B50",
+  "theme_color": "#172B50",
   "lang": "id",
   "icons": [
     {

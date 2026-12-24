@@ -1,6 +1,7 @@
 "use client";
 
 import "./flip-7-vengeance.css";
+import "./catalog-logo.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
 import type { Card } from "@/games/flip-7-vengeance/contract";
 import { FLIP_7_VENGEANCE_SETUP_PATH } from "@/games/flip-7-vengeance/paths";
@@ -8,7 +9,6 @@ import { CardFace } from "@/games/flip-7-vengeance/ui/card-face";
 
 const ART: Card[] = [
   { kind: "ACTION", id: "catalog-steal", action: "STEAL" },
-  { kind: "NUMBER", id: "catalog-7", value: 7, special: null },
   { kind: "NUMBER", id: "catalog-13", value: 13, special: "LUCKY_13" },
 ];
 
@@ -25,7 +25,12 @@ export function Flip7VengeanceCatalogCard() {
     accentColor="#F06452"
     accentInk="#0B1730"
     bannerClassName="f7v-catalog-banner"
-    artwork={<div className="f7v-catalog-art" aria-hidden="true">{ART.map((card) => <CardFace key={card.id} card={card} size="mini" tip={false} />)}</div>}
+    artwork={<div className="f7v-catalog-art" aria-hidden="true">
+      <CardFace card={ART[0]} size="mini" tip={false} />
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
+      <img className="f7v-catalog-logo" src="/icons/flip-7-vengeance/logo-card.svg" width={152} height={224} alt="" />
+      <CardFace card={ART[1]} size="mini" tip={false} />
+    </div>}
     action={{ label: "Pilih game", href: FLIP_7_VENGEANCE_SETUP_PATH }}
   />;
 }
