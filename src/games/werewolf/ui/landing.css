@@ -1,0 +1,48 @@
+/* Werewolf landing page: a village under the moon. Tokens and visuals only; the layout is the shared landing
+   skeleton. Every rule is under .ww-setup, so no night or in-game screen changes. */
+.ww-setup {
+  --lp-bg: #020617; --lp-alt: #0b1224; --lp-card: #020617; --lp-card-line: var(--ww-line); --lp-line: var(--ww-line);
+  --lp-heading: #e2e8f0; --lp-text: var(--ww-text); --lp-focus: var(--ww-accent-solid); --lp-display: Georgia, 'Times New Roman', serif; --lp-weight: 400;
+  --lp-dark: #000; --lp-dark-heading: #e2e8f0; --lp-dark-text: var(--ww-text); --lp-dark-line: var(--ww-line); --lp-dark-focus: var(--ww-accent-solid);
+}
+.ww-setup .lp-h1, .ww-setup .lp-h2 { color: var(--lp-heading); }
+.ww-setup .lp-h1 em { display: block; color: var(--game-accent); opacity: 1; }
+.ww-setup .lp-sticker, .ww-setup .lp-facts li, .ww-setup .lp-button.is-outline { border-color: var(--ww-accent); }
+.ww-setup .lp-room .gx-title { color: #e2e8f0; font-size: 28px; }
+.ww-setup .lp-room .gx-kicker { color: var(--ww-text); }
+.ww-setup .lp-room .ww-alert { font-size: 14px; }
+
+.ww-setup .ww-lp-village { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto; border-bottom: 1px solid var(--ww-line); }
+.ww-setup .ww-lp-halo { fill: #0ea5e914; }
+.ww-setup .ww-lp-moon { fill: #e2e8f0; }
+.ww-setup .ww-lp-stars { fill: var(--ww-text); }
+.ww-setup .ww-lp-roofs { fill: #1e293b; }
+.ww-setup .ww-lp-windows { fill: var(--game-accent); }
+.ww-setup .ww-lp-trees { fill: #000; stroke: #1e293b; stroke-width: 1.5; }
+
+.ww-setup .ww-lp-icon { fill: none; stroke: var(--game-accent); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.ww-setup .lp-steps li { font-size: 15px; }
+
+.ww-setup .ww-lp-night { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: center; }
+.ww-setup .ww-lp-night figure { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; }
+.ww-setup .ww-lp-phones { display: flex; gap: 16px; }
+.ww-setup .ww-lp-phones i { position: relative; width: 76px; height: 148px; border: 1px solid var(--ww-line); border-radius: 14px; background: #020617; }
+.ww-setup .ww-lp-phones i::after { content: ""; position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; box-shadow: inset -9px -3px 0 0 #1e293b; }
+.ww-setup .ww-lp-night figcaption { font-size: 13px; }
+.ww-setup .ww-lp-night ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ww-setup .ww-lp-night li { padding: 16px 0; border-top: 1px solid var(--ww-line); color: #cbd5e1; }
+.ww-setup .ww-lp-night li:last-child { border-bottom: 1px solid var(--ww-line); }
+
+.ww-setup .ww-lp-factions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.ww-setup .ww-lp-factions li { --rg: #22d3ee; display: flex; flex-direction: column; gap: 10px; padding: 24px; border: 1px solid color-mix(in srgb, var(--rg) 35%, transparent); border-radius: 18px; background: radial-gradient(ellipse at 50% 0, color-mix(in srgb, var(--rg) 14%, transparent), transparent 65%), #0b1224; }
+.ww-setup .ww-lp-factions li.is-evil { --rg: #fb7185; }
+.ww-setup .ww-lp-factions li.is-neutral { --rg: #fbbf24; }
+.ww-setup .ww-lp-factions p { margin: 0; }
+.ww-setup .ww-lp-count b { font: 400 56px/1 Georgia, serif; color: var(--rg); }
+.ww-setup .ww-lp-factions h3 { color: var(--rg); }
+.ww-setup .ww-lp-examples { font-size: 14px; }
+.ww-setup .ww-rg-trigger { align-self: flex-start; width: min(360px, 100%); min-height: 48px; }
+
+@media (max-width: 940px) {
+  .ww-setup .ww-lp-night, .ww-setup .ww-lp-factions { grid-template-columns: minmax(0, 1fr); }
+}

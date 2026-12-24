@@ -60,6 +60,10 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 - Validasi memakai `ValidationBanner` (hijau saat cocok, kuning dengan jumlah yang kurang/lebih); tombol utama nonaktif sampai valid.
 - Grid tile mengikuti lebar wadahnya (`auto-fill`, min 240 px), jadi satu kolom di ponsel dan di sidebar lobi yang sempit.
 
+## Halaman landing game (Nine Lives, Werewolf)
+
+- Kerangka bersama di `src/components/landing/`: nav ("MAIN ONLINE" selalu tampil, juga di ponsel), hero, form room + TV sebagai bagian kedua, tiga langkah, panel gelap, galeri/ringkasan, cara main, ajakan penutup, footer. Game mengisi token `--lp-*` dan visualnya sendiri di `ui/landing.css` (Nine Lives di bawah `.nl-setup`: angka 9 besar, meter batas berlabel "Ilustrasi", kartu yang bisa dibalik).
+
 ## Tema per game
 
 - Setiap game memiliki satu tema yang dipakai konsisten dari kartu katalog, halaman setup, lobi, hingga layar dalam game. Modul game menyediakan `themeClass` dan lobi platform menerapkannya; jangan menampilkan layar game dengan tema hijau platform.
@@ -67,7 +71,7 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 ## Werewolf
 
 - Tema "Dark Outline" (`src/games/werewolf/ui/werewolf.css`): siang dan lobi memakai navy `#020617` seperti kartu katalog, malam memakai hitam pekat `#000000`, garis tipis slate `#1E293B`, aksen cyan `#0EA5E9` pada opasitas rendah, teks `#94A3B8`/`#64748B`. Jangan memakai permukaan putih atau terang selama fase malam agar layar tidak menerangi wajah pemain.
-- Halaman setup Werewolf (`.ww-setup-card`): kartu terangkat `#0B1224` dengan sudut 16 px, input terisi `#060A15` dengan fokus cyan, satu tombol utama solid biru langit (`.ww-btn-primary`), tombol sekunder solid slate (`.ww-btn-secondary`, menyala cyan saat kode room lengkap), dan susunan flex dengan `gap` (bukan margin bertumpuk) agar teks dan tombol tidak pernah bertumpuk. Gaya terang ini hanya untuk setup; layar malam tetap redup.
+- Halaman setup Werewolf (`.ww-setup`, `ui/landing.css`): desa di bawah bulan (SVG sendiri), judul Georgia, kartu room `#0B1224`, ringkasan tiga kubu dari `roles.ts`, lalu dialog role. Semua selektornya di bawah `.ww-setup`; layar malam tidak disentuh.
 - Fase malam (`.ww-is-night`): header dan footer diredupkan; pemain hidup yang bukan giliran melihat mini-game Fake Tap, pemegang role aktif melihat panel `GILIRANMU` dengan fade 200 ms, pemain tereliminasi melihat tampilan pasif tanpa kontrol.
 - Kartu role memakai flip 3D yang dimatikan bila `prefers-reduced-motion`. Label kubu memakai badge berwarna (warga cyan, Werewolf merah, independen kuning) yang juga diberi teks, bukan warna saja.
 - Layar TV (`/games/werewolf/tv/<kode>`) memakai tipografi besar, grid pemain, dan bilah subtitle moderator di bawah; tidak pernah menampilkan role sebelum permainan selesai.

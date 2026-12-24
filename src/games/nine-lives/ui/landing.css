@@ -1,0 +1,82 @@
+/* Nine Lives landing page: a bright card table. Tokens and visuals only; the layout is the shared landing skeleton.
+   Every rule is under .nl-setup, so no in-game screen changes. */
+.nl-setup {
+  --lp-bg: transparent; --lp-alt: var(--nl-surface); --lp-card: var(--nl-surface); --lp-card-line: var(--nl-border); --lp-line: var(--nl-border-strong);
+  --lp-heading: var(--nl-text); --lp-text: var(--nl-text-muted); --lp-focus: #7c3aed; --lp-display: var(--nl-sans); --lp-weight: 900;
+  --lp-dark: var(--nl-text); --lp-dark-heading: #fff; --lp-dark-text: var(--nl-border-strong); --lp-dark-line: #ffffff33; --lp-dark-focus: #c4b5fd;
+  /* The room card is light; the UI kit defaults to dark slate. */
+  --gx-surface-1: var(--nl-surface); --gx-surface-2: var(--nl-canvas); --gx-control: var(--nl-canvas); --gx-control-hover: #f5f3ff; --gx-border: var(--nl-border); --gx-border-control: var(--nl-border-strong);
+  --gx-text: var(--nl-text); --gx-text-2: var(--nl-text); --gx-text-3: var(--nl-text-muted); --gx-text-4: var(--nl-text-muted);
+  --gx-tab-bg: #ede9fe; --gx-tab-ink: var(--nl-text-muted); --gx-tab-active-bg: #fff; --gx-tab-active-ink: #6d28d9;
+}
+.nl-setup .lp-h1 em { display: block; color: #7c3aed; }
+
+.nl-setup .lp-room { position: relative; overflow: hidden; padding-top: 32px; border-radius: 24px; box-shadow: var(--nl-shadow); }
+.nl-setup .lp-room::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, #7c3aed, #2563eb, #16a34a, #f59e0b, #ef4444); }
+.nl-setup .lp-room .gx-title { color: var(--nl-text); font: 800 26px/1.2 var(--nl-sans); }
+.nl-setup .lp-room .gx-kicker { color: #6d28d9; }
+.nl-setup .lp-room .gx-section-divided { border-top-color: var(--nl-border); }
+.nl-setup .lp-room .gx-button-secondary { border-color: #c4b5fd; background: #fff; color: #5b21b6; font-weight: 700; }
+.nl-setup .lp-room .gx-button-secondary:hover { background: #f5f3ff; }
+.nl-setup .lp-room .gx-button:disabled { opacity: .6; }
+.nl-setup .lp-room .nl-error { margin: 0; }
+
+/* Hero: the limit itself is the picture, in the game's five colors, with four real cards around it. */
+.nl-setup .nl-lp-nine { position: relative; height: 440px; isolation: isolate; }
+.nl-setup .nl-lp-nine > b { position: absolute; z-index: -1; inset: 0; display: grid; place-items: center; font: 900 420px/1 var(--nl-sans); background: linear-gradient(160deg, #7c3aed, #2563eb 30%, #16a34a 55%, #f59e0b 76%, #ef4444); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.nl-setup .nl-lp-nine > span { position: absolute; top: 50%; left: 50%; --x: 0px; --y: 0px; --tilt: 0deg; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) rotate(var(--tilt)); }
+.nl-setup .nl-lp-nine > span:nth-of-type(1) { --x: -168px; --y: -96px; --tilt: -13deg; }
+.nl-setup .nl-lp-nine > span:nth-of-type(2) { --x: 164px; --y: -112px; --tilt: 11deg; }
+.nl-setup .nl-lp-nine > span:nth-of-type(3) { --x: -146px; --y: 112px; --tilt: 8deg; }
+.nl-setup .nl-lp-nine > span:nth-of-type(4) { --x: 156px; --y: 100px; --tilt: -9deg; }
+
+.nl-setup .nl-lp-total { display: inline-flex; align-items: center; gap: 12px; padding: 8px 20px; border: 2px solid; border-radius: 999px; font-weight: 800; }
+.nl-setup .nl-lp-total b { font: 900 56px/1.1 var(--nl-sans); font-variant-numeric: tabular-nums; }
+.nl-setup .nl-lp-loot { display: inline-flex; align-items: center; }
+.nl-setup .nl-lp-loot i { width: 44px; height: 62px; margin-right: -20px; border: 3px solid #fff; border-radius: 8px; background: #7c3aed; box-shadow: 0 4px 10px #0f172a26; transform: rotate(-8deg); }
+.nl-setup .nl-lp-loot i:nth-of-type(2) { background: #2563eb; transform: rotate(-3deg); }
+.nl-setup .nl-lp-loot i:nth-of-type(3) { background: #16a34a; transform: rotate(3deg); }
+.nl-setup .nl-lp-loot i:nth-of-type(4) { background: #f59e0b; transform: rotate(8deg); }
+.nl-setup .nl-lp-loot b { margin-left: 36px; font: 900 40px/1 var(--nl-sans); color: var(--nl-text); }
+
+.nl-setup .nl-lp-specials { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.nl-setup .nl-lp-specials li { display: flex; align-items: flex-start; gap: 18px; padding: 18px; border: 1px solid var(--lp-line); border-radius: 18px; }
+.nl-setup .nl-lp-specials li > span { flex: none; }
+.nl-setup .nl-lp-specials li > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nl-setup .nl-lp-specials p { margin: 0; font-size: 15px; }
+/* The text follows "NAME: " in the rules, so it starts lowercase there. */
+.nl-setup .nl-lp-specials p::first-letter { text-transform: uppercase; }
+
+.nl-setup .nl-lp-meter { display: flex; flex-direction: column; gap: 12px; max-width: 720px; margin: 8px 0 0; }
+.nl-setup .nl-lp-meter figcaption { color: #fff; }
+.nl-setup .nl-lp-meter figcaption b { margin-right: 8px; padding: 3px 10px; border: 1px dashed var(--lp-line); border-radius: 6px; font-size: 13px; }
+.nl-setup .nl-lp-meter ol { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 0; list-style: none; }
+.nl-setup .nl-lp-meter li { display: grid; place-items: center; height: 44px; border-radius: 6px; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nl-setup .nl-lp-meter li:last-child { color: #fff; }
+.nl-setup .nl-lp-meter p { margin: 0; font-size: 14px; }
+
+.nl-setup .nl-lp-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 190px)); gap: 24px 16px; margin: 0; padding: 0; list-style: none; }
+.nl-setup .nl-lp-gallery li { display: grid; justify-items: center; }
+.nl-setup .nl-lp-flip { width: 150px; max-width: 100%; height: 214px; padding: 0; border: 0; border-radius: 14px; background: transparent; color: var(--nl-text); font-family: inherit; perspective: 800px; cursor: pointer; transition: translate .18s; }
+.nl-setup .nl-lp-flip:hover, .nl-setup .nl-lp-flip:focus-visible { translate: 0 -6px; }
+.nl-setup .nl-lp-flip-inner { display: grid; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .4s; }
+.nl-setup .nl-lp-flip.is-flipped .nl-lp-flip-inner { transform: rotateY(180deg); }
+.nl-setup .nl-lp-flip-front, .nl-setup .nl-lp-flip-back { grid-area: 1 / 1; display: grid; place-items: center; min-width: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.nl-setup .nl-lp-flip-back { align-content: center; gap: 8px; padding: 12px; border: 2px solid var(--nl-border-strong); border-radius: 14px; background: var(--nl-surface); box-shadow: var(--nl-shadow); font-size: 13px; line-height: 1.45; transform: rotateY(180deg); }
+.nl-setup .nl-lp-flip-back b { font-size: 16px; line-height: 1.25; }
+
+@media (max-width: 760px) {
+  .nl-setup .nl-lp-gallery { grid-template-columns: repeat(2, minmax(0, 190px)); justify-content: center; }
+}
+@media (max-width: 560px) {
+  .nl-setup .nl-lp-nine { height: 320px; }
+  .nl-setup .nl-lp-nine > b { font-size: 300px; }
+  .nl-setup .nl-lp-nine > span:nth-of-type(1) { --x: -104px; --y: -74px; }
+  .nl-setup .nl-lp-nine > span:nth-of-type(2) { --x: 102px; --y: -82px; }
+  .nl-setup .nl-lp-nine > span:nth-of-type(3) { --x: -96px; --y: 78px; }
+  .nl-setup .nl-lp-nine > span:nth-of-type(4) { --x: 100px; --y: 72px; }
+  .nl-setup .nl-lp-nine .nl-face { transform: scale(.72); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nl-setup .nl-lp-flip, .nl-setup .nl-lp-flip-inner { transition: none; }
+}

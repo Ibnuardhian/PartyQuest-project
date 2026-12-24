@@ -49,11 +49,6 @@ body:has(.werewolf-theme) { background-color: #020617; color: #94a3b8; }
 @media (max-width: 720px) { .ww-lines li:has(.ww-sample-buttons) { flex-direction: column; } }
 
 /* ---------- Classic game UI ---------- */
-.ww-setup { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(300px, .9fr); gap: clamp(28px, 6vw, 80px); align-items: start; width: min(1040px, 100%); margin: 48px auto 70px; }
-.ww-setup-copy { display: grid; gap: 14px; align-content: start; }
-.ww-setup-copy h1 { margin: 0; font-size: clamp(38px, 5.5vw, 62px); line-height: 1.02; }
-.ww-facts { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; color: var(--ww-muted); font-size: 12px; }
-.ww-facts li::before { content: "◦ "; color: var(--ww-accent-solid); }
 .ww-roster summary, .ww-mycard summary { cursor: pointer; color: var(--ww-text); font-size: 13px; }
 .ww-roster ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
 .ww-roster li { display: grid; gap: 2px; font-size: 12px; }
@@ -169,7 +164,7 @@ body:has(.ww-is-night) { background: #000; }
 .werewolf-theme .error-message { border: 1px solid #7f1d1d; background: #1c0a0a; color: #fca5a5; }
 .werewolf-theme .tv-code { color: #38bdf8; letter-spacing: .2em; }
 .werewolf-moon { position: absolute; right: 26px; top: 22px; width: 54px; height: 54px; border-radius: 50%; box-shadow: inset -12px -4px 0 0 #cbd5e1; opacity: .7; }
-@media (max-width: 760px) { .ww-setup { grid-template-columns: 1fr; align-content: start; margin-top: 28px; } .ww-timer { font-size: 24px; } }
+@media (max-width: 760px) { .ww-timer { font-size: 24px; } }
 
 /* TV lobby join QR: large enough to scan from the sofa. */
 .werewolf-theme .qr-code figcaption { color: var(--ww-text); }
@@ -203,14 +198,6 @@ body:has(.ww-is-night) { background: #000; }
 .ww-final-card { max-width: 220px; margin: 0; }
 .ww-role-list li.is-winner { border-color: var(--ww-accent-solid); background: #0ea5e914; }
 .ww-role-list li.is-winner strong { color: #e2e8f0; }
-
-/* ---------- Setup / landing ----------
-   Card, inputs, buttons, steppers, and sliders come from the platform UI kit
-   (src/components/ui/game-ui.css) driven by --game-accent; only the hero copy is styled here. */
-.ww-setup-lead { margin: 0; max-width: 560px; color: #cbd5e1; font-size: 14px; line-height: 1.7; }
-.ww-setup .ww-facts { color: #94a3b8; }
-
-
 
 /* Catalog banner motif: midnight sky with a crescent moon (inside the unified card). */
 .ww-catalog-banner { background: radial-gradient(circle at 78% 28%, #0f2a44 0, transparent 42%), radial-gradient(circle at 75% 30%, #0f172a 0, #020617 64%); }
@@ -326,7 +313,6 @@ body:has(.ww-is-night) { background: #000; }
   .ww-rg-card.is-expanded .ww-rg-text { margin: auto 0; font-size: 18px; line-height: 1.7; color: #f1f5f9; }
   .ww-rg-card.is-expanded .ww-rg-foot { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
 }
-
 
 /* Werewolf end screen: victory banner and readable three-card summary. */
 .ww-game-over { display: grid; gap: 16px; }

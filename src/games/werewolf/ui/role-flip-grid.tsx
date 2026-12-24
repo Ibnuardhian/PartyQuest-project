@@ -59,10 +59,10 @@ const CARDS: CardData[] = [
 ];
 
 /** Cards are grouped by side so players can compare each team's roles at a glance. */
-const SIDES: Array<{ tone: Tone; title: string; note: string }> = [
-  { tone: "good", title: "Warga", note: "Tim desa: temukan dan eksekusi semua Werewolf" },
-  { tone: "evil", title: "Jahat", note: "Tim Werewolf: musnahkan warga desa" },
-  { tone: "neutral", title: "Netral", note: "Punya tujuan menang sendiri" },
+export const SIDES: Array<{ tone: Tone; alignment: Alignment; title: string; note: string }> = [
+  { tone: "good", alignment: "VILLAGER", title: "Warga", note: "Tim desa: temukan dan eksekusi semua Werewolf" },
+  { tone: "evil", alignment: "WEREWOLF", title: "Jahat", note: "Tim Werewolf: musnahkan warga desa" },
+  { tone: "neutral", alignment: "INDEPENDENT", title: "Netral", note: "Punya tujuan menang sendiri" },
 ];
 
 function RoleCard({ card, flipped, expanded, onToggle }: { card: CardData; flipped: boolean; expanded: boolean; onToggle: () => void }) {
