@@ -31,7 +31,7 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 Satu komponen `ui/card-face.tsx` (`CardFace`, `CardBack`) dengan gaya di `ui/card-face.css`, dipakai TV dan HP.
 
 - Token: krem `#FFF2D5`/`#F5EBD0`, navy `#1D3576`, emas `#F2C94C`. Angka memakai Barlow Condensed ExtraBold (`public/fonts/`, lisensi OFL).
-- Angka biasa: warna risiko hanya di strip sudut (1-4 teal `#20B9C5`, 5-9 kuning `#FFD447`, 10-13 coral `#F06452`).
+- Angka biasa: satu warna per angka mengikuti dek cetak, dipakai pada angka, ikon, dan strip sudut (1 abu kecokelatan `#8C8272`, 2 hijau zaitun `#A9B81C`, 3 merah muda tua `#D6336C`, 4 teal `#16A3B5`, 5 hijau `#249A48`, 6 ungu `#8B3FA6`, 7 bata `#C9705F`, 8 hijau muda `#74B32E`, 9 oranye `#EC7A1C`, 10 merah `#D62F2B`, 11 biru `#3560BC`, 12 abu biru `#66708A`, 13 cokelat `#8A5A2B`). Tingkat risiko tetap terbaca dari jumlah garis ikon (1-4 satu, 5-9 dua, 10-13 tiga).
 - The Zero dan Lucky 13: krem, bingkai emas, angka bergaris pelangi (ikon gembok / bintang). Unlucky 7: abu-abu penuh.
 - Modifier: merah `#EE5B49`, teks krem berbingkai navy; `÷2` bergaris diagonal.
 - Action: warna solid per aksi, pita krem, satu ikon (Swap lime, Just One More cyan, Steal oranye, Discard lavender, Flip Four kuning).

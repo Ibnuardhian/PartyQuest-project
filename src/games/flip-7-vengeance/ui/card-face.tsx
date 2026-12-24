@@ -93,7 +93,7 @@ export function CardFace({ card, size, tip = true, focusable = true, mark }: { c
     else if (card.special === "LUCKY_13") { tone = "is-rainbow is-lucky"; icon = NUMBER_ICON.LUCKY_13; ribbons = ["LUCKY"]; }
     else {
       const tier = card.value <= 4 ? 1 : card.value <= 9 ? 2 : 3;
-      tone = `is-number is-tier-${["low", "mid", "high"][tier - 1]}`;
+      tone = `is-number n-${card.value}`;
       icon = tierIcon(tier);
     }
   } else if (card.kind === "MODIFIER") {

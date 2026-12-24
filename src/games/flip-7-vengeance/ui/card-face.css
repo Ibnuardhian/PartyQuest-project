@@ -19,9 +19,14 @@
 .f7c-symbol { width: calc(var(--w) * .32); height: calc(var(--w) * .32); }
 .f7c-art { position: absolute; top: 26%; left: 35%; right: 0; font-size: calc(var(--w) * .52); }
 
-.is-tier-low .f7c-key { background: #20B9C5; }
-.is-tier-mid .f7c-key { background: #FFD447; }
-.is-tier-high .f7c-key { background: #F06452; }
+/* Plain numbers: one colour per value, as on the printed deck; the bars still mark the risk tier without colour. */
+.f7c.n-1 { --num: #8C8272; }.f7c.n-2 { --num: #A9B81C; }.f7c.n-3 { --num: #D6336C; }.f7c.n-4 { --num: #16A3B5; }
+.f7c.n-5 { --num: #249A48; }.f7c.n-6 { --num: #8B3FA6; }.f7c.n-7 { --num: #C9705F; }.f7c.n-8 { --num: #74B32E; }
+.f7c.n-9 { --num: #EC7A1C; }.f7c.n-10 { --num: #D62F2B; }.f7c.n-11 { --num: #3560BC; }.f7c.n-12 { --num: #66708A; }
+.f7c.n-13 { --num: #8A5A2B; }
+.f7c.is-number .f7c-key { background: color-mix(in srgb, var(--num) 16%, #FFF2D5); }
+.f7c.is-number .f7c-art, .f7c.is-number .f7c-key b { color: var(--num); text-shadow: -1px -1px 0 #1D3576, 1px -1px 0 #1D3576, -1px 1px 0 #1D3576, 1px 1px 0 #1D3576; }
+.f7c.is-number .f7c-icon { stroke: var(--num); }
 
 .f7c.is-rainbow { background: #F5EBD0; box-shadow: inset 0 0 0 calc(var(--bw) * 1.6) #F2C94C, var(--sh) var(--sh) 0 #1D357699; }
 .is-rainbow .f7c-key { top: calc(var(--bw) * 1.6); left: calc(var(--bw) * .8); }
@@ -60,11 +65,8 @@
 .f7c-mini .f7c-icon { width: 12px; height: 12px; }
 .f7c-mini .f7c-art { display: none; }
 .f7c-mini .f7c-ribbons { display: none; }
-/* Mini numbers keep the risk colour to a top strip, never a solid card. */
-.f7c-mini.is-tier-low { --tier: #20B9C5; }
-.f7c-mini.is-tier-mid { --tier: #FFD447; }
-.f7c-mini.is-tier-high { --tier: #F06452; }
-.f7c-mini[class*="is-tier"] .f7c-key { padding-top: 10px; background: linear-gradient(var(--tier) 0 14px, transparent 14px); }
+/* Mini numbers keep their colour to a top strip and the digit, never a solid card. */
+.f7c-mini.is-number .f7c-key { padding-top: 10px; background: linear-gradient(var(--num) 0 14px, transparent 14px); }
 .f7c-mini.is-action .f7c-key { bottom: 40%; }
 .f7c-mini.is-action .f7c-symbol { width: 30px; height: 30px; }
 .f7c-mini.is-action .f7c-ribbons { display: flex; left: 0; right: 0; bottom: 3px; transform: none; }
