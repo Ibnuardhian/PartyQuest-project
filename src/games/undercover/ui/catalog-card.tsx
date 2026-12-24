@@ -31,7 +31,11 @@ export function UndercoverCatalogCard() {
     accentColor={UNDERCOVER_ACCENT.color}
     accentInk={UNDERCOVER_ACCENT.ink}
     bannerClassName="uc-catalog-banner"
-    artwork={<><span className="uc-catalog-rings" /><span className="uc-catalog-file">FILE NO. 001</span></>}
+    artwork={<>
+      <span className="uc-catalog-rings" /><span className="uc-catalog-file">FILE NO. 001</span>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
+      <img className="uc-catalog-logo" src="/icons/undercover/logo-dark.svg" width={542} height={214} alt="" />
+    </>}
     action={{ label: savedSession ? "Lanjutkan permainan" : "Pilih game", onClick: () => router.push(savedSession ? `${LOCAL_GAME_PATH}#${savedSession.hash}` : UNDERCOVER_SETUP_PATH) }}
     secondaryAction={savedSession ? { label: "Mulai permainan baru", href: UNDERCOVER_SETUP_PATH } : undefined}
   />;

@@ -45,12 +45,12 @@ describe("Just One More (docs/02 §1 Action, [F5])", () => {
     expect(state.public.phase).toBe("DRAWING");
   });
 
-  it("does not force STAY when the forced draw is The Zero ([F5] exception)", () => {
+  it("forces STAY even when the forced draw is The Zero, locking the round at 0", () => {
     let state = createGame(players);
     state = withDrawPile(state, [action("JUST_ONE_MORE"), num(0, "ZERO")]);
     state = hit(state, "p1");
     state = pickTargetPlayer(state, "p1", "p2");
-    expect(state.public.players[1].status).toBe("ACTIVE");
+    expect(state.public.players[1].status).toBe("STAY");
     expect(state.public.players[1].numberCards[0].kind === "NUMBER" && state.public.players[1].numberCards[0].special).toBe("ZERO");
   });
 
@@ -118,7 +118,7 @@ describe("Flip Four (docs/02 §1 Action, [F4])", () => {
     state = hit(state, "p1");
     state = pickTargetPlayer(state, "p1", "p2");
     expect(state.public.players[1].numberCards).toHaveLength(4);
-    expect(state.public.discardPileCount).toBe(0);
+    expect(state.public.discardPileCount).toBe(1); // the played Flip Four card
     expect(state.public.drawPileCount).toBe(0);
   });
 
@@ -213,6 +213,10 @@ describe("Brutal Mode (docs/02 §3)", () => {
     state = hit(state, "p2"); // p2 draws the Modifier; Brutal Mode allows targeting the BUST p1 too.
     expect(state.public.pendingAction?.type).toBe("MODIFIER");
     state = pickTargetPlayer(state, "p2", "p1");
+    // p2 drew only the Modifier so far, and STAY needs a number card: draw one first.
+    state = withDrawPile(state, [num(3)]);
+    state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
+    state = hit(state, "p2");
     state = stay(state, "p2");
     expect(state.public.phase).toBe("ROUND_OVER");
     expect(state.public.players[0].roundScore).toBe(-4); // BUST base 0, minus the Modifier.
@@ -393,6 +397,8 @@ describe("Deferred queue stops once the round should already end ([F4], review f
     expect(state.public.players[0].numberCards).toHaveLength(7); // exactly 7, the second queued Steal never resolved
     expect(state.public.players[1].numberCards.map((c) => c.kind === "NUMBER" && c.value)).toEqual([8]); // p2 kept the 8
     expect(state.public.deferredQueue).toHaveLength(0); // the remaining queued Steal was discarded, not resolved
+    // ...and the public log shows it leaving for the discard pile.
+    expect(state.public.events!.at(-1)!.moves).toContainEqual(expect.objectContaining({ card: expect.objectContaining({ action: "STEAL" }), from: "p1", to: "discard" }));
     expect(state.public.pendingAction).toBeNull();
     expect(["ROUND_OVER", "GAME_OVER"]).toContain(state.public.phase); // the round ended right away
   });
@@ -469,5 +475,30 @@ describe("randomSeatOrder", () => {
     const seated = randomSeatOrder(input);
     expect(seated.map((p) => p.id).sort()).toEqual(["p1", "p2", "p3"]);
     expect(input).toEqual(snapshot);
+  });
+});
+
+describe("Just One More always ends in STAY, even on a row with no number card", () => {
+  const forcedDraw = (cards: Card[]) => {
+    let state = withDrawPile(createGame(players), [action("JUST_ONE_MORE"), ...cards]);
+    state = hit(state, "p1");
+    return pickTargetPlayer(state, "p1", "p2");
+  };
+
+  it("keeps a drawn Modifier in the target's area, without a Bust", () => {
+    let state = forcedDraw([modifier("-4")]);
+    state = pickTargetPlayer(state, "p2", "p2");
+    const target = state.public.players[1];
+    expect(target.modifiers).toHaveLength(1);
+    expect(target.numberCards).toHaveLength(0);
+    expect(target.status).toBe("STAY");
+    expect(state.public.players[state.public.currentPlayerIndex].id).toBe("p1"); // p2 gets no further turn
+  });
+
+  it.each(["STEAL", "SWAP", "DISCARD"] as const)("discards a drawn %s that has no target, then applies STAY", (kind) => {
+    const state = forcedDraw([action(kind)]);
+    expect(state.public.pendingAction).toBeNull();
+    expect(state.discardPile.filter((card) => card.kind === "ACTION")).toHaveLength(2); // Just One More and the drawn one
+    expect(state.public.players[1].status).toBe("STAY");
   });
 });

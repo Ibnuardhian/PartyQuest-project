@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Card, Flip7PublicState } from "@/games/flip-7-vengeance/contract";
 import { resetCardIds } from "@/games/flip-7-vengeance/deck";
 import { chooseFlip7Bonus, createGame, hit, pickTargetCard, stay, type Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
-import { soundsFor } from "@/games/flip-7-vengeance/ui/table-sounds";
+import { isTableSpeaker, moveCues, soundsFor } from "@/games/flip-7-vengeance/ui/table-sounds";
 import { SFX_KEYS } from "@/games/flip-7-vengeance/ui/sfx";
 import pack from "@/games/flip-7-vengeance/sfx/sfx-pack.json";
 
@@ -20,6 +20,13 @@ function withDrawPile(state: Flip7EngineState, cards: Card[]): Flip7EngineState 
 const num = (value: number, special: "ZERO" | "UNLUCKY_7" | "LUCKY_13" | null = null): Card => ({ kind: "NUMBER", id: `n${value}-${Math.random()}`, value, special });
 const action = (kind: "JUST_ONE_MORE" | "FLIP_FOUR" | "SWAP" | "STEAL" | "DISCARD"): Card => ({ kind: "ACTION", id: `a-${Math.random()}`, action: kind });
 const keys = (cues: Array<{ key: string }>) => cues.map((cue) => cue.key);
+/** What the TV plays for one operation: its cards leaving and arriving, then the change on the table. */
+const heard = (before: Flip7PublicState, after: Flip7PublicState) => {
+  const moves = after.events!.at(-1)!.moves;
+  return [...moveCues(moves, false), ...moveCues(moves, true), ...keys(soundsFor(before, after, { mode: "tv" }))];
+};
+/** STAY needs a number card in the row. */
+const withHand = (state: Flip7EngineState): Flip7EngineState => ({ ...state, public: { ...state.public, players: state.public.players.map((player, index) => (index === 0 ? { ...player, numberCards: [num(1)] } : player)) } });
 
 describe("soundsFor", () => {
   it("fires draw on HIT", () => {
@@ -27,11 +34,11 @@ describe("soundsFor", () => {
     state = withDrawPile(state, [num(5)]);
     const before = state.public;
     state = hit(state, "p1");
-    expect(keys(soundsFor(before, state.public, { mode: "tv" }))).toEqual(["draw"]);
+    expect(heard(before, state.public)).toEqual(["draw"]);
   });
 
   it("fires stay on STAY", () => {
-    let state = createGame(players);
+    let state = withHand(createGame(players));
     const before = state.public;
     state = stay(state, "p1");
     expect(keys(soundsFor(before, state.public, { mode: "tv" }))).toEqual(["stay"]);
@@ -44,7 +51,7 @@ describe("soundsFor", () => {
     state = { ...state, public: { ...state.public, currentPlayerIndex: 0 } };
     const before = state.public;
     state = hit(state, "p1"); // p1 draws a second 5 -> Bust
-    expect(keys(soundsFor(before, state.public, { mode: "tv" }))).toEqual(["draw", "bust"]);
+    expect(heard(before, state.public)).toEqual(["draw", "bust"]);
   });
 
   it("fires flip7 once a player reaches 7 distinct number cards", () => {
@@ -56,7 +63,7 @@ describe("soundsFor", () => {
     }
     const before = state.public;
     state = hit(state, "p1"); // the 7th distinct card: Flip 7
-    expect(keys(soundsFor(before, state.public, { mode: "tv" }))).toEqual(["draw", "flip7"]);
+    expect(heard(before, state.public)).toEqual(["draw", "flip7"]);
   });
 
   it("fires unlucky7 alongside draw when the Unlucky 7 card clears the row", () => {
@@ -64,7 +71,7 @@ describe("soundsFor", () => {
     state = withDrawPile(state, [num(7, "UNLUCKY_7")]);
     const before = state.public;
     state = hit(state, "p1");
-    expect(keys(soundsFor(before, state.public, { mode: "tv" }))).toEqual(["draw", "unlucky7"]);
+    expect(heard(before, state.public)).toEqual(["draw", "unlucky7"]);
   });
 
   it("fires play and steal-swap when a Steal completes", () => {
@@ -125,17 +132,18 @@ describe("soundsFor", () => {
     state = withDrawPile(state, [num(5)]);
     const before = state.public;
     state = hit(state, "p1"); // p1's turn ends; it becomes p2's turn
-    expect(keys(soundsFor(before, state.public, { mode: "tv" }))).toEqual(["draw"]);
+    expect(heard(before, state.public)).toEqual(["draw"]);
     expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p2" }))).toEqual(["turn"]);
     expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p1" }))).toEqual([]);
   });
 
   it("without a TV, the host phone also plays the table-wide cues", () => {
-    let state = createGame(players);
-    state = withDrawPile(state, [num(5)]);
+    let state = withHand(createGame(players));
     const before = state.public;
-    state = hit(state, "p1");
-    expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p1", tvConnected: false, isHost: true }))).toEqual(["draw"]);
+    state = stay(state, "p1");
+    expect(isTableSpeaker({ mode: "phone", tvConnected: false, isHost: true })).toBe(true); // also gates the card cues
+    expect(isTableSpeaker({ mode: "phone", tvConnected: true, isHost: true })).toBe(false);
+    expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p1", tvConnected: false, isHost: true }))).toEqual(["stay"]);
     expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p2", tvConnected: false, isHost: false }))).toEqual(["turn"]);
   });
 
@@ -144,6 +152,7 @@ describe("soundsFor", () => {
     state = withDrawPile(state, [num(5)]);
     const before = state.public;
     state = hit(state, "p1");
+
     expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p1", tvConnected: true, isHost: true }))).toEqual([]);
     expect(keys(soundsFor(before, state.public, { mode: "phone", viewerId: "p2", tvConnected: true, isHost: false }))).toEqual(["turn"]);
   });
@@ -154,8 +163,16 @@ describe("soundsFor", () => {
     const before = state.public;
     state = hit(state, "p1");
     const after: Flip7PublicState = { ...state.public };
-    expect(keys(soundsFor(before, after, { mode: "tv" }))).toEqual(["draw"]);
     expect(keys(soundsFor(after, after, { mode: "tv" }))).toEqual([]);
+    expect(keys(soundsFor(before, before, { mode: "tv" }))).toEqual([]);
+  });
+
+  it("sounds a card played onto a row, and nothing for a number card changing rows", () => {
+    const five = num(5);
+    expect(moveCues([{ card: action("FLIP_FOUR"), from: "p1", to: "p2" }], false)).toEqual(["play"]);
+    expect(moveCues([{ card: action("STEAL"), from: "deck", to: "p1" }], false)).toEqual(["draw"]);
+    expect(moveCues([{ card: five, from: "p1", to: "p2" }, { card: five, from: "p2", to: "p1", together: true }], false)).toEqual([]);
+    expect(moveCues([{ card: num(7, "UNLUCKY_7"), from: "p1", to: "discard" }], true)).toEqual([]);
   });
 
   it("has an ElevenLabs prompt for every sound key", () => {

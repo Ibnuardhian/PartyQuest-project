@@ -6,7 +6,7 @@ import { CLOCK_WARNING_MS, clockLeftMs, formatClock, secondsUntil } from "@/game
 import { BoltIcon, BurstIcon, CardsIcon, CrownIcon, TrophyIcon } from "@/games/nine-lives/ui/phone-parts";
 import { bustDeltas, bustSummary, DeltaPill } from "@/games/nine-lives/ui/table-sheet";
 import { TvLeaderboard } from "@/games/nine-lives/ui/final";
-import { TweenNumber } from "@/games/nine-lives/ui/fx";
+import { TweenNumber } from "@/components/ui/tween-number";
 import { flowPlayers, turnRoleIds } from "@/games/nine-lives/ui/turn-flow";
 
 const nameOf = (pub: NineLivesPublicState, id: string | null) => pub.players.find((player) => player.id === id)?.name ?? "Pemain";

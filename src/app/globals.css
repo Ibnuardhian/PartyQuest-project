@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Bricolage Grotesque (OFL, licence beside the file): the platform typeface. Latin subset, weight and optical size axes. */
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("/fonts/bricolage-grotesque-latin-var.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* Platform theme tokens (catalog home and site chrome). Dark is the default; light comes from the brand paper/ink/green.
    <html data-theme> is set before paint by THEME_INIT_SCRIPT (src/lib/theme.ts); without script the OS setting decides. */
 :root, :root[data-theme="dark"] {
@@ -111,7 +114,16 @@ h1 em, h2 em { color: var(--green); font-weight: 500; }
 
 /* Catalog home follows the site theme (light / dark / system). */
 body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-text); }
-.catalog-coming-symbol { position: absolute; top: 18px; right: 24px; color: var(--pq-coming-ink); font: 44px/1 Georgia, serif; }
+.catalog-coming-symbol { position: absolute; top: 18px; right: 24px; color: var(--pq-coming-ink); font: 44px/1 var(--pq-font); }
+
+/* Platform typography: the wordmark everywhere, and every page without a game theme (a class ending in "-theme").
+   Game screens, themed lobbies included, keep the fonts above and their own. */
+:root { --pq-font: "Bricolage Grotesque", Arial, Helvetica, sans-serif; }
+.brand { font-family: var(--pq-font); }
+.page-shell:not([class*="-theme"]), .dev-index { font-family: var(--pq-font); }
+.page-shell:not([class*="-theme"]) :is(h1, h2, h3, .lb-code, .lb-bar-code, .room-code), .dev-index h1 { font-family: var(--pq-font); }
+.page-shell:not([class*="-theme"]) h1 { font-weight: 700; letter-spacing: -.025em; line-height: 1.04; }
+.page-shell:not([class*="-theme"]) h1 em { font-style: normal; font-weight: inherit; }
 
 /* In-game top lines: the lobby/setup link and the catalog link sit together on the left. */
 .topline-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }

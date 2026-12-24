@@ -7,17 +7,17 @@ const act = (id: string, action: ActionKind): Card => ({ kind: "ACTION", id, act
 const mod = (id: string, effect: ModifierEffect): Card => ({ kind: "MODIFIER", id, effect });
 
 export const NAV_LINKS = [
-  { href: "#the-game", label: "The Game" },
-  { href: "#how-to-play", label: "How to Play" },
-  { href: "#the-cards", label: "The Cards" },
+  { href: "#the-game", label: "Permainan" },
+  { href: "#how-to-play", label: "Cara Main" },
+  { href: "#the-cards", label: "Kartu" },
 ];
 
 export const FAN: Card[] = [act("fan-steal", "STEAL"), num("fan-zero", 0, "ZERO"), num("fan-13", 13, "LUCKY_13"), act("fan-flip", "FLIP_FOUR")];
 
 export const LOOP = [
-  { name: "FLIP", tone: "teal", text: "Buka satu kartu lagi dan panjangkan barisanmu.", cards: [num("loop-3", 3), num("loop-8", 8)] },
-  { name: "RISK", tone: "coral", text: "Angka kembar membuatmu BUST dan kehilangan skor ronde.", cards: [num("loop-11a", 11), num("loop-11b", 11)] },
-  { name: "SURVIVE", tone: "yellow", text: "STAY di saat yang tepat, kantongi poin, dan waspadai kartu aksi lawan.", cards: [num("loop-5", 5), num("loop-12", 12)] },
+  { name: "BUKA", tone: "teal", text: "Buka satu kartu lagi dan panjangkan barisanmu.", cards: [num("loop-3", 3), num("loop-8", 8)] },
+  { name: "RISIKO", tone: "coral", text: "Angka kembar membuatmu BUST dan kehilangan skor ronde.", cards: [num("loop-11a", 11), num("loop-11b", 11)] },
+  { name: "BERTAHAN", tone: "yellow", text: "STAY di saat yang tepat, kantongi poin, dan waspadai kartu aksi lawan.", cards: [num("loop-5", 5), num("loop-12", 12)] },
 ];
 
 export const ACTION_MOMENTS = [

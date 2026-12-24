@@ -33,7 +33,7 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 - Undercover memakai nuansa serif/stencil dramatis dengan tracking judul lebar, bayangan kontras, vignette dan grain halus, garis lipatan kertas, aksen benang merah, dan stempel classified. Font stack mengutamakan Cinzel/Playfair Display dengan fallback serif sistem.
 - Kartu dossier memakai bidang kertas off-white, sudut tegas, garis halus, serta shadow; tombol utama merah dengan label uppercase. Kontras teks tetap terbaca.
 - Halaman game memberi prioritas pada satu tindakan utama per fase. Informasi privat harus dibedakan jelas dari informasi publik.
-- Katalog (`/`) hanya menampilkan kartu game dari registry. Setup Undercover berada di `/games/undercover`; tautan Online Room membuka `/games/undercover?mode=online` pada kartu kanan yang sama, label berubah menjadi MODE ONLINE dan form berganti ke buat/gabung room. Palet Noir dan gaya dossier tetap sama.
+- Katalog (`/`) hanya menampilkan kartu game dari registry. Setup Undercover berada di `/games/undercover`; tautan Online Room membuka `/games/undercover?mode=online` di kartu yang sama (halaman menggulir ke form), label berubah menjadi MODE ONLINE dan form berganti ke buat/gabung room. Palet Noir dan gaya dossier tetap sama.
 - Tema visual milik satu game disimpan di folder game tersebut (contoh `src/games/undercover/ui/undercover.css`) dan diimpor oleh komponen game. `src/app/globals.css` hanya berisi token dan komponen platform bersama.
 
 ## Aturan interaksi
@@ -60,6 +60,11 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 - Validasi memakai `ValidationBanner` (hijau saat cocok, kuning dengan jumlah yang kurang/lebih); tombol utama nonaktif sampai valid.
 - Grid tile mengikuti lebar wadahnya (`auto-fill`, min 240 px), jadi satu kolom di ponsel dan di sidebar lobi yang sempit.
 
+## Halaman landing game (Nine Lives, Werewolf, Undercover)
+
+- Kerangka bersama di `src/components/landing/`: nav ("MAIN ONLINE" selalu tampil, juga di ponsel), hero, form room + TV sebagai bagian kedua, tiga langkah, panel gelap, galeri/ringkasan, cara main, ajakan penutup, footer. Game mengisi token `--lp-*` dan visualnya sendiri di `ui/landing.css` (Nine Lives di bawah `.nl-setup`: angka 9 besar, meter batas berlabel "Ilustrasi", kartu yang bisa dibalik).
+- Undercover (`.uc-setup`): noir dossier. Hero kartu kata tertutup bertali benang merah (SVG sendiri, tanpa kata atau peran), kartu room bermotif kertas dengan tab Pass-and-Play / Online Room, panel voting biru tinta, tiga kartu peran yang bisa dibalik. Tombol main bertuliskan "MAIN".
+
 ## Tema per game
 
 - Setiap game memiliki satu tema yang dipakai konsisten dari kartu katalog, halaman setup, lobi, hingga layar dalam game. Modul game menyediakan `themeClass` dan lobi platform menerapkannya; jangan menampilkan layar game dengan tema hijau platform.
@@ -67,7 +72,7 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 ## Werewolf
 
 - Tema "Dark Outline" (`src/games/werewolf/ui/werewolf.css`): siang dan lobi memakai navy `#020617` seperti kartu katalog, malam memakai hitam pekat `#000000`, garis tipis slate `#1E293B`, aksen cyan `#0EA5E9` pada opasitas rendah, teks `#94A3B8`/`#64748B`. Jangan memakai permukaan putih atau terang selama fase malam agar layar tidak menerangi wajah pemain.
-- Halaman setup Werewolf (`.ww-setup-card`): kartu terangkat `#0B1224` dengan sudut 16 px, input terisi `#060A15` dengan fokus cyan, satu tombol utama solid biru langit (`.ww-btn-primary`), tombol sekunder solid slate (`.ww-btn-secondary`, menyala cyan saat kode room lengkap), dan susunan flex dengan `gap` (bukan margin bertumpuk) agar teks dan tombol tidak pernah bertumpuk. Gaya terang ini hanya untuk setup; layar malam tetap redup.
+- Halaman setup Werewolf (`.ww-setup`, `ui/landing.css`): desa di bawah bulan (SVG sendiri), judul Georgia, kartu room `#0B1224`, ringkasan tiga kubu dari `roles.ts`, lalu dialog role. Semua selektornya di bawah `.ww-setup`; layar malam tidak disentuh.
 - Fase malam (`.ww-is-night`): header dan footer diredupkan; pemain hidup yang bukan giliran melihat mini-game Fake Tap, pemegang role aktif melihat panel `GILIRANMU` dengan fade 200 ms, pemain tereliminasi melihat tampilan pasif tanpa kontrol.
 - Kartu role memakai flip 3D yang dimatikan bila `prefers-reduced-motion`. Label kubu memakai badge berwarna (warga cyan, Werewolf merah, independen kuning) yang juga diberi teks, bukan warna saja.
 - Layar TV (`/games/werewolf/tv/<kode>`) memakai tipografi besar, grid pemain, dan bilah subtitle moderator di bawah; tidak pernah menampilkan role sebelum permainan selesai.

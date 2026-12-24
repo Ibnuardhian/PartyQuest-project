@@ -248,6 +248,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   }, [isMember]);
 
   const game = gameKey ? getGameModule(gameKey) : null;
+  useEffect(() => game?.preload?.(), [game]);
   const showJoin = !room;
   useEffect(() => {
     // Desktop: ready to type straight away. Touch devices keep the keyboard closed until tapped.

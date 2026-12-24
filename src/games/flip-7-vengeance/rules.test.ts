@@ -116,6 +116,7 @@ describe("canStay", () => {
   it("is false while The Zero sits in the row, true otherwise", () => {
     expect(canStay([num(0, "ZERO"), num(5)])).toBe(false);
     expect(canStay([num(5)])).toBe(true);
+    expect(canStay([])).toBe(false);
   });
 });
 

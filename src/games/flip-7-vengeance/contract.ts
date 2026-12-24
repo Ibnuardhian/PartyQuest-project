@@ -87,6 +87,28 @@ export interface LastAction {
   card: Card | null;
 }
 
+/** A place a card moves between: the draw pile, the discard pile, or a player's row (the player id). */
+export type CardPlace = "deck" | "discard" | (string & {});
+
+/** One card movement. The card has already left the draw pile, so nothing secret is in it. */
+export interface CardMove {
+  card: Card;
+  from: CardPlace;
+  to: CardPlace;
+  /** The card busts `to`: it is shown against its duplicate, then discarded, and never joins the row. */
+  bust?: true;
+  /** Moves at the same moment as the move before it (Swap, a cleared row). */
+  together?: true;
+}
+
+/** Everything one operation did to the cards, in order (empty for STAY and the like). */
+export interface MotionEvent {
+  seq: number;
+  /** Epoch ms at which every screen starts it; the adapter stamps it, the engine leaves it null. */
+  startAt: number | null;
+  moves: CardMove[];
+}
+
 export const PLAYER_STATUSES = ["ACTIVE", "STAY", "BUST"] as const;
 export type PlayerStatus = (typeof PLAYER_STATUSES)[number];
 
@@ -156,4 +178,6 @@ export interface Flip7PublicState {
    * auto-resolve an offline player's turn instead of stalling the room.
    */
   actorSince: number | null;
+  /** The last few operations' card moves, newest last; absent in sessions stored before it existed. */
+  events?: MotionEvent[];
 }

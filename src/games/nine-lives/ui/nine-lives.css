@@ -3,7 +3,11 @@
 /* Nine Lives "Putih Cerah & Penuh Warna" theme (docs/03): catalog card, setup, phone controller, table board, TV. */
 .gcc-coming .gcc-banner.nl-catalog-banner,
 .nl-catalog-banner { background: radial-gradient(circle at 12% 18%, #c4b5fd55 0, transparent 22%), radial-gradient(circle at 88% 78%, #fcd34d66 0, transparent 20%), radial-gradient(circle at 70% 12%, #6ee7b755 0, transparent 18%), linear-gradient(160deg, #ffffff, #f1f5f9 80%); border-bottom: 1px solid #e2e8f0; }
-.gcc-coming .nl-catalog-banner .gcc-banner-title, .nl-catalog-banner .gcc-banner-title { color: #0f172a; text-shadow: none; letter-spacing: .08em; }
+/* The lockup names the game, so the banner drops its set title (the card's h3 stays). */
+.nl-catalog-banner .gcc-banner-title { display: none; }
+.nl-catalog-logo { position: absolute; left: 20px; top: 50px; width: auto; height: 64px; }
+/* Narrow two- and three-column cards: the fan makes room for the lockup. */
+@media (min-width: 720px) and (max-width: 1240px) { .nl-fan { right: 8px; transform: scale(.72); transform-origin: top right; } }
 .nl-catalog-banner .gcc-tagline { color: #475569; }
 .nl-catalog-banner .gcc-eyebrow { border-color: #c4b5fd; background: #ede9fe; color: #6d28d9; }
 
@@ -18,7 +22,7 @@
 .gcc:hover .nl-card-front, .gcc:focus-within .nl-card-front { transform: rotate(18deg) translateX(6px); }
 .nl-limit { position: absolute; right: -4px; top: -2px; padding: 3px 9px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .08em; box-shadow: 0 4px 10px #ef444455; }
 @media (prefers-reduced-motion: reduce) { .nl-card { transition: none; } }
-@media (max-width: 480px) { .nl-fan { right: 12px; transform: scale(.72); transform-origin: top right; } .nl-catalog-banner .gcc-banner-title { font-size: 22px; } }
+@media (max-width: 480px) { .nl-fan { right: 12px; transform: scale(.72); transform-origin: top right; } .nl-catalog-logo { top: 46px; height: 56px; } }
 
 /* ---------- theme root ---------- */
 .nine-lives-theme { --nl-sans: 'Nunito', ui-rounded, 'Segoe UI Variable Display', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-family: var(--nl-sans); --game-accent: #7c3aed; --game-accent-ink: #ffffff; --nl-canvas: #f8fafc; --nl-surface: #ffffff; --nl-border: #e2e8f0; --nl-border-strong: #cbd5e1; --nl-text: #0f172a; --nl-text-muted: #475569; --nl-shadow: 0 8px 24px rgba(15, 23, 42, .08); color: var(--nl-text); }
@@ -30,18 +34,6 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 .nl-chip-button:hover { border-color: #7c3aed; color: #6d28d9; }
 .nl-icon-button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--nl-border-strong); background: #fff; color: var(--nl-text); font-weight: 800; cursor: pointer; }
 .nl-chip-button:focus-visible, .nl-icon-button:focus-visible, .nl-play-button:focus-visible, .nl-target:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
-
-/* ---------- setup ---------- */
-.nl-setup { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 440px); gap: 48px; align-items: start; padding: 48px 0 64px; }
-.nl-setup-narrow { grid-template-columns: minmax(0, 440px); justify-content: center; }
-.nl-setup-copy h1 { margin: 10px 0 14px; font: 700 clamp(34px, 5vw, 56px)/1.05 Georgia, serif; letter-spacing: -1px; }
-.nl-setup-copy h1 em { color: #7c3aed; font-style: normal; }
-.nl-facts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0; list-style: none; }
-.nl-facts li { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
-.nl-facts li:nth-child(1) { background: #ede9fe; color: #6d28d9; } .nl-facts li:nth-child(2) { background: #dbeafe; color: #1d4ed8; }
-.nl-facts li:nth-child(3) { background: #dcfce7; color: #15803d; } .nl-facts li:nth-child(4) { background: #ffedd5; color: #c2410c; }
-.nl-quick { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 12px; color: var(--nl-text); font-size: 15px; line-height: 1.45; }
-@media (max-width: 860px) { .nl-setup { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; } }
 
 /* ---------- card face ---------- */
 .nl-face { display: inline-flex; padding: 5px; border-radius: 14px; background: #fff; box-shadow: 0 6px 16px #0f172a1f; }
@@ -114,65 +106,10 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 .nl-tv .nl-toast { font-size: 28px; padding: 18px 30px; top: 24px; max-width: 80cqw; }
 @media (prefers-reduced-motion: reduce) { .nl-toast { animation: none; } }
 
-
-/* ---------- setup polish: breadcrumb, scannable rules, tabs, light card ---------- */
-.nl-crumbs { margin-bottom: 18px; }
-.nl-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; color: #475569; font-size: 13px; font-weight: 600; text-decoration: none; }
-.nl-back:hover { background: #ede9fe; color: #6d28d9; }
-.nl-back:focus-visible { outline: 3px solid #7c3aed; outline-offset: 2px; }
-.nl-setup-copy h1 em { background: linear-gradient(transparent 62%, #fed7aa 62%, #fecaca 100%); -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0; }
-.nl-quick li { display: flex; align-items: flex-start; gap: 12px; }
-.nl-quick-icon { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 14px; font-weight: 800; }
-.nl-tone-blue { background: #dbeafe; color: #1d4ed8; } .nl-tone-red { background: #fee2e2; color: #b91c1c; } .nl-tone-purple { background: #ede9fe; color: #6d28d9; } .nl-tone-gold { background: #fef3c7; color: #92400e; }
-.nl-rules-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
-.nl-rules-button:hover { background: #ede9fe; }
-.nl-setup { position: relative; }
-.nl-setup > * { position: relative; z-index: 1; }
-.nl-setup .nl-room-card { background: linear-gradient(145deg, #ffffffcc, #f5f3ffa6); border: 1px solid #ffffffd9; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); box-shadow: 0 12px 36px #4c1d9524, inset 0 1px 0 #ffffff; color: var(--nl-text); --gx-text: #0f172a; --gx-text-2: #334155; --gx-text-3: #475569; --gx-text-4: #64748b; --gx-surface-2: #ffffffb3; --gx-border-control: #c4b5fd88; --gx-tab-bg: #ede9fe99; --gx-tab-ink: #475569; --gx-tab-active-bg: #ffffff; --gx-tab-active-ink: #6d28d9; }
-.nl-setup .nl-room-card .gx-title { color: #0f172a; font: 800 24px/1.25 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-.nl-setup .nl-room-card .gx-kicker { color: #6d28d9; }
-.nl-setup .nl-room-card .gx-button-primary { background: #7c3aed; color: #ffffff; box-shadow: 0 8px 20px #7c3aed40; }
-.nl-setup .nl-room-card .gx-button-primary:hover:not(:disabled) { background: #6d28d9; filter: none; }
-.nl-setup .nl-room-card .gx-button:disabled { opacity: .6; }
-/* The light card needs a light secondary button (the kit default is dark slate). */
-.nl-setup .nl-room-card .gx-button-secondary { border-color: #c4b5fd; background: #ffffff; color: #5b21b6; font-weight: 600; }
-.nl-setup .nl-room-card .gx-button-secondary:hover { background: #f5f3ff; }
-.nl-setup .nl-room-card [role="tabpanel"] { display: grid; gap: 14px; }
 .nine-lives-theme .footer, .nine-lives-theme .footer span { font-size: 12px; color: #475569; }
 
-/* ---------- audit: rainbow ribbon, confetti dots, mini card fan ---------- */
-.nl-setup .nl-room-card { position: relative; overflow: hidden; border-radius: 24px; }
-.nl-setup .nl-room-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, #7c3aed, #2563eb, #16a34a, #f59e0b, #ef4444); }
+/* ---------- confetti dots ---------- */
 body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px, transparent 1.5px), radial-gradient(#fcd34d55 1.5px, transparent 1.5px), radial-gradient(#86efac55 1.5px, transparent 1.5px); background-size: 46px 46px, 62px 62px, 78px 78px; background-position: 0 0, 21px 30px, 40px 12px; }
-.nl-title-row { display: flex; align-items: center; gap: 14px; margin: 10px 0 14px; }
-.nl-title-row h1 { margin: 0; }
-.nl-mini-fan { position: relative; margin-left: 8px; flex: 0 0 88px; height: 76px; }
-.nl-mini { position: absolute; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 38px; height: 56px; border: 2px solid #fff; border-radius: 8px; color: #fff; box-shadow: 0 4px 10px #0f172a30; }
-.nl-mini b { font: 800 18px/1 var(--nl-sans); font-variant-numeric: tabular-nums; } .nl-mini i { margin-top: 2px; padding: 1px 3px; border-radius: 4px; background: #ef4444; font-size: 6px; font-style: normal; font-weight: 800; white-space: nowrap; }
-.nl-mini-a { left: 0; background: #7c3aed; transform: rotate(-14deg); transform-origin: bottom right; }
-.nl-mini-b { left: 24px; background: linear-gradient(160deg, #eab308, #22c55e); transform: rotate(-2deg); }
-.nl-mini-c { left: 48px; background: #581c87; transform: rotate(12deg); transform-origin: bottom left; }
-@media (max-width: 480px) { .nl-title-row { flex-direction: column; align-items: flex-start; } }
-
-/* ---------- spacing rhythm: copy column (8 / 16 / 24 / 32) and form card (field 8, group 16, section 24) ---------- */
-.nl-setup { gap: 56px; align-items: start; }
-.nl-setup-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
-.nl-setup-copy .nl-crumbs { margin: 0 0 24px -12px; }
-.nl-setup-copy .section-kicker { margin-bottom: 8px; }
-.nl-setup-copy .nl-title-row { margin: 0 0 16px; }
-.nl-setup-copy .nl-muted { margin: 0 0 24px; max-width: 54ch; }
-.nl-setup-copy .nl-facts { margin: 0 0 32px; }
-.nl-setup-copy .nl-quick { margin: 0 0 32px; gap: 16px; }
-.nl-setup-copy .nl-quick li { align-items: center; max-width: 54ch; }
-.nl-setup .nl-room-card { gap: 0; padding: 32px 28px 28px; }
-.nl-setup .nl-room-card .gx-section { gap: 24px; }
-.nl-setup .nl-room-card .gx-section-divided { border-top: 0; }
-.nl-setup .nl-room-card .gx-heading { gap: 6px; }
-.nl-setup .nl-room-card [role="tabpanel"] { gap: 16px; }
-.nl-setup .nl-room-card [role="tabpanel"] form { display: flex; flex-direction: column; gap: 16px; }
-.nl-setup .nl-room-card .gx-hint { font-size: 13px; line-height: 1.5; }
-.nl-setup .nl-room-card .nl-error { margin: 0; }
-@media (max-width: 860px) { .nl-setup { gap: 32px; } .nl-setup .nl-room-card { padding: 28px 20px 24px; } }
 
 /* ---------- phone controller: three tiers, table box, hand (mobile first, one 100dvh screen) ---------- */
 .nl-phone { min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column; font-family: var(--nl-sans); background: var(--nl-canvas); font-variant-numeric: tabular-nums; }
@@ -610,3 +547,26 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nl-tvl-corner { position: absolute; z-index: 2; display: grid; place-items: center; width: clamp(40px, 3.4cqw, 56px); aspect-ratio: 1; border-radius: 50%; background: #fff; font: 800 clamp(20px, 1.8cqw, 28px)/1 var(--nl-sans); }
 .nl-tvl-corner.is-tl { top: -14px; left: -14px; border: 4px solid #7c3aed; color: #7c3aed; }
 .nl-tvl-corner.is-br { right: -14px; bottom: -14px; border: 4px solid #ef4444; color: #ef4444; }
+
+/* ---------- direct join page /room/<code> (platform .lj-* markup): bright in both site themes, like the lobby ---------- */
+.nine-lives-theme .lj-crumbs, .nine-lives-theme .lj-back { color: var(--nl-text-muted); }
+.nine-lives-theme .lj-back:hover { color: #6d28d9; }
+.nine-lives-theme .lj-card { position: relative; overflow: hidden; border-radius: 24px; padding-top: 30px; background: var(--nl-surface); border: 1px solid var(--nl-border); box-shadow: 0 12px 36px #4c1d9524; color: var(--nl-text); }
+.nine-lives-theme .lj-card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, #7c3aed, #2563eb, #16a34a, #f59e0b, #ef4444); }
+.nine-lives-theme .lj-title { font: 800 24px/1.25 var(--nl-sans); color: var(--nl-text); }
+.nine-lives-theme .lj-code { color: #6d28d9; }
+.nine-lives-theme .lj-sub { color: var(--nl-text-muted); }
+.nine-lives-theme .lj-meta { background: var(--nl-canvas); border: 1px solid var(--nl-border); border-radius: 12px; color: var(--nl-text-muted); }
+.nine-lives-theme .lj-host b, .nine-lives-theme .lj-count b { color: var(--nl-text); font-weight: 800; }
+/* Darker than the platform pill colours so small text reaches 4.5:1 on the light meta box. */
+.nine-lives-theme .lj-pill.ok { color: #047857; }.nine-lives-theme .lj-pill.warn { color: #b45309; }.nine-lives-theme .lj-pill.full { color: #b91c1c; }
+.nine-lives-theme .lj-mode { color: #6d28d9; }
+.nine-lives-theme .lj-label { color: var(--nl-text); font-weight: 800; }
+.nine-lives-theme .lj-input { background: var(--nl-surface); border: 1px solid var(--nl-border-strong); border-radius: 12px; color: var(--nl-text); font-family: inherit; }
+.nine-lives-theme .lj-input::placeholder { color: #64748b; }
+.nine-lives-theme .lj-input:focus { border-color: var(--game-accent); box-shadow: 0 0 0 3px #7c3aed33; }
+.nine-lives-theme .lj-input:disabled { background: var(--nl-canvas); color: var(--nl-text-muted); }
+.nine-lives-theme .lj-cta { border-radius: 999px; background: var(--game-accent); color: var(--game-accent-ink); font-family: inherit; font-weight: 800; box-shadow: 0 8px 20px #7c3aed40; }
+.nine-lives-theme .lj-cta:hover:not(:disabled) { background: #6d28d9; }
+.nine-lives-theme .lj-cta:disabled { background: var(--nl-border); color: var(--nl-text-muted); box-shadow: none; }
+.nine-lives-theme .lj-cta:focus-visible, .nine-lives-theme .lj-back:focus-visible { outline: 3px solid var(--game-accent); outline-offset: 2px; }

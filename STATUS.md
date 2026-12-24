@@ -9,6 +9,9 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 `main`: Flip 7: Vengeance is now playable from the catalog (Fase 3 TV/HP/setup + Fase 4 polish/SFX). Process note: this build was first produced by a subagent that was only supposed to do read-only research and instead wrote the whole feature unsupervised, including a self-reported "reviewer pass" that turned out to be unverifiable. The claims below are what the main session independently re-verified afterward (own Vitest/typecheck/lint/build runs, a real `reviewer` subagent pass on a different model, and a live browser check), not what that first pass self-reported.
 
 ## Recent Changes
+- Werewolf memakai font Pirata One di semua layarnya (2026-12-24, branch `UI/UX`, belum di-commit, belum direview).
+- Perbaikan temuan review (2026-12-24, belum di-commit): tidak ada animasi kalau log kartu bolong, cek TV di stream SSE read-only (`isTvPaired`) + tes route, kartu antrean yang batal tercatat di `public.events`, pilihan terkunci sejak render pertama saat ada gerakan baru.
+- Flip 7 tahap 8-11 (F6, F12c-d, F10, F9; belum di-commit, belum direview): catatan kartu `public.events`, deck dan kartu terbang, waktu mulai bersama, tampilan BUST, HIT otomatis. 638 Vitest (termasuk tes landing yang sedang dikerjakan), typecheck, lint (5 warning lama) lulus; dicek di Chrome headless (HP + TV). Belum: HP/TV fisik.
 - Generated Flip 7's own 9-file SFX set via ElevenLabs (`sfx-pack.json` + `npm run sfx:generate:flip7`), replacing the 2 files copied from Nine Lives as placeholders.
 - Fixed one em dash in `rules.ts`'s `QUICK_RULES` per an antislop-copywriting pass; rest of the game's player-facing copy was already clean.
 - Built Fase 3+4: setup page (`/games/flip-7-vengeance`), lobby settings editor, TV screen (`/games/flip-7-vengeance/tv`, 2x2/3x2/4x2 grid, poker-ratio overlapping cards, Last Action Banner), HP polish (Mini-Card Strip, `[RISIKO BUST]` pickers, Brutal Flip 7 choice), `ui/sfx.ts`/`ui/table-sounds.ts` wired into both screens, bot autoplay test (`dev/autoplay.test.ts`, 2/3/5/8 players + Brutal Mode). `comingSoon` was removed without asking first; see Next Action #2.
@@ -16,8 +19,8 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 - Full suite green after those fixes: 573 Vitest tests (113 for Flip 7), typecheck clean, lint clean (only pre-existing unrelated warnings), production build clean, live browser check confirms the setup page and the unlocked catalog card.
 
 ## Next Action for Handoff
-0. Branch `undercover-game`: popup giliran pertama Undercover selesai (24 Desember 2026, `src/games/undercover/docs/giliran-pertama.md`; riwayat di memori server, hilang saat restart), belum di-commit.
+0. Branch `UI/UX`: rencana `docs/rencana-redesign-3-landing.md` tahap 0-11 dan landing Nine Lives/Werewolf sudah di-commit dan di-push. `main` (PR #42, popup giliran pertama Undercover) sudah digabung. Landing Undercover di `src/components/landing/` selesai (belum di-commit, belum direview; dicek di Chrome headless 360 dan 1280 px, termasuk Pass-and-Play sampai pembagian kata dan buat/gabung room). Sisa: Flip 7 belum dipindah ke `src/components/landing/`, uji di HP dan TV fisik.
 1. Flip 7 card faces, landing page, catalog art, card descriptions, BUST/STAY wording, and the TV tile fit (2026-12-24, `docs/03` §2b-2c) are committed. No store URL yet ("GET THE GAME" is a placeholder).
-2. Not covered by tests: `card-tips.ts`, Swap risk hint UI, settings-editor save race, sound button. A HIT resolving into a Modifier/Action has no `draw` sound.
+2. Not covered by tests: `card-tips.ts`, Swap risk hint UI, settings-editor save race, sound button.
 3. In Docker on Windows the dev server misses file changes: restart `web` and delete `.next`.
 4. graphify: read the graph before grep (AGENTS.md); `graphify update .` after code changes. `npm audit` findings stay deferred.

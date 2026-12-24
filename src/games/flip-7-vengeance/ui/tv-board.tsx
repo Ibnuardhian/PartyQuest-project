@@ -1,7 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Card, Flip7PublicState, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
-import { isFlip7, liveRoundScore } from "@/games/flip-7-vengeance/rules";
+import { isFlip7, scoreline } from "@/games/flip-7-vengeance/rules";
+import { TweenNumber } from "@/components/ui/tween-number";
 import { ACTION_LABEL, CardBack, CardFace, cardLabel } from "@/games/flip-7-vengeance/ui/card-face";
+import { isDealing, rowView, still, type Frame } from "@/games/flip-7-vengeance/ui/staging";
+import { TablePiles } from "@/games/flip-7-vengeance/ui/table-motion";
 
 export { ACTION_LABEL, cardLabel };
 
@@ -70,28 +73,32 @@ function pendingHighlight(pub: Flip7PublicState, playerId: string): "actor" | "t
 }
 
 /** One player's tile: name, total, status (never color-only), face-up cards, Negative Modifiers, provisional round score. */
-function PlayerTile({ pub, player }: { pub: Flip7PublicState; player: PlayerPublicState }) {
+function PlayerTile({ pub, player, motion }: { pub: Flip7PublicState; player: PlayerPublicState; motion: Frame }) {
   const size = pub.players.length <= 4 ? "tv" : "tv-small";
   const isTurn = pub.phase === "DRAWING" && pub.players[pub.currentPlayerIndex]?.id === player.id;
   const highlight = pendingHighlight(pub, player.id);
   const showRound = pub.phase !== "GAME_OVER";
-  const roundScore = pub.phase === "ROUND_OVER" || pub.phase === "GAME_OVER" ? player.roundScore : liveRoundScore(player, pub.brutalMode);
-  return <li className={`f7v-tv-player is-${player.status.toLowerCase()}${isTurn ? " is-turn" : ""}${highlight ? ` is-${highlight}` : ""}`}>
+  const view = rowView(motion, player);
+  const score = view.bust?.closed ? view.bust.score : scoreline(player, pub.phase, pub.brutalMode);
+  return <li data-f7v-row={player.id} className={`f7v-tv-player is-${player.status.toLowerCase()}${isTurn ? " is-turn" : ""}${highlight ? ` is-${highlight}` : ""}`}>
     <div className="f7v-tv-player-head">
       <span className="f7v-tv-player-name">{player.name}</span>
-      {player.modifiers.length > 0 && <div className="f7v-tv-player-mods" aria-label={`Modifier aktif ${player.name}`}>
-        {player.modifiers.map((card) => <CardFace key={card.id} card={card} size="mini" />)}
+      {view.modifiers.length > 0 && <div className="f7v-tv-player-mods" aria-label={`Modifier aktif ${player.name}`}>
+        {view.modifiers.map((card) => <CardFace key={card.id} card={card} size="mini" mark={view.mark(card)} />)}
       </div>}
       <span className="f7v-tv-player-status">{statusLabel(player.status)}</span>
     </div>
     <div className={`f7v-tv-player-cards f7c-row is-${player.status.toLowerCase()}`} aria-label={`Kartu angka ${player.name}`}>
-      {player.numberCards.length === 0 ? <span className="f7v-tv-empty">Belum ada kartu</span> : player.numberCards.map((card) => (player.status === "BUST" ? <CardBack key={card.id} size={size} /> : <CardFace key={card.id} card={card} size={size} />))}
+      {view.numbers.length === 0 ? <span className="f7v-tv-empty">Belum ada kartu</span> : view.numbers.map((card) => (player.status === "BUST"
+        ? <CardBack key={card.id} size={size} cardId={card.id} mark={view.mark(card)} />
+        : <CardFace key={card.id} card={card} size={size} mark={view.mark(card)} />))}
       {player.status === "BUST" && <span className="f7c-stamp">BUST</span>}
     </div>
     <div className="f7v-tv-player-score">
-      <b>{player.totalScore}</b> total
-      {showRound && <small> &middot; ronde {roundScore >= 0 ? "+" : ""}{roundScore}</small>}
+      <b><TweenNumber value={score.total} /></b>
+      {showRound && <small> &middot; {score.round >= 0 ? "+" : ""}{score.round} ronde ini</small>}
     </div>
+    {view.bust && !view.bust.closed && view.bust.card.kind === "NUMBER" && <p className="f7v-bust-note" role="status">Angka {view.bust.card.value} kembar!</p>}
     {isTurn && <span className="f7v-tv-turn-badge">GILIRANMU</span>}
     {highlight === "actor" && !isTurn && <span className="f7v-tv-turn-badge">MEMILIH</span>}
     {highlight === "target" && <span className="f7v-tv-turn-badge f7v-tv-turn-badge-target">TARGET</span>}
@@ -113,7 +120,7 @@ function PendingBanner({ pub }: { pub: Flip7PublicState }) {
 }
 
 /** Shared TV screen board (docs/03 §1): header meta row, Last Action Banner, and the responsive player grid. */
-export function TvBoard({ pub }: { pub: Flip7PublicState }) {
+export function TvBoard({ pub, motion = still(pub) }: { pub: Flip7PublicState; motion?: Frame }) {
   const banner = lastActionText(pub);
   const columns = tvGridColumns(pub.players.length);
   const pendingCard = pub.pendingAction?.card;
@@ -121,15 +128,15 @@ export function TvBoard({ pub }: { pub: Flip7PublicState }) {
     <div className="f7v-tv-meta">
       <span className="f7v-tv-meta-chip">Target {pub.targetScore}</span>
       {pub.brutalMode && <span className="f7v-tv-meta-chip f7v-tv-brutal">BRUTAL MODE</span>}
-      <span className="f7v-tv-meta-chip">Sisa deck: {pub.drawPileCount}</span>
       {pub.suddenDeathContenderIds && <span className="f7v-tv-meta-chip f7v-tv-brutal">SUDDEN DEATH</span>}
+      <TablePiles pub={pub} size="mini" />
     </div>
     <div className="f7v-tv-banner-slot">
       {banner && <p className="f7v-tv-banner" role="status">{banner}</p>}
-      <PendingBanner pub={pub} />
+      {!isDealing(motion) && <PendingBanner pub={pub} />}
     </div>
     <ol className="f7v-tv-grid" style={{ "--f7v-cols": columns } as CSSProperties}>
-      {pub.players.map((player) => <PlayerTile key={player.id} pub={pub} player={player} />)}
+      {pub.players.map((player) => <PlayerTile key={player.id} pub={pub} player={player} motion={motion} />)}
     </ol>
     {pendingCard && <div key={pendingCard.id} className="f7v-tv-reveal" aria-hidden="true"><CardFace card={pendingCard} size="hero" tip={false} /></div>}
     {pub.phase === "GAME_OVER" && <p className="f7v-tv-final" role="status">

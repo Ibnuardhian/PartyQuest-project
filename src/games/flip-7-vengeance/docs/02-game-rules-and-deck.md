@@ -12,12 +12,12 @@ Sumber: PRD §3 (deck) dan §4 (skor/mode), disalin apa adanya. Celah dan keputu
 | Kartu Angka | `8`–`12` | 50 | Jumlah kartu mengikuti nilai angkanya (`8`=8 … `12`=12). |
 | Kartu Angka | `13` (12 normal + 1 Lucky 13) | 13 | **Lucky 13** (1x): mengizinkan pemilik memegang hingga dua kartu `13` tanpa Bust (keduanya dihitung poin dan progres Flip 7). Kartu `13` ke-3 baru menyebabkan Bust. |
 | Negative Modifier | `-2`, `-4`, `-6`, `-8`, `-10`, `÷2` | 6 | Masing-masing 1x. Tidak dihitung kartu angka. Wajib langsung dipasang ke target valid (otomatis ke diri sendiri jika tidak ada target lain). |
-| Action Card | Just One More | 2 | Memaksa target (belum Bust, termasuk yang sudah Stay) menarik 1 kartu lagi lalu otomatis STAY (kecuali memicu Bust, Flip 7, atau menarik The Zero). |
+| Action Card | Just One More | 2 | Memaksa target (belum Bust, termasuk yang sudah Stay) menarik 1 kartu lagi lalu otomatis STAY (kecuali memicu Bust atau Flip 7; juga saat memegang atau menarik The Zero, yang membuat skor rondenya terkunci 0). |
 | Action Card | Flip Four | 2 | Memaksa target menarik hingga 4 kartu berturut-turut. Kartu Action/Modifier yang muncul di tengah tarikan ditahan di deferred queue dan dieksekusi berurutan setelah tarikan ke-4 selesai (batal jika target Bust atau Flip 7). |
 | Action Card | Swap | 2 | Menukar 2 kartu angka terbuka milik dua pemain berbeda di meja (belum Bust, termasuk Stay). |
 | Action Card | Steal | 2 | Mengambil 1 kartu angka terbuka milik lawan yang belum Bust (termasuk Stay) ke baris kartu sendiri. |
 | Action Card | Discard | 2 | Membuang 1 kartu terbuka (Angka atau Negative Modifier) milik target yang belum Bust (termasuk Stay atau diri sendiri) ke Discard Pile. |
-| **TOTAL DECK** | | **108** | Draw Pile habis di tengah ronde → Discard Pile dikocok ulang otomatis jadi Draw Pile baru (berlaku juga di tengah Flip Four, `[F4]`). |
+| **TOTAL DECK** | | **108** | Draw Pile habis di tengah ronde → Discard Pile dikocok ulang otomatis jadi Draw Pile baru (berlaku juga di tengah Flip Four, `[F4]`). Deck tidak dikocok ulang di awal ronde: kartu di baris pemain dan kartu aksi yang sudah dipakai masuk Discard Pile. Pengocokan memakai Fisher-Yates di atas PCG32 yang diberi benih CSPRNG di server (`pcg.ts`). |
 
 ## 2. Aturan resolusi & edge case (PRD §3.2)
 
@@ -25,7 +25,9 @@ Sumber: PRD §3 (deck) dan §4 (skor/mode), disalin apa adanya. Celah dan keputu
 2. **Pemain Stay tetap bisa diserang.** Pemain STAY belum keluar ronde; tetap valid jadi target Negative Modifier, Just One More, Flip Four, Swap, Steal, dan Discard hingga ronde berakhir. Hanya pemain BUST yang keluar ronde.
 3. **Validasi Bust pada Steal & Swap.** Jika pemain menerima kartu angka lewat Steal/Swap yang angkanya sudah dimiliki di barisnya (dan bukan Unlucky 7 atau terlindungi Lucky 13), penerima langsung BUST.
 4. **Kondisi akhir ronde.** Ronde berakhir seketika bila salah satu pemain mengumpulkan 7 kartu angka (Flip 7), atau seluruh pemain di meja sudah STAY atau BUST.
-5. `[F5]` **Interaksi Just One More dengan Action lain.** Action yang ditarik akibat Just One More dieksekusi penuh dulu (termasuk Flip Four 4 tarikan bila itu yang keluar); status target baru menjadi STAY setelah seluruh proses selesai, kecuali Bust/Flip 7/Zero terjadi di tengahnya.
+5. `[F5]` **Interaksi Just One More dengan Action lain.** Action yang ditarik akibat Just One More dieksekusi penuh dulu (termasuk Flip Four 4 tarikan bila itu yang keluar); status target baru menjadi STAY setelah seluruh proses selesai, kecuali Bust/Flip 7 terjadi di tengahnya. The Zero tidak lagi membebaskan dari STAY ini (keputusan 24 Desember 2026, menggantikan kalimat PRD): pemainnya terkunci di skor 0, kecuali kartu itu menjadi angka ke-7 (Flip 7). STAY ini tetap dipaksakan pada barisan tanpa kartu angka (larangan memilih STAY tanpa kartu tidak berlaku): Modifier yang ditarik menempel di area pemain tanpa membuat Bust, dan Action tanpa target sah (mis. Swap/Steal/Discard di awal ronde) dibuang, lalu pemain tetap STAY.
+
+6. **Barisan tanpa kartu angka** (keputusan pengguna, 24 Desember 2026). STAY tidak bisa dipilih, dan HIT berjalan otomatis sekitar 1,2 detik setelah giliran mulai (menunggu animasi, termasuk tampilan BUST, selesai). Berlaku setiap kali barisan kosong dari kartu angka, termasuk setelah dicuri atau dibuang. Aturan pemain offline juga memakai HIT dalam keadaan ini.
 
 ## 3. Skor & mode permainan (PRD §4)
 

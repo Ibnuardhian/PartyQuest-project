@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { centerOf as center, fly, pointIn as within, reducedMotion } from "@/components/ui/flight";
 import type { NineLivesPublicState } from "@/games/nine-lives/contract";
 import { playerColorHex } from "@/games/nine-lives/theme";
 import { ReverseIcon, SkipIcon } from "@/games/nine-lives/ui/card-face";
 
 const BURST_MS = 1900;
-const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Big "SKIP!" / "REVERSE!" in the middle of the screen, once per new effect (`lastEffect.seq`). The effect present on
@@ -34,17 +34,6 @@ export function EffectBurst({ pub, viewerId }: { pub: Pick<NineLivesPublicState,
     </span>
   </div>;
 }
-
-const center = (element: Element) => {
-  const rect = element.getBoundingClientRect();
-  return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, visible: rect.width > 0 && rect.height > 0 };
-};
-
-/** A point in the flight layer's own box (the layer covers the screen; in the /dev bench that is one device frame). */
-const within = (host: Element, point: { x: number; y: number }) => {
-  const box = host.getBoundingClientRect();
-  return { x: point.x - box.left, y: point.y - box.top };
-};
 
 const SCENE_MS = 3200;
 
@@ -150,24 +139,13 @@ export function LootScene({ pub, viewerId }: { pub: NineLivesPublicState; viewer
 
 const cardBg = (colors: readonly string[]) => (colors.length === 2 ? `linear-gradient(145deg, ${colors[0]}, ${colors[1]})` : colors[0] ?? "#64748b");
 
-/** One flying card from `from` to `to` (viewport points) on the shared flight layer. */
+/** One flying card from `from` to `to` (viewport points) on the shared flight layer, gone once it arrives. */
 function flyCard(host: HTMLElement, start: { x: number; y: number }, end: { x: number; y: number }, options: { className: string; background?: string; delay: number; duration: number; spin: number }) {
-  const from = within(host, start);
-  const to = within(host, end);
   const card = document.createElement("span");
   card.className = options.className;
-  card.style.left = `${from.x}px`;
-  card.style.top = `${from.y}px`;
   if (options.background) card.style.background = options.background;
   host.appendChild(card);
-  const dx = to.x - from.x;
-  const dy = to.y - from.y;
-  const animation = card.animate([
-    { transform: "translate(-50%, -50%) scale(.6) rotate(0deg)", opacity: 0 },
-    { transform: "translate(-50%, -50%) scale(1) rotate(0deg)", opacity: 1, offset: 0.15 },
-    { transform: `translate(calc(-50% + ${dx / 2}px), calc(-50% + ${dy / 2 - 50}px)) scale(1.05) rotate(${options.spin / 2}deg)`, opacity: 1, offset: 0.55 },
-    { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(.7) rotate(${options.spin}deg)`, opacity: 0 },
-  ], { duration: options.duration, delay: options.delay, easing: "cubic-bezier(.45,0,.25,1)", fill: "both" });
+  const animation = fly(host, card, start, end, { delay: options.delay, duration: options.duration, spin: options.spin, endScale: 0.7, endOpacity: 0 });
   animation.onfinish = () => card.remove();
   animation.oncancel = () => card.remove();
 }
@@ -197,29 +175,4 @@ export function PlayDrawFlight({ pub, scope }: { pub: NineLivesPublicState; scop
     }
   }, [pub, scope]);
   return <div ref={layer} className="nl-flight-layer" aria-hidden="true" />;
-}
-
-/** A number that rolls to its new value instead of jumping (`delay` lets it wait for the flying chips to land). */
-export function TweenNumber({ value, ms = 800, delay = 0 }: { value: number; ms?: number; delay?: number }) {
-  const [shown, setShown] = useState(value);
-  const shownRef = useRef(value);
-  useEffect(() => {
-    const from = shownRef.current;
-    if (from === value) return;
-    let frame = 0;
-    const startTimer = window.setTimeout(() => {
-      const start = performance.now();
-      const duration = reducedMotion() ? 0 : ms;
-      const step = (time: number) => {
-        const progress = duration === 0 ? 1 : Math.min(1, (time - start) / duration);
-        const next = Math.round(from + (value - from) * (1 - (1 - progress) ** 3));
-        shownRef.current = next;
-        setShown(next);
-        if (progress < 1) frame = window.requestAnimationFrame(step);
-      };
-      frame = window.requestAnimationFrame(step);
-    }, delay);
-    return () => { window.clearTimeout(startTimer); window.cancelAnimationFrame(frame); shownRef.current = value; setShown(value); };
-  }, [value, ms, delay]);
-  return <>{shown}</>;
 }

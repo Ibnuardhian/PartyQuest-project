@@ -3,13 +3,17 @@
 import "./flip-7-vengeance.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
-import { sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
+import { preloadAssets, sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
 import { useTableSounds } from "@/games/flip-7-vengeance/ui/table-sounds";
 import { TvLobby } from "@/games/flip-7-vengeance/ui/tv-lobby";
 import { TvBoard } from "@/games/flip-7-vengeance/ui/tv-board";
+import { SoundIcon } from "@/games/flip-7-vengeance/ui/sound-icon";
 import { isOlderTvSession } from "@/games/flip-7-vengeance/ui/fresh-state";
+import { CardFlights } from "@/games/flip-7-vengeance/ui/table-motion";
+import { useServerClock, useStagedTable } from "@/games/flip-7-vengeance/ui/use-staged-table";
 
 interface TvData {
   room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
@@ -17,11 +21,6 @@ interface TvData {
   session: { sessionId: string; stateVersion: number; status: string; view: { public: Flip7PublicState } } | null;
   serverNow: number;
 }
-
-const SoundIcon = ({ off = false }: { off?: boolean }) => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  <path d="M11 5 6 9H3v6h3l5 4z" />
-  {off ? <path d="m16 9 5 6M21 9l-5 6" /> : <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />}
-</svg>;
 
 /**
  * Shared TV screen (docs/03 §1, functional stage): before a round, the join QR and who is in; during a round,
@@ -32,12 +31,16 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
   const [error, setError] = useState("");
   const [qr, setQr] = useState(false);
   const sessionRef = useRef<{ sessionId: string; stateVersion: number } | null>(null);
+  const screenRef = useRef<HTMLElement>(null);
+  const clock = useServerClock();
 
   const load = useCallback(async () => {
     try {
+      const sentAt = Date.now();
       const response = await fetch(`/api/rooms/${code}/tv`, { cache: "no-store" });
       const payload = (await response.json()) as { data?: TvData; error?: { message?: string } };
       if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Data TV belum dapat dimuat."); return; }
+      clock.sample(payload.data.serverNow, sentAt);
       // Overlapping polls can resolve out of order; drop a response older than the one already applied so sound
       // cues never replay and the board never flickers backward. A session change (lobby reopened, rematch
       // started) always wins even though its stateVersion resets low (docs/05 TASK-3.4, reconnect/rematch).
@@ -49,7 +52,9 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
     } catch {
       setError("Koneksi terputus, mencoba lagi…");
     }
-  }, [code]);
+  }, [code, clock]);
+
+  useRoomEvents(code, load);
 
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);
@@ -57,11 +62,13 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
     return () => { window.clearTimeout(first); window.clearInterval(poll); };
   }, [load]);
 
-  const pub = data?.session?.view.public ?? null;
+  const frame = useStagedTable(data?.session?.sessionId ?? null, data?.session?.view.public ?? null, clock.now, true);
+  const pub = frame?.pub ?? null;
   const sound = useSfxState();
   useTableSounds(pub, { mode: "tv" });
+  useEffect(() => preloadAssets(), []);
 
-  return <main className="f7v-theme f7v-tv">
+  return <main ref={screenRef} className="f7v-theme f7v-tv">
     <header className="f7v-tv-head">
       {!pub ? <span className="f7v-tv-badge">FLIP 7: VENGEANCE &middot; LOBI TV</span> : <button type="button" className="f7v-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>
@@ -72,7 +79,8 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
         <SoundIcon off={sound.muted || !sound.ready} />{sound.muted ? "Bisu" : sound.ready ? "Suara aktif" : "Aktifkan suara"}
       </button>
     </header>
-    {pub ? <TvBoard pub={pub} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
+    {frame ? <TvBoard pub={frame.pub} motion={frame} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
+    {frame && <CardFlights frame={frame} scope={screenRef} now={clock.now} size="tv-small" />}
     {error && <p className="f7v-error" role="alert">{error}</p>}
     {qr && <div className="f7v-sheet-backdrop is-center" onClick={() => setQr(false)}>
       <section className="f7v-tv-qr-modal" role="dialog" aria-modal="true" aria-label="Kode QR untuk bergabung" onClick={(event) => event.stopPropagation()}>

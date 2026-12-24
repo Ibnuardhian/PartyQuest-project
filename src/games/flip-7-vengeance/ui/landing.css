@@ -13,7 +13,7 @@ body:has(.f7l) { background: #FFF2D5; }
   color: var(--navy); background: var(--cream); overflow-x: clip; line-height: 1.55; color-scheme: light;
 }
 .f7l h1, .f7l h2, .f7l h3 { margin: 0; font-family: var(--display); font-weight: 800; line-height: 1.02; text-wrap: balance; }
-.f7l h1 { font-size: clamp(52px, 9vw, 112px); }
+.f7l h1 { font-size: clamp(44px, 6vw, 84px); }
 .f7l h2 { font-size: clamp(36px, 5.4vw, 64px); }
 .f7l h3 { font-size: 28px; }
 .f7l p { margin: 0; max-width: 58ch; }
@@ -22,7 +22,10 @@ body:has(.f7l) { background: #FFF2D5; }
 .f7l .is-navy a:focus-visible, .f7l .is-navy button:focus-visible, .f7l .f7l-footer a:focus-visible { outline-color: var(--yellow); }
 
 .f7l-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 14px 24px; }
-.f7l-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: inherit; font: 800 20px/1.1 var(--display); text-decoration: none; }
+.f7l-brand { display: inline-flex; align-items: center; min-height: 44px; }
+.f7l-logo { display: block; width: auto; height: auto; }
+.f7l-brand .f7l-logo { height: 44px; }
+.f7l-hero-copy .f7l-logo { height: clamp(72px, 10vw, 112px); }
 .f7l-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 800; }
 .f7l-links > a:not(.f7l-button), .f7l-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
 .f7l-links > a:not(.f7l-button):hover, .f7l-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -39,7 +42,6 @@ body:has(.f7l) { background: #FFF2D5; }
 /* Hero: halftone paper, speed-line burst behind the card fan. */
 .f7l-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 32px; max-width: 1200px; margin: 0 auto; padding: 40px 24px 80px; }
 .f7l-hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
-.f7l-title-tag { padding: 4px 12px; background: var(--navy); color: var(--yellow); font: 800 20px/1.3 var(--display); transform: rotate(-2deg); }
 .f7l-hero h1 em { color: var(--coral); font-style: normal; text-shadow: 4px 4px 0 var(--navy); }
 .f7l-sticker { padding: 8px 16px; border: 2px solid var(--navy); border-radius: 999px; background: var(--teal); font-size: 12px; font-weight: 800; transform: rotate(2deg); }
 .f7l-fan { position: relative; height: 420px; isolation: isolate; }
@@ -133,7 +135,6 @@ body:has(.f7l) { background: #FFF2D5; }
   .f7l-band { padding-block: 52px; }
 }
 @media (max-width: 560px) {
-  .f7l-brand { font-size: 17px; }
   .f7l-hero { padding-bottom: 48px; }
   .f7l-fan { height: 250px; zoom: .58; width: 172%; margin-left: -36%; }
   .f7l-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }

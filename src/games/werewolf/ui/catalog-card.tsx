@@ -17,7 +17,10 @@ export function WerewolfCatalogCard() {
     accentColor="#38bdf8"
     accentInk="#020617"
     bannerClassName="ww-catalog-banner"
-    artwork={<span className="werewolf-moon" />}
+    artwork={<>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
+      <img className="ww-catalog-logo" src="/icons/werewolf/logo-dark.svg" width={551} height={248} alt="" />
+    </>}
     action={{ label: "Pilih game", href: WEREWOLF_SETUP_PATH }}
   />;
 }

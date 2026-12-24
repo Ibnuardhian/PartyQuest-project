@@ -8,10 +8,8 @@ const face = (card: Card) => renderToStaticMarkup(<CardFace card={card} size="tv
 const number = (value: number, special: NumberCard["special"] = null): Card => ({ kind: "NUMBER", id: "n", value, special });
 
 describe("CardFace", () => {
-  it("classes plain numbers by risk tier", () => {
-    for (const [tier, values] of [["low", [1, 4]], ["mid", [5, 9]], ["high", [10, 13]]] as const) {
-      for (const value of values) expect(face(number(value))).toContain(`is-tier-${tier}`);
-    }
+  it("gives every plain number its own colour class", () => {
+    for (let value = 1; value <= 13; value += 1) expect(face(number(value))).toContain(`is-number n-${value}"`);
   });
 
   it("marks the specials with more than colour", () => {

@@ -13,6 +13,24 @@ const srcOf = (key: SfxKey) => `/audio/flip-7-vengeance/sfx/${key}.mp3`;
 
 type Entry = AudioBuffer | "missing" | Promise<void>;
 
+const files = new Map<SfxKey, Promise<ArrayBuffer>>();
+
+function fetchSound(key: SfxKey) {
+  let file = files.get(key);
+  if (!file) {
+    file = fetch(srcOf(key)).then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))));
+    files.set(key, file);
+    file.catch(() => files.delete(key));
+  }
+  return file;
+}
+
+/** Called from the lobby: the sounds and the game font are on the device before the first card moves. */
+export function preloadAssets() {
+  for (const key of SFX_KEYS) void fetchSound(key).catch(() => undefined);
+  void document.fonts?.load('800 1em "Barlow Condensed"').catch(() => undefined);
+}
+
 /** A short synthesized stand-in, used when the ElevenLabs file is not there (not generated yet, or failed to load). */
 function synth(ctx: AudioContext, key: SfxKey, at: number) {
   const out = ctx.createGain();
@@ -102,9 +120,9 @@ class SfxEngine {
   private load(key: SfxKey) {
     const ctx = this.ctx;
     if (!ctx || this.entries.has(key)) return;
-    const loading = fetch(srcOf(key))
-      .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
-      .then((bytes) => ctx.decodeAudioData(bytes))
+    const loading = fetchSound(key)
+      // Decoding empties the buffer it is given, so it gets a copy.
+      .then((bytes) => ctx.decodeAudioData(bytes.slice(0)))
       .then((buffer) => { this.entries.set(key, buffer); }, () => { this.entries.set(key, "missing"); });
     this.entries.set(key, loading);
   }

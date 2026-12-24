@@ -2,6 +2,7 @@
 
 import type { ActionKind, Card, ModifierEffect } from "@/games/flip-7-vengeance/contract";
 import { ACTION_KINDS, MODIFIER_EFFECTS } from "@/games/flip-7-vengeance/contract";
+import { secureRandom } from "@/games/flip-7-vengeance/pcg";
 
 let counter = 0;
 function nextId(prefix: string) {
@@ -44,8 +45,8 @@ export function buildDeck(): Card[] {
   return cards;
 }
 
-/** Fisher-Yates, seeded by the caller's random function so tests can stay deterministic. */
-export function shuffle<T>(items: readonly T[], random: () => number = Math.random): T[] {
+/** Fisher-Yates over a PCG stream (`pcg.ts`); tests pass their own `random` to stay deterministic. */
+export function shuffle<T>(items: readonly T[], random: () => number = secureRandom()): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = Math.floor(random() * (i + 1));
@@ -75,7 +76,7 @@ export function deckComposition(cards: readonly Card[]) {
  * Draws one card, reshuffling the discard pile into a fresh draw pile first if the draw pile is empty
  * (docs/02 §1 footer, applies mid-Flip-Four too per decision F4). Returns null only when both piles are empty.
  */
-export function drawCard(drawPile: Card[], discardPile: Card[], random: () => number = Math.random): { card: Card | null; drawPile: Card[]; discardPile: Card[] } {
+export function drawCard(drawPile: Card[], discardPile: Card[], random: () => number = secureRandom()): { card: Card | null; drawPile: Card[]; discardPile: Card[] } {
   let draw = drawPile;
   let discard = discardPile;
   if (draw.length === 0 && discard.length > 0) {

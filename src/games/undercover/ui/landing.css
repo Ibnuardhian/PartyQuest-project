@@ -1,0 +1,102 @@
+/* Undercover landing page: a noir dossier. Tokens and visuals only; the layout is the shared landing skeleton.
+   Every rule is under .uc-setup, so no lobby or in-game screen changes. */
+.undercover-theme.uc-setup {
+  --lp-bg: #0a0a0a; --lp-alt: #141312; --lp-card: #222222; --lp-card-line: #34312e; --lp-line: #4a4640;
+  --lp-heading: #e5e0d8; --lp-text: #b7b0a5; --lp-focus: var(--game-accent); --lp-display: Cinzel, "Playfair Display", "Times New Roman", Georgia, serif; --lp-weight: 700;
+  --lp-dark: #1b263b; --lp-dark-heading: #e5e0d8; --lp-dark-text: #d9d2c6; --lp-dark-line: #514a40; --lp-dark-focus: #e5e0d8;
+  position: relative; isolation: isolate; background: var(--lp-bg); color: var(--lp-text);
+}
+/* The theme's vignette and grain. */
+.uc-setup::before { content: ""; position: fixed; z-index: -1; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 35%, #000c 100%), repeating-linear-gradient(0deg, #ffffff05 0, #ffffff05 1px, transparent 1px, transparent 3px); }
+.uc-setup .lp-h1 { font-size: clamp(34px, 4.4vw, 52px); letter-spacing: .06em; }
+/* The theme's darker red is under 3:1 on the page black. */
+.uc-setup .lp-h1 em { color: var(--game-accent); }
+.uc-setup .lp-button, .uc-setup .lp-menu, .uc-setup .lp-facts li, .uc-setup .lp-sticker, .uc-setup .lp-steps li, .uc-setup .lp-rules li { border-radius: 2px; }
+.uc-setup .lp-button.is-primary { border-color: #a53a3a; background: #8b0000; color: #e5e0d8; }
+.uc-setup .lp-sticker { border-color: #8b0000; color: #e5e0d8; transform: rotate(-2deg); }
+.uc-setup .lp-hero { animation: undercover-view-enter .58s cubic-bezier(.2,.72,.25,1) both; }
+
+/* The room card is a paper dossier: the UI kit's dark surfaces are remapped to paper and ink. */
+.uc-setup .lp-room {
+  --game-accent: #8b0000; --game-accent-ink: #e5e0d8;
+  --gx-surface-2: #eee9e0; --gx-border-control: #aaa194; --gx-text: #201d1a; --gx-text-2: #282522; --gx-text-3: #544d44; --gx-text-4: #625d56;
+  --gx-tab-bg: #c9c0b2; --gx-tab-ink: #3f3a33; --gx-tab-active-bg: #1b263b; --gx-tab-active-ink: #fff;
+  gap: 18px; border-color: #514a40; border-radius: 2px; background: linear-gradient(115deg, transparent 49.75%, #a2998810 50%, transparent 50.25%), linear-gradient(180deg, #e5e0d8 0%, #d9d2c6 100%); box-shadow: 0 24px 70px #000b, 0 0 0 5px #141312, 0 0 0 6px #302a25; color: #282522;
+}
+.uc-setup .lp-room .gx-section { gap: 16px; }
+.uc-setup .lp-room .gx-title { color: #161412; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; font-size: 22px; }
+.uc-setup .lp-room .gx-kicker { color: #8b0000; }
+.uc-setup .lp-room .gx-tabs, .uc-setup .lp-room .gx-tabs button, .uc-setup .lp-room .gx-tab-pill, .uc-setup .lp-room .gx-input, .uc-setup .lp-room .gx-button { border-radius: 2px; }
+.uc-setup .lp-room .gx-tabs button { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.uc-setup .lp-room .gx-input::placeholder { color: #625d56; }
+.uc-setup .lp-room .gx-button-primary { border-color: #a53a3a; box-shadow: none; letter-spacing: .1em; text-transform: uppercase; }
+.uc-setup .lp-room .error-message { margin: 0; font-size: 13px; }
+
+.uc-setup .uc-local .field-label { display: block; margin: 0 0 6px; font-size: 12px; }
+.uc-setup .uc-local .field-label span, .uc-setup .uc-local .toggle-row small { color: #544d44; }
+/* Three ruled rows; longer lists scroll inside the box. */
+.uc-setup .uc-local .names-input { display: block; height: calc(var(--row-height) * 3 + var(--row-offset) + 2px); min-height: 0; max-height: none; font-size: 17px; }
+.uc-setup .uc-local .input-caption { margin: 4px 0 0; font-size: 12px; color: #544d44; }
+/* The category button holds a name and a pair count, so it gets the wider column. */
+.uc-setup .uc-local .form-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); margin: 0; }
+.uc-setup .uc-local .form-field { min-width: 0; margin: 0; }
+.uc-setup .uc-local .form-field select { min-height: 44px; font-size: 16px; }
+.uc-setup .uc-local .cs-trigger { min-height: 44px; border-color: #aaa194; border-radius: 0; background: #eee9e0; }
+.uc-setup .uc-local .toggle-row { gap: 12px; margin: 0; padding: 8px 1px; }
+.uc-setup .uc-local .toggle-row strong { font-size: 14px; }
+.uc-setup .uc-local .toggle-row small { font-size: 12px; line-height: 1.45; }
+.uc-setup .uc-local .toggle-ui { flex: none; background: #6c665e; }
+.uc-setup .uc-local .toggle-row input:focus-visible + .toggle-ui { outline: 2px solid #8b0000; outline-offset: 3px; }
+.uc-setup .uc-local > .gx-hint { font-size: 11px; line-height: 1.45; text-align: center; }
+
+.uc-setup .uc-lp-dossier { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto; }
+.uc-setup .uc-lp-paper { fill: #d8d0c4; stroke: #514a40; stroke-width: 2; }
+.uc-setup .uc-lp-rule { fill: none; stroke: #8a8175; stroke-width: 3; }
+.uc-setup .uc-lp-ink { fill: #1b263b; }
+.uc-setup .uc-lp-redacted { fill: #e11d48; }
+.uc-setup .uc-lp-thread { fill: none; stroke: #8b0000; stroke-width: 2.5; }
+.uc-setup .uc-lp-pins { fill: #e11d48; }
+.uc-setup .uc-lp-bubble { fill: #222222; stroke: #4a4640; stroke-width: 2; stroke-linejoin: round; }
+.uc-setup .uc-lp-dots { fill: #e5e0d8; }
+.uc-setup .uc-lp-stamp { fill: none; stroke: #8b0000; stroke-width: 2; }
+.uc-setup .uc-lp-stamp-text { fill: #8b0000; font: 700 13px Arial, sans-serif; letter-spacing: .18em; }
+
+.uc-setup .uc-lp-icon { fill: none; stroke: #e5e0d8; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.uc-setup .uc-lp-icon .uc-lp-bar { stroke: var(--game-accent); stroke-width: 6; stroke-linecap: butt; }
+.uc-setup .lp-steps li { font-size: 15px; }
+
+.uc-setup .uc-lp-vote { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; align-items: center; }
+.uc-setup .uc-lp-vote figure { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; }
+.uc-setup .uc-lp-vote figcaption { font-size: 13px; text-align: center; }
+.uc-setup .uc-lp-verdict { width: 100%; max-width: 340px; height: auto; }
+.uc-setup .uc-lp-verdict .uc-lp-thread { stroke: #e11d48; }
+.uc-setup .uc-lp-seat { fill: #0a0a0a; stroke: #d9d2c6; stroke-width: 2; }
+.uc-setup .uc-lp-unknown { fill: #8b0000; font: 700 34px Georgia, serif; }
+.uc-setup .uc-lp-vote section + section { margin-top: 28px; }
+.uc-setup .uc-lp-vote ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.uc-setup .uc-lp-vote li { padding: 14px 0; border-top: 1px solid var(--lp-dark-line); }
+
+.uc-setup .uc-lp-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 0; list-style: none; }
+.uc-setup .uc-lp-role { --role: #1b263b; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; perspective: 900px; }
+.uc-setup .uc-lp-role.is-undercover { --role: #8b0000; }
+.uc-setup .uc-lp-role.is-white { --role: #6c665e; }
+.uc-setup .uc-lp-role-inner { display: grid; height: 100%; min-height: 250px; transform-style: preserve-3d; transition: transform .45s ease; }
+.uc-setup .uc-lp-role.is-flipped .uc-lp-role-inner { transform: rotateY(180deg); }
+.uc-setup .uc-lp-role-front, .uc-setup .uc-lp-role-back { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 22px; border: 1px solid #514a40; border-top: 8px solid var(--role); border-radius: 2px; background: #d8d0c4; color: #282522; text-align: center; backface-visibility: hidden; }
+.uc-setup .uc-lp-role-back { font-size: 15px; line-height: 1.5; transform: rotateY(180deg); }
+.uc-setup .uc-lp-role b { font: 700 22px/1.2 var(--lp-display); letter-spacing: .06em; text-transform: uppercase; color: #161412; }
+.uc-setup .uc-lp-role i { width: 96px; height: 18px; background: var(--role); }
+.uc-setup .uc-lp-role small { color: #544d44; font-size: 13px; }
+
+@media (max-width: 600px) {
+  .uc-setup .uc-local .form-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 940px) {
+  .uc-setup .uc-lp-vote, .uc-setup .uc-lp-roles { grid-template-columns: minmax(0, 1fr); }
+  .uc-setup .uc-lp-roles { width: 100%; max-width: 420px; margin: 0 auto; }
+  .uc-setup .uc-lp-role-inner { min-height: 200px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uc-setup .lp-hero { animation: none; }
+  .uc-setup .uc-lp-role-inner { transition: none; }
+}

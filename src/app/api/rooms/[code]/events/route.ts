@@ -1,9 +1,11 @@
+import { cookies } from "next/headers";
 import { apiError, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { subscribeRoomChanges } from "@/lib/db/room-events";
 import { normalizeRoomCode } from "@/lib/room-code";
 import { isActiveMember } from "@/lib/rooms/repository";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
+import { TV_COOKIE_NAME, isTvPaired } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,20 +14,25 @@ const HEARTBEAT_MS = 25_000;
 const MEMBERSHIP_RECHECK_MS = 60_000;
 
 /**
- * Server-Sent Events stream for active room members. Each event is only an invalidation signal
- * ("changed"); clients refetch their authorized view. No game or private state is sent here.
+ * Server-Sent Events stream for active room members and the room's paired TV. Each event is only an
+ * invalidation signal ("changed"); clients refetch their authorized view. No game or private state is sent here.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ code: string }> }) {
   const guest = await requireGuest();
-  if (!guest) return apiError(401, "unauthorized", UNAUTHORIZED_MESSAGE);
+  const tvToken = (await cookies()).get(TV_COOKIE_NAME)?.value;
+  if (!guest && !tvToken) return apiError(401, "unauthorized", UNAUTHORIZED_MESSAGE);
   const code = normalizeRoomCode((await params).code);
   if (!code) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   let roomId: string;
+  // Rechecked while streaming: someone who left the room, or an unpaired TV, stops receiving signals.
+  let stillAllowed: () => Promise<boolean>;
   try {
-    const found = await findRoomForCode(code, { userId: guest.userId });
+    const found = await findRoomForCode(code, { userId: guest?.userId ?? null, allow: (candidate) => isTvPaired(tvToken, candidate.id) });
     if ("error" in found) return found.error;
     const room = found.room;
-    if (!(await isActiveMember(room.id, guest.userId))) return apiError(403, "not_a_member", "Kamu bukan anggota room ini.");
+    const isMember = () => (guest ? isActiveMember(room.id, guest.userId) : Promise.resolve(false));
+    stillAllowed = async () => (await isMember()) || (await isTvPaired(tvToken, room.id));
+    if (!(await stillAllowed())) return apiError(403, "not_a_member", "Kamu bukan anggota room ini.");
     roomId = room.id;
   } catch {
     return apiError(503, "room_unavailable", "Room belum dapat dimuat.");
@@ -55,9 +62,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
         return;
       }
       const heartbeat = setInterval(() => send(": ping\n\n"), HEARTBEAT_MS);
-      // Stop streaming to someone who has left the room.
       const membership = setInterval(() => {
-        void isActiveMember(roomId, guest.userId).then((active) => { if (!active) close(); }).catch(() => {});
+        void stillAllowed().then((allowed) => { if (!allowed) close(); }).catch(() => {});
       }, MEMBERSHIP_RECHECK_MS);
       cleanup = () => { clearInterval(heartbeat); clearInterval(membership); unsubscribe(); };
       request.signal.addEventListener("abort", close);
