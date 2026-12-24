@@ -3,6 +3,7 @@
 import "./flip-7-vengeance.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
 import { sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
@@ -50,6 +51,8 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
       setError("Koneksi terputus, mencoba lagi…");
     }
   }, [code]);
+
+  useRoomEvents(code, load);
 
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);

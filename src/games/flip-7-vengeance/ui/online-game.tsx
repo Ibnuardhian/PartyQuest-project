@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./flip-7-vengeance.css";
 import { GameButton } from "@/components/ui/game-ui";
+import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import type { Card, Flip7PublicState, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
 import { hasZeroLock, liveRoundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 import { RulesSheet } from "@/games/flip-7-vengeance/ui/rules-sheet";
@@ -57,21 +58,29 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   const versionRef = useRef(0);
   const sound = useSfxState();
 
+  // One gate for every source of a view (poll, room event, own action): an older answer landing after a newer one
+  // would replay sound cues and walk `versionRef` backwards, breaking the next action's expectedVersion.
+  const apply = useCallback((next: Partial<ViewPayload> & { stateVersion: number }) => {
+    if (next.stateVersion < versionRef.current) return;
+    versionRef.current = next.stateVersion;
+    // An action's answer has no `tvConnected`, so keep what the last view said.
+    setView((previous) => ({ ...previous, ...next }) as ViewPayload);
+    setError(null);
+  }, []);
+
   const load = useCallback(async () => {
     try {
       const response = await fetch(`/api/sessions/${sessionId}/view`);
       const payload = (await response.json()) as ApiPayload;
       if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Permainan belum dapat dimuat."); return; }
-      // The 1.5s poll and a just-sent action's own re-fetch can race; an older response landing after a newer
-      // one would replay sound cues and walk `versionRef` backwards, breaking the next action's expectedVersion.
-      if (payload.data.stateVersion < versionRef.current) return;
-      versionRef.current = payload.data.stateVersion;
-      setView(payload.data);
-      setError(null);
+      apply(payload.data);
     } catch {
       setError("Tidak bisa terhubung ke permainan. Memeriksa ulang...");
     }
-  }, [sessionId]);
+  }, [sessionId, apply]);
+
+  // Room events deliver another player's move at once; the poll stays for networks that block streaming.
+  useRoomEvents(roomCode, load);
 
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);
@@ -83,13 +92,14 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     setBusy(true);
     try {
       const response = await fetch(`/api/sessions/${sessionId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedVersion: versionRef.current, action }) });
-      const payload = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) { setError(payload.error?.message ?? "Aksi belum tersimpan."); return; }
-      await load();
+      const payload = (await response.json()) as ApiPayload;
+      if (!response.ok || !payload.data) { setError(payload.error?.message ?? "Aksi belum tersimpan."); return; }
+      // The answer already holds the new view: show the drawn card now instead of fetching it again.
+      apply(payload.data);
     } finally {
       setBusy(false);
     }
-  }, [sessionId, load]);
+  }, [sessionId, apply]);
 
   useTableSounds(view?.public ?? null, { mode: "phone", viewerId: view?.meId ?? null, tvConnected: view?.tvConnected, isHost: view?.isHost });
 
