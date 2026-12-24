@@ -477,3 +477,28 @@ describe("randomSeatOrder", () => {
     expect(input).toEqual(snapshot);
   });
 });
+
+describe("Just One More always ends in STAY, even on a row with no number card", () => {
+  const forcedDraw = (cards: Card[]) => {
+    let state = withDrawPile(createGame(players), [action("JUST_ONE_MORE"), ...cards]);
+    state = hit(state, "p1");
+    return pickTargetPlayer(state, "p1", "p2");
+  };
+
+  it("keeps a drawn Modifier in the target's area, without a Bust", () => {
+    let state = forcedDraw([modifier("-4")]);
+    state = pickTargetPlayer(state, "p2", "p2");
+    const target = state.public.players[1];
+    expect(target.modifiers).toHaveLength(1);
+    expect(target.numberCards).toHaveLength(0);
+    expect(target.status).toBe("STAY");
+    expect(state.public.players[state.public.currentPlayerIndex].id).toBe("p1"); // p2 gets no further turn
+  });
+
+  it.each(["STEAL", "SWAP", "DISCARD"] as const)("discards a drawn %s that has no target, then applies STAY", (kind) => {
+    const state = forcedDraw([action(kind)]);
+    expect(state.public.pendingAction).toBeNull();
+    expect(state.discardPile.filter((card) => card.kind === "ACTION")).toHaveLength(2); // Just One More and the drawn one
+    expect(state.public.players[1].status).toBe("STAY");
+  });
+});
