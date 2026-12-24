@@ -112,7 +112,7 @@ RTK may be used to reduce noisy terminal output when available. If unavailable, 
 
 `STATUS.md`, where present, is a living handoff note used elsewhere in this repo's workflow (last updated, current focus, recent changes, next action); update it briefly after a significant subtask if it exists, alongside — not instead of — the documentation updates in this file.
 
-Do not use the Agency Agents repository or introduce multi-agent orchestration frameworks for this MVP. The four Claude Code subagents below are allowed.
+Do not use the Agency Agents repository or introduce multi-agent orchestration frameworks for this MVP. The four Claude Code subagents below and the pstack principles above are allowed.
 
 ## Model routing (who cooks what)
 
@@ -123,6 +123,21 @@ Subagents live in `.claude/agents/`; each pins its own model and effort in front
 - UI, auth/guest sessions, hard bugs → the main session on Opus 5.5 (xhigh for auth; max only when stuck).
 - Plans and security audits → Fable 5.2 (`/model fable`; high, xhigh for audits).
 - Code review → `reviewer` subagent (Opus 5.5, high) before every merge. Never review with the model that wrote the code.
+
+## Agent workflow (main session as orchestrator, and every subagent)
+
+1. Start: `graphify update .`, so the graph matches the branch that is checked out. Then read context with `graphify query`, `def`, `callers`, or `outline` before any grep or file read.
+2. Put the same graphify rule in every subagent prompt that explores or changes code.
+3. After code changes: `graphify update .` again. The orchestrator runs it once more after the last subagent finishes, and again after switching branches.
+
+## pstack (engineering principles for the orchestrator and subagents)
+
+The [pstack](https://github.com/cursor/plugins/tree/main/pstack) plugin is enabled for this project in `.claude/settings.json` (by hand: `claude plugin install pstack@cursor-plugins --scope project`). Its principle skills cannot be auto-invoked, so read `skills/<name>/SKILL.md` under `~/.claude/plugins/cache/cursor-plugins/pstack/<version>/` and follow it. Each file in `.claude/agents/` names its own set; the orchestrator applies `principle-laziness-protocol`, `principle-prove-it-works`, and `principle-guard-the-context-window`.
+
+This file wins over pstack wherever they differ:
+- Model routing below replaces pstack's model defaults.
+- Ask before commit, push, or any destructive action; `principle-never-block-on-the-human` and the autopilot or shipping playbooks do not override that.
+- Run `poteto-mode`, `arena`, `swarm`, `interrogate`, or autopilot only when the user asks, because they spawn many agents.
 
 ## Testing
 
