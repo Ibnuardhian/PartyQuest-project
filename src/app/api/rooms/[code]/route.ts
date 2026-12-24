@@ -50,6 +50,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
       session,
       tvConnected,
       hostCanRenameMembers: Boolean(game?.hostCanRenameMembers),
+      botsSupported: Boolean(game?.supportsBots),
       currentUserId: guest.userId,
       hostUserId: room.host_user_id,
       // Members share the room through links and QR codes that carry this token.

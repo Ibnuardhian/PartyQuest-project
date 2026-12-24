@@ -11,7 +11,7 @@ import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 import { invitePath } from "@/lib/room-code";
 
-interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; }
+interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; is_bot?: boolean; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
 interface RoomData {
   room: { id: string; code: string; gameKey: string; status: "lobby" | "in_progress" | "finished" | "abandoned"; settings: unknown; expiresAt: string; maxPlayers: number; minPlayers?: number };
@@ -25,6 +25,8 @@ interface RoomData {
   inviteKey: string;
   tvConnected: boolean;
   hostCanRenameMembers?: boolean;
+  /** The game plays computer players, so the host may add them. */
+  botsSupported?: boolean;
   /** Color keys the game offers (null when it uses none). */
   memberColors?: string[] | null;
 }
@@ -119,6 +121,19 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Belum dapat bergabung ke room.");
     } finally { setBusy(false); }
+  }
+
+  async function removeBot(userId: string) {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/rooms/${code}/bots`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId }) });
+      if (!response.ok) throw new Error(((await response.json()) as { error?: { message?: string } }).error?.message ?? "Bot belum dapat dihapus.");
+      await load(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Bot belum dapat dihapus.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function roomAction(path: string, body?: unknown) {
@@ -351,14 +366,16 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
                   <button type="submit" className="lb-rename-save" disabled={busy || !renaming.value.trim() || renaming.value.trim() === member.display_name}>Simpan</button>
                   <button type="button" className="lb-rename-cancel" disabled={busy} onClick={() => setRenaming(null)} aria-label="Batal ganti nama">✕</button>
                 </form>
-                : <span className="lb-name">{member.display_name}{member.user_id === room.hostUserId && <small className="lb-chip host">♛ Host</small>}</span>}
+                : <span className="lb-name">{member.display_name}{member.user_id === room.hostUserId && <small className="lb-chip host">♛ Host</small>}{member.is_bot && <small className="lb-chip">BOT</small>}</span>}
               {room.isHost && room.hostCanRenameMembers && (status === "lobby" || status === "finished") && renaming?.userId !== member.user_id && <button type="button" className="lb-edit" disabled={busy} aria-label={`Ganti nama ${member.display_name}`} title="Ganti nama" onClick={() => setRenaming({ userId: member.user_id, value: member.display_name })}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
+              {room.isHost && member.is_bot && (status === "lobby" || status === "finished") && <button type="button" className="lb-edit" disabled={busy} aria-label={`Hapus ${member.display_name}`} title="Hapus bot" onClick={() => void removeBot(member.user_id)}>✕</button>}
               {room.scores && <span className="lb-score" aria-label={`Skor ${room.scores[member.user_id] ?? 0}`}>🏆 {room.scores[member.user_id] ?? 0}</span>}
               {status === "finished"
                 ? <span className={member.returned ? "lb-pill ready" : "lb-pill"}>{member.returned ? "Di lobi ✓" : member.online ? "Belum kembali" : "Offline"}</span>
                 : <span className={member.is_ready ? "lb-pill ready" : "lb-pill"}>{member.is_ready ? "Siap ✓" : "Belum siap"}</span>}
             </div>)}
             {room.members.length < minPlayers && Array.from({ length: Math.min(2, minPlayers - room.members.length) }, (_, index) => <div className="lb-row lb-empty" key={`empty-${index}`}>Menunggu pemain lain…</div>)}</div>
+            {room.isHost && room.botsSupported && (status === "lobby" || status === "finished") && room.members.length < room.room.maxPlayers && <button type="button" className="secondary-wide" disabled={busy} onClick={() => void roomAction("bots")}>+ Tambah bot</button>}
             {colorChoices.length > 0 && me && (status === "lobby" || status === "finished") && <div className="lb-colors" role="radiogroup" aria-label="Warna kartumu">
               <span className="field-label">Warna kartumu</span>
               <div className="lb-color-row">{colorChoices.map((choice) => {

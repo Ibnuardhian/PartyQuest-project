@@ -3,7 +3,7 @@
  * the automatic HIT fire) and the screens (when does each card move), so both agree on how long an animation is.
  */
 
-import type { CardMove, Flip7PublicState, MotionEvent } from "@/games/flip-7-vengeance/contract";
+import type { CardMove, Flip7PublicState, MotionEvent, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
 
 /** How far ahead of the server's clock an event starts, so every screen has it by then. */
 export const LEAD_MS = 300;
@@ -14,6 +14,8 @@ export const BUST_HOLD_MS = 1500;
 export const BUST_CLOSE_MS = 500;
 /** A turn with no number card HITs by itself after this long. */
 export const AUTO_HIT_MS = 1200;
+/** A bot "thinks" this long before it plays, so people can follow what it does. */
+export const BOT_THINK_MS = 1500;
 
 /** Moves grouped by the moment they happen. */
 export function stepsOf(moves: readonly CardMove[]): CardMove[][] {
@@ -76,3 +78,23 @@ export function autoHitAt(pub: Flip7PublicState): number | null {
   const turnStart = Math.max(pub.actorSince ?? 0, startAt ? startAt - LEAD_MS : 0);
   return Math.max(turnStart + AUTO_HIT_MS, motionEndsAt(pub.events) + STEP_GAP_MS);
 }
+
+/** The player who has to decide next, or null when nobody is on the clock. */
+export function actorOf(pub: Flip7PublicState): PlayerPublicState | null {
+  const id = pub.phase === "DRAWING" ? pub.players[pub.currentPlayerIndex]?.id
+    : pub.phase === "PENDING_BRUTAL_FLIP7_CHOICE" ? pub.pendingBrutalFlip7?.playerId
+    : pub.phase === "PENDING_TARGET_PLAYER" || pub.phase === "PENDING_TARGET_CARD" ? pub.pendingAction?.actorId
+    : undefined;
+  return pub.players.find((player) => player.id === id) ?? null;
+}
+
+/** When the server plays for a bot on the clock (server epoch ms), or null when a person has to decide. */
+export function botTurnAt(pub: Flip7PublicState): number | null {
+  if (!actorOf(pub)?.bot) return null;
+  const startAt = pub.events?.at(-1)?.startAt;
+  const since = Math.max(pub.actorSince ?? 0, startAt ? startAt - LEAD_MS : 0);
+  return Math.max(since + BOT_THINK_MS, motionEndsAt(pub.events) + STEP_GAP_MS);
+}
+
+/** The next moment the server has something to do by itself, so a phone knows when to ask for the view. */
+export const serverTurnAt = (pub: Flip7PublicState): number | null => botTurnAt(pub) ?? autoHitAt(pub);

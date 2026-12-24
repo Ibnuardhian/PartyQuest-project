@@ -127,6 +127,8 @@ export const MAX_PLAYERS = 8;
 export const FLIP_7_COUNT = 7;
 
 export interface PlayerPublicState {
+  /** A computer player: the server plays its turns (`bot.ts`). */
+  bot?: true;
   id: string;
   name: string;
   status: PlayerStatus;

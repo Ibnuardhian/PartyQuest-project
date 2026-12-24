@@ -5,7 +5,7 @@ import "./flip-7-vengeance.css";
 import { GameButton } from "@/components/ui/game-ui";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import type { Card, Flip7PublicState } from "@/games/flip-7-vengeance/contract";
-import { autoHitAt } from "@/games/flip-7-vengeance/motion";
+import { serverTurnAt } from "@/games/flip-7-vengeance/motion";
 import { canStay } from "@/games/flip-7-vengeance/rules";
 import { RulesSheet } from "@/games/flip-7-vengeance/ui/rules-sheet";
 import { preloadAssets, sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
@@ -103,7 +103,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   useTableSounds(frame?.pub ?? null, { mode: "phone", viewerId: view?.meId ?? null, tvConnected: view?.tvConnected, isHost: view?.isHost });
 
   // The server HITs for a turn with no number card when someone asks after the delay, so ask right then.
-  const hitAt = view ? autoHitAt(view.public) : null;
+  const hitAt = view ? serverTurnAt(view.public) : null;
   useEffect(() => {
     if (hitAt === null) return;
     const timer = window.setTimeout(() => void load(), Math.max(0, hitAt - clock.now()) + 80);

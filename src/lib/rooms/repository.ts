@@ -4,7 +4,7 @@ import { query, queryOne } from "@/lib/db/pool";
 /** Platform-level room/session persistence. Game rules live in src/games/<game>/. */
 
 export interface RoomRow { id: string; code: string; host_user_id: string; game_key: string; status: string; settings: unknown; expires_at: Date; max_players: number; min_players: number; /** Server-only: salts the invite token (src/lib/rooms/invite.ts); never sent to a browser. */ invite_salt: string }
-export interface MemberRow { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color: string | null }
+export interface MemberRow { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color: string | null; is_bot: boolean }
 export interface SessionRow<TPublic = unknown> { id: string; room_id: string; round_no: number; status: string; phase: string; state_version: number; public_state: TPublic }
 export interface MutationResult { ok: boolean; state_version: number | null; error_code: string | null }
 
@@ -52,9 +52,9 @@ export async function isActiveMember(roomId: string, userId: string) {
 
 export function listActiveMembers(roomId: string) {
   return query<MemberRow>(
-    `select user_id, display_name, seat_no, is_ready, is_alive, color,
-       coalesce(last_seen_at > now() - make_interval(secs => ${PRESENCE_WINDOW_SECONDS}), false) as online,
-       lobby_at >= coalesce((select max(s.finished_at) from game_sessions s where s.room_id = room_members.room_id), '-infinity'::timestamptz) as returned
+    `select user_id, display_name, seat_no, is_ready, is_alive, color, is_bot,
+       is_bot or coalesce(last_seen_at > now() - make_interval(secs => ${PRESENCE_WINDOW_SECONDS}), false) as online,
+       is_bot or lobby_at >= coalesce((select max(s.finished_at) from game_sessions s where s.room_id = room_members.room_id), '-infinity'::timestamptz) as returned
      from room_members where room_id = $1 and left_at is null order by seat_no`,
     [roomId],
   );
@@ -96,6 +96,14 @@ export function createRoom(hostUserId: string, code: string, displayName: string
 }
 
 /** A member picks a color (or clears it with null); the database keeps colors unique among active members. */
+export function addBot(roomId: string, hostId: string, displayName: string) {
+  return queryOne<{ add_bot: string }>("select public.add_bot($1, $2, $3)", [roomId, hostId, displayName]);
+}
+
+export function removeBot(roomId: string, hostId: string, botId: string) {
+  return queryOne("select public.remove_bot($1, $2, $3)", [roomId, hostId, botId]);
+}
+
 export async function setMemberColor(roomId: string, userId: string, color: string | null) {
   const row = await queryOne<{ color: string | null }>("select set_member_color($1, $2, $3) as color", [roomId, userId, color]);
   return row?.color ?? null;
