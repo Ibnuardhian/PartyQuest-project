@@ -18,8 +18,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 - Full suite green after those fixes: 573 Vitest tests (113 for Flip 7), typecheck clean, lint clean (only pre-existing unrelated warnings), production build clean, live browser check confirms the setup page and the unlocked catalog card.
 
 ## Next Action for Handoff
-- `UI/UX` tahap 12 (belum di-commit): landing Nine Lives dan Werewolf selesai (`src/components/landing/`). Catatan kerangka bersama sudah ada di AGENTS.md dan docs/ARCHITECTURE.md. Sisa: Undercover (tunggu PR #42), Flip 7 belum dipindah ke kerangka bersama, review independen. Butir 0 di bawah sudah sebagian basi.
-0. Branch `UI/UX`: redesign halaman setup Undercover, Werewolf, Nine Lives dan logo Flip 7 baru direncanakan, belum dieksekusi (`docs/rencana-redesign-3-landing.md`). Eksekusi hanya kalau pengguna memintanya; logo A sudah dipilih; revisi UI F1-F11 ada di bagian 8 rencana.
+0. Branch `UI/UX`: rencana `docs/rencana-redesign-3-landing.md` tahap 0-11 dan landing Nine Lives/Werewolf sudah di-commit dan di-push. `main` (PR #42, popup giliran pertama Undercover) sudah digabung. Sisa: landing Undercover, Flip 7 belum dipindah ke `src/components/landing/`, uji di HP dan TV fisik.
 1. Flip 7 card faces, landing page, catalog art, card descriptions, BUST/STAY wording, and the TV tile fit (2026-12-24, `docs/03` §2b-2c) are committed. No store URL yet ("GET THE GAME" is a placeholder).
 2. Not covered by tests: `card-tips.ts`, Swap risk hint UI, settings-editor save race, sound button.
 3. In Docker on Windows the dev server misses file changes: restart `web` and delete `.next`.

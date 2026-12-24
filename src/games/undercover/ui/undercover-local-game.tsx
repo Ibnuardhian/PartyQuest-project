@@ -20,6 +20,7 @@ import {
 import { UNDERCOVER_SETUP_PATH } from "@/games/undercover/paths";
 import { ROLE_LABELS } from "@/games/undercover/ui/labels";
 import { SpokenClueTimer } from "@/games/undercover/ui/spoken-clue-timer";
+import { StarterPopup } from "@/games/undercover/ui/starter-popup";
 
 /** Pass-and-Play runner at /games/undercover/local#<session-hash>. State stays in this tab's sessionStorage. */
 export default function UndercoverLocalGame() {
@@ -64,6 +65,7 @@ export default function UndercoverLocalGame() {
           (item) => item.playerId === currentPlayer.id,
         )
       : undefined;
+  const starter = game?.public.players.find((player) => player.id === game.public.opener?.firstPlayerId);
   const eliminated = game?.public.eliminatedPlayerId
     ? game.public.players.find(
         (player) => player.id === game.public.eliminatedPlayerId,
@@ -205,8 +207,9 @@ export default function UndercoverLocalGame() {
                 </h2>
                 <p className="muted-copy">
                   Semua pemain bergiliran memberi clue dan berdiskusi langsung.
-                  Aplikasi tidak merekam clue atau menentukan giliran.
+                  Aplikasi tidak merekam clue. Mulai dari pemain yang ditunjuk, lalu lanjut searah jarum jam.
                 </p>
+                {starter && <p className="uc-starter-line">Mulai dari: <b>{starter.name}</b></p>}
                 <SpokenClueTimer
                   mode="round"
                   key={`${game.public.round}-offline-clue`}
@@ -380,6 +383,8 @@ export default function UndercoverLocalGame() {
           </div>
         </section>
       )}
+      {/* Outside the game section: its entry animation would trap a fixed overlay inside the card. */}
+      {game?.public.phase === "clue" && starter && <StarterPopup key={`${session!.id}-${game.public.round}`} storageKey={`pq-starter-${session!.id}-${game.public.round}`} name={starter.name} />}
       <SiteFooter
         left="UNDERCOVER · PASS-AND-PLAY"
         right="Clue, diskusi, dan voting dilakukan secara lisan"
