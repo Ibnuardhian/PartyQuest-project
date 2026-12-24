@@ -26,6 +26,25 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 - Visual state meja: rotasi kartu paling kiri 90° untuk status STAY, animasi flip tertutup (face-down) untuk BUST, tucked badge modifier (`52×36px`) di sudut kanan atas kotak pemain.
 - Ergonomi mobile: zona ibu jari `12%` header / `26%` mini-card strip / `62%` action zone, animasi transisi kartu, integrasi SFX/VO Bahasa Indonesia, audit visual selaras tema cerah PartyQuest.
 
+### 2b. Wajah kartu (panduan pengguna, 24 Desember 2026; mengikuti referensi Flip7.docx)
+
+Satu komponen `ui/card-face.tsx` (`CardFace`, `CardBack`) dengan gaya di `ui/card-face.css`, dipakai TV dan HP.
+
+- Token: krem `#FFF2D5`/`#F5EBD0`, navy `#1D3576`, emas `#F2C94C`. Angka memakai Barlow Condensed ExtraBold (`public/fonts/`, lisensi OFL).
+- Angka biasa: warna risiko hanya di strip sudut (1-4 teal `#20B9C5`, 5-9 kuning `#FFD447`, 10-13 coral `#F06452`).
+- The Zero dan Lucky 13: krem, bingkai emas, angka bergaris pelangi (ikon gembok / bintang). Unlucky 7: abu-abu penuh.
+- Modifier: merah `#EE5B49`, teks krem berbingkai navy; `÷2` bergaris diagonal.
+- Action: warna solid per aksi, pita krem, satu ikon (Swap lime, Just One More cyan, Steal oranye, Discard lavender, Flip Four kuning).
+- Ukuran: hero 140×196, TV 104×146 / 80×112, mini HP 44×62. Kartu tertutup: navy dengan monogram F7.
+- State: STAY memutar kartu paling kiri 90°; BUST membalik kartu angka dan memberi stempel; Brutal Mode menambah bingkai papan TV bergaris navy/coral.
+- Jika kotak TV terlalu sempit untuk 7 kartu, jarak antar kartu menyusut di bawah 38% supaya tidak meluber.
+
+- Deskripsi kartu (`cardDescription`, `ui/card-face.tsx`) muncul saat hover, ketuk, atau fokus keyboard lewat satu bubble (`ui/card-tips.ts`). Teksnya harus sesuai `rules.ts` dan engine. Kartu di dalam tombol pilihan hanya menampilkannya saat hover/fokus, karena ketukan langsung memilih.
+
+### 2c. Halaman setup sebagai landing page (24 Desember 2026, brief pengguna)
+
+`/games/flip-7-vengeance` adalah landing page retro arcade dengan palet tetap krem/navy (tidak mengikuti tema terang/gelap situs): hero, panel buat/gabung room, inti permainan, kartu aksi, galeri contoh kartu, cara main, ajakan, footer. Teks dan contoh kartu ada di `ui/landing-content.ts` (harus sesuai `rules.ts`), gaya di `ui/landing.css`. Link toko belum ada, jadi "GET THE GAME" tampil sebagai placeholder.
+
 ## 3. Desain suara (disusun dari reuse nyata, bukan dari PRD)
 
 PRD menyebut "Audio & VO Dispatcher ... reuse penuh" tetapi tidak merinci event suara seperti PRD Nine Lives aslinya pernah lakukan. Karena Flip 7 tidak punya giliran malam bernarasi (beda dari Werewolf), kebutuhannya adalah **SFX pendek**, bukan narator TTS. Pola yang ditiru: `src/games/nine-lives/ui/sfx.ts` (satu `SfxEngine` per game, baca `sfx-pack.json` miliknya, fallback sintesis Web Audio saat berkas MP3 belum ada) dan `src/games/nine-lives/ui/table-sounds.ts` (pemetaan perubahan state publik → daftar `Cue` bersuara, dimainkan hanya di "meja" — TV atau HP Host tanpa TV).

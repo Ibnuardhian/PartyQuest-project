@@ -16,8 +16,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 - Full suite green after those fixes: 573 Vitest tests (113 for Flip 7), typecheck clean, lint clean (only pre-existing unrelated warnings), production build clean, live browser check confirms the setup page and the unlocked catalog card.
 
 ## Next Action for Handoff
-1. `usesPresence` for Flip 7 is done (2026-12-24): 45 s offline auto-resolve in `server/online.ts`. Review caught a critical bug first (auto-STAY with The Zero threw and would 503 the whole room); fixed with a regression test.
-2. Not covered by tests: Swap risk hint UI, settings-editor save race, sound button (no jsdom or Testing Library in the repo).
-3. A HIT that resolves straight into a Modifier/Action card has no `draw` sound of its own.
-4. graphify: read the graph before grep or file reads (AGENTS.md). `graphify-out/` is gitignored; run `graphify update .` after code changes.
-5. `npm audit` findings (dev-only) are still deferred per an earlier user instruction.
+1. Flip 7 card faces, landing page, catalog art, card descriptions, BUST/STAY wording, and the TV tile fit (2026-12-24, `docs/03` §2b-2c) are committed. No store URL yet ("GET THE GAME" is a placeholder).
+2. Not covered by tests: `card-tips.ts`, Swap risk hint UI, settings-editor save race, sound button. A HIT resolving into a Modifier/Action has no `draw` sound.
+3. In Docker on Windows the dev server misses file changes: restart `web` and delete `.next`.
+4. graphify: read the graph before grep (AGENTS.md); `graphify update .` after code changes. `npm audit` findings stay deferred.

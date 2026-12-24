@@ -81,7 +81,7 @@ export function Flip7RoomSettingsEditor({ settings, disabled, onSave, onPendingC
         <input type="checkbox" checked={brutalMode} disabled={disabled} onChange={(event) => { setBrutalMode(event.target.checked); setEdited(true); setStatus("idle"); }} />
         Brutal Mode
       </label>
-      <small className="lb-hint">Tanpa batas skor 0: Negative Modifier bisa menyasar pemain yang sudah meledak, dan bonus Flip 7 boleh dipakai untuk menyerang lawan (-15) selain diri sendiri (+15).</small>
+      <small className="lb-hint">Tanpa batas skor 0: Negative Modifier bisa menyasar pemain yang sudah BUST, dan bonus Flip 7 boleh dipakai untuk menyerang lawan (-15) selain diri sendiri (+15).</small>
     </div>
     <p className={status === "saved" && !dirty && !saving ? "lb-saved on" : "lb-saved"} role="status">{label}</p>
   </div>;

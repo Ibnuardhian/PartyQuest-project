@@ -1,17 +1,12 @@
-/* Flip 7: Vengeance catalog card: dark banner (default gcc look), accent red. */
-.f7v-catalog-banner { background: radial-gradient(circle at 80% 20%, #dc262633 0, transparent 46%), linear-gradient(160deg, #1a0f0f, #070404 70%); }
-
-.f7v-stack { position: absolute; right: 24px; top: 18px; width: 120px; height: 120px; }
-.f7v-card { position: absolute; left: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 62px; height: 88px; border: 3px solid #f1f5f9; border-radius: 10px; box-shadow: 0 6px 16px #00000055; color: #ffffff; transition: transform .25s ease; }
-.f7v-card b { font: 700 28px/1 Georgia, serif; }
-.f7v-card i { margin-top: 4px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.f7v-card-back { top: 24px; left: 18px; background: #475569; transform: rotate(-8deg); opacity: .85; }
-.f7v-card-mid { top: 10px; left: 30px; background: #7c3aed; transform: rotate(4deg); }
-.f7v-card-front { top: 0; left: 46px; background: #dc2626; transform: rotate(-3deg); }
-.gcc:hover .f7v-card-front, .gcc:focus-within .f7v-card-front { transform: rotate(4deg) translateY(-4px); }
-.f7v-badge { position: absolute; left: -2px; bottom: -6px; padding: 3px 8px; border-radius: 999px; background: #dc2626; color: #ffffff; font-size: 9px; font-weight: 800; letter-spacing: .06em; box-shadow: 0 4px 10px #dc262655; }
-@media (prefers-reduced-motion: reduce) { .f7v-card { transition: none; } }
-@media (max-width: 480px) { .f7v-stack { right: 14px; transform: scale(.78); transform-origin: top right; } }
+/* Flip 7: Vengeance catalog card: navy arcade poster with a yellow burst and halftone, distinct from the other banners. */
+.f7v-catalog-banner { background: radial-gradient(#ffffff1f 1.6px, transparent 2px) 0 0 / 12px 12px, #172B50; }
+.f7v-catalog-art { position: absolute; top: 14px; right: 18px; display: flex; isolation: isolate; }
+.f7v-catalog-art::before { content: ""; position: absolute; z-index: -1; inset: -40px -36px; background: repeating-conic-gradient(#FFD447 0 8deg, transparent 8deg 20deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent); }
+.f7v-catalog-art > * { margin-left: -8px; transition: transform .2s ease; }
+.f7v-catalog-art > :nth-child(1) { transform: rotate(-12deg) translateY(4px); }
+.f7v-catalog-art > :nth-child(3) { transform: rotate(12deg) translateY(4px); }
+.gcc:hover .f7v-catalog-art > :nth-child(2), .gcc:focus-within .f7v-catalog-art > :nth-child(2) { transform: translateY(-4px) rotate(4deg); }
+@media (prefers-reduced-motion: reduce) { .f7v-catalog-art > * { transition: none; } }
 
 /* In-game screens (v1, docs/05 Fase 1 v1 step 4). Reuses platform tokens (--ink/--paper/--green/--line, see
    UI_STYLE_GUIDE.md); #dc2626 stays the one deliberate accent, reserved for the Bust state and the win banner. */
@@ -38,13 +33,13 @@
 .f7v-players { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .f7v-player { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
 .f7v-player-me { border-color: var(--green); border-width: 2px; }
-/* Status is never color-only: f7v-player-status always carries the Indonesian word too (R-25/antislop-human). */
+/* Status is never color-only: f7v-player-status always carries the word too (R-25/antislop-human). */
 .f7v-player-bust { background: #fef2f2; border-color: #dc2626; }
 .f7v-player-bust .f7v-player-status { color: #991b1b; font-weight: 700; }
-.f7v-player-stay .f7v-player-status { color: var(--muted); font-style: italic; }
+.f7v-player-stay .f7v-player-status { padding: 2px 8px; border-radius: 999px; background: #1D3576; color: #FFD447; font-weight: 800; }
 .f7v-player-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; }
-.f7v-player-cards, .f7v-player-score { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
-.f7v-player-score { font-weight: 600; color: var(--ink); }
+.f7v-player-cards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.f7v-player-score { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 
 .f7v-actions { display: flex; flex-direction: column; gap: 10px; }
 .f7v-actions .gx-button { min-height: 44px; }
@@ -56,23 +51,23 @@
 
 /* Mini-Card Strip (docs/03 §1 "Layar HP"): the player's own row this round, with a warning state for The Zero/Lucky 13. */
 .f7v-mini-strip { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-.f7v-mini-strip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
-.f7v-mini-strip-score { font-size: 13px; color: var(--muted); font-weight: 600; }
+.f7v-mini-strip.is-turn { border-color: #dc2626; box-shadow: 0 0 0 3px #dc262633; }
+.f7v-mini-strip-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 700; }
+.f7v-mini-strip-score { margin-left: auto; font-size: 13px; color: var(--muted); font-weight: 600; }
 .f7v-mini-strip-cards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .f7v-mini-empty { font-size: 13px; color: var(--muted); }
-.f7v-mini-card { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 44px; padding: 0 8px; border-radius: 8px; background: #1f2937; color: #fff; font: 700 17px/1 Georgia, serif; font-variant-numeric: tabular-nums; animation: f7v-mini-in .22s ease; }
-.f7v-mini-card.is-modifier { background: #7f1d1d; }
-.f7v-mini-card.is-special { outline: 2px solid #f59e0b; outline-offset: 1px; }
 .f7v-mini-warning { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: #fef3c7; color: #92400e; font-size: 13px; font-weight: 600; }
 /* A card appearing in the Mini-Card Strip, and a player's status/role colour changing, get a short transition. */
+.f7v-mini-strip-cards:not(.is-stay, .is-bust) .f7c { animation: f7v-mini-in .22s ease; }
 @keyframes f7v-mini-in { from { opacity: 0; transform: translateY(6px) scale(.94); } to { opacity: 1; transform: none; } }
 .f7v-player { transition: background-color .2s ease, border-color .2s ease; }
 .f7v-player-status { transition: color .2s ease; }
-@media (prefers-reduced-motion: reduce) { .f7v-mini-card { animation: none; } .f7v-player, .f7v-player-status { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .f7v-mini-strip-cards .f7c { animation: none !important; } .f7v-player, .f7v-player-status { transition: none; } }
 
 /* Deliberate choice lists for target-player/target-card pickers, replacing the plain stacked buttons. */
 .f7v-choice-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.f7v-choice-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; }
+.f7v-pending-card { display: flex; justify-content: center; }
+.f7v-choice-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; }
 .f7v-choice-item:hover:not(:disabled) { border-color: #dc2626; background: #fef2f2; }
 .f7v-choice-item:disabled { opacity: .6; cursor: not-allowed; }
 .f7v-risk-badge { flex: none; padding: 3px 8px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
@@ -94,45 +89,7 @@
 
 @media (max-width: 480px) { .f7v-screen { padding: 12px; gap: 12px; } }
 
-/* ---------- setup page (docs/05 task 3.2 prerequisite): mirrors Nine Lives' setup layout in the red theme. ---------- */
-.f7v-setup { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 440px); gap: 48px; align-items: start; padding: 48px 0 64px; }
-.f7v-setup > * { position: relative; z-index: 1; }
-.f7v-setup-copy h1 { margin: 10px 0 14px; font: 700 clamp(34px, 5vw, 56px)/1.05 Georgia, serif; letter-spacing: -1px; }
-.f7v-setup-copy h1 em { color: #dc2626; font-style: normal; background: linear-gradient(transparent 62%, #fecaca 62%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.f7v-setup-copy p.f7v-muted { font-size: 15px; line-height: 1.55; color: var(--muted); }
-.f7v-crumbs { margin-bottom: 18px; }
-.f7v-back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: 13px; font-weight: 600; text-decoration: none; }
-.f7v-back:hover { background: #fee2e2; color: #991b1b; }
-.f7v-back:focus-visible { outline: 3px solid #dc2626; outline-offset: 2px; }
-.f7v-facts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 18px 0; list-style: none; }
-.f7v-facts li { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #fee2e2; color: #991b1b; }
-.f7v-facts li:nth-child(2) { background: #ffedd5; color: #c2410c; }
-.f7v-facts li:nth-child(3) { background: #dcfce7; color: #15803d; }
-.f7v-facts li:nth-child(4) { background: #ede9fe; color: #6d28d9; }
-.f7v-quick { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 12px; font-size: 15px; line-height: 1.45; }
-.f7v-quick li { display: flex; align-items: flex-start; gap: 12px; }
-.f7v-quick-icon { flex: 0 0 32px; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 14px; font-weight: 800; }
-.f7v-tone-red { background: #fee2e2; color: #991b1b; } .f7v-tone-amber { background: #ffedd5; color: #c2410c; } .f7v-tone-purple { background: #ede9fe; color: #6d28d9; } .f7v-tone-slate { background: #e2e8f0; color: #334155; } .f7v-tone-green { background: #dcfce7; color: #15803d; }
 .f7v-chip-button { border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
-.f7v-rules-button { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
-.f7v-rules-button:hover { background: #fee2e2; }
-.f7v-rules-button:focus-visible { outline: 3px solid #dc2626; outline-offset: 2px; }
-.f7v-title-row { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
-.f7v-mini-fan { position: relative; flex: 0 0 150px; width: 150px; height: 112px; }
-.f7v-mini { position: absolute; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 84px; border: 3px solid #ffffff; border-radius: 10px; box-shadow: 0 6px 16px #0000002a; color: #ffffff; }
-.f7v-mini b { font: 700 26px/1 Georgia, serif; }
-.f7v-mini i { margin-top: 4px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.f7v-mini-a { left: 6px; background: #475569; transform: rotate(-14deg); transform-origin: bottom right; }
-.f7v-mini-b { left: 46px; background: #7c3aed; transform: rotate(-2deg); }
-.f7v-mini-c { left: 86px; background: #dc2626; transform: rotate(12deg); transform-origin: bottom left; }
-.f7v-setup .f7v-room-card { background: linear-gradient(145deg, #ffffffcc, #fef2f2a6); border: 1px solid #ffffffd9; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); box-shadow: 0 12px 36px #7f1d1d24, inset 0 1px 0 #ffffff; color: var(--ink); }
-.f7v-setup .f7v-room-card .gx-title { color: var(--ink); font: 800 24px/1.25 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-.f7v-setup .f7v-room-card .gx-kicker { color: #991b1b; }
-.f7v-setup .f7v-room-card .gx-button-primary { background: #dc2626; color: #ffffff; box-shadow: 0 8px 20px #dc262640; }
-.f7v-setup .f7v-room-card .gx-button-primary:hover:not(:disabled) { background: #b91c1c; filter: none; }
-.f7v-setup .f7v-error { margin: 12px 0; padding: 10px 14px; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: 14px; }
-@media (max-width: 860px) { .f7v-setup { grid-template-columns: 1fr; gap: 28px; padding-top: 28px; } }
-@media (max-width: 480px) { .f7v-mini-fan { transform: scale(.8); transform-origin: left bottom; } }
 
 /* TV screen (docs/05 task 3.1, docs/03 §1): red accent theme, reusing the shared TvWaitingLobby/TvPairScreen for
    the lobby/pairing shells and building the board grid fresh (no platform component for it). Container units
@@ -159,16 +116,22 @@ body:has(.f7v-theme) { background: var(--paper); }
 .f7v-tv-head .f7v-chip-button, .f7v-tv-sound { justify-self: end; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; font-size: 14px; }
 .f7v-tv-sound.is-locked { border-color: #dc2626; color: #991b1b; }
 
-.f7v-tv-board { min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 1.2cqh; }
+.f7v-tv-board { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 1.2cqh; }
 .f7v-tv-meta { display: flex; flex-wrap: wrap; gap: 8px; }
 .f7v-tv-meta-chip { padding: 6px 14px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: clamp(12px, 1.1cqw, 16px); font-weight: 700; }
-.f7v-tv-brutal { background: #fee2e2; border-color: #dc2626; color: #7f1d1d; font-weight: 800; letter-spacing: .04em; }
+.f7v-tv-brutal { background: #1D3576; border-color: #FFD447; color: #FFD447; font-weight: 800; letter-spacing: .04em; }
+.f7v-tv-board.is-brutal { padding: 6px; border: 6px solid; border-image: repeating-linear-gradient(45deg, #1D3576 0 10px, #F06452 10px 20px) 6; }
+
+/* The pending card, shown briefly over the board. Hidden by default so it can never stay covering it. */
+.f7v-tv-reveal { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; animation: f7v-reveal 2s ease; }
+@keyframes f7v-reveal { 0% { opacity: 0; visibility: visible; transform: scale(.9); } 12%, 80% { opacity: 1; visibility: visible; transform: none; } 100% { opacity: 0; visibility: visible; } }
+@keyframes f7v-reveal-still { from, to { opacity: 1; visibility: visible; } }
 
 .f7v-tv-banner-slot { min-height: clamp(32px, 5cqh, 48px); display: grid; gap: 6px; place-items: center; text-align: center; }
 .f7v-tv-banner { margin: 0; padding: 8px 18px; border-radius: 999px; background: var(--mint); color: var(--ink); font-size: clamp(13px, 1.2cqw, 18px); font-weight: 700; }
 .f7v-tv-pending-banner { margin: 0; padding: 6px 16px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: clamp(12px, 1.05cqw, 16px); font-weight: 700; }
 
-.f7v-tv-grid { min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--f7v-cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1cqw; overflow: auto; }
+.f7v-tv-grid { min-height: 0; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(var(--f7v-cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1cqw; overflow: auto; padding-top: 10px; }
 .f7v-tv-player { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); }
 .f7v-tv-player.is-turn { border-color: #dc2626; box-shadow: 0 0 0 3px #dc262633; }
 .f7v-tv-player.is-actor { border-color: #f59e0b; }
@@ -180,28 +143,30 @@ body:has(.f7v-theme) { background: var(--paper); }
 /* Status is never color-only: the Indonesian word is always printed alongside the tile's colour cue. */
 .f7v-tv-player-status { font-size: 13px; padding: 2px 8px; border-radius: 999px; background: var(--mint); white-space: nowrap; }
 .f7v-tv-player.is-bust .f7v-tv-player-status { background: #fee2e2; color: #7f1d1d; font-weight: 800; }
-.f7v-tv-player.is-stay .f7v-tv-player-status { background: var(--line); color: var(--muted); font-style: italic; }
+.f7v-tv-player.is-stay .f7v-tv-player-status { background: #1D3576; color: #FFD447; font-weight: 800; }
 .f7v-tv-empty { font-size: 13px; color: var(--muted); }
-.f7v-tv-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; padding: 4px 8px; border-radius: 8px; background: #1f2937; color: #fff; font: 700 clamp(13px, 1.4cqh, 17px)/1 Georgia, serif; transition: transform .2s ease; }
-
 /* docs/03 §2: poker-ratio (5:7) number-card row, overlapping 38% (each card after the first offset left 62% of
-   its width), capped in practice at 7 visible slots (Flip 7 ends the row before an 8th card). Sizes come from
-   --f7v-card-w/--f7v-card-h, set per player count (104x146 for 2-4 players, 80x112 for 5-8) in tv-board.tsx. */
-.f7v-tv-player-cards { display: flex; flex-wrap: nowrap; gap: 0; }
-.f7v-tv-player-cards .f7v-tv-chip { position: relative; flex: none; width: var(--f7v-card-w, 80px); height: var(--f7v-card-h, 112px); min-width: 0; border: 2px solid #ffffff; box-shadow: 0 4px 10px #00000030; font-size: clamp(16px, calc(var(--f7v-card-w, 80px) * .32), 42px); }
-.f7v-tv-player-cards .f7v-tv-chip:not(:first-child) { margin-left: calc(var(--f7v-card-w, 80px) * -0.62); }
+   its width); card sizes come from the CardFace size class. */
+.f7v-tv-player-cards { display: flex; flex-wrap: nowrap; }
+/* 7 slots must fit the tile: the visible step shrinks below 38% only when the tile is too narrow. */
+/* A short tile shrinks the cards (5:7 kept) instead of pushing the score line out of the box. */
+.f7v-tv-player-cards { container-type: size; flex: 0 1 146px; min-height: 0; }
+.f7v-tv-player-cards:has(.f7c-tv-small) { flex-basis: 112px; }
+.f7v-tv-player-cards > .f7c { --h: max(48px, min(146px, 100cqh)); --w: calc(var(--h) * 5 / 7); }
+.f7v-tv-player-cards > .f7c-tv-small { --h: max(48px, min(112px, 100cqh)); }
+.f7v-tv-player-score { flex: none; }
+.f7v-tv-player-cards > .f7c:not(:first-child) { margin-left: calc(min(var(--w) * .38, (100cqi - var(--w)) / 6) - var(--w)); }
+.f7v-tv-player-cards.is-stay > .f7c:nth-child(n+3) { margin-left: calc(min(var(--w) * .38, (100cqi - var(--w) * 2.4 - 6px) / 5) - var(--w)); }
+/* The sideways STAY card is wider than a slot, so its neighbour must not cover it. */
+.f7v-tv-player-cards.is-stay > .f7c:nth-child(2) { margin-left: 2px; }
+/* Overlapped translucent backs: only the top one keeps its monogram (the stamp is the last child). */
+.f7v-tv-player-cards > .f7c-back:not(:nth-last-child(2)) b { visibility: hidden; }
 
-/* STAY: the leftmost (first-drawn) card turns 90° to mark the row as stopped. */
-.f7v-tv-player.is-stay .f7v-tv-player-cards .f7v-tv-chip:first-child { transform: rotate(90deg); }
-
-/* BUST: a brief flip-to-face-down animation over every card in the row (prefers-reduced-motion below). */
-@keyframes f7v-bust-flip { 0% { opacity: 0; transform: scaleX(0) rotateY(0deg); } 55% { opacity: 1; transform: scaleX(1) rotateY(94deg); } 100% { opacity: 1; transform: scaleX(1) rotateY(0deg); } }
-.f7v-tv-player.is-bust .f7v-tv-player-cards .f7v-tv-chip::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: repeating-linear-gradient(135deg, #7f1d1d, #7f1d1d 6px, #450a0a 6px, #450a0a 12px); animation: f7v-bust-flip .45s ease-out both; }
-
-/* Negative Modifiers: small badge chips (not full-size cards) tucked into the tile's top-right corner. */
-.f7v-tv-player-mods { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; position: absolute; top: 34px; right: 10px; z-index: 1; }
-.f7v-tv-player:has(.f7v-tv-player-mods) { padding-top: 40px; }
-.f7v-tv-chip-mod { background: #7f1d1d; width: 52px; height: 36px; min-width: 52px; padding: 0; font-size: 12px; }
+/* Negative Modifiers: horizontal 52x36 badges in the tile header area, never a number-card slot. */
+/* Modifiers sit in the header row, so they take no height from the number cards. */
+.f7v-tv-player-mods { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
+.f7v-tv-player-mods .f7c { --w: 52px; --h: 36px; }
+.f7v-tv-player-mods .f7c-icon { display: none; }
 .f7v-tv-player-score { margin-top: auto; font-size: 14px; }
 .f7v-tv-player-score b { font-size: clamp(16px, 2cqh, 22px); }
 .f7v-tv-turn-badge { position: absolute; top: -10px; right: 10px; padding: 3px 10px; border-radius: 999px; background: #dc2626; color: #fff; font: 800 11px/1.4 sans-serif; letter-spacing: .05em; }
@@ -217,4 +182,4 @@ body:has(.f7v-theme) { background: var(--paper); }
 .f7v-error { color: #991b1b; }
 
 @media (max-width: 900px) { .f7v-tv { height: auto; min-height: 100dvh; } .f7v-tv-head { grid-template-columns: 1fr; height: auto; padding: 8px 0; } .f7v-tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-@media (prefers-reduced-motion: reduce) { .f7v-tv *, .f7v-tv *::before, .f7v-tv *::after { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .f7v-tv *, .f7v-tv *::before, .f7v-tv *::after { animation: none !important; transition: none !important; } .f7v-tv .f7v-tv-reveal { animation: f7v-reveal-still 2s steps(1, end) !important; } }

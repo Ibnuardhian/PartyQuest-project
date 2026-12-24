@@ -28,7 +28,7 @@ describe("lastActionText", () => {
     const card = pub.players[0]!.numberCards[0] ?? { kind: "NUMBER" as const, id: "n1", value: 5, special: null };
     const cases: Array<[Flip7PublicState["lastAction"], RegExp]> = [
       [{ seq: 1, kind: "HIT", byPlayerId: "p1", targetPlayerId: null, secondTargetPlayerId: null, card }, /Ayu menarik kartu/],
-      [{ seq: 1, kind: "STAY", byPlayerId: "p1", targetPlayerId: null, secondTargetPlayerId: null, card: null }, /Ayu berhenti\./],
+      [{ seq: 1, kind: "STAY", byPlayerId: "p1", targetPlayerId: null, secondTargetPlayerId: null, card: null }, /Ayu STAY\./],
       [{ seq: 1, kind: "MODIFIER", byPlayerId: "p1", targetPlayerId: "p2", secondTargetPlayerId: null, card: { kind: "MODIFIER", id: "m1", effect: "-4" } }, /Budi kena -4/],
       [{ seq: 1, kind: "STEAL", byPlayerId: "p1", targetPlayerId: "p2", secondTargetPlayerId: null, card }, /Ayu mencuri kartu .* dari Budi/],
       [{ seq: 1, kind: "SWAP", byPlayerId: "p1", targetPlayerId: "p2", secondTargetPlayerId: "p3", card: null }, /Ayu menukar kartu antara Budi dan Citra/],
@@ -49,7 +49,7 @@ describe("lastActionText", () => {
     const busted: Flip7PublicState = { ...pub, players: pub.players.map((player, index) => (index === 0 ? { ...player, status: "BUST" } : player)) };
     const card = { kind: "NUMBER" as const, id: "n2", value: 5, special: null };
     const lastAction = { seq: 1, kind: "HIT" as const, byPlayerId: "p1", targetPlayerId: null, secondTargetPlayerId: null, card };
-    expect(lastActionText({ ...busted, lastAction })).toMatch(/lalu meledak!/);
+    expect(lastActionText({ ...busted, lastAction })).toMatch(/lalu BUST!/);
   });
 });
 
@@ -79,7 +79,7 @@ describe("TvBoard", () => {
     const pub: Flip7PublicState = { ...base(), players: base().players.map((player, index) => (index === 0 ? { ...player, status: "BUST" as const } : player)) };
     const html = renderToStaticMarkup(<TvBoard pub={pub} />);
     expect(html).toContain("is-bust");
-    expect(html).toContain("Meledak");
+    expect(html).toContain(">BUST</span>");
   });
 
   it("shows the BRUTAL MODE badge only when brutal mode is on", () => {
@@ -93,5 +93,34 @@ describe("TvBoard", () => {
     const html = renderToStaticMarkup(<TvBoard pub={pub} />);
     expect(html).toContain("GILIRAN");
     expect(html).toContain("is-turn");
+  });
+
+  const withHand = (status: "STAY" | "BUST"): Flip7PublicState => {
+    const pub = base();
+    const numberCards = [{ kind: "NUMBER" as const, id: "h1", value: 5, special: null }];
+    const modifiers = [{ kind: "MODIFIER" as const, id: "h2", effect: "-4" as const }];
+    return { ...pub, players: pub.players.map((player, index) => (index === 0 ? { ...player, status, numberCards, modifiers } : { ...player, numberCards: [] })) };
+  };
+
+  it("turns a BUST row face down with a stamp and keeps modifiers visible", () => {
+    const html = renderToStaticMarkup(<TvBoard pub={withHand("BUST")} />);
+    expect(html).toContain("Kartu tertutup");
+    expect(html).not.toContain('aria-label="5"');
+    expect(html).toContain('aria-label="-4"');
+    expect(html).toContain(">BUST</span>");
+  });
+
+  it("keeps a STAY row face up with the sideways marker and badge", () => {
+    const html = renderToStaticMarkup(<TvBoard pub={withHand("STAY")} />);
+    expect(html).toContain("f7c-row is-stay");
+    expect(html).toContain('aria-label="5"');
+    expect(html).toContain(">STAY</span>");
+    expect(html).not.toContain("Kartu tertutup");
+  });
+
+  it("reveals the pending card at hero size only while one is pending", () => {
+    const pub: Flip7PublicState = { ...base(), pendingAction: { type: "STEAL", actorId: "p1", card: { kind: "ACTION", id: "a1", action: "STEAL" }, step: "PLAYER" } };
+    expect(renderToStaticMarkup(<TvBoard pub={pub} />)).toContain("f7c-hero is-action is-steal");
+    expect(renderToStaticMarkup(<TvBoard pub={base()} />)).not.toContain("f7v-tv-reveal");
   });
 });

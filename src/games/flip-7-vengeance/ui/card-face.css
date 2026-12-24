@@ -1,0 +1,87 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url("/fonts/barlow-condensed-800-latin.woff2") format("woff2"); }
+
+.f7c { position: relative; display: inline-block; flex: none; box-sizing: border-box; width: var(--w); height: var(--h); overflow: hidden; border: var(--bw) solid #1D3576; border-radius: var(--r); box-shadow: var(--sh) var(--sh) 0 #1D357699; background: #FFF2D5; color: #1D3576; font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; text-align: center; user-select: none; }
+.f7c-hero { --w: 140px; --h: 196px; --bw: 3.5px; --sh: 5px; --r: 12px; }
+.f7c-tv { --w: 104px; --h: 146px; --bw: 2.5px; --sh: 3px; --r: 10px; }
+.f7c-tv-small { --w: 80px; --h: 112px; --bw: 2px; --sh: 2px; --r: 8px; }
+.f7c-mini { --w: 44px; --h: 62px; --bw: 1.5px; --sh: 1.5px; --r: 6px; }
+.f7c b { font-weight: 800; }
+.f7c[data-card-tip] { cursor: help; }
+.f7c[data-card-tip]:focus-visible { outline: 3px solid #62458D; outline-offset: 2px; }
+.f7c-tip { position: fixed; z-index: 100; display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: min(260px, calc(100vw - 16px)); padding: 10px 12px; border: 2px solid #1D3576; border-radius: 10px; box-shadow: 4px 4px 0 #1D357699; background: #FFF2D5; color: #1D3576; font-size: 14px; line-height: 1.45; text-align: left; pointer-events: none; }
+.f7c-tip[hidden] { display: none; }
+.f7c-tip b { font: 800 18px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+
+/* Sacred zone: the only part of a covered TV card that stays visible. */
+.f7c-key { position: absolute; z-index: 1; top: 0; left: 0; display: flex; flex-direction: column; align-items: center; gap: calc(var(--w) * .03); width: 35%; padding: calc(var(--w) * .04) 0; border-radius: 0 0 calc(var(--r) * .7) 0; }
+.f7c-key b { font-size: calc(var(--w) * .33); letter-spacing: -.02em; white-space: nowrap; }
+.f7c-icon { width: calc(var(--w) * .17); height: calc(var(--w) * .17); }
+.f7c-symbol { width: calc(var(--w) * .32); height: calc(var(--w) * .32); }
+.f7c-art { position: absolute; top: 26%; left: 35%; right: 0; font-size: calc(var(--w) * .52); }
+
+.is-tier-low .f7c-key { background: #20B9C5; }
+.is-tier-mid .f7c-key { background: #FFD447; }
+.is-tier-high .f7c-key { background: #F06452; }
+
+.f7c.is-rainbow { background: #F5EBD0; box-shadow: inset 0 0 0 calc(var(--bw) * 1.6) #F2C94C, var(--sh) var(--sh) 0 #1D357699; }
+.is-rainbow .f7c-key { top: calc(var(--bw) * 1.6); left: calc(var(--bw) * .8); }
+.is-rainbow .f7c-art { background: repeating-linear-gradient(135deg, #14a3ad 0 7%, #e5484d 7% 14%, #2f6fd6 14% 21%, #e0a800 21% 28%, #e0559b 28% 35%, #5fa82a 35% 42%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(1px 0 0 #1D3576) drop-shadow(-1px 0 0 #1D3576) drop-shadow(0 1px 0 #1D3576) drop-shadow(0 -1px 0 #1D3576); }
+
+.f7c.is-unlucky { background: #DCDEE0; box-shadow: inset 0 0 0 calc(var(--bw) * 1.6) #5C6066, var(--sh) var(--sh) 0 #1D357699; color: #5C6066; }
+.is-unlucky .f7c-key { top: calc(var(--bw) * 1.6); left: calc(var(--bw) * .8); }
+.is-unlucky .f7c-icon { stroke: #5C6066; }
+
+.f7c.is-modifier { background: #EE5B49; color: #FFF5DC; }
+.f7c.is-div { background: repeating-linear-gradient(135deg, transparent 0 9px, #1D357655 9px 11px, #F2C94C88 11px 13px), #EE5B49; }
+.f7c-hero.is-modifier, .f7c-tv.is-modifier { box-shadow: inset 0 0 0 3px #EE5B49, inset 0 0 0 4.5px #F2C94C, var(--sh) var(--sh) 0 #1D357699; }
+.f7c.is-modifier b { text-shadow: -1.5px -1.5px 0 #1D3576, 1.5px -1.5px 0 #1D3576, -1.5px 1.5px 0 #1D3576, 1.5px 1.5px 0 #1D3576, 0 2px 0 #1D3576, 2px 0 0 #1D3576, -2px 0 0 #1D3576, 0 -2px 0 #1D3576; }
+.is-modifier .f7c-icon { stroke: #1D3576; }
+.is-modifier .f7c-key b { font-size: calc(var(--w) * .25); letter-spacing: -.04em; }
+.is-modifier .f7c-art { top: 38%; left: 28%; font-size: calc(var(--w) * .46); }
+
+.f7c.is-swap { background: #9FD145; }
+.f7c.is-just-one-more { background: #6ECDE0; }
+.f7c.is-steal { background: #FBB03B; }
+.f7c.is-discard { background: #928BC5; }
+.f7c.is-flip-four { background: #FCE81E; }
+.is-action .f7c-art { top: 16%; left: 12%; width: 76%; height: 54%; }
+
+.f7c-ribbons { position: absolute; z-index: 1; left: -8%; right: -8%; bottom: 8%; display: flex; flex-direction: column; align-items: center; gap: 2px; transform: rotate(-10deg); }
+.f7c-ribbons span { width: 100%; padding: calc(var(--w) * .02) 0; border-block: var(--bw) solid #1D3576; background: #FFF2D5; color: #1D3576; font-size: calc(var(--w) * .15); letter-spacing: .03em; white-space: nowrap; }
+.is-unlucky .f7c-ribbons span { background: #fff; }
+.is-flip-four .f7c-ribbons span { width: 70%; }
+
+/* Hero only: a thin inner gold frame on plain numbers and actions. */
+.f7c-hero.is-number::after, .f7c-hero.is-action::after { content: ""; position: absolute; inset: 4px; border: 1.5px solid #F2C94C; border-radius: 7px; pointer-events: none; }
+
+/* Mini: not overlapped, so the key takes the whole card. */
+.f7c-mini .f7c-key { width: 100%; top: 0; left: 0; bottom: 0; justify-content: center; padding: 0; border-radius: 0; }
+.f7c-mini .f7c-key b { font-size: 24px; }
+.f7c-mini .f7c-icon { width: 12px; height: 12px; }
+.f7c-mini .f7c-art { display: none; }
+.f7c-mini .f7c-ribbons { display: none; }
+/* Mini numbers keep the risk colour to a top strip, never a solid card. */
+.f7c-mini.is-tier-low { --tier: #20B9C5; }
+.f7c-mini.is-tier-mid { --tier: #FFD447; }
+.f7c-mini.is-tier-high { --tier: #F06452; }
+.f7c-mini[class*="is-tier"] .f7c-key { padding-top: 10px; background: linear-gradient(var(--tier) 0 14px, transparent 14px); }
+.f7c-mini.is-action .f7c-key { bottom: 40%; }
+.f7c-mini.is-action .f7c-symbol { width: 30px; height: 30px; }
+.f7c-mini.is-action .f7c-ribbons { display: flex; left: 0; right: 0; bottom: 3px; transform: none; }
+.f7c-mini.is-action .f7c-ribbons span { border: 0; font-size: 8px; white-space: normal; }
+.f7c-mini.is-flip-four .f7c-ribbons { gap: 0; }
+.f7c-mini.is-flip-four .f7c-ribbons span { width: 100%; padding: 0; }
+
+.f7c-back { display: inline-grid; place-items: center; background: #1D3576; }
+.f7c-back::before { content: ""; position: absolute; inset: calc(var(--w) * .07); border: var(--bw) solid #FFF2D5; border-radius: calc(var(--r) * .6); }
+.f7c-back b { color: #FFD447; font-size: calc(var(--w) * .42); border-bottom: calc(var(--w) * .05) solid #EE5B49; }
+
+/* Row states: STAY turns the leftmost card sideways (counter-clockwise keeps its value on the visible left), BUST
+   turns number cards face down under a static stamp. */
+.f7c-row { position: relative; align-items: center; }
+.f7c-row.is-stay > .f7c:first-child { margin-inline: calc(var(--w) * .2); transform: rotate(-90deg); }
+.f7c-row.is-bust > .f7c-back { background: #6A79A5; animation: f7c-flip .4s ease-out; }
+.f7c-stamp { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-8deg); padding: 4px 12px; border: 2px solid #1D3576; border-radius: 6px; background: #F06452; color: #FFF2D5; font: 800 22px/1 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .08em; text-shadow: 0 1px 2px #1D3576; pointer-events: none; }
+.f7c-badge { padding: 2px 8px; border-radius: 999px; background: #1D3576; color: #FFD447; font-size: 11px; font-weight: 800; letter-spacing: .05em; white-space: nowrap; }
+@keyframes f7c-flip { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .f7c-row.is-bust > .f7c-back { animation: none; } }

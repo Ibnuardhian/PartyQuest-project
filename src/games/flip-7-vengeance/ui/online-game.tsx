@@ -8,7 +8,7 @@ import { hasZeroLock, liveRoundScore, validActionTargets, validModifierTargets, 
 import { RulesSheet } from "@/games/flip-7-vengeance/ui/rules-sheet";
 import { sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
 import { useTableSounds } from "@/games/flip-7-vengeance/ui/table-sounds";
-import { ACTION_LABEL, cardLabel } from "@/games/flip-7-vengeance/ui/tv-board";
+import { ACTION_LABEL, CardBack, CardFace } from "@/games/flip-7-vengeance/ui/card-face";
 
 /**
  * Flip 7: Vengeance phone controller (docs/05 Fase 2-3, docs/03 §1 "Layar HP"). Every player's row, cards, and
@@ -24,8 +24,8 @@ interface ApiPayload { data?: ViewPayload & Record<string, unknown>; error?: { m
 const POLL_MS = 1500;
 
 function statusLabel(status: PlayerPublicState["status"]) {
-  if (status === "STAY") return "Berhenti";
-  if (status === "BUST") return "Meledak";
+  if (status === "STAY") return "STAY";
+  if (status === "BUST") return "BUST";
   return "Aktif";
 }
 
@@ -43,8 +43,8 @@ function lucky13Warning(player: PlayerPublicState | null): string | null {
   const thirteens = player?.numberCards.filter((card) => card.kind === "NUMBER" && card.value === 13).length ?? 0;
   if (thirteens === 0) return null;
   return thirteens >= 2
-    ? "Kamu sudah punya dua kartu 13: kartu 13 berikutnya tetap membuatmu meledak."
-    : "Kamu memegang Lucky 13: satu kartu 13 lagi masih aman, yang ketiga tetap meledak.";
+    ? "Kamu sudah punya dua kartu 13: kartu 13 berikutnya tetap membuatmu BUST."
+    : "Kamu memegang Lucky 13: satu kartu 13 lagi masih aman, yang ketiga tetap BUST.";
 }
 
 export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
@@ -128,28 +128,32 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
     {error && <p className="f7v-state f7v-state-error" role="alert">{error}</p>}
 
-    {me && pub.phase !== "GAME_OVER" && <section className="f7v-mini-strip" aria-label="Kartu kamu">
+    {me && pub.phase !== "GAME_OVER" && <section className={`f7v-mini-strip${myTurn ? " is-turn" : ""}`} aria-label="Kartu kamu">
       <div className="f7v-mini-strip-head">
         <b>Kartu Kamu</b>
+        {myTurn && <span className="f7c-badge">GILIRANMU</span>}
+        {me.status === "STAY" && <span className="f7c-badge">STAY</span>}
         <span className="f7v-mini-strip-score">Ronde ini: {liveScore >= 0 ? "+" : ""}{liveScore}</span>
       </div>
-      <div className="f7v-mini-strip-cards">
+      <div className={`f7v-mini-strip-cards f7c-row is-${me.status.toLowerCase()}`}>
         {me.numberCards.length === 0 && me.modifiers.length === 0
           ? <span className="f7v-mini-empty">Belum ada kartu ronde ini.</span>
           : <>
-            {me.numberCards.map((card) => <span key={card.id} className={`f7v-mini-card${card.kind === "NUMBER" && card.special ? " is-special" : ""}`}>{cardLabel(card)}</span>)}
-            {me.modifiers.map((card) => <span key={card.id} className="f7v-mini-card is-modifier">{cardLabel(card)}</span>)}
+            {me.numberCards.map((card) => (me.status === "BUST" ? <CardBack key={card.id} size="mini" /> : <CardFace key={card.id} card={card} size="mini" />))}
+            {me.modifiers.map((card) => <CardFace key={card.id} card={card} size="mini" />)}
           </>}
+        {me.status === "BUST" && <span className="f7c-stamp">BUST</span>}
       </div>
       {hasWarningCard(me) && <p className="f7v-mini-warning" role="status">
         {myZeroLock ? "Kamu memegang The Zero: skor ronde terkunci ke 0 dan kamu wajib terus menarik kartu." : lucky13Warning(me)}
       </p>}
     </section>}
 
-    {pub.phase === "DRAWING" && !pending && !brutalChoice && <p className="f7v-banner" role="status">{myTurn ? "Giliranmu! Tarik kartu atau berhenti." : `Menunggu giliran ${current?.name ?? "pemain lain"}...`}</p>}
+    {pub.phase === "DRAWING" && !pending && !brutalChoice && <p className="f7v-banner" role="status">{myTurn ? "Giliranmu! Tarik kartu atau STAY." : `Menunggu giliran ${current?.name ?? "pemain lain"}...`}</p>}
 
     {pending && <div className="f7v-pending" role="status">
       {iAmActor ? <>
+        <div className="f7v-pending-card"><CardFace card={pending.card} size="hero" /></div>
         {(pending.step === "PLAYER" || pending.step === "SECOND_PLAYER") && <>
           <p className="f7v-banner">Pilih target untuk {ACTION_LABEL[pending.type]}.</p>
           <ul className="f7v-choice-list">
@@ -179,7 +183,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
                 const givesBust = card.kind === "NUMBER" && giveRecipientNumberCards.length > 0 && wouldBust(giveRecipientNumberCards, card);
                 const getsBust = incomingCard?.kind === "NUMBER" && wouldBust(numberCardsOf(rowPlayerId).filter((candidate) => candidate.id !== card.id), incomingCard);
                 return <li key={card.id}><button type="button" className="f7v-choice-item" disabled={busy} onClick={() => void send({ type: "pick-target-card", targetPlayerId: rowPlayerId, cardId: card.id })}>
-                  <span>{cardLabel(card)}</span>
+                  <CardFace card={card} size="mini" focusable={false} />
                   {givesBust && <span className="f7v-risk-badge">RISIKO BUST untuk {nameOf(pub, pending.type === "STEAL" ? pending.actorId : pending.firstPlayerId!)}</span>}
                   {getsBust && <span className="f7v-risk-badge">RISIKO BUST untuk {nameOf(pub, rowPlayerId)}</span>}
                 </button></li>;
@@ -208,17 +212,19 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
           <span className="f7v-player-name">{player.name}{player.id === meId ? " (kamu)" : ""}</span>
           <span className="f7v-player-status">{statusLabel(player.status)}</span>
         </div>
-        <p className="f7v-player-cards">
-          Kartu: {player.numberCards.length === 0 ? "belum ada" : player.numberCards.map((card) => cardLabel(card)).join(", ")}
-          {player.modifiers.length > 0 && ` · Modifier: ${player.modifiers.map((card) => cardLabel(card)).join(", ")}`}
-        </p>
+        <div className={`f7v-player-cards f7c-row is-${player.status.toLowerCase()}`}>
+          {player.numberCards.length === 0 && player.modifiers.length === 0 && <span className="f7v-mini-empty">Belum ada kartu</span>}
+          {player.numberCards.map((card) => (player.status === "BUST" ? <CardBack key={card.id} size="mini" /> : <CardFace key={card.id} card={card} size="mini" />))}
+          {player.modifiers.map((card) => <CardFace key={card.id} card={card} size="mini" />)}
+          {player.status === "BUST" && <span className="f7c-stamp">BUST</span>}
+        </div>
         <p className="f7v-player-score">Total {player.totalScore}{(pub.phase === "ROUND_OVER" || pub.phase === "GAME_OVER") && ` (ronde ini: ${player.roundScore})`}</p>
       </li>)}
     </ul>
 
     {pub.phase === "DRAWING" && <div className="f7v-actions">
       <GameButton wide disabled={!myTurn || busy} onClick={() => void unlockAndPlay(() => void send({ type: "hit" }))}>Tarik Kartu</GameButton>
-      <GameButton wide variant="secondary" disabled={!myTurn || busy || myZeroLock} onClick={() => void send({ type: "stay" })}>Berhenti</GameButton>
+      <GameButton wide variant="secondary" disabled={!myTurn || busy || myZeroLock} onClick={() => void send({ type: "stay" })}>STAY</GameButton>
     </div>}
 
     {pub.phase === "ROUND_OVER" && <div className="f7v-actions">

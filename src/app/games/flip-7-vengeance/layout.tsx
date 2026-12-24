@@ -4,7 +4,7 @@ import { getGameModule } from "@/games/registry";
 import { gameTitle, siteIcons } from "@/lib/site-icons";
 
 const FLIP_7_VENGEANCE_DESCRIPTION =
-  "Game kartu taktis untuk 2-8 pemain. Tarik kartu angka sampai tujuh berbeda untuk Flip 7, tapi satu kartu kembar membuatmu meledak dan kehilangan skor ronde.";
+  "Game kartu taktis untuk 2-8 pemain. Tarik kartu angka sampai tujuh berbeda untuk Flip 7, tapi satu kartu kembar membuatmu BUST dan kehilangan skor ronde.";
 
 /** Every page of this game (setup, TV, and the rest) shows the game's own favicon, home-screen icon, tab title, and description. */
 export const metadata: Metadata = (() => {
