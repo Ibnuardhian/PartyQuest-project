@@ -118,7 +118,7 @@ describe("Flip Four (docs/02 §1 Action, [F4])", () => {
     state = hit(state, "p1");
     state = pickTargetPlayer(state, "p1", "p2");
     expect(state.public.players[1].numberCards).toHaveLength(4);
-    expect(state.public.discardPileCount).toBe(0);
+    expect(state.public.discardPileCount).toBe(1); // the played Flip Four card
     expect(state.public.drawPileCount).toBe(0);
   });
 

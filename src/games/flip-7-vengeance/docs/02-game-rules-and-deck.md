@@ -17,7 +17,7 @@ Sumber: PRD §3 (deck) dan §4 (skor/mode), disalin apa adanya. Celah dan keputu
 | Action Card | Swap | 2 | Menukar 2 kartu angka terbuka milik dua pemain berbeda di meja (belum Bust, termasuk Stay). |
 | Action Card | Steal | 2 | Mengambil 1 kartu angka terbuka milik lawan yang belum Bust (termasuk Stay) ke baris kartu sendiri. |
 | Action Card | Discard | 2 | Membuang 1 kartu terbuka (Angka atau Negative Modifier) milik target yang belum Bust (termasuk Stay atau diri sendiri) ke Discard Pile. |
-| **TOTAL DECK** | | **108** | Draw Pile habis di tengah ronde → Discard Pile dikocok ulang otomatis jadi Draw Pile baru (berlaku juga di tengah Flip Four, `[F4]`). |
+| **TOTAL DECK** | | **108** | Draw Pile habis di tengah ronde → Discard Pile dikocok ulang otomatis jadi Draw Pile baru (berlaku juga di tengah Flip Four, `[F4]`). Deck tidak dikocok ulang di awal ronde: kartu di baris pemain dan kartu aksi yang sudah dipakai masuk Discard Pile. Pengocokan memakai Fisher-Yates di atas PCG32 yang diberi benih CSPRNG di server (`pcg.ts`). |
 
 ## 2. Aturan resolusi & edge case (PRD §3.2)
 

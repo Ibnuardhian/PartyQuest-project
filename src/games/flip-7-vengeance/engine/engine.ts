@@ -47,19 +47,13 @@ function topDiscard(discardPile: readonly Card[]): Card | null {
   return discardPile.length > 0 ? discardPile[discardPile.length - 1] : null;
 }
 
-function cryptoRandom(): number {
-  const sample = new Uint32Array(1);
-  globalThis.crypto.getRandomValues(sample);
-  return sample[0]! / 0x1_0000_0000;
-}
-
 /**
  * The first round starts in a random seat order, not lobby order (docs/02 §4 [F3], AGENTS.md's platform-wide
  * "fresh random order" convention, same as Nine Lives' `randomSeatOrder`). The adapter's `createRound` applies
  * this before `createGame`; `createGame` itself always seats players in the order it's given, so engine tests
  * stay deterministic.
  */
-export function randomSeatOrder<T>(players: readonly T[], random: () => number = cryptoRandom): T[] {
+export function randomSeatOrder<T>(players: readonly T[], random?: () => number): T[] {
   return shuffle(players, random);
 }
 
@@ -67,7 +61,7 @@ export function randomSeatOrder<T>(players: readonly T[], random: () => number =
 export function createGame(
   players: ReadonlyArray<{ id: string; name: string }>,
   settings: Flip7Settings = { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE },
-  random: () => number = Math.random,
+  random?: () => number,
 ): Flip7EngineState {
   if (players.length < 2 || players.length > 8) fail("Flip 7: Vengeance membutuhkan 2 sampai 8 pemain.");
   const drawPile = shuffle(buildDeck(), random);
@@ -302,8 +296,8 @@ function resolvePlayerPick(state: Flip7EngineState, pending: PendingAction, targ
     const marked = bumpLastAction({ ...state, public: { ...state.public, players, pendingAction: null } }, "MODIFIER", pending.actorId, targetPlayerId, card);
     return advanceDeferredOrFinish(marked);
   }
-  if (type === "JUST_ONE_MORE") return resolveJustOneMore(state, pending.actorId, targetPlayerId);
-  if (type === "FLIP_FOUR") return resolveFlipFour(state, pending.actorId, targetPlayerId);
+  if (type === "JUST_ONE_MORE") return resolveJustOneMore(state, pending.actorId, targetPlayerId, card);
+  if (type === "FLIP_FOUR") return resolveFlipFour(state, pending.actorId, targetPlayerId, card);
   if (type === "STEAL" || type === "DISCARD") {
     return { ...state, public: { ...state.public, phase: "PENDING_TARGET_CARD", pendingAction: { ...pending, step: "CARD", firstPlayerId: targetPlayerId } } };
   }
@@ -327,7 +321,7 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
     const players = [...state.public.players];
     players[fromIndex] = { ...fromPlayer, numberCards: fromPlayer.numberCards.filter((candidate) => candidate.id !== cardId) };
     let next: Flip7EngineState = { ...state, public: { ...state.public, players } };
-    next = applyNumberDraw(next, actorIndex, moving).state;
+    next = applyNumberDraw(discardUnresolved(next, pending.card), actorIndex, moving).state;
     const marked = bumpLastAction(next, "STEAL", pending.actorId, fromId, moving);
     return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
   }
@@ -342,7 +336,7 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
       numberCards: fromPlayer.numberCards.filter((candidate) => candidate.id !== cardId),
       modifiers: fromPlayer.modifiers.filter((candidate) => candidate.id !== cardId),
     };
-    const next = discardUnresolved({ ...state, public: { ...state.public, players } }, discarded);
+    const next = discardUnresolved(discardUnresolved({ ...state, public: { ...state.public, players } }, pending.card), discarded);
     const marked = bumpLastAction(next, "DISCARD", pending.actorId, fromId, discarded);
     return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
   }
@@ -366,18 +360,19 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
   players[i1] = { ...p1, numberCards: p1.numberCards.filter((candidate) => candidate.id !== firstCardId) };
   players[i2] = { ...p2, numberCards: p2.numberCards.filter((candidate) => candidate.id !== cardId) };
   let next: Flip7EngineState = { ...state, public: { ...state.public, players } };
-  next = applyNumberDraw(next, i1, card2).state;
+  next = applyNumberDraw(discardUnresolved(next, pending.card), i1, card2).state;
   next = applyNumberDraw(next, i2, card1).state;
   const marked = bumpLastAction(next, "SWAP", pending.actorId, firstPlayerId, null, secondPlayerId);
   return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
 }
 
 /** Just One More: the target draws exactly one card. A Number card resolves immediately; a Modifier/Action card is resolved fully first ([F5]) before the forced-STAY check runs. */
-function resolveJustOneMore(state: Flip7EngineState, actorId: string, targetPlayerId: string): Flip7EngineState {
+function resolveJustOneMore(state: Flip7EngineState, actorId: string, targetPlayerId: string, actionCard: Card): Flip7EngineState {
   const { index: targetIndex } = requirePlayer(state, targetPlayerId);
   const drawn = drawOne(state);
   const card = drawn.card;
-  let next: Flip7EngineState = { ...drawn.state, public: { ...drawn.state.public, pendingAction: null } };
+  // The action card is discarded after its draw, so a reshuffle cannot hand it straight back.
+  let next: Flip7EngineState = discardUnresolved({ ...drawn.state, public: { ...drawn.state.public, pendingAction: null } }, actionCard);
   if (card.kind === "MODIFIER" || card.kind === "ACTION") {
     next = { ...next, public: { ...next.public, justOneMoreTargetIds: [...next.public.justOneMoreTargetIds, targetPlayerId] } };
     return beginAction(next, targetPlayerId, card);
@@ -397,7 +392,7 @@ function resolveJustOneMore(state: Flip7EngineState, actorId: string, targetPlay
  * unresolved) per docs/02 §1's "(batal jika target Bust atau Flip 7)" — only cards already deferred from an
  * earlier Flip Four stay queued.
  */
-function resolveFlipFour(state: Flip7EngineState, actorId: string, targetPlayerId: string): Flip7EngineState {
+function resolveFlipFour(state: Flip7EngineState, actorId: string, targetPlayerId: string, actionCard: Card): Flip7EngineState {
   const { index: targetIndex } = requirePlayer(state, targetPlayerId);
   let working: Flip7EngineState = { ...state, public: { ...state.public, pendingAction: null } };
   const deferred: DeferredQueueItem[] = [];
@@ -417,6 +412,7 @@ function resolveFlipFour(state: Flip7EngineState, actorId: string, targetPlayerI
       break;
     }
   }
+  working = discardUnresolved(working, actionCard);
   if (cancelled) {
     for (const item of deferred) working = discardUnresolved(working, item.card);
   } else {
@@ -514,11 +510,13 @@ export function restartGame(state: Flip7EngineState): Flip7EngineState {
 }
 
 /** Starts the next round from a `ROUND_OVER` state: resets every player's row, keeps totals, and opens with the previous round's top scorer (docs/README.md F3). */
-export function startNextRound(state: Flip7EngineState, random: () => number = Math.random): Flip7EngineState {
+export function startNextRound(state: Flip7EngineState): Flip7EngineState {
   if (state.public.phase !== "ROUND_OVER") fail("Ronde saat ini belum selesai.");
   const topScore = Math.max(...state.public.players.map((player) => player.roundScore));
   const startIndex = state.public.players.findIndex((player) => player.roundScore === topScore);
-  const drawPile = shuffle([...state.drawPile, ...state.discardPile, ...state.public.players.flatMap((player) => [...player.numberCards, ...player.modifiers])], random);
+  // Only the discard pile is ever reshuffled, and only once the draw pile runs out (drawCard): finished rows go to it.
+  const discardPile = [...state.discardPile, ...state.public.players.flatMap((player) => [...player.numberCards, ...player.modifiers])];
+  const drawPile = state.drawPile;
   const players = state.public.players.map((player) => ({ ...player, status: "ACTIVE" as const, numberCards: [], modifiers: [], roundScore: 0 }));
   const startPlayerId = players[startIndex < 0 ? 0 : startIndex]!.id;
   return {
@@ -528,8 +526,8 @@ export function startNextRound(state: Flip7EngineState, random: () => number = M
       players,
       currentPlayerIndex: startIndex < 0 ? 0 : startIndex,
       drawPileCount: drawPile.length,
-      discardPileCount: 0,
-      topDiscard: null,
+      discardPileCount: discardPile.length,
+      topDiscard: topDiscard(discardPile),
       pendingAction: null,
       pendingBrutalFlip7: null,
       justOneMoreTargetIds: [],
@@ -537,6 +535,6 @@ export function startNextRound(state: Flip7EngineState, random: () => number = M
       lastAction: { seq: (state.public.lastAction?.seq ?? 0) + 1, kind: "NEW_ROUND", byPlayerId: startPlayerId, targetPlayerId: null, secondTargetPlayerId: null, card: null },
     },
     drawPile,
-    discardPile: [],
+    discardPile,
   };
 }
