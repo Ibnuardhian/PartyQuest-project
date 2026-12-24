@@ -45,12 +45,12 @@ describe("Just One More (docs/02 §1 Action, [F5])", () => {
     expect(state.public.phase).toBe("DRAWING");
   });
 
-  it("does not force STAY when the forced draw is The Zero ([F5] exception)", () => {
+  it("forces STAY even when the forced draw is The Zero, locking the round at 0", () => {
     let state = createGame(players);
     state = withDrawPile(state, [action("JUST_ONE_MORE"), num(0, "ZERO")]);
     state = hit(state, "p1");
     state = pickTargetPlayer(state, "p1", "p2");
-    expect(state.public.players[1].status).toBe("ACTIVE");
+    expect(state.public.players[1].status).toBe("STAY");
     expect(state.public.players[1].numberCards[0].kind === "NUMBER" && state.public.players[1].numberCards[0].special).toBe("ZERO");
   });
 

@@ -26,7 +26,7 @@ import type {
 } from "@/games/flip-7-vengeance/contract";
 import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE } from "@/games/flip-7-vengeance/contract";
 import { buildDeck, drawCard, shuffle } from "@/games/flip-7-vengeance/deck";
-import { FLIP_7_BONUS, canStay, hasZeroLock, isFlip7, roundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
+import { FLIP_7_BONUS, canStay, isFlip7, roundScore, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 
 export interface Flip7EngineState {
   public: Flip7PublicState;
@@ -251,7 +251,7 @@ function finishPendingChain(state: Flip7EngineState): Flip7EngineState {
   let working = state;
   for (const targetId of working.public.justOneMoreTargetIds) {
     const { player, index } = requirePlayer(working, targetId);
-    const exempt = player.status === "BUST" || hasZeroLock(player.numberCards as NumberCard[]) || isFlip7(player.numberCards as NumberCard[]);
+    const exempt = player.status === "BUST" || isFlip7(player.numberCards as NumberCard[]);
     if (!exempt) {
       const players = [...working.public.players];
       players[index] = { ...player, status: "STAY" };
@@ -409,8 +409,6 @@ function resolveJustOneMore(state: Flip7EngineState, actorId: string, targetPlay
   }
   const result = applyNumberDraw(next, targetIndex, card as NumberCard, "deck");
   next = bumpLastAction(result.state, "JUST_ONE_MORE", actorId, targetPlayerId, card);
-  // Exception: drawing The Zero via Just One More does not force STAY (docs/02 §1, [F5]).
-  if (result.outcome === "ZERO") return advanceDeferredOrFinish(next);
   next = { ...next, public: { ...next.public, justOneMoreTargetIds: [...next.public.justOneMoreTargetIds, targetPlayerId] } };
   return advanceDeferredOrFinish(next);
 }

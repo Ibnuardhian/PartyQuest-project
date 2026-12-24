@@ -71,7 +71,7 @@ Lima pertanyaan berikut diputuskan oleh pengguna sesuai usulan di bawah, tanpa p
 | F2 | *Sudden Death* saat seri di skor target: berapa kartu/ronde, dan apakah modifier/action tetap berlaku? | Satu ronde normal biasa (bukan ronde khusus). Skor direset ke 0 hanya untuk ronde itu. Pemenang adalah pemain dengan skor tertinggi di akhir ronde itu. Brutal Mode yang aktif tetap berlaku di ronde ini. |
 | F3 | Giliran pertama tiap ronde (bukan ronde pertama game). | Pemenang poin terbanyak di ronde sebelumnya mulai duluan. Ronde pertama game memakai urutan acak. |
 | F4 | `Flip Four` saat Draw Pile habis di tengah 4 tarikan. | Reshuffle otomatis Discard→Draw (aturan umum §3.1) tetap berlaku, termasuk di tengah proses Flip Four. |
-| F5 | `Just One More` yang menarik kartu Action lain (mis. `Flip Four`) — apakah Action baru itu dieksekusi dulu, lalu target tetap STAY? | Action yang ditarik akibat `Just One More` dieksekusi penuh dulu, termasuk keempat tarikan Flip Four jika itu yang keluar. Setelah seluruh proses itu selesai, status target menjadi STAY, kecuali Bust, Flip 7, atau Zero terjadi selama proses tersebut. |
+| F5 | `Just One More` yang menarik kartu Action lain (mis. `Flip Four`) — apakah Action baru itu dieksekusi dulu, lalu target tetap STAY? | Action yang ditarik akibat `Just One More` dieksekusi penuh dulu, termasuk keempat tarikan Flip Four jika itu yang keluar. Setelah seluruh proses itu selesai, status target menjadi STAY, kecuali Bust atau Flip 7 terjadi selama proses tersebut. The Zero tidak membebaskan dari STAY ini (diputuskan 24 Desember 2026). |
 
 ## 6. Indeks spesifikasi
 

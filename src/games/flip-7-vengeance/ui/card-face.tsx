@@ -37,7 +37,7 @@ const ACTION_TEXT: Record<ActionKind, string> = {
   SWAP: "Tukar satu kartu angka antara dua pemain.",
   STEAL: "Ambil satu kartu angka milik lawan ke barisanmu.",
   DISCARD: "Buang satu kartu angka atau modifier dari barisan seorang pemain.",
-  JUST_ONE_MORE: "Target menarik satu kartu lagi. Kalau masih bertahan, ia STAY. Kalau The Zero ada di barisnya, ia tidak STAY.",
+  JUST_ONE_MORE: "Target menarik satu kartu lagi. Kalau tidak BUST, ia wajib STAY, juga saat memegang The Zero.",
   FLIP_FOUR: "Target menarik sampai empat kartu. Selesai lebih awal kalau ia BUST atau mencapai Flip 7.",
 };
 
