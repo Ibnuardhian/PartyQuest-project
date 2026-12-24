@@ -33,7 +33,7 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 - Undercover memakai nuansa serif/stencil dramatis dengan tracking judul lebar, bayangan kontras, vignette dan grain halus, garis lipatan kertas, aksen benang merah, dan stempel classified. Font stack mengutamakan Cinzel/Playfair Display dengan fallback serif sistem.
 - Kartu dossier memakai bidang kertas off-white, sudut tegas, garis halus, serta shadow; tombol utama merah dengan label uppercase. Kontras teks tetap terbaca.
 - Halaman game memberi prioritas pada satu tindakan utama per fase. Informasi privat harus dibedakan jelas dari informasi publik.
-- Katalog (`/`) hanya menampilkan kartu game dari registry. Setup Undercover berada di `/games/undercover`; tautan Online Room membuka `/games/undercover?mode=online` pada kartu kanan yang sama, label berubah menjadi MODE ONLINE dan form berganti ke buat/gabung room. Palet Noir dan gaya dossier tetap sama.
+- Katalog (`/`) hanya menampilkan kartu game dari registry. Setup Undercover berada di `/games/undercover`; tautan Online Room membuka `/games/undercover?mode=online` di kartu yang sama (halaman menggulir ke form), label berubah menjadi MODE ONLINE dan form berganti ke buat/gabung room. Palet Noir dan gaya dossier tetap sama.
 - Tema visual milik satu game disimpan di folder game tersebut (contoh `src/games/undercover/ui/undercover.css`) dan diimpor oleh komponen game. `src/app/globals.css` hanya berisi token dan komponen platform bersama.
 
 ## Aturan interaksi
@@ -60,9 +60,10 @@ Panduan ini mendokumentasikan gaya UI PartyQuest agar game baru tetap terasa sat
 - Validasi memakai `ValidationBanner` (hijau saat cocok, kuning dengan jumlah yang kurang/lebih); tombol utama nonaktif sampai valid.
 - Grid tile mengikuti lebar wadahnya (`auto-fill`, min 240 px), jadi satu kolom di ponsel dan di sidebar lobi yang sempit.
 
-## Halaman landing game (Nine Lives, Werewolf)
+## Halaman landing game (Nine Lives, Werewolf, Undercover)
 
 - Kerangka bersama di `src/components/landing/`: nav ("MAIN ONLINE" selalu tampil, juga di ponsel), hero, form room + TV sebagai bagian kedua, tiga langkah, panel gelap, galeri/ringkasan, cara main, ajakan penutup, footer. Game mengisi token `--lp-*` dan visualnya sendiri di `ui/landing.css` (Nine Lives di bawah `.nl-setup`: angka 9 besar, meter batas berlabel "Ilustrasi", kartu yang bisa dibalik).
+- Undercover (`.uc-setup`): noir dossier. Hero kartu kata tertutup bertali benang merah (SVG sendiri, tanpa kata atau peran), kartu room bermotif kertas dengan tab Pass-and-Play / Online Room, panel voting biru tinta, tiga kartu peran yang bisa dibalik. Tombol main bertuliskan "MAIN".
 
 ## Tema per game
 

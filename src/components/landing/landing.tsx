@@ -16,8 +16,8 @@ import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 
 export interface LandingLink { href: string; label: string }
 
-/** Nav, `<main>`, and footer. "MAIN ONLINE" stays outside the phone menu, so the room form is always one tap away. */
-export function LandingPage({ className, icon, name, links, children }: { className: string; icon: string; name: string; links: readonly LandingLink[]; children: ReactNode }) {
+/** Nav, `<main>`, and footer. The play button stays outside the phone menu, so the room form is always one tap away. */
+export function LandingPage({ className, icon, name, links, playLabel = "MAIN ONLINE", children }: { className: string; icon: string; name: string; links: readonly LandingLink[]; playLabel?: string; children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   return <div className={`lp ${className}`}>
@@ -28,7 +28,7 @@ export function LandingPage({ className, icon, name, links, children }: { classN
         {links.map((link) => <a key={link.href} href={link.href} onClick={close}>{link.label}</a>)}
         <Link href="/">Katalog</Link>
       </nav>
-      <a className="lp-button is-primary lp-play-link" href="#main-online" onClick={close}>MAIN ONLINE</a>
+      <a className="lp-button is-primary lp-play-link" href="#main-online" onClick={close}>{playLabel}</a>
     </header>
     <main>{children}</main>
     <footer className="lp-footer">
@@ -81,12 +81,12 @@ export function LandingRules({ rules, onReadAll }: { rules: readonly string[]; o
 }
 
 /** Closing call: back to the room form, or open the rules. */
-export function LandingFinal({ title, lead, onReadAll }: { title: string; lead: string; onReadAll: () => void }) {
+export function LandingFinal({ title, lead, playLabel = "MAIN ONLINE", onReadAll }: { title: string; lead: string; playLabel?: string; onReadAll: () => void }) {
   return <section className="lp-band lp-final" aria-labelledby="lp-final-title">
     <h2 className="lp-h2" id="lp-final-title">{title}</h2>
     <p className="lp-lead">{lead}</p>
     <div className="lp-actions">
-      <a className="lp-button is-primary" href="#main-online">MAIN ONLINE</a>
+      <a className="lp-button is-primary" href="#main-online">{playLabel}</a>
       <button type="button" className="lp-button is-outline" onClick={onReadAll}>Baca aturan lengkap</button>
     </div>
   </section>;
@@ -102,24 +102,32 @@ interface RoomFormProps {
   /** What the host still sets up in the lobby. */
   createHint: string;
   errorClass: string;
+  /** Sent with the create request, for a game whose server has no default room settings. */
+  createSettings?: Record<string, unknown>;
 }
 
 /** The second section of the page: facts on one side, the create/join room card on the other. `children` are extra card sections (TV, other modes). */
 export function LandingPlay({ lead, facts, children, ...form }: RoomFormProps & { lead: string; facts: readonly string[]; children?: ReactNode }) {
+  return <LandingPlayBand title="Main online sekarang" lead={lead} facts={facts} aria-labelledby={`${form.idPrefix}-setup-title`}>
+    <RoomForm {...form} />
+    {children}
+  </LandingPlayBand>;
+}
+
+/** The layout of that section, for a game whose card holds more than the room form. `children` fill the card. */
+export function LandingPlayBand({ title, lead, facts, children, ...card }: { title: string; lead: string; facts: readonly string[]; children: ReactNode; "aria-label"?: string; "aria-labelledby"?: string }) {
   return <section className="lp-band lp-play" id="main-online" aria-labelledby="main-online-title">
     <div className="lp-play-copy">
-      <h2 className="lp-h2" id="main-online-title">Main online sekarang</h2>
+      <h2 className="lp-h2" id="main-online-title">{title}</h2>
       <p className="lp-lead">{lead}</p>
       <ul className="lp-facts">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
     </div>
-    <GameCard aria-labelledby={`${form.idPrefix}-setup-title`} className="lp-room">
-      <RoomForm {...form} />
-      {children}
-    </GameCard>
+    <GameCard {...card} className="lp-room">{children}</GameCard>
   </section>;
 }
 
-function RoomForm({ gameKey, idPrefix, kicker, nameLabel, namePlaceholder, createHint, errorClass }: RoomFormProps) {
+/** Create or join an Online Room as a guest. */
+export function RoomForm({ gameKey, idPrefix, kicker, nameLabel, namePlaceholder, createHint, errorClass, createSettings }: RoomFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -145,7 +153,7 @@ function RoomForm({ gameKey, idPrefix, kicker, nameLabel, namePlaceholder, creat
       const response = await fetch(mode === "create" ? "/api/rooms" : "/api/rooms/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(mode === "create" ? { gameKey, displayName: name } : { displayName: name, code }),
+        body: JSON.stringify(mode === "create" ? { gameKey, displayName: name, settings: createSettings } : { displayName: name, code }),
       });
       const payload = await response.json() as { data?: { code?: string }; error?: { message?: string } };
       if (!response.ok || !payload.data?.code) throw new Error(payload.error?.message ?? "Room belum dapat diproses.");
