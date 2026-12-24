@@ -97,7 +97,7 @@ Jika seorang pemain **MELEDAK** (total nilai meja menjadi 10 atau lebih):
 3. **Mulai Babak Baru:** Total nilai meja di-reset kembali ke **0**, pemain yang baru saja meledak tetap menarik 1 kartu pengganti (jika *Tumpukan Tarik* masih ada), dan **pemain yang meledak menjadi pemain pertama** yang memulai babak baru.
 
 ### 2.5 Penjelasan Kartu Khusus
-- **REVERSE (*Reverse*):** Menambahkan nilai angka kartu ke total meja, lalu **membalik arah putaran giliran** (searah jarum jam berbalik menjadi berlawanan jarum jam, dan sebaliknya).
+- **REVERSE (*Reverse*):** Menambahkan nilai angka kartu ke total meja, lalu **membalik arah putaran giliran** (searah jarum jam berbalik menjadi berlawanan jarum jam, dan sebaliknya). Giliran berikutnya baru dibuka setelah 2,3 detik (`REVERSE_HOLD_MS`), agar efek dan suara REVERSE selesai dulu; selama jeda itu tidak ada yang bisa membuang kartu, dan jam serta aturan offline 45 detik belum berjalan. SKIP tidak diberi jeda.
 - **SKIP (*Skip*):** Menambahkan nilai angka kartu ke total meja, lalu **melewati giliran 1 pemain berikutnya**. *(Dalam permainan 2 pemain, giliran langsung kembali kepadamu).*
 - **SET KE 0 (*New Total: Set to 0*):** Mengabaikan angka sebelumnya dan langsung mengubah total nilai meja menjadi **0**.
 - **SET KE 9 (*New Total: Set to 9*):** Mengabaikan angka sebelumnya dan langsung mengubah total nilai meja menjadi **9**. Pemain berikutnya berada dalam posisi kritis!

@@ -61,7 +61,11 @@ Belum dikerjakan pada titik ini: adapter online sungguhan untuk intent baru (Fas
 
 **Tahap 8-11 redesign (24 Desember 2026):** catatan kartu publik per operasi, deck dan buangan terlihat, kartu terbang, waktu mulai bersama, urutan tampilan BUST, dan HIT otomatis (rincian di `03` §2d dan `04` §3). Ini menutup keterbatasan suara `draw` yang disebut di atas. Diuji dengan Vitest (`motion.test.ts`, `ui/staging.test.tsx`, adapter) dan dengan room sungguhan di dua layar Chrome headless pada satu komputer; belum diukur di HP dan TV fisik.
 
-**Bot di Online Room (24 Desember 2026):** host menambah bot di lobi (maksimal sampai 8 kursi). Keputusannya ada di `bot.ts`, hanya dari kartu terbuka: STAY setelah 4 kartu angka atau skor ronde 18, selain itu HIT; aksi diarahkan ke pemimpin klasemen dulu dan diri sendiri terakhir; bonus Flip 7 untuk diri sendiri. Server memainkannya dari `advance` setelah 1,5 detik dan setelah animasi selesai (`botTurnAt`), jadi perlu ada HP yang meminta view.
+**Steal dan Swap memindahkan modifier (keputusan pengguna, 24 Desember 2026):** Steal mengambil satu kartu apa pun (angka atau modifier) dari lawan, Swap menukar satu kartu apa pun milik dua pemain (`02` §1-2, menggantikan "kartu angka" di PRD).
+
+**Skor angka penuh (24 Desember 2026):** skor ronde adalah jumlah kartu angka; dibagi dua hanya bila memegang `÷2`, sebelum pengurangan (`02` §3, menggantikan langkah `÷2` di PRD). Sesi yang sedang berjalan langsung memakai rumus baru.
+
+**Bot di Online Room (24 Desember 2026):** host menambah bot di lobi (maksimal sampai 8 kursi). Keputusannya ada di `bot.ts`, hanya dari kartu terbuka dan komposisi deck (peluang BUST kartu berikutnya). Tiap bot mendapat satu gaya acak per game, berbeda satu sama lain selama bot tidak lebih dari tiga: **aman** (berhenti di peluang BUST 20% atau skor ronde 27), **greedy** (28% atau 32), **pemburu** Flip 7 (27% atau 32, dan lebih nekat saat tinggal satu kartu lagi). Semua berani lebih jauh saat separuh lawan atau lebih sudah BUST atau saat ada lawan hampir menang, dan langsung STAY bila skornya sudah cukup untuk menang. Flip Four dan Just One More diarahkan ke lawan yang paling rawan BUST; bonus Flip 7 Brutal Mode mengurangi 15 dari pemimpin bila ia unggul. Server memainkannya dari `advance` setelah 1,5 detik dan setelah animasi selesai (`botTurnAt`), jadi perlu ada HP yang meminta view.
 
 ## 5. Keputusan desain sebelum Fase 1 TASKS dikerjakan (diputuskan 23 Desember 2026)
 

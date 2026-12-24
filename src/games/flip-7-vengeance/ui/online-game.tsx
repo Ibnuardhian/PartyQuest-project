@@ -1,18 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import "./flip-7-vengeance.css";
 import { GameButton } from "@/components/ui/game-ui";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
+import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import type { Card, Flip7PublicState } from "@/games/flip-7-vengeance/contract";
 import { serverTurnAt } from "@/games/flip-7-vengeance/motion";
-import { canStay } from "@/games/flip-7-vengeance/rules";
+import { canStay, hasZeroLock } from "@/games/flip-7-vengeance/rules";
 import { RulesSheet } from "@/games/flip-7-vengeance/ui/rules-sheet";
 import { preloadAssets, sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
 import { isTableSpeaker, useTableSounds } from "@/games/flip-7-vengeance/ui/table-sounds";
 import { ACTION_LABEL, CardFace } from "@/games/flip-7-vengeance/ui/card-face";
-import { choicesFor, type Choice } from "@/games/flip-7-vengeance/ui/choices";
-import { PickDialog } from "@/games/flip-7-vengeance/ui/pick-dialog";
+import { EMPTY_DRAFT, choicesFor, openRowOf, swapFirst, type Choice, type Draft } from "@/games/flip-7-vengeance/ui/choices";
+import { FirstPickNote, PickDialog } from "@/games/flip-7-vengeance/ui/pick-dialog";
 import { PlayerRow } from "@/games/flip-7-vengeance/ui/player-row";
 import { SoundIcon } from "@/games/flip-7-vengeance/ui/sound-icon";
 import { CardFlights, TablePiles } from "@/games/flip-7-vengeance/ui/table-motion";
@@ -21,7 +23,8 @@ import { useServerClock, useStagedTable } from "@/games/flip-7-vengeance/ui/use-
 
 /**
  * Flip 7: Vengeance phone controller (docs/05 Fase 2-3, docs/03 §1 "Layar HP"). Every card is public (docs/04 §3),
- * so each player has exactly one row and picks are made on the rows themselves. With a TV connected the table is on
+ * so each player has exactly one row and picks are made on the rows themselves: tapping a player only enlarges their
+ * row, and one more tap (a card, or the row's button) sends the whole choice. With a TV connected the table is on
  * the TV: the phone keeps only the viewer's row, and picks happen in a modal. HIT and STAY stick to the bottom.
  * Design Read: MVP utility screen for a party game, dial ENERGY 2 / RHYTHM 1 / MOTION 1 (one accent on
  * danger/bust, no section variety needed for a single always-visible screen, hover/active states only).
@@ -39,7 +42,8 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   const [showRules, setShowRules] = useState(false);
   const [showHostMenu, setShowHostMenu] = useState(false);
   const [restartConfirm, setRestartConfirm] = useState(false);
-  const [selected, setSelected] = useState<{ version: number; id: string } | null>(null);
+  const router = useRouter();
+  const [drafted, setDrafted] = useState<{ version: number; draft: Draft } | null>(null);
   const versionRef = useRef(0);
   const screenRef = useRef<HTMLDivElement>(null);
   const clock = useServerClock();
@@ -70,6 +74,13 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
   // Room events deliver another player's move at once; the poll stays for networks that block streaming.
   useRoomEvents(roomCode, load);
+
+  // A game over without a winner is the host ending the round early: take every phone back to the lobby. (The /dev
+  // bench has no lobby to go to.)
+  const stoppedByHost = view?.public.phase === "GAME_OVER" && view.public.winnerId === null;
+  useEffect(() => {
+    if (stoppedByHost && roomCode !== "DEV") router.push(`/room/${roomCode}`);
+  }, [stoppedByHost, roomCode, router]);
 
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);
@@ -102,7 +113,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   const frame = useStagedTable(sessionId, view?.public ?? null, clock.now, speaker);
   useTableSounds(frame?.pub ?? null, { mode: "phone", viewerId: view?.meId ?? null, tvConnected: view?.tvConnected, isHost: view?.isHost });
 
-  // The server HITs for a turn with no number card when someone asks after the delay, so ask right then.
+  // The server HITs for a turn with no number card or with The Zero when someone asks after the delay, so ask right then.
   const hitAt = view ? serverTurnAt(view.public) : null;
   useEffect(() => {
     if (hitAt === null) return;
@@ -131,15 +142,32 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   const picking = mine && !moving;
   const myNumbers = me?.numberCards.filter((card): card is Extract<Card, { kind: "NUMBER" }> => card.kind === "NUMBER") ?? [];
   const canAct = myTurn && !busy && !moving;
+  // The server HITs for a Zero holder, so neither button invites a press.
+  const zeroLocked = hasZeroLock(myNumbers);
   const nameOf = (playerId: string) => (playerId === meId ? "Kamu" : (pub.players.find((player) => player.id === playerId)?.name ?? "Pemain"));
 
-  const choices = moving ? [] : choicesFor(pub, meId);
   // A selection belongs to the state it was made on: once the table moves, it is gone.
-  const chosen = selected?.version === view.stateVersion ? (choices.find((choice) => choice.id === selected.id) ?? null) : null;
-  const select = (choice: Choice) => setSelected({ version: view.stateVersion, id: choice.id });
+  const draft = drafted?.version === view.stateVersion ? drafted.draft : EMPTY_DRAFT;
+  const setDraft = (next: Draft) => setDrafted({ version: view.stateVersion, draft: next });
+  const choices = moving ? [] : choicesFor(pub, meId, draft);
+  const first = moving ? null : swapFirst(pub, meId, draft);
+  const openId = openRowOf(choices);
+  const choose = (choice: Choice) => {
+    if (choice.action) { void send(choice.action); return; }
+    const next = choice.next!;
+    // In the TV modal a first Swap card leads straight back to the players.
+    setDraft(tvConnected && next.first && next.first.cardId !== draft.first?.cardId ? { ...next, playerId: null } : next);
+  };
   const pickTitle = iAmBrutalChooser ? "Flip 7! Pilih bonusmu."
-    : pending && (pending.step === "CARD" || pending.step === "SECOND_CARD") ? `Pilih kartu untuk ${ACTION_LABEL[pending.type]}.`
-    : pending ? `Pilih target untuk ${ACTION_LABEL[pending.type]}.` : "";
+    : !pending ? ""
+    : first && (openId === null || openId === first.playerId) ? `Pilih pemain kedua untuk ${ACTION_LABEL[pending.type]}.`
+    : pending.step === "CARD" || pending.step === "SECOND_CARD" || choices.some((choice) => choice.cardId) ? `Pilih kartu untuk ${ACTION_LABEL[pending.type]}.`
+    : openId ? `Pakai ${ACTION_LABEL[pending.type]}, atau pilih pemain lain.`
+    : `Pilih pemain untuk ${ACTION_LABEL[pending.type]}.`;
+  const firstNote = first && <FirstPickNote first={first} name={first.playerId === meId ? "kamu" : nameOf(first.playerId)}
+    onChange={first.locked ? null : () => setDraft({ playerId: first.playerId, first: null })} />;
+  const openPlayer = pub.players.find((player) => player.id === openId);
+  const canGoBack = openId !== null && draft.playerId === openId && choices.some((choice) => choice.playerId !== openId);
   const rows = tvConnected && me ? [me] : pub.players;
   const bonusSelf = iAmBrutalChooser && <GameButton wide variant="primary" disabled={busy || moving} onClick={() => void send({ type: "choose-flip7-bonus", mode: "self" })}>+15 untuk diri sendiri</GameButton>;
 
@@ -157,7 +185,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     : mine ? pickTitle
     : brutalChoice ? `${nameOf(brutalChoice.playerId)} mencapai Flip 7, memilih bonus...`
     : pending ? `Menunggu ${nameOf(pending.actorId)} memilih ${pending.step === "CARD" || pending.step === "SECOND_CARD" ? "kartu" : "target"} untuk ${ACTION_LABEL[pending.type]}...`
-    : pub.phase === "DRAWING" ? (!myTurn ? `Menunggu giliran ${current?.name ?? "pemain lain"}...` : myNumbers.length === 0 ? "Giliranmu! Belum ada kartu angka, HIT otomatis." : "Giliranmu! HIT atau STAY.")
+    : pub.phase === "DRAWING" ? (!myTurn ? `Menunggu giliran ${current?.name ?? "pemain lain"}...` : zeroLocked ? "The Zero: HIT berjalan otomatis." : myNumbers.length === 0 ? "Giliranmu! Belum ada kartu angka, HIT otomatis." : "Giliranmu! HIT atau STAY.")
     : pub.phase === "ROUND_OVER" ? "Ronde selesai. Siapa saja boleh melanjutkan."
     : pub.winnerId ? `${nameOf(pub.winnerId)} menang dengan ${pub.players.find((player) => player.id === pub.winnerId)?.totalScore} poin!` : "Permainan selesai.";
 
@@ -186,17 +214,30 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
     <ul className="f7v-players">
       {rows.map((player) => <PlayerRow key={player.id} pub={pub} player={player} mine={player.id === meId} turn={pub.phase === "DRAWING" && !pending && current?.id === player.id}
-        picking={picking && !tvConnected} choices={tvConnected ? [] : choices.filter((choice) => choice.playerId === player.id)} onSelect={select} motion={frame} />)}
+        picking={picking && !tvConnected} choices={tvConnected ? [] : choices.filter((choice) => choice.playerId === player.id)} onSelect={choose}
+        pickedId={tvConnected ? undefined : first?.card.id} busy={busy} motion={frame} />)}
     </ul>
 
-    {picking && (tvConnected || chosen) && <PickDialog title={pickTitle} list={tvConnected ? choices : null} selected={chosen} busy={busy} nameOf={nameOf}
-      extra={bonusSelf}
-      onSelect={select} onCancel={() => setSelected(null)} onConfirm={(choice) => { setSelected(null); void send(choice.action); }} />}
+    {picking && tvConnected && <PickDialog title={pickTitle} openId={openId} onBack={canGoBack ? () => setDraft({ ...draft, playerId: null }) : null}>
+      {error && <p className="f7v-state f7v-state-error" role="alert">{error}</p>}
+      {firstNote}
+      {openPlayer
+        ? <ul className="f7v-players"><PlayerRow key={openPlayer.id} pub={pub} player={openPlayer} mine={openPlayer.id === meId} turn={false} picking
+          choices={choices.filter((choice) => choice.playerId === openPlayer.id)} onSelect={choose} pickedId={first?.card.id} busy={busy} /></ul>
+        : <ul className="f7v-choice-list">
+          {choices.map((choice) => <li key={choice.id}><button type="button" className="f7v-choice-item" onClick={() => choose(choice)}>{nameOf(choice.playerId)}</button></li>)}
+        </ul>}
+      {bonusSelf}
+    </PickDialog>}
+
+    {/* A finished game (someone reached the target) returns to the lobby by itself, like the other games. */}
+    {pub.phase === "GAME_OVER" && !stoppedByHost && <AutoReturnNotice onReturn={() => router.push(`/room/${roomCode}`)} />}
 
     {pub.phase !== "GAME_OVER" && <div className="f7v-action-bar">
+      {!tvConnected && firstNote}
       {pub.phase === "ROUND_OVER" ? <GameButton wide variant="primary" disabled={busy || moving} onClick={() => void send({ type: "next-round" })}>Ronde Berikutnya</GameButton>
         : bonusSelf || <div className="f7v-action-pair">
-          <GameButton wide variant="primary" disabled={!canAct} onClick={() => unlockAndPlay(() => void send({ type: "hit" }))}>HIT</GameButton>
+          <GameButton wide variant="primary" disabled={!canAct || zeroLocked} onClick={() => unlockAndPlay(() => void send({ type: "hit" }))}>HIT</GameButton>
           <GameButton wide className="f7v-stay" disabled={!canAct || !canStay(myNumbers)} onClick={() => void send({ type: "stay" })}>STAY</GameButton>
         </div>}
     </div>}
@@ -209,10 +250,10 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
       <section className="f7v-sheet" role="dialog" aria-modal="true" aria-label="Kontrol host" onClick={(event) => event.stopPropagation()}>
         <header className="f7v-sheet-head"><b>Kontrol Host</b><button type="button" onClick={() => { setShowHostMenu(false); setRestartConfirm(false); }} aria-label="Tutup menu host">&times;</button></header>
         {!restartConfirm
-          ? <GameButton wide variant="secondary" onClick={() => setRestartConfirm(true)}>Ulang game</GameButton>
+          ? <GameButton wide variant="secondary" onClick={() => setRestartConfirm(true)}>Kembali ke lobi</GameButton>
           : <div className="f7v-actions">
             <p className="f7v-state">Yakin ingin menghentikan permainan ini dan mengembalikan semua pemain ke lobi?</p>
-            <GameButton wide disabled={busy} onClick={() => { setRestartConfirm(false); setShowHostMenu(false); void send({ type: "restart-game" }); }}>Ya, ulang game</GameButton>
+            <GameButton wide disabled={busy} onClick={() => { setRestartConfirm(false); setShowHostMenu(false); void send({ type: "restart-game" }); }}>Ya, ke lobi</GameButton>
             <GameButton wide variant="secondary" onClick={() => setRestartConfirm(false)}>Batal</GameButton>
           </div>}
       </section>

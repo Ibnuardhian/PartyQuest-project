@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Card, NineLivesPublicState } from "@/games/nine-lives/contract";
+import { REVERSE_HOLD_MS, type Card, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { CARD_VARIANTS } from "@/games/nine-lives/deck";
 import { createNineLivesGame } from "@/games/nine-lives/engine/engine";
-import { heartbeatEvery, soundsFor } from "@/games/nine-lives/ui/table-sounds";
+import { BURST_MS } from "@/games/nine-lives/ui/fx";
+import { EFFECT_SOUND_DELAY_MS, heartbeatEvery, soundsFor } from "@/games/nine-lives/ui/table-sounds";
 import pack from "@/games/nine-lives/sfx/sfx-pack.json";
 import { SFX_KEYS } from "@/games/nine-lives/ui/sfx";
 
@@ -64,5 +66,34 @@ describe("soundsFor", () => {
   it("has an ElevenLabs prompt for every sound key", () => {
     expect(pack.items.map((item) => item.key).sort()).toEqual([...SFX_KEYS].sort());
     for (const item of pack.items) expect(item.duration).toBeGreaterThanOrEqual(0.5);
+  });
+});
+
+/** Length of a 44.1 kHz MP3 (the pack's format), counted frame by frame. */
+function mp3Ms(file: string) {
+  const data = readFileSync(file);
+  let at = data.toString("latin1", 0, 3) === "ID3" ? 10 + ((data[6]! << 21) | (data[7]! << 14) | (data[8]! << 7) | data[9]!) : 0;
+  let frames = 0;
+  while (at + 4 <= data.length && data[at] === 0xff && (data[at + 1]! & 0xfe) === 0xfa) {
+    const kbps = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320][data[at + 2]! >> 4]!;
+    at += Math.floor((144_000 * kbps) / 44_100) + ((data[at + 2]! >> 1) & 1);
+    frames += 1;
+  }
+  return (frames * 1152 * 1000) / 44_100;
+}
+
+describe("REVERSE hold", () => {
+  it("lasts at least as long as the committed sound and the burst", () => {
+    const sound = mp3Ms("public/audio/nine-lives/sfx/reverse.mp3");
+    expect(sound).toBeGreaterThan(500);
+    expect(REVERSE_HOLD_MS).toBeGreaterThanOrEqual(EFFECT_SOUND_DELAY_MS + sound);
+    expect(REVERSE_HOLD_MS).toBeGreaterThanOrEqual(BURST_MS);
+  });
+
+  it("chimes the next turn only when the hold ends", () => {
+    const before = base();
+    const after = { ...before, currentTurnIndex: 1, lastEffect: { seq: 1, kind: "REVERSE" as const, byPlayerId: "p1", skippedPlayerId: null, direction: -1 as const } };
+    const cues = soundsFor(before, after, { mode: "phone", viewerId: after.players[1]!.id, tvConnected: true });
+    expect(cues).toMatchObject([{ key: "turn", delay: REVERSE_HOLD_MS }]);
   });
 });

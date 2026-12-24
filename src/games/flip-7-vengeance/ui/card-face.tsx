@@ -34,8 +34,8 @@ export function cardLabel(card: Card): string {
 export type CardSize = "hero" | "tv" | "tv-small" | "mini";
 
 const ACTION_TEXT: Record<ActionKind, string> = {
-  SWAP: "Tukar satu kartu angka antara dua pemain.",
-  STEAL: "Ambil satu kartu angka milik lawan ke barisanmu.",
+  SWAP: "Tukar satu kartu angka atau modifier antara dua pemain.",
+  STEAL: "Ambil satu kartu angka atau modifier milik lawan ke barisanmu.",
   DISCARD: "Buang satu kartu angka atau modifier dari barisan seorang pemain.",
   JUST_ONE_MORE: "Target menarik satu kartu lagi. Kalau tidak BUST, ia wajib STAY, juga saat memegang The Zero.",
   FLIP_FOUR: "Target menarik sampai empat kartu. Selesai lebih awal kalau ia BUST atau mencapai Flip 7.",
@@ -45,9 +45,9 @@ const ACTION_TEXT: Record<ActionKind, string> = {
 export function cardDescription(card: Card): string {
   if (card.kind === "ACTION") return ACTION_TEXT[card.action];
   if (card.kind === "MODIFIER") {
-    return card.effect === "DIV_2" ? "Membagi dua skor ronde pemain yang dipilih. Modifier dihitung sesuai urutan dipasang." : `Mengurangi ${card.effect.slice(1)} poin dari skor ronde pemain yang dipilih.`;
+    return card.effect === "DIV_2" ? "Membagi dua jumlah angka pemain yang memegangnya (dibulatkan ke bawah), sebelum pengurangan modifier lain." : `Mengurangi ${card.effect.slice(1)} poin dari skor ronde pemain yang memegangnya.`;
   }
-  if (card.special === "ZERO") return "Selama ada di barismu, angka rondemu dihitung 0 dan kamu tidak boleh STAY, kecuali mencapai Flip 7.";
+  if (card.special === "ZERO") return "Selama ada di barismu, angka rondemu dihitung 0 (kecuali mencapai Flip 7). Kamu tidak boleh STAY dan HIT berjalan otomatis.";
   if (card.special === "UNLUCKY_7") return "Saat masuk ke barismu (ditarik, dicuri, atau ditukar), semua angka dan modifier lain dibuang.";
   if (card.special === "LUCKY_13") return "Dengan kartu ini kamu boleh memegang dua angka 13 tanpa BUST.";
   return `Angka ${card.value}. Deck berisi ${card.value} kartu angka ini, dan angka kembar membuatmu BUST.`;

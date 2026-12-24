@@ -123,6 +123,8 @@ export function runBots(sandbox: AdapterSandbox, bots: DevBots, exceptId: string
  */
 export function stepBots(sandbox: AdapterSandbox, bots: DevBots, exceptId: string | null, skipSeconds = 30): AdapterSandbox {
   if (isFinished(sandbox)) return sandbox;
+  const offered = bots(sandbox, { exceptId }).length > 0;
   const played = runBots(sandbox, bots, exceptId);
-  return played.version === sandbox.version ? skipTime(sandbox, skipSeconds) : played;
+  // Moves that were offered and refused are waiting on a short hold (Nine Lives REVERSE): step over it, not 30 s.
+  return played.version === sandbox.version ? skipTime(sandbox, offered ? Math.min(skipSeconds, 3) : skipSeconds) : played;
 }

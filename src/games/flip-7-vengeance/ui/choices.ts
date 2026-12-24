@@ -1,83 +1,118 @@
 import type { Card, Flip7PublicState, NumberCard } from "@/games/flip-7-vengeance/contract";
-import { validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
-import { ACTION_LABEL, cardLabel } from "@/games/flip-7-vengeance/ui/card-face";
+import { rowCards, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 
-/** One thing the viewer may pick right now, with the words and the card its confirmation shows. */
+/** One entry of the `pick-targets` intent. */
+export interface PickTarget {
+  targetPlayerId: string;
+  cardId?: string;
+}
+
+/** What the viewer has tapped but not sent: the enlarged row, and Swap's first card. */
+export interface Draft {
+  playerId: string | null;
+  first: Required<PickTarget> | null;
+}
+
+export const EMPTY_DRAFT: Draft = { playerId: null, first: null };
+
+/**
+ * One thing the viewer may tap right now. `action` sends the whole pick; `next` only changes what is selected on
+ * this screen.
+ */
 export interface Choice {
   id: string;
   /** Whose row the choice sits on. */
   playerId: string;
   /** Set when the choice is one card in that row, unset when it is the player. */
   cardId?: string;
-  action: Record<string, unknown>;
-  /** Words for the pick itself, where the player's name alone would not say what happens. */
+  action?: Record<string, unknown>;
+  next?: Draft;
+  /** Words for the button that commits a pick with no card. */
   label?: string;
-  question: string;
-  card?: Card;
   risk: string | null;
 }
 
-/** Every legal pick for this viewer: a target player, a card in one row, or an opponent for the Brutal Flip 7 penalty. */
-export function choicesFor(pub: Flip7PublicState, meId: string | null): Choice[] {
+/** Swap's first card: the one selected here, or the one the server already holds (`locked`). */
+export interface FirstPick {
+  playerId: string;
+  card: Card;
+  locked: boolean;
+}
+
+export function swapFirst(pub: Flip7PublicState, meId: string | null, draft: Draft): FirstPick | null {
+  const pending = pub.pendingAction;
+  if (!pending || pending.actorId !== meId || pending.type !== "SWAP") return null;
+  const locked = pending.step === "SECOND_PLAYER" || pending.step === "SECOND_CARD";
+  const playerId = locked ? pending.firstPlayerId : draft.first?.targetPlayerId;
+  const cardId = locked ? pending.firstCardId : draft.first?.cardId;
+  // In the CARD step the server already holds the first player.
+  if (pending.step === "CARD" && playerId !== pending.firstPlayerId) return null;
+  const row = pub.players.find((player) => player.id === playerId);
+  const card = row && rowCards(row).find((candidate) => candidate.id === cardId);
+  return playerId && card ? { playerId, card, locked } : null;
+}
+
+/** The row to show enlarged: the one whose cards or commit button are on offer. */
+export const openRowOf = (choices: readonly Choice[]): string | null => choices.find((choice) => choice.cardId || choice.action)?.playerId ?? null;
+
+/**
+ * Everything the viewer may tap: a row to enlarge, and in the enlarged row either its cards or one commit button.
+ * Covers a target player, a card pick, and the Brutal Flip 7 penalty.
+ */
+export function choicesFor(pub: Flip7PublicState, meId: string | null, draft: Draft = EMPTY_DRAFT): Choice[] {
   const nameOf = (id: string) => (id === meId ? "kamu" : (pub.players.find((player) => player.id === id)?.name ?? "Pemain"));
   const numbersOf = (id: string) => pub.players.find((player) => player.id === id)?.numberCards.filter((card): card is NumberCard => card.kind === "NUMBER") ?? [];
+  const select = (id: string): Choice => ({ id, playerId: id, next: { playerId: id, first: draft.first }, risk: null });
 
   if (pub.pendingBrutalFlip7) {
     if (pub.pendingBrutalFlip7.playerId !== meId) return [];
-    return pub.players.filter((player) => player.id !== meId).map((player) => ({
+    return pub.players.filter((player) => player.id !== meId).map((player) => (player.id !== draft.playerId ? select(player.id) : {
       id: player.id,
       playerId: player.id,
       action: { type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: player.id },
       label: `-15 ke ${player.name}`,
-      question: `Kurangi 15 poin dari ${player.name}?`,
       risk: null,
     }));
   }
 
   const pending = pub.pendingAction;
   if (!pending || pending.actorId !== meId) return [];
-  const label = ACTION_LABEL[pending.type];
-  const targetOf = (id: string) => (id === meId ? "dirimu sendiri" : nameOf(id));
+  const { type, step } = pending;
+  const first = swapFirst(pub, meId, draft);
+  const valid = type === "MODIFIER" ? validModifierTargets(pub.players, pub.brutalMode) : validActionTargets(pub.players, type, pending.actorId);
+  // The row the server is already waiting on: a chosen player, or the only legal one, picked by the engine.
+  const fixed = step === "CARD" ? pending.firstPlayerId! : step === "SECOND_CARD" ? pending.secondPlayerId! : null;
+  // Swap's first row is only fixed until its card is selected; then the other players open up.
+  const moveOn = step === "CARD" && first !== null;
+  const rows = moveOn ? [fixed!, ...valid.filter((id) => id !== fixed)]
+    : fixed ? [fixed]
+    : step === "SECOND_PLAYER" ? valid.filter((id) => id !== pending.firstPlayerId)
+    : valid;
+  const openId = fixed && !moveOn ? fixed : draft.playerId;
+  const takesCard = type === "STEAL" || type === "DISCARD" || type === "SWAP";
+  const commit = (picks: PickTarget[]) => ({ type: "pick-targets", picks });
 
-  if (pending.step === "PLAYER" || pending.step === "SECOND_PLAYER") {
-    const ids = pending.type === "MODIFIER" ? validModifierTargets(pub.players, pub.brutalMode) : validActionTargets(pub.players, pending.type, pending.actorId);
-    return ids
-      .filter((id) => pending.step !== "SECOND_PLAYER" || id !== pending.firstPlayerId)
-      .map((id) => ({
-        id,
-        playerId: id,
-        action: { type: "pick-target-player", targetPlayerId: id },
-        question: pending.type === "MODIFIER" ? `Pasang ${cardLabel(pending.card)} ke ${targetOf(id)}?` : `Pakai ${label} pada ${targetOf(id)}?`,
-        card: pending.card,
-        risk: null,
-      }));
-  }
-
-  const rowId = pending.step === "CARD" ? pending.firstPlayerId! : pending.secondPlayerId!;
-  const row = pub.players.find((player) => player.id === rowId);
-  if (!row) return [];
-  const cards = pending.type === "DISCARD" ? [...row.numberCards, ...row.modifiers] : row.numberCards;
-  // A bust warning only where the receiving hand is known: Steal gives to the actor; Swap's second card trades both ways.
-  const swapSecond = pending.type === "SWAP" && pending.step === "SECOND_CARD";
-  const receiver = pending.type === "STEAL" ? pending.actorId : swapSecond ? pending.firstPlayerId! : null;
-  const receiverCards = receiver ? numbersOf(receiver).filter((card) => !swapSecond || card.id !== pending.firstCardId) : [];
-  const incoming = swapSecond ? numbersOf(pending.firstPlayerId!).find((card) => card.id === pending.firstCardId) : undefined;
-
-  return cards.map((card) => {
-    const busts: string[] = [];
-    if (card.kind === "NUMBER" && receiver && wouldBust(receiverCards, card)) busts.push(nameOf(receiver));
-    if (incoming && wouldBust(numbersOf(rowId).filter((other) => other.id !== card.id), incoming)) busts.push(nameOf(rowId));
-    const question = pending.type === "STEAL" ? `Curi ${cardLabel(card)} dari ${nameOf(rowId)}?`
-      : pending.type === "DISCARD" ? `Buang ${cardLabel(card)} milik ${nameOf(rowId)}?`
-      : `Tukar ${cardLabel(card)} milik ${nameOf(rowId)}?`;
-    return {
-      id: card.id,
-      playerId: rowId,
-      cardId: card.id,
-      action: { type: "pick-target-card", targetPlayerId: rowId, cardId: card.id },
-      question,
-      card,
-      risk: busts.length ? `RISIKO BUST untuk ${busts.join(" dan ")}` : null,
-    };
+  return rows.flatMap((id): Choice[] => {
+    if (id !== openId) return [select(id)];
+    if (!takesCard) return [{ id, playerId: id, label: `Pakai ke ${id === meId ? "dirimu" : nameOf(id)}`, action: commit([{ targetPlayerId: id }]), risk: null }];
+    const row = pub.players.find((player) => player.id === id);
+    if (!row) return [];
+    return rowCards(row).map((card) => {
+      const pick = { targetPlayerId: id, cardId: card.id };
+      const base = { id: card.id, playerId: id, cardId: card.id };
+      // Swap's first card stays on this screen; tapping it again takes it back.
+      if (type === "SWAP" && (!first || first.playerId === id)) return { ...base, next: { playerId: id, first: first?.card.id === card.id ? null : pick }, risk: null };
+      // A bust warning only where the receiving hand is known: Steal gives to the actor; Swap trades both ways.
+      const receiver = type === "STEAL" ? pending.actorId : first?.playerId;
+      const receiverCards = receiver ? numbersOf(receiver).filter((other) => other.id !== first?.card.id) : [];
+      const busts: string[] = [];
+      if (card.kind === "NUMBER" && receiver && wouldBust(receiverCards, card)) busts.push(nameOf(receiver));
+      if (first?.card.kind === "NUMBER" && wouldBust(numbersOf(id).filter((other) => other.id !== card.id), first.card)) busts.push(nameOf(id));
+      return {
+        ...base,
+        action: commit(first && !first.locked ? [{ targetPlayerId: first.playerId, cardId: first.card.id }, pick] : [pick]),
+        risk: busts.length ? `RISIKO BUST untuk ${busts.join(" dan ")}` : null,
+      };
+    });
   });
 }

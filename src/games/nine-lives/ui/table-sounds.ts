@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { NineLivesPublicState } from "@/games/nine-lives/contract";
+import { REVERSE_HOLD_MS, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { totalZone } from "@/games/nine-lives/theme";
 import { sfx, type SfxKey } from "@/games/nine-lives/ui/sfx";
 
@@ -13,6 +13,8 @@ import { sfx, type SfxKey } from "@/games/nine-lives/ui/sfx";
  * the card-select tap is played by the controller itself.
  */
 export interface SoundOptions {
+  /** The server clock of this update, so a chime waits out only what is left of a REVERSE hold. */
+  serverNow?: number;
   mode: "tv" | "phone";
   viewerId?: string | null;
   tvConnected?: boolean;
@@ -23,6 +25,9 @@ export interface SoundOptions {
 export const isTableSpeaker = (options: SoundOptions) => options.mode === "tv" || (!options.tvConnected && !!options.isHost);
 
 const EFFECT_SOUND: Partial<Record<string, SfxKey>> = { SKIP: "skip", REVERSE: "reverse", SUPER_STEAL: "steal-armed", SET_TO_0: "set", SET_TO_9: "set" };
+
+/** A card's effect sounds just after the card itself. */
+export const EFFECT_SOUND_DELAY_MS = 180;
 
 export interface Cue { key: SfxKey; delay: number; vibrate?: number[] }
 
@@ -36,7 +41,7 @@ export function soundsFor(before: NineLivesPublicState, after: NineLivesPublicSt
   if (played && table) {
     cues.push({ key: "card-play", delay: 0 });
     const effect = EFFECT_SOUND[played.effect];
-    if (effect && after.currentTotal <= 9) cues.push({ key: effect, delay: 180 });
+    if (effect && after.currentTotal <= 9) cues.push({ key: effect, delay: EFFECT_SOUND_DELAY_MS });
   }
   const drew = after.cardsDrawnFromPile > before.cardsDrawnFromPile;
   if (drew && (table || (me && after.lastPlayedByPlayerId === me))) cues.push({ key: "card-draw", delay: 450 });
@@ -50,7 +55,12 @@ export function soundsFor(before: NineLivesPublicState, after: NineLivesPublicSt
   }
   if (after.phase === "GAME_OVER" && before.phase !== "GAME_OVER" && table) cues.push({ key: "win", delay: 400 });
   const turnOf = (pub: NineLivesPublicState) => (pub.phase === "PLAYING" ? pub.players[pub.currentTurnIndex]?.id : null);
-  if (me && turnOf(after) === me && turnOf(before) !== me) cues.push({ key: "turn", delay: 500, vibrate: [60] });
+  // After a REVERSE the turn only starts when the hold ends, so its chime waits too.
+  const reversed = after.lastEffect?.kind === "REVERSE" && after.lastEffect.seq !== before.lastEffect?.seq;
+  if (me && turnOf(after) === me && turnOf(before) !== me) {
+    const left = options.serverNow !== undefined && after.clockStartedAt ? Date.parse(after.clockStartedAt) - options.serverNow : reversed ? REVERSE_HOLD_MS : 0;
+    cues.push({ key: "turn", delay: Math.max(500, left), vibrate: [60] });
+  }
   return cues;
 }
 
@@ -79,15 +89,15 @@ export function useHeartbeat(pub: NineLivesPublicState | null, options: SoundOpt
 /** Plays the cues for each change of the public table; the first state seen is only a baseline (a refresh stays quiet). */
 export function useTableSounds(pub: NineLivesPublicState | null, options: SoundOptions) {
   const previous = useRef<NineLivesPublicState | null>(null);
-  const { mode, viewerId, tvConnected, isHost } = options;
+  const { mode, viewerId, tvConnected, isHost, serverNow } = options;
   useEffect(() => {
     if (!pub) return;
     const before = previous.current;
     previous.current = pub;
     if (!before) return;
-    for (const cue of soundsFor(before, pub, { mode, viewerId, tvConnected, isHost })) {
+    for (const cue of soundsFor(before, pub, { mode, viewerId, tvConnected, isHost, serverNow })) {
       sfx().play(cue.key, cue.delay);
       if (cue.vibrate && !sfx().muted && typeof navigator !== "undefined" && "vibrate" in navigator) window.setTimeout(() => navigator.vibrate(cue.vibrate!), cue.delay);
     }
-  }, [pub, mode, viewerId, tvConnected, isHost]);
+  }, [pub, mode, viewerId, tvConnected, isHost, serverNow]);
 }

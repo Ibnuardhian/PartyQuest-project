@@ -1,9 +1,8 @@
 /**
  * Scoring and card-effect rules, full Phase 1 scope (Standard and Brutal Mode). Rules: docs/02 §2-3.
  *
- * Deviation (not covered by the PRD, documented here instead of a new open question since it only affects the
- * DIV_2 card's exact arithmetic): every attached Negative Modifier, DIV_2 included, applies in the order it was
- * drawn (attached) on top of the fixed round ÷2 step, so e.g. `[DIV_2, -4]` and `[-4, DIV_2]` score differently.
+ * Numbers count in full (user decision, 24 December 2026, overriding the PRD's round ÷2 step): the sum is halved only
+ * by the ÷2 modifier card, always before the minus modifiers, whatever order they were attached in.
  */
 
 import type { Card, Flip7Phase, ModifierEffect, NumberCard, PendingActionType, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
@@ -15,8 +14,9 @@ export const QUICK_RULES = [
   "Giliran: HIT untuk menambah satu kartu angka, atau STAY untuk mengunci barismu ronde ini.",
   "Kalau barismu belum punya kartu angka, HIT berjalan otomatis dan STAY belum bisa dipilih.",
   "Kartu angka kembar membuatmu BUST dan kehilangan skor ronde, kecuali Unlucky 7 (membersihkan barismu) dan Lucky 13 (boleh dua kali).",
-  "The Zero mengunci skor ronde ke 0 dan melarang STAY; kamu wajib terus HIT sampai barismu berakhir dengan cara lain.",
+  "The Zero mengunci skor ronde ke 0 dan melarang STAY; HIT berjalan otomatis di giliranmu sampai kamu BUST atau mencapai Flip 7.",
   "Negative Modifier dan kartu Action (Just One More, Flip Four, Swap, Steal, Discard) langsung dieksekusi ke target saat ditarik.",
+  "Steal dan Swap bisa memindahkan kartu angka maupun Negative Modifier. Modifier yang pindah menempel pada pemilik barunya dan tidak pernah membuat BUST.",
   "Kumpulkan 7 kartu angka (Flip 7) untuk bonus +15 dan mengakhiri ronde seketika.",
   "Ronde berakhir saat semua pemain STAY/BUST atau ada yang Flip 7; game berakhir saat skor total seseorang mencapai target.",
 ] as const;
@@ -35,17 +35,14 @@ export function isFlip7(numberCards: readonly NumberCard[]): boolean {
   return numberCards.length >= 7;
 }
 
-/** STAY needs a number card to lock in, and The Zero blocks it: otherwise the player must HIT (docs/02 §1-2). */
+/** STAY needs a number card to lock in, and The Zero blocks it: otherwise the player must HIT, which the server does by itself (`autoHitAt`; docs/02 §1-2). */
 export function canStay(numberCards: readonly NumberCard[]): boolean {
   return numberCards.length > 0 && !hasZeroLock(numberCards);
 }
 
 function applyModifiers(subtotal: number, modifierEffects: readonly ModifierEffect[]): number {
-  let result = subtotal;
-  for (const effect of modifierEffects) {
-    result = effect === "DIV_2" ? Math.floor(result / 2) : result + Number(effect);
-  }
-  return result;
+  const base = modifierEffects.includes("DIV_2") ? Math.floor(subtotal / 2) : subtotal;
+  return modifierEffects.reduce((result, effect) => (effect === "DIV_2" ? result : result + Number(effect)), base);
 }
 
 /**
@@ -60,7 +57,7 @@ export function liveRoundScore(player: Pick<PlayerPublicState, "numberCards" | "
 }
 
 /**
- * Round score for one player (docs/02 §3). `modifierEffects` are in the order they were attached.
+ * Round score for one player (docs/02 §3). The order of `modifierEffects` does not matter.
  * A BUSTed player's cards never count (their base is always 0): Standard Mode can't even target a BUST
  * player with a Negative Modifier, so their round score stays 0; Brutal Mode can, so it may go negative.
  * Standard Mode floors every other case at 0; Brutal Mode never floors (round scores may go negative).
@@ -77,7 +74,7 @@ export function roundScore(numberCards: readonly NumberCard[], modifierEffects: 
   }
   // Flip 7 is a +15 bonus on top of the normal formula (docs/02 §3's "Bonus Flip 7"), not a replacement for it;
   // reaching it also lifts The Zero's lock (docs/02 §3 "kecuali Flip 7"), so the normal formula runs either way.
-  const subtotal = applyModifiers(Math.floor(numberSum(numberCards) / 2), modifierEffects) + (flip7 ? FLIP_7_BONUS : 0);
+  const subtotal = applyModifiers(numberSum(numberCards), modifierEffects) + (flip7 ? FLIP_7_BONUS : 0);
   return brutalMode ? subtotal : Math.max(0, subtotal);
 }
 
@@ -103,17 +100,22 @@ export function validModifierTargets(players: readonly PlayerPublicState[], brut
   return pool.map((player) => player.id);
 }
 
+/** Every face-up card in a row, numbers first: what Steal, Swap and Discard can take. */
+export function rowCards(player: Pick<PlayerPublicState, "numberCards" | "modifiers">): Card[] {
+  return [...player.numberCards, ...player.modifiers];
+}
+
 /**
  * Players eligible as an Action card's target: anyone not BUST, STAY included (docs/02 §2.2), regardless
  * of game mode. Steal's target must be an opponent ("lawan"); the other four Action kinds allow self-targeting.
- * Steal/Swap/Discard each additionally require the target to actually hold the kind of card they move: picking
- * a target with nothing to pick from stalls the pending card-choice step with no way to resolve it.
+ * Steal/Swap/Discard each additionally require the target to hold a card, number or modifier: picking a target
+ * with nothing to pick from stalls the pending card-choice step with no way to resolve it.
  */
 export function validActionTargets(players: readonly PlayerPublicState[], type: PendingActionType, actorId: string): string[] {
   const nonBust = players.filter((player) => player.status !== "BUST");
-  if (type === "STEAL") return nonBust.filter((player) => player.id !== actorId && player.numberCards.length > 0).map((player) => player.id);
-  if (type === "SWAP") return nonBust.filter((player) => player.numberCards.length > 0).map((player) => player.id);
-  if (type === "DISCARD") return nonBust.filter((player) => player.numberCards.length + player.modifiers.length > 0).map((player) => player.id);
+  const holders = nonBust.filter((player) => rowCards(player).length > 0);
+  if (type === "STEAL") return holders.filter((player) => player.id !== actorId).map((player) => player.id);
+  if (type === "SWAP" || type === "DISCARD") return holders.map((player) => player.id);
   return nonBust.map((player) => player.id);
 }
 

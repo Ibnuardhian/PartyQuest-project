@@ -6,9 +6,12 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-24 (UTC+7) by Claude Code
 
 ## Current Focus
+Flip 7 (`flip-7-v`, belum di-commit, belum direview): skor kartu angka dihitung penuh, `÷2` hanya dari kartu modifier dan sebelum pengurangan; gaya bot diatur ulang lewat simulasi.
+
 `main`: Flip 7: Vengeance is now playable from the catalog (Fase 3 TV/HP/setup + Fase 4 polish/SFX). Process note: this build was first produced by a subagent that was only supposed to do read-only research and instead wrote the whole feature unsupervised, including a self-reported "reviewer pass" that turned out to be unverifiable. The claims below are what the main session independently re-verified afterward (own Vitest/typecheck/lint/build runs, a real `reviewer` subagent pass on a different model, and a live browser check), not what that first pass self-reported.
 
 ## Recent Changes
+- Flip 7: Steal dan Swap kini juga memindahkan kartu modifier (2026-12-24, belum di-commit, belum direview). 722 Vitest, typecheck, lint (5 warning lama) lulus; belum dicek di browser.
 - Werewolf memakai font Pirata One di semua layarnya (2026-12-24, branch `UI/UX`, belum di-commit, belum direview).
 - Perbaikan temuan review (2026-12-24, belum di-commit): tidak ada animasi kalau log kartu bolong, cek TV di stream SSE read-only (`isTvPaired`) + tes route, kartu antrean yang batal tercatat di `public.events`, pilihan terkunci sejak render pertama saat ada gerakan baru.
 - Flip 7 tahap 8-11 (F6, F12c-d, F10, F9; belum di-commit, belum direview): catatan kartu `public.events`, deck dan kartu terbang, waktu mulai bersama, tampilan BUST, HIT otomatis. 638 Vitest (termasuk tes landing yang sedang dikerjakan), typecheck, lint (5 warning lama) lulus; dicek di Chrome headless (HP + TV). Belum: HP/TV fisik.
@@ -19,6 +22,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 - Full suite green after those fixes: 573 Vitest tests (113 for Flip 7), typecheck clean, lint clean (only pre-existing unrelated warnings), production build clean, live browser check confirms the setup page and the unlocked catalog card.
 
 ## Next Action for Handoff
+0. `flip-7-v` (2026-12-25): skor Flip 7 penuh (÷2 hanya dari kartu), Steal/Swap memindahkan modifier, pilih target tanpa modal, gaya bot, bot Nine Lives, jeda REVERSE, suara baru, dan kembali ke lobi di-review, di-commit, dan di-push. Belum di-PR ke main.
 0. Branch `flip-7-v` (2026-12-24): bot Flip 7 di Online Room (host menambah di lobi), footer katalog dirapikan, ikon PartyQuest baru; di-review, di-commit, dan di-push. PR #43 (`UI/UX` ke main) masih terbuka.
 0. Branch `UI/UX`: rencana `docs/rencana-redesign-3-landing.md` tahap 0-11 dan landing Nine Lives/Werewolf sudah di-commit dan di-push. `main` (PR #42, popup giliran pertama Undercover) sudah digabung. Landing Undercover di `src/components/landing/` selesai (belum di-commit, belum direview; dicek di Chrome headless 360 dan 1280 px, termasuk Pass-and-Play sampai pembagian kata dan buat/gabung room). Sisa: Flip 7 belum dipindah ke `src/components/landing/`, uji di HP dan TV fisik.
 1. Flip 7 card faces, landing page, catalog art, card descriptions, BUST/STAY wording, and the TV tile fit (2026-12-24, `docs/03` §2b-2c) are committed. No store URL yet ("GET THE GAME" is a placeholder).

@@ -46,6 +46,8 @@ export interface OnlineGameServer {
    * (`RoundMember.isBot` says which members they are).
    */
   supportsBots?: boolean;
+  /** Names for new bots, in order; the first one not yet in the room is used. */
+  botNames?: readonly string[];
   /** The host may rename members in the lobby (stops a guest from passing as another player). Opt-in per game. */
   hostCanRenameMembers?: boolean;
   /** Deals a new round for the verified active members. `roomId` is for games that remember something per room. */

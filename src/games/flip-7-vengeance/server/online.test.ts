@@ -1,4 +1,5 @@
-import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
+import { playBotTurn } from "@/games/flip-7-vengeance/bot";
+import type { Flip7PublicState, ModifierCard } from "@/games/flip-7-vengeance/contract";
 import { actorOf, botTurnAt } from "@/games/flip-7-vengeance/motion";
 import { describe, expect, it } from "vitest";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
@@ -207,6 +208,27 @@ describe("Flip 7: Vengeance online adapter", () => {
       expect(pub(drawn).events!.at(-1)!.startAt).toBe(due + LEAD_MS);
     });
 
+    it("HITs for a Zero holder on every turn of theirs, after the same delay", () => {
+      const start = withHands(newSession());
+      const current = currentOf(start);
+      const state = restore(start);
+      const players = state.public.players.map((player) => (player.id === current ? { ...player, numberCards: [...player.numberCards, { kind: "NUMBER" as const, id: "zero", value: 0, special: "ZERO" as const }] } : player));
+      const held: Flip7EngineState = { ...state, public: { ...state.public, players } };
+      let session = nextCard({ ...start, publicState: held.public, secretState: held }, 9);
+      const due = pub(session).actorSince! + AUTO_HIT_MS;
+      expectError(() => apply(session, current, { type: "stay" }), "invalid_action");
+      expect(advanceTo(session, due - 1)).toBeNull();
+      session = advanceTo(session, due)!;
+      const row = () => pub(session).players.find((player) => player.id === current)!;
+      expect(row().numberCards.map((card) => card.id)).toContain("forced-9");
+      // The others STAY, the turn returns, and the server HITs again.
+      for (let other = 0; other < 2; other += 1) session = apply(session, currentOf(session), { type: "stay" }, due + 10_000 * (other + 1));
+      expect(currentOf(session)).toBe(current);
+      session = nextCard(session, 11);
+      session = advanceTo(session, due + 60_000)!;
+      expect(row().numberCards.map((card) => card.id)).toContain("forced-11");
+    });
+
     it("never HITs for a player who holds a number card", () => {
       const session = withHands(newSession());
       expect(advanceTo(session, pub(session).actorSince! + AUTO_HIT_MS * 10)).toBeNull();
@@ -365,9 +387,9 @@ describe("Flip 7: Vengeance online adapter", () => {
       expect(advanced).not.toBeNull();
       const next: StoredSession = { ...pending, publicState: advanced!.publicState, secretState: advanced!.secretState ?? pending.secretState };
       expect(pub(next).pendingBrutalFlip7).toBeNull();
-      // floor(28/2)=14 from the seven distinct values 1-7, +15 for Flip 7 itself = 29; "self" mode (not "opponent")
+      // 28 from the seven distinct values 1-7, +15 for Flip 7 itself = 43; "self" mode (not "opponent")
       // leaves no secondTargetPlayerId, distinguishing it from the -15-to-an-opponent path at the same total score.
-      expect(pub(next).players.find((player) => player.id === ids[0])!.totalScore).toBe(29);
+      expect(pub(next).players.find((player) => player.id === ids[0])!.totalScore).toBe(43);
       expect(pub(next).lastAction).toMatchObject({ kind: "FLIP7_BONUS", byPlayerId: ids[0], targetPlayerId: null });
     });
 
@@ -409,11 +431,14 @@ describe("bots in an Online Room", () => {
     for (let step = 0; step < 40 && botMoves === 0; step += 1) {
       const next = flip7VengeanceOnline.advance(session, later + step * 10_000);
       if (next) { if (actorOf(pub())?.id === "robot") botMoves += 1; session = { ...session, publicState: next.publicState, secretState: next.secretState }; continue; }
-      // Nothing for the server to do: it is a person's decision.
-      const actor = actorOf(pub());
-      expect(actor?.id).toBe("human");
-      const stayed = flip7VengeanceOnline.applyIntent(session, { type: pub().phase === "DRAWING" ? "stay" : "hit" }, { userId: "human", isHost: true, now: later, onlineUserIds: ["human"] });
-      session = { ...session, publicState: stayed.publicState, secretState: stayed.secretState };
+      // Nothing for the server to do: it is a person's decision. The bot brain makes it on a copy that flags the
+      // person, so every kind of decision (a target or card pick too) is answered with a legal move.
+      const current = session.secretState as Flip7EngineState;
+      expect(actorOf(pub())?.id).toBe("human");
+      const asBot = { ...current, public: { ...current.public, players: current.public.players.map((player) => ({ ...player, bot: true as const })) } };
+      const moved = playBotTurn(asBot)!;
+      const restored = { ...moved, public: { ...moved.public, actorSince: later + step * 10_000, players: moved.public.players.map((player) => ({ ...player, bot: player.id === "robot" ? (true as const) : undefined })) } };
+      session = { ...session, publicState: restored.public as never, secretState: restored };
     }
     expect(botMoves).toBeGreaterThan(0);
   });
@@ -426,5 +451,94 @@ describe("bots in an Online Room", () => {
     const presence = { lastSeenAt: { human: 0, robot: 0 } };
     expect(flip7VengeanceOnline.advance(session, due - 1, presence)).toBeNull();
     expect(flip7VengeanceOnline.advance(session, due, presence)).not.toBeNull();
+  });
+});
+
+describe("Flip 7: Vengeance pick-targets (the whole choice at once)", () => {
+  const [a, b, c] = ids as [string, string, string];
+  const number = (value: number, id: string) => ({ kind: "NUMBER" as const, id, value, special: null });
+
+  /** Ayu has just drawn `action`; hands are a: 5, b: 7, c: 4, unless given. */
+  function drawn(action: "STEAL" | "SWAP" | "FLIP_FOUR", hands: Record<string, number[]> = { [a]: [5], [b]: [7], [c]: [4] }, modifiers: Record<string, ModifierCard[]> = {}) {
+    const session = newSession();
+    const state = restore(session);
+    const players = state.public.players.map((player) => ({ ...player, numberCards: (hands[player.id] ?? []).map((value) => number(value, `n${value}`)), modifiers: modifiers[player.id] ?? [] }));
+    const forced: Flip7EngineState = {
+      ...state,
+      drawPile: [{ kind: "ACTION", id: "act", action }, ...state.drawPile],
+      public: { ...state.public, players, currentPlayerIndex: players.findIndex((player) => player.id === a) },
+    };
+    return apply({ ...session, publicState: forced.public, secretState: forced }, a, { type: "hit" });
+  }
+  const hand = (session: StoredSession, id: string) => pub(session).players.find((player) => player.id === id)!.numberCards.map((card) => card.id);
+  const swap = { type: "pick-targets", picks: [{ targetPlayerId: b, cardId: "n7" }, { targetPlayerId: c, cardId: "n4" }] };
+
+  it("applies a whole Swap in one operation, as one log entry", () => {
+    const pending = drawn("SWAP");
+    const resolved = apply(pending, a, swap);
+    expect(pub(resolved).pendingAction).toBeNull();
+    expect(hand(resolved, b)).toEqual(["n4"]);
+    expect(hand(resolved, c)).toEqual(["n7"]);
+    const events = pub(resolved).events!;
+    expect(events.map((event) => event.seq)).toEqual([...pub(pending).events!.map((event) => event.seq), pub(pending).events!.at(-1)!.seq + 1]);
+    expect(events.at(-1)!.moves).toHaveLength(2);
+    expect(events.at(-1)!.startAt).not.toBeNull();
+  });
+
+  it("changes nothing when the choice is half sent, wrong, or not the actor's", () => {
+    const pending = drawn("SWAP");
+    const before = structuredClone(restore(pending));
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [swap.picks[0]] }), "invalid_action");
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [{ targetPlayerId: b }] }), "invalid_action");
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [swap.picks[0], { targetPlayerId: c, cardId: "nope" }] }), "invalid_action");
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [swap.picks[0], { targetPlayerId: b, cardId: "n7" }] }), "invalid_action");
+    expectError(() => apply(pending, b, swap), "invalid_action");
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [] }), "invalid_intent");
+    expect(restore(pending)).toEqual(before);
+    expect(pub(pending).pendingAction).toMatchObject({ step: "PLAYER" });
+  });
+
+  it("finishes a Steal whose only player the engine picked itself", () => {
+    const pending = drawn("STEAL", { [a]: [5], [b]: [7] });
+    expect(pub(pending).pendingAction).toMatchObject({ step: "CARD", firstPlayerId: b });
+    const resolved = apply(pending, a, { type: "pick-targets", picks: [{ targetPlayerId: b, cardId: "n7" }] });
+    expect(hand(resolved, a)).toEqual(["n5", "n7"]);
+  });
+
+  it("swaps a number for a modifier and steals a modifier, also when resolving an offline player", () => {
+    const minus = { kind: "MODIFIER" as const, id: "m", effect: "-4" as const };
+    const modifiers = (session: StoredSession, id: string) => pub(session).players.find((player) => player.id === id)!.modifiers.map((card) => card.id);
+
+    const swapped = apply(drawn("SWAP", { [a]: [5], [b]: [], [c]: [4] }, { [b]: [minus] }), a, { type: "pick-targets", picks: [{ targetPlayerId: a, cardId: "n5" }, { targetPlayerId: b, cardId: "m" }] });
+    expect(modifiers(swapped, a)).toEqual(["m"]);
+    expect(hand(swapped, b)).toEqual(["n5"]);
+
+    // b holds only a modifier and is still one of two Steal targets.
+    const stolen = apply(drawn("STEAL", undefined, { [b]: [minus] }), a, { type: "pick-targets", picks: [{ targetPlayerId: b, cardId: "m" }] });
+    expect(modifiers(stolen, a)).toEqual(["m"]);
+
+    // Only the modifier is on offer, so the engine picks b itself and the offline rule takes the card.
+    const onlyModifier = drawn("STEAL", { [a]: [5] }, { [b]: [minus] });
+    expect(pub(onlyModifier).pendingAction).toMatchObject({ step: "CARD", firstPlayerId: b });
+    const offline = restore(onlyModifier);
+    const waiting = { ...offline, public: { ...offline.public, actorSince: 1_000 } };
+    const now = 1_000 + OFFLINE_TURN_MS + 1;
+    const resolved = flip7VengeanceOnline.advance!({ ...onlyModifier, publicState: waiting.public, secretState: waiting }, now, { lastSeenAt: {} })!;
+    expect((resolved.publicState as unknown as Flip7PublicState).players.find((player) => player.id === a)!.modifiers.map((card) => card.id)).toEqual(["m"]);
+  });
+
+  it("takes a player alone for an action with no card, and refuses a card for it", () => {
+    const pending = drawn("FLIP_FOUR");
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [{ targetPlayerId: b, cardId: "n7" }] }), "invalid_action");
+    expectError(() => apply(pending, a, { type: "pick-targets", picks: [{ targetPlayerId: b }, { targetPlayerId: c }] }), "invalid_action");
+    const resolved = apply(pending, a, { type: "pick-targets", picks: [{ targetPlayerId: b }] });
+    expect(pub(resolved).lastAction).toMatchObject({ kind: "FLIP_FOUR", targetPlayerId: b });
+  });
+
+  it("finishes a Swap started with the single-step intent, and is not retried on a stale version", () => {
+    const half = apply(drawn("SWAP"), a, { type: "pick-target-player", targetPlayerId: b });
+    const resolved = apply(half, a, swap);
+    expect(hand(resolved, c)).toEqual(["n7"]);
+    expect(flip7VengeanceOnline.retryOnConflict!(swap)).toBe(false);
   });
 });

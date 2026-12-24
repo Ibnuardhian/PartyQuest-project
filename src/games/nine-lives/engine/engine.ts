@@ -1,6 +1,6 @@
 import {
   BUST_ANIMATION_MS, BUST_LIMIT, DEFAULT_PLAYER_SECONDS, HAND_SIZE, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS,
-  NineLivesRuleError, STANDARD_STEAL, STARTING_SCORE_CARDS, SUPER_STEAL_MAX, SUPER_STEAL_SELECT_MS,
+  NineLivesRuleError, REVERSE_HOLD_MS, turnHeld, STANDARD_STEAL, STARTING_SCORE_CARDS, SUPER_STEAL_MAX, SUPER_STEAL_SELECT_MS,
   type BustResult, type Card, type NineLivesAction, type NineLivesContext, type NineLivesSettings, type NineLivesState, type PlayerStats,
 } from "@/games/nine-lives/contract";
 import { buildDeck, cardRank, totalAfter, validateDeck } from "@/games/nine-lives/deck";
@@ -293,7 +293,8 @@ function playCard(state: NineLivesState, playerId: string, cardId: string, at: n
     pub.lastEffect = { seq: (pub.lastEffect?.seq ?? 0) + 1, kind: card.effect, byPlayerId: playerId, skippedPlayerId, direction: pub.direction };
   }
   pub.currentTurnIndex = step(state, pub.currentTurnIndex, card.effect === "SKIP" ? 2 : 1);
-  startClock(state, at);
+  // A REVERSE holds the next turn until its burst and sound are over.
+  startClock(state, card.effect === "REVERSE" ? at + REVERSE_HOLD_MS : at);
 }
 
 function pickTarget(state: NineLivesState, targetId: string, at: number) {
@@ -326,6 +327,7 @@ export function applyNineLivesAction(state: NineLivesState, action: NineLivesAct
     case "play-card": {
       if (pub.phase !== "PLAYING") fail("Belum waktunya membuang kartu.");
       if (currentPlayerId(state) !== action.playerId) fail("Bukan giliranmu.");
+      if (turnHeld(pub, ctx.now)) fail("Tunggu sebentar, arah giliran sedang berbalik.");
       if (deadline !== null && ctx.now >= deadline) fail("Waktumu habis; kartu terendahmu dimainkan otomatis.");
       if (!state.secret.hands[action.playerId]!.some((card) => card.id === action.cardId)) fail("Kartu itu tidak ada di tanganmu.");
       playCard(next, action.playerId, action.cardId, ctx.now);

@@ -6,7 +6,7 @@ import type { NineLivesPublicState } from "@/games/nine-lives/contract";
 import { playerColorHex } from "@/games/nine-lives/theme";
 import { ReverseIcon, SkipIcon } from "@/games/nine-lives/ui/card-face";
 
-const BURST_MS = 1900;
+export const BURST_MS = 1900;
 
 /**
  * Big "SKIP!" / "REVERSE!" in the middle of the screen, once per new effect (`lastEffect.seq`). The effect present on

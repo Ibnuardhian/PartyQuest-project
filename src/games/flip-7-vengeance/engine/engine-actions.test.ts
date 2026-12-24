@@ -232,7 +232,7 @@ describe("Brutal Mode (docs/02 §3)", () => {
     expect(state.public.phase).toBe("PENDING_BRUTAL_FLIP7_CHOICE");
     expect(state.public.pendingBrutalFlip7).toEqual({ playerId: "p1" });
     state = chooseFlip7Bonus(state, "p1", "opponent", "p2");
-    expect(state.public.players[0].roundScore).toBe(14); // forwent the self bonus: floor(29/2)=14, base only
+    expect(state.public.players[0].roundScore).toBe(29); // forwent the self bonus: the card sum only
     expect(state.public.players[1].roundScore).toBe(-15); // took the -15 strike instead
     expect(state.public.phase).toBe("ROUND_OVER");
   });
@@ -245,7 +245,7 @@ describe("Brutal Mode (docs/02 §3)", () => {
       state = hit(state, "p1");
     }
     state = chooseFlip7Bonus(state, "p1", "self");
-    expect(state.public.players[0].roundScore).toBe(29); // floor(29/2)=14, +15 bonus = 29
+    expect(state.public.players[0].roundScore).toBe(44); // 29 + 15
   });
 });
 
@@ -260,7 +260,7 @@ describe("Sudden Death ([F2])", () => {
     state = stay(state, "p1");
     state = stay(state, "p2");
     expect(state.public.phase).toBe("ROUND_OVER");
-    expect(state.public.players.map((p) => p.totalScore)).toEqual([5, 5]); // floor(10/2)=5 each, tied, no winner yet
+    expect(state.public.players.map((p) => p.totalScore)).toEqual([10, 10]); // tied, no winner yet
     expect(state.public.winnerId).toBeNull();
 
     // Sudden Death: just a normal next round; this time p1 scores higher this round, settling it by that round alone
@@ -272,7 +272,7 @@ describe("Sudden Death ([F2])", () => {
     next = stay(next, next.public.players[next.public.currentPlayerIndex].id);
     next = stay(next, next.public.players[next.public.currentPlayerIndex].id);
     expect(next.public.phase).toBe("GAME_OVER");
-    expect(next.public.winnerId).toBe("p1"); // p1 drew the 12 (roundScore 6) vs p2's 2 (roundScore 1).
+    expect(next.public.winnerId).toBe("p1"); // p1 drew the 12 (roundScore 12) vs p2's 2.
   });
 });
 
@@ -280,9 +280,9 @@ describe("Turn order after round 1 ([F3])", () => {
   it("opens the next round with the previous round's top scorer, not seat order", () => {
     let state = createGame(players, { targetScore: 200, brutalMode: false });
     state = withDrawPile(state, [num(10), num(2)]);
-    state = hit(state, "p1"); // p1: floor(10/2) = 5
+    state = hit(state, "p1"); // p1: 10
     state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
-    state = hit(state, "p2"); // p2: floor(2/2) = 1
+    state = hit(state, "p2"); // p2: 2
     state = stay(state, "p1");
     state = stay(state, "p2");
     expect(state.public.players[0].roundScore).toBeGreaterThan(state.public.players[1].roundScore);
@@ -417,9 +417,9 @@ describe("Winner determination among multiple qualifiers uses total score ([F2],
       },
     };
     state = withDrawPile(state, [num(20), num(40)]);
-    state = hit(state, "p1"); // p1: floor(20/2)=10 -> total 260
+    state = hit(state, "p1"); // p1: 20 -> total 270
     state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
-    state = hit(state, "p2"); // p2: floor(40/2)=20 -> total 205 (higher round score, lower total)
+    state = hit(state, "p2"); // p2: 40 -> total 225 (higher round score, lower total)
     state = stay(state, "p1");
     state = stay(state, "p2");
     expect(state.public.players.find((p) => p.id === "p2")!.roundScore).toBeGreaterThan(
@@ -451,16 +451,16 @@ describe("Winner determination among multiple qualifiers uses total score ([F2],
     };
     state = startNextRound(state);
     state = withDrawPile(state, [num(12), num(2), num(13)]);
-    state = hit(state, "p1"); // p1: floor(12/2)=6 -> total 206
+    state = hit(state, "p1"); // p1: 12 -> total 212
     state = { ...state, public: { ...state.public, currentPlayerIndex: 1 } };
-    state = hit(state, "p2"); // p2: floor(2/2)=1 -> total 201
+    state = hit(state, "p2"); // p2: 2 -> total 202
     state = { ...state, public: { ...state.public, currentPlayerIndex: 2 } };
-    state = hit(state, "p3"); // p3: floor(13/2)=6 -> total 200, also crosses target but isn't a contender
+    state = hit(state, "p3"); // p3: 13 -> total 207, also crosses target but isn't a contender
     state = stay(state, "p1");
     state = stay(state, "p2");
     state = stay(state, "p3");
     expect(state.public.phase).toBe("GAME_OVER");
-    expect(state.public.winnerId).toBe("p1"); // highest round score among just p1/p2, ignoring p3's tying round score
+    expect(state.public.winnerId).toBe("p1"); // highest round score among just p1/p2, ignoring p3's higher round score
   });
 });
 
@@ -500,5 +500,107 @@ describe("Just One More always ends in STAY, even on a row with no number card",
     expect(state.public.pendingAction).toBeNull();
     expect(state.discardPile.filter((card) => card.kind === "ACTION")).toHaveLength(2); // Just One More and the drawn one
     expect(state.public.players[1].status).toBe("STAY");
+  });
+});
+
+describe("Steal and Swap move Modifier cards too", () => {
+  const held = (id: string, value: number, special: "ZERO" | "UNLUCKY_7" | null = null): Card => ({ kind: "NUMBER", id, value, special });
+  const minus = (id: string, effect: "-4" | "-6" = "-4"): Card => ({ kind: "MODIFIER", id, effect });
+  type Row = { numbers?: Card[]; modifiers?: Card[]; status?: "ACTIVE" | "STAY" | "BUST" };
+
+  /** p1 has just drawn `kind` with these rows on the table. */
+  function drawn(kind: "STEAL" | "SWAP", rows: Row[], brutalMode = false): Flip7EngineState {
+    const base = createGame(players, { targetScore: 200, brutalMode });
+    const seats = base.public.players.map((player, index) => ({ ...player, numberCards: rows[index]?.numbers ?? [], modifiers: rows[index]?.modifiers ?? [], status: rows[index]?.status ?? ("ACTIVE" as const) }));
+    return hit(withDrawPile({ ...base, public: { ...base.public, players: seats } }, [action(kind), held("spare", 1)]), "p1");
+  }
+  const row = (state: Flip7EngineState, index: number) => {
+    const player = state.public.players[index]!;
+    return { numbers: player.numberCards.map((card) => card.id), modifiers: player.modifiers.map((card) => card.id), status: player.status };
+  };
+  const swap = (state: Flip7EngineState, mine: string, theirs: string) => {
+    let next = pickTargetPlayer(state, "p1", "p1");
+    next = pickTargetCard(next, "p1", "p1", mine);
+    if (next.public.pendingAction?.step === "SECOND_PLAYER") next = pickTargetPlayer(next, "p1", "p2");
+    return pickTargetCard(next, "p1", "p2", theirs);
+  };
+
+  it("steals a modifier from an opponent who holds nothing else", () => {
+    const state = pickTargetCard(drawn("STEAL", [{ numbers: [held("a", 5)] }, { modifiers: [minus("m")] }]), "p1", "p2", "m");
+    expect(row(state, 0)).toEqual({ numbers: ["a"], modifiers: ["m"], status: "ACTIVE" });
+    expect(row(state, 1)).toEqual({ numbers: [], modifiers: [], status: "ACTIVE" });
+    expect(state.public.lastAction).toMatchObject({ kind: "STEAL", card: { id: "m" } });
+  });
+
+  it("swaps a number for a modifier, whichever is picked first", () => {
+    const rows = [{ numbers: [held("a", 5)], modifiers: [minus("m")] }, { numbers: [held("b", 9)], modifiers: [minus("n", "-6")] }];
+    const gives = swap(drawn("SWAP", rows), "m", "b");
+    expect(row(gives, 0)).toEqual({ numbers: ["a", "b"], modifiers: [], status: "ACTIVE" });
+    expect(row(gives, 1)).toEqual({ numbers: [], modifiers: ["n", "m"], status: "ACTIVE" });
+    const takes = swap(drawn("SWAP", rows), "a", "n");
+    expect(row(takes, 0)).toEqual({ numbers: [], modifiers: ["m", "n"], status: "ACTIVE" });
+    expect(row(takes, 1)).toEqual({ numbers: ["b", "a"], modifiers: [], status: "ACTIVE" });
+  });
+
+  it("swaps a modifier for a modifier", () => {
+    const state = swap(drawn("SWAP", [{ modifiers: [minus("m")] }, { modifiers: [minus("n", "-6")] }]), "m", "n");
+    expect(row(state, 0).modifiers).toEqual(["n"]);
+    expect(row(state, 1).modifiers).toEqual(["m"]);
+  });
+
+  it("busts only the side that receives a duplicate number", () => {
+    const state = swap(drawn("SWAP", [{ numbers: [held("a", 5), held("c", 9)] }, { numbers: [held("b", 9)], modifiers: [minus("m")] }]), "a", "m");
+    expect(row(state, 0)).toEqual({ numbers: ["c"], modifiers: ["m"], status: "ACTIVE" });
+    expect(row(state, 1)).toEqual({ numbers: ["b", "a"], modifiers: [], status: "ACTIVE" });
+    const bust = swap(drawn("SWAP", [{ numbers: [held("c", 9)], modifiers: [minus("m")] }, { numbers: [held("b", 9)] }]), "m", "b");
+    expect(row(bust, 0).status).toBe("BUST");
+    expect(row(bust, 1)).toEqual({ numbers: [], modifiers: ["m"], status: "ACTIVE" });
+  });
+
+  it("clears modifiers, a stolen one included, when Unlucky 7 is stolen later", () => {
+    const state = pickTargetCard(drawn("STEAL", [{ modifiers: [minus("m")] }, { numbers: [held("u", 7, "UNLUCKY_7")] }]), "p1", "p2", "u");
+    expect(row(state, 0)).toEqual({ numbers: ["u"], modifiers: [], status: "ACTIVE" });
+    expect(state.discardPile.map((card) => card.id)).toContain("m");
+  });
+
+  it.each([false, true])("moves a modifier onto a player who STAYed, and it counts at round end (brutal %s)", (brutalMode) => {
+    let state = swap(drawn("SWAP", [{ numbers: [held("a", 2)], modifiers: [minus("m")] }, { numbers: [held("b", 3)], status: "STAY" }], brutalMode), "m", "b");
+    expect(row(state, 1)).toEqual({ numbers: [], modifiers: ["m"], status: "STAY" });
+    state = stay({ ...state, public: { ...state.public, currentPlayerIndex: 0 } }, "p1");
+    expect(state.public.phase).toBe("ROUND_OVER");
+    expect(state.public.players.map((player) => player.roundScore)).toEqual([5, brutalMode ? -4 : 0]);
+  });
+
+  it("leaves a BUST player's modifier out of reach", () => {
+    const state = drawn("STEAL", [{ numbers: [held("a", 2)] }, { modifiers: [minus("m")], status: "BUST" }], true);
+    expect(state.public.pendingAction).toBeNull();
+    expect(row(state, 1).modifiers).toEqual(["m"]);
+  });
+});
+
+describe("a queued card whose owner has since busted", () => {
+  it("is discarded unplayed, so a busted player cannot steal their way to Flip 7", () => {
+    const base = createGame([...players, { id: "p3", name: "Cici" }]);
+    const steal = action("STEAL");
+    const held = [1, 2, 3, 4, 5, 6].map((value) => num(value));
+    const rows = base.public.players.map((player) =>
+      player.id === "p2" ? { ...player, status: "BUST" as const, numberCards: held } : player.id === "p3" ? { ...player, numberCards: [num(7)] } : player,
+    );
+    const state: Flip7EngineState = {
+      ...base,
+      public: {
+        ...base.public,
+        players: rows,
+        phase: "PENDING_TARGET_PLAYER",
+        pendingAction: { type: "MODIFIER", actorId: "p1", card: modifier("-2"), step: "PLAYER" },
+        deferredQueue: [{ actorId: "p2", card: steal }],
+      },
+    };
+    const next = pickTargetPlayer(state, "p1", "p3");
+    expect(next.public.pendingAction).toBeNull();
+    expect(next.public.phase).toBe("DRAWING");
+    expect(next.public.players[1].numberCards).toHaveLength(6);
+    expect(next.public.players[2].numberCards).toHaveLength(1);
+    expect(next.discardPile.map((card) => card.id)).toContain(steal.id);
   });
 });

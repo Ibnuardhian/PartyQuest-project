@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
-import type { NineLivesPublicState, NineLivesSecretState } from "@/games/nine-lives/contract";
+import { REVERSE_HOLD_MS, type NineLivesPublicState, type NineLivesSecretState } from "@/games/nine-lives/contract";
 import { nineLivesOnline, OFFLINE_TURN_MS, restoreState, seatColors, type NineLivesPlayerView } from "@/games/nine-lives/server/online";
 
 const ids = [1, 2, 3].map((index) => `00000000-0000-4000-8000-00000000000${index}`);
@@ -106,6 +106,15 @@ describe("Nine Lives online adapter", () => {
     const presence = { lastSeenAt: { [turnId]: started + 60_000 } };
     expect(nineLivesOnline.advance(session, started + 60_000 + 32_000, presence)).toBeNull();
     expect(nineLivesOnline.advance(session, started + 60_000 + OFFLINE_TURN_MS, presence)).not.toBeNull();
+  });
+
+  it("starts the 45 seconds only after a REVERSE hold", () => {
+    const state = restoreState(newSession());
+    const start = Date.parse(state.public.clockStartedAt!) + REVERSE_HOLD_MS;
+    state.public.clockStartedAt = new Date(start).toISOString();
+    const session: StoredSession = { publicState: state.public, secretState: state.secret, settings: state.settings };
+    expect(nineLivesOnline.advance(session, start + OFFLINE_TURN_MS - 1, { lastSeenAt: {} })).toBeNull();
+    expect(nineLivesOnline.advance(session, start + OFFLINE_TURN_MS, { lastSeenAt: {} })).not.toBeNull();
   });
 
   it("leaves the offline rule out without presence and outside a playing turn", () => {
