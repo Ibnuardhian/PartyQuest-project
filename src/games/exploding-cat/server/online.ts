@@ -228,7 +228,9 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       const intent: ExplodingCatIntent = parsed.data;
       const state = restore(session);
       const key = `${ctx.userId}:${intent.actionId}`;
-      if (state.done.includes(key)) return toStored(state);
+      // A repeat must be refused, not answered with the unchanged state: the platform would commit that as a new
+      // version, so replaying one old move could keep staling everybody else's. Phones reload on this code.
+      if (state.done.includes(key)) throw new OnlineGameError(409, "version_conflict", "Aksi ini sudah diterima.");
       try {
         const game = perform(state.game, ctx.userId, intent, ctx.now);
         return toStored({ ...withGame(state, game, ctx.now), done: [...state.done.slice(-99), key] });

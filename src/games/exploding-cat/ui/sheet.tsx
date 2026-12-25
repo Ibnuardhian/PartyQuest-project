@@ -11,8 +11,20 @@ export function Sheet({ title, onClose, closeLabel = "Tutup", deadline, children
     return () => before?.focus({ preventScroll: true });
   }, []);
   useEffect(() => {
-    if (!onClose) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose?.();
+      if (event.key !== "Tab") return;
+      // Focus on a control beside the sheet (the /dev bench) is left alone.
+      const focused = document.activeElement;
+      if (focused && focused !== document.body && !dialogRef.current?.contains(focused)) return;
+      // Tab stays inside the sheet, also from the sheet itself or after the focused button became disabled.
+      const items = [...(dialogRef.current?.querySelectorAll<HTMLElement>("button:enabled, input:enabled") ?? [])];
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const edge = event.shiftKey ? at <= 0 : at < 0 || at === items.length - 1;
+      if (!edge) return;
+      event.preventDefault();
+      items.at(event.shiftKey ? -1 : 0)?.focus();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);

@@ -242,7 +242,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       <h1>Exploding Cat</h1>
       <button type="button" className="ec-ghost" onClick={() => setPanel("log")}>Log</button>
       <button type="button" className="ec-ghost" onClick={() => setPanel("rules")}>Aturan</button>
-      <button type="button" className="ec-ghost" aria-pressed={muted} onClick={() => { setMuted(!muted); setMutedState(!muted); }}>{muted ? "Suara mati" : "Suara"}</button>
+      <button type="button" className="ec-ghost" onClick={() => { setMuted(!muted); setMutedState(!muted); }}>{muted ? "Suara mati" : "Suara"}</button>
     </header>
 
     <ul className="ec-players" aria-label="Urutan pemain">{table.players.map((player) => {
@@ -325,18 +325,19 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
 
     {sheet === "decision" && phase === "heck" && view.held && <Sheet title="Kartu dari dasar" deadline={bar}>
       <CardFace type={view.held.type} />
+      <p>Waktumu {seconds} dtk.</p>
       {action("Simpan di tangan", { type: "place-held", choice: "keep" })}
       {action("Taruh di atas tumpukan", { type: "place-held", choice: "top" }, true)}
     </Sheet>}
 
     {sheet === "decision" && phase === "duel-place" && <Sheet title="Armageddon: kartu di depanmu" deadline={bar}>
-      <p>Taruh Godcat atau Devilcat tertutup di depanmu. Lawan mendapat yang lain.</p>
+      <p>Taruh Godcat atau Devilcat tertutup di depanmu. Lawan mendapat yang lain. Waktumu {seconds} dtk.</p>
       {action("Godcat", { type: "place-charms", keep: "gold-charm" })}
       {action("Devilcat", { type: "place-charms", keep: "burnt-charm" })}
     </Sheet>}
 
     {sheet === "decision" && phase === "duel-swap" && <Sheet title="Armageddon: tukar kartu?" deadline={bar}>
-      <p>Kartu di depanmu tertutup. Tukar dengan milik lawan?</p>
+      <p>Kartu di depanmu tertutup. Tukar dengan milik lawan? Waktumu {seconds} dtk.</p>
       {action("Tukar", { type: "answer-duel", swap: true })}
       {action("Biarkan", { type: "answer-duel", swap: false }, true)}
     </Sheet>}

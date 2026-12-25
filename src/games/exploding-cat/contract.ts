@@ -54,7 +54,7 @@ export type ExplodingCatMove =
   | { type: "reinsert"; position: number };
 
 /**
- * A move plus its `actionId`: the same id from the same player is applied once. The request also carries the
+ * A move plus its `actionId`: the same id from the same player is applied once, then refused as "version_conflict". The request also carries the
  * `expectedVersion` the player saw (platform rule); only `nope` is re-applied on a newer version.
  */
 export type ExplodingCatIntent = ExplodingCatMove & { actionId: string };

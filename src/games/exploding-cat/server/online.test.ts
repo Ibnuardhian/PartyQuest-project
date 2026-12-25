@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, createAdapterSandbox, isDevError, isFinished, stepBots, type AdapterSandbox } from "@/dev/adapter-sandbox";
+import { act, createAdapterSandbox, isDevError, isFinished, skipTime, stepBots, type AdapterSandbox } from "@/dev/adapter-sandbox";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
 import type { CardType, ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "@/games/exploding-cat/contract";
@@ -82,6 +82,81 @@ describe("view", () => {
   });
 });
 
+describe("nothing hidden reaches another player", () => {
+  it("gives the same view whatever the hidden cards are", () => {
+    const one = table([["skip", "defuse"], ["nope", "attack"], ["favor"]], ["bomb", "shuffle", "see-3", "favor"]);
+    const other = table([["skip", "defuse"], ["nope", "attack"], ["favor"]], ["bomb", "shuffle", "see-3", "favor"]);
+    const { hands, drawPile } = other.game.secret;
+    other.game.secret.drawPile = drawPile.toReversed();
+    [hands.p2, hands.p3] = [[hands.p3![0]!, hands.p2![1]!], [hands.p2![0]!]];
+    expect(view(other.session, "p1")).toEqual(view(one.session, "p1"));
+  });
+
+  it("does not tell where the bomb was put back", () => {
+    const base = table([["defuse"], ["skip"]], ["bomb", "shuffle", "favor", "see-3"]);
+    let session = apply(base.session, "p1", { type: "draw", actionId: "a" });
+    session = apply(session, "p1", { type: "defuse", actionId: "b", cardId: cardId(gameOf(session), "p1", "defuse") });
+    const [top, bottom] = [0, 3].map((position) => apply(session, "p1", { type: "reinsert", actionId: "c", position }));
+    expect(gameOf(top!).secret.drawPile).not.toEqual(gameOf(bottom!).secret.drawPile);
+    expect(top!.publicState).toEqual(bottom!.publicState);
+    for (const id of ["p1", "p2"]) expect(view(top!, id)).toEqual(view(bottom!, id));
+  });
+
+  it("shows the card taken by Raising Heck to its taker only", () => {
+    const base = table([["raising-heck"], ["nope"]], ["shuffle", "favor"], "good-vs-evil");
+    let session = apply(base.session, "p1", { type: "play", actionId: "a", cardId: cardId(base.game, "p1", "raising-heck") });
+    session = { ...session, ...server.advance(session, 6000)! } as StoredSession;
+    const held = gameOf(session).secret.held!;
+    expect(view(session, "p1")!.held).toEqual(held);
+    expect(view(session, "p2")!.held).toBeNull();
+    expect(JSON.stringify([view(session, "p2"), session.publicState])).not.toContain(`"${held.id}"`);
+  });
+
+  it("refuses another player's card exactly like a card that does not exist", () => {
+    const { session, game } = table([["skip"], ["attack"]], ["shuffle"]);
+    const refusal = (cardId: string) => {
+      try {
+        apply(session, "p1", { type: "play", actionId: "a", cardId });
+      } catch (error) {
+        return (error as OnlineGameError).message;
+      }
+      return "accepted";
+    };
+    expect(refusal(game.secret.hands.p2![0]!.id)).toBe(refusal("c999"));
+    expect(refusal(game.secret.drawPile[0]!.id)).toBe(refusal("c999"));
+  });
+});
+
+describe("reconnect", () => {
+  it("a refreshed phone gets its unfinished decision back, on the same clock", () => {
+    const base = table([["favor"], ["skip"]], ["shuffle"]);
+    const session = apply(base.session, "p1", { type: "play", actionId: "a", cardId: cardId(base.game, "p1", "favor") });
+    const before = view(session, "p1")!;
+    expect(before.staged).toMatchObject({ type: "favor" });
+    expect(server.advance(session, 20_000, { lastSeenAt: { p1: 20_000, p2: 20_000 } })).toBeNull();
+    expect(view(session, "p1")).toEqual(before);
+    // Choosing a target stays on the turn's clock.
+    expect(before.public.deadline).toBe(30_000);
+  });
+
+  it("does not let the offline rule close a Nope window early", () => {
+    const base = table([["skip"], ["nope"]], ["shuffle"]);
+    const session = apply(base.session, "p1", { type: "play", actionId: "a", cardId: cardId(base.game, "p1", "skip") });
+    gameOf(session).public.deadline = 120_000;
+    expect(server.advance(session, OFFLINE_MS * 2, { lastSeenAt: {} })).toBeNull();
+  });
+
+  it("gives a card for an offline Favor target, counted from when they were asked", () => {
+    const base = table([["favor"], ["skip", "attack"]], ["shuffle"]);
+    let session = apply(base.session, "p1", { type: "play", actionId: "a", cardId: cardId(base.game, "p1", "favor"), targetId: "p2" });
+    session = { ...session, ...server.advance(session, 6000)! } as StoredSession;
+    gameOf(session).public.deadline = 120_000;
+    const presence = { lastSeenAt: { p1: 60_000, p2: 0 } };
+    expect(server.advance(session, 6000 + OFFLINE_MS - 1, presence)).toBeNull();
+    expect(gameOf(server.advance(session, 6000 + OFFLINE_MS, presence)!).secret.hands.p2).toHaveLength(1);
+  });
+});
+
 describe("repeats and races", () => {
   const nopeTable = () => {
     const base = table([["skip"], ["nope", "nope"], ["nope"]], ["shuffle", "favor"]);
@@ -91,13 +166,13 @@ describe("repeats and races", () => {
     return { sandbox, nope };
   };
 
-  it("a double tap of a turn move acts once: the second has a stale version, or the same actionId", () => {
+  it("a double tap of a turn move acts once: the second has a stale version, or a used actionId", () => {
     const base = table([["defuse"], ["defuse"]], ["shuffle", "favor", "see-3"]);
     const draw = { type: "draw", actionId: "tap" };
     const first = act(sandboxOf(base), "p1", draw, 1).sandbox;
     expect(act(first, "p1", draw, 1).error).toMatchObject({ status: 409, code: "version_conflict" });
     const again = act(first, "p1", draw, first.version);
-    expect(again.error).toBeUndefined();
+    expect(again.error).toMatchObject({ status: 409, code: "version_conflict" });
     expect(gameOf(again.sandbox)).toEqual(gameOf(first));
   });
 
@@ -106,7 +181,7 @@ describe("repeats and races", () => {
     const tap = nope("p2", "tap");
     const once = act(sandbox, "p2", tap, 2).sandbox;
     const twice = act(once, "p2", tap, 2);
-    expect(twice.error).toBeUndefined();
+    expect(twice.error).toMatchObject({ status: 409, code: "version_conflict" });
     expect(gameOf(twice.sandbox).public.pending!.nopes).toBe(1);
     expect(gameOf(twice.sandbox).secret.hands.p2).toHaveLength(1);
   });
@@ -119,6 +194,29 @@ describe("repeats and races", () => {
     expect(late.error).toMatchObject({ status: 409, code: "invalid_action" });
     expect(gameOf(late.sandbox).public.pending!.nopes).toBe(1);
     expect(gameOf(late.sandbox).secret.hands.p3).toHaveLength(1);
+  });
+
+  it("a replayed Nope never makes a new version, or it could keep staling the current player's move", () => {
+    const { sandbox, nope } = nopeTable();
+    const tap = nope("p2", "tap");
+    const once = act(sandbox, "p2", tap, 2).sandbox;
+    // The window closes, the turn passes, and the old request is sent again.
+    const later = skipTime(once, 6);
+    expect(gameOf(later).public.phase).toBe("turn");
+    const replay = act(later, "p2", tap, 2);
+    expect(replay.error).toBeDefined();
+    expect(replay.sandbox.version).toBe(later.version);
+  });
+
+  it("a Nope for an earlier play never lands on a later one", () => {
+    const base = table([["skip"], ["nope", "skip"], ["nope"]], ["shuffle", "favor"]);
+    let sandbox = act(sandboxOf(base), "p1", { type: "play", actionId: "1", cardId: cardId(base.game, "p1", "skip") }, 1).sandbox;
+    const stale = { type: "nope", actionId: "late", cardId: cardId(base.game, "p3", "nope"), playId: gameOf(sandbox).public.pending!.id, nopes: 0 };
+    sandbox = skipTime(sandbox, 6);
+    sandbox = act(sandbox, "p2", { type: "play", actionId: "2", cardId: cardId(base.game, "p2", "skip") }, sandbox.version).sandbox;
+    const late = act(sandbox, "p3", stale, 2);
+    expect(late.error).toMatchObject({ status: 409, code: "invalid_action" });
+    expect(gameOf(late.sandbox)).toEqual(gameOf(sandbox));
   });
 
   it("only Nope is re-applied on a newer version", () => {

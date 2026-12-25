@@ -101,10 +101,10 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 
 ## Fase 5: QA
 
-- [ ] 5.1 Kebocoran tangan/tumpukan, aksi ganda, konflik versi, reconnect.
-- [ ] 5.2 Lebar 320, 360, 390, 430 px; modal dengan keyboard terbuka; tangan penuh.
-- [ ] 5.3 Kontras, fokus keyboard, target sentuh 44 px.
-- [ ] 5.4 `vitest`, `typecheck`, `lint`, `build` lulus.
+- [x] 5.1 Kebocoran tangan/tumpukan, aksi ganda, konflik versi, reconnect. Bukti: `server/online.test.ts` (adapter; belum diuji di HP dan PostgreSQL sungguhan).
+- [x] 5.2 Lebar 320, 360, 390, 430 px; modal dengan keyboard terbuka; tangan penuh.
+- [x] 5.3 Kontras, fokus keyboard, target sentuh 44 px.
+- [x] 5.4 `vitest`, `typecheck`, `lint`, `build` lulus.
 
 ## Fase 6: Rilis
 
