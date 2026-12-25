@@ -422,7 +422,9 @@ describe("bots in an Online Room", () => {
 
   it("flags the bot's seat and plays its turns from advance, leaving people's turns alone", () => {
     const round = flip7VengeanceOnline.createRound(members, flip7VengeanceOnline.defaultSettings!());
-    let session = { publicState: round.publicState, secretState: round.secretState, settings: {} };
+    // Distinct number cards only: no action and no bust, so the round cannot end before the bot has had a turn.
+    const drawPile = Array.from({ length: 12 }, (_, index) => ({ kind: "NUMBER" as const, id: `n${index + 1}`, value: index + 1, special: null }));
+    let session = { publicState: round.publicState, secretState: { ...(round.secretState as Flip7EngineState), drawPile } as unknown, settings: {} };
     const pub = () => (session.secretState as { public: Flip7PublicState }).public;
     expect(pub().players.filter((player) => player.bot).map((player) => player.id)).toEqual(["robot"]);
 
