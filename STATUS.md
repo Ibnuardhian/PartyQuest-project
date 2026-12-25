@@ -6,7 +6,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
-Flip 7 (`flip-7-v`, sudah di-push): layar HP 2 kolom mulai 4 pemain, 3 kolom mulai 7; maksimal pemain 8 → 12; kartu Action tampil di baris pemegangnya lalu terbang ke buangan; 5 temuan reviewer sudah diperbaiki; 3 kolom, stempel STAY, titik hijau, batas 12 pemain, dan bot bernama tokoh Yunani (Apollo–Morpheus) sudah direview dan diperbaiki; production build lolos; PR ke `main` belum di-merge.
+Flip 7 (`flip-7-v`, sudah di-push): layar HP 2 kolom mulai 4 pemain, 3 kolom mulai 7; maksimal pemain 8 → 12; kartu Action tampil di baris pemegangnya lalu terbang ke buangan; 5 temuan reviewer sudah diperbaiki; 3 kolom, stempel STAY, titik hijau, batas 12 pemain, dan bot bernama tokoh Yunani (Bot Apollo–Bot Morpheus) sudah direview dan diperbaiki; production build lolos; PR ke `main` belum di-merge.
 
 Flip 7 (`flip-7-v`, PR ke `main`): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%); sudah direview.
 

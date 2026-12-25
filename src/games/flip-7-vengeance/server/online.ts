@@ -28,7 +28,7 @@ import { canStay, rowCards, validActionTargets, validModifierTargets } from "@/g
  */
 
 /** Greek figures, A to M: the next free name names the next bot. */
-const BOT_NAMES = ["Apollo", "Boreas", "Chronos", "Demeter", "Eros", "Fates", "Gaia", "Hades", "Iris", "Kharon", "Leto", "Morpheus"];
+const BOT_NAMES = ["Apollo", "Boreas", "Chronos", "Demeter", "Eros", "Fates", "Gaia", "Hades", "Iris", "Kharon", "Leto", "Morpheus"].map((name) => `Bot ${name}`);
 
 export const flip7SettingsSchema = z
   .object({
