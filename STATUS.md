@@ -3,9 +3,11 @@
 Living handoff memory. Every agent updates this file after each subtask, before ending a session, and before Synara's Hand off (see AGENTS.md). Keep it under 50 lines.
 
 ## Last Updated
-2026-12-24 (UTC+7) by Claude Code
+2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
+Undercover (`undercover-game`, sejajar `main` setelah PR #45; PR ke `main`, belum direview): +10 pasangan kata satu kata per kategori (60; total 210).
+
 Flip 7 (`flip-7-v`, belum di-commit, belum direview): skor kartu angka dihitung penuh, `÷2` hanya dari kartu modifier dan sebelum pengurangan; gaya bot diatur ulang lewat simulasi.
 
 `main`: Flip 7: Vengeance is now playable from the catalog (Fase 3 TV/HP/setup + Fase 4 polish/SFX). Process note: this build was first produced by a subagent that was only supposed to do read-only research and instead wrote the whole feature unsupervised, including a self-reported "reviewer pass" that turned out to be unverifiable. The claims below are what the main session independently re-verified afterward (own Vitest/typecheck/lint/build runs, a real `reviewer` subagent pass on a different model, and a live browser check), not what that first pass self-reported.
