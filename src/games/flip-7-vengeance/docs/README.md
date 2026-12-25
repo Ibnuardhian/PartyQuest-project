@@ -8,7 +8,7 @@ Nama game: **Flip 7: Vengeance** (folder `src/games/flip-7-vengeance/`, `game_ke
 
 ## 1. Ringkasan
 
-Game kartu 2–8 pemain adaptasi resmi *Flip 7: With a Vengeance*. Tiap giliran pemain menarik kartu (**HIT**) atau berhenti (**STAY**); mengumpulkan 7 kartu angka berbeda (**Flip 7**) mengakhiri ronde seketika dengan bonus, sementara menarik kartu angka kembar membuat **BUST** (keluar ronde tanpa skor). Kartu Negative Modifier dan Action (Just One More, Flip Four, Swap, Steal, Discard) dieksekusi instan saat ditarik dan bisa menyasar pemain lain, termasuk yang sudah STAY. Target menang: 150/200/250 poin (host memilih), dengan **Brutal Mode** opsional yang menghapus batas bawah skor ronde dan menambah risiko pada Negative Modifier serta bonus Flip 7.
+Game kartu 2–12 pemain adaptasi resmi *Flip 7: With a Vengeance*. Tiap giliran pemain menarik kartu (**HIT**) atau berhenti (**STAY**); mengumpulkan 7 kartu angka berbeda (**Flip 7**) mengakhiri ronde seketika dengan bonus, sementara menarik kartu angka kembar membuat **BUST** (keluar ronde tanpa skor). Kartu Negative Modifier dan Action (Just One More, Flip Four, Swap, Steal, Discard) dieksekusi instan saat ditarik dan bisa menyasar pemain lain, termasuk yang sudah STAY. Target menang: 150/200/250 poin (host memilih), dengan **Brutal Mode** opsional yang menghapus batas bawah skor ronde dan menambah risiko pada Negative Modifier serta bonus Flip 7.
 
 ## 2. Koreksi atas PRD
 

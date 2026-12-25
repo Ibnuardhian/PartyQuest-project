@@ -12,7 +12,7 @@ import { canStay, hasZeroLock } from "@/games/flip-7-vengeance/rules";
 import { RulesSheet } from "@/games/flip-7-vengeance/ui/rules-sheet";
 import { preloadAssets, sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
 import { isTableSpeaker, useTableSounds } from "@/games/flip-7-vengeance/ui/table-sounds";
-import { ACTION_LABEL, CardFace } from "@/games/flip-7-vengeance/ui/card-face";
+import { ACTION_LABEL } from "@/games/flip-7-vengeance/ui/card-face";
 import { EMPTY_DRAFT, choicesFor, openRowOf, swapFirst, type Choice, type Draft } from "@/games/flip-7-vengeance/ui/choices";
 import { FirstPickNote, PickDialog } from "@/games/flip-7-vengeance/ui/pick-dialog";
 import { PlayerRow } from "@/games/flip-7-vengeance/ui/player-row";
@@ -209,10 +209,9 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     <p className={`f7v-banner${pub.phase === "GAME_OVER" || iAmBrutalChooser ? " f7v-banner-win" : ""}`} role="status">{banner}</p>
     <div className="f7v-table-center">
       <TablePiles pub={pub} size="mini" />
-      {pending && !tvConnected && <div className="f7v-pending-card"><CardFace card={pending.card} size="tv-small" /></div>}
     </div>
 
-    <ul className="f7v-players">
+    <ul className={`f7v-players${rows.length >= 4 ? " is-grid" : ""}${rows.length >= 7 ? " is-crowded" : ""}`}>
       {rows.map((player) => <PlayerRow key={player.id} pub={pub} player={player} mine={player.id === meId} turn={pub.phase === "DRAWING" && !pending && current?.id === player.id}
         picking={picking && !tvConnected} choices={tvConnected ? [] : choices.filter((choice) => choice.playerId === player.id)} onSelect={choose}
         pickedId={tvConnected ? undefined : first?.card.id} busy={busy} motion={frame} />)}

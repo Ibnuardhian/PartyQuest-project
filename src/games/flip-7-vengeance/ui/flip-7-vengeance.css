@@ -127,19 +127,58 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-player { position: relative; scroll-margin: 8px 0 100px; padding: 10px 12px; border: 2px solid var(--navy); border-radius: 14px; background: var(--surface); box-shadow: 3px 3px 0 var(--navy); transition: background-color .2s ease, opacity .2s ease; }
 .f7v-player-me { border-width: 3px; box-shadow: 4px 4px 0 var(--purple); }
 .f7v-player.is-turn { background: var(--mint); box-shadow: 0 0 0 4px var(--yellow), 4px 4px 0 4px var(--navy); }
-/* Status is never color-only: f7v-player-status always carries the word too. */
+/* Status is never color-only: a stamp over the cards carries the word too. */
 .f7v-player-stay { background: #dcf2f4; }
 .f7v-player-bust { background: #fbd3cc; }
-.f7v-player-status { padding: 2px 8px; border-radius: 999px; background: var(--navy); color: var(--yellow); font-size: 11px; font-weight: 800; letter-spacing: .05em; }
-.f7v-player-bust .f7v-player-status { background: #a82b1c; color: #fff; }
+/* STAY cards stay face up, so its stamp lets them show through, and moves aside while cards are being picked. */
+.f7v-player-cards .f7v-stamp-stay { background: #1f8f9ee0; }
+.f7v-player.is-open .f7v-player-cards .f7v-stamp-stay { top: 0; }
 .f7v-player-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.f7v-player-name { min-width: 0; overflow-wrap: anywhere; font-weight: 800; }
+.f7v-player-name { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 800; }
+.f7v-me-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1.5px solid var(--navy); border-radius: 50%; background: #2fbf5a; }
 .f7v-player-score { display: grid; justify-items: end; margin-left: auto; font-variant-numeric: tabular-nums; }
 .f7v-player-score b { font: 800 30px/1 var(--display); }
 .f7v-player-score small { color: var(--muted); font-size: 11px; font-weight: 700; }
 .f7v-player-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 62px; margin-top: 6px; }
 .f7v-mini-empty { font-size: 13px; color: var(--muted); }
 .f7v-mini-warning { margin: 8px 0 0; padding: 8px 10px; border: 2px solid var(--navy); border-radius: 10px; background: var(--yellow); font-size: 13px; font-weight: 700; line-height: 1.4; }
+
+/* From four players the rows stand in two columns; a row opened for a card pick takes the full width. */
+.f7v-players.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+.f7v-players.is-grid .f7v-player { min-width: 0; padding: 8px; }
+.f7v-players.is-grid .f7v-player.is-open { grid-column: 1 / -1; }
+.f7v-players.is-grid .f7v-player-head { gap: 4px; }
+.f7v-players.is-grid .f7v-player-name { flex: 1 1 0; line-height: 1.2; }
+.f7v-players.is-grid .f7v-player:not(.is-open) .f7v-round-label { display: none; }
+.f7v-players.is-grid .f7v-player-score b { font-size: 24px; }
+.f7v-players.is-grid .f7v-player-cards { gap: 4px; min-height: 54px; }
+.f7v-players.is-grid .f7c-mini { --w: 38px; --h: 54px; }
+.f7v-players.is-grid .f7c-mini .f7c-key b { font-size: 21px; }
+.f7v-players.is-grid .f7c-mini.is-action .f7c-symbol { width: 24px; height: 24px; }
+.f7v-players.is-grid .f7c-mini.is-action .f7c-ribbons span { font-size: 7px; }
+/* Seven or eight players: three columns, so every name is on screen at once. */
+.f7v-players.is-crowded { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.f7v-players.is-crowded .f7v-player { padding: 6px; }
+.f7v-players.is-crowded .f7v-player:not(.is-open) .f7v-player-name { font-size: 12px; }
+.f7v-players.is-crowded .f7v-player:not(.is-open) .f7v-player-score b { font-size: 18px; }
+.f7v-players.is-crowded .f7v-player:not(.is-open) .f7v-player-score small { font-size: 10px; }
+.f7v-players.is-crowded .f7v-player-cards { gap: 3px; min-height: 42px; margin-top: 4px; }
+.f7v-players.is-crowded .f7v-mini-empty { font-size: 11px; }
+.f7v-players.is-crowded .f7c-mini { --w: 28px; --h: 40px; --r: 4px; }
+.f7v-players.is-crowded .f7c-mini .f7c-key b { font-size: 16px; }
+.f7v-players.is-crowded .f7c-mini.is-number .f7c-key { padding-top: 7px; background: linear-gradient(var(--num) 0 10px, transparent 10px); }
+.f7v-players.is-crowded .f7c-mini .f7c-icon { width: 9px; height: 9px; }
+.f7v-players.is-crowded .f7c-mini.is-action .f7c-symbol { width: 18px; height: 18px; }
+.f7v-players.is-crowded .f7c-mini.is-action .f7c-ribbons span { font-size: 5px; }
+.f7v-players.is-crowded .f7c-stamp { padding: 3px 8px; font-size: 14px; }
+/* With many rows, the top of the screen gives up height: each pile's count sits beside its card. */
+.f7v-screen:has(> .f7v-players.is-grid) { gap: 8px; }
+.f7v-screen:has(> .f7v-players.is-grid) > .f7v-banner { padding: 6px 10px; }
+.f7v-screen:has(> .f7v-players.is-grid) .f7v-pile { grid-auto-flow: column; align-items: center; gap: 8px; }
+.f7v-screen:has(> .f7v-players.is-grid) .f7v-table-center .f7c-mini { --w: 34px; --h: 48px; }
+
+/* A card in front of a player that does not count yet: an Action card in use, or a Modifier without a target. */
+.f7v-player-cards .f7c.is-held { outline: 3px dashed var(--purple); outline-offset: 1px; }
 
 /* Picking on the table: what cannot be picked dims; a pickable row is one big button, a pickable card its own. */
 .f7v-player.is-dimmed { opacity: .45; }
@@ -175,7 +214,6 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-dialog::backdrop { background: #172B50b3; }
 .f7v-dialog > * { flex: none; }
 .f7v-dialog-title { margin: 0; font: 800 28px/1.15 var(--display); text-align: center; text-wrap: balance; }
-.f7v-pending-card { display: flex; justify-content: center; }
 .f7v-choice-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .f7v-choice-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
 .f7v-choice-item:hover:not(:disabled) { background: var(--mint); }

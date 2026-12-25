@@ -6,6 +6,8 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
+Flip 7 (`flip-7-v`, sudah di-commit dan di-push, belum di-merge): layar HP 2 kolom mulai 4 pemain, 3 kolom mulai 7; maksimal pemain 8 → 12; kartu Action tampil di baris pemegangnya lalu terbang ke buangan; 5 temuan reviewer sudah diperbaiki; 3 kolom, stempel STAY, titik hijau, dan batas 12 pemain belum direview.
+
 Flip 7 (`flip-7-v`, PR ke `main`): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%); sudah direview.
 
 Undercover (PR #46, sudah di-merge ke `main`, belum direview): +10 pasangan kata satu kata per kategori (60; total 210).

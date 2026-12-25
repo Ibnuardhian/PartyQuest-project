@@ -46,10 +46,38 @@ export function joinsRow(move: CardMove): boolean {
   return move.card.kind === "NUMBER" || (move.card.kind === "MODIFIER" && move.from !== "deck");
 }
 
+/**
+ * True when a player keeps the card in front of them without it counting yet: an Action card until it is used up,
+ * or a drawn Modifier until its target is picked (or its turn in the Flip Four queue comes).
+ */
+export function isHeld(move: CardMove): boolean {
+  if (move.to === "discard") return false;
+  return move.card.kind === "ACTION" || (move.card.kind === "MODIFIER" && move.from === "deck");
+}
+
+export interface HeldCard { playerId: string; card: CardMove["card"] }
+
+/** The held cards of a table at rest. */
+export function heldOf(pub: Flip7PublicState): HeldCard[] {
+  const pending = pub.pendingAction;
+  return [
+    ...(pending ? [{ playerId: pending.actorId, card: pending.card }] : []),
+    ...(pub.deferredQueue ?? []).map((item) => ({ playerId: item.actorId, card: item.card })),
+  ];
+}
+
+/** The held cards after one move has landed. */
+export function moveHeld(held: readonly HeldCard[], move: CardMove): HeldCard[] {
+  const rest = held.filter((item) => item.card.id !== move.card.id);
+  return isHeld(move) ? [...rest, { playerId: move.to, card: move.card }] : rest;
+}
+
 /** The rows after one move has landed. */
 export function applyMove(pub: Flip7PublicState, move: CardMove): Flip7PublicState {
   return {
     ...pub,
+    // The pile shows a card as soon as it lands, not only when the whole event is over.
+    ...(move.to === "discard" ? { topDiscard: move.card, discardPileCount: pub.discardPileCount + 1 } : {}),
     players: pub.players.map((player) => {
       if (player.id !== move.from && player.id !== move.to) return player;
       let { numberCards, modifiers } = player;

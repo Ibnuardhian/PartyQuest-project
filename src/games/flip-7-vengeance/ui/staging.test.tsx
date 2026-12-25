@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Card, Flip7PublicState, NumberCard } from "@/games/flip-7-vengeance/contract";
 import { resetCardIds } from "@/games/flip-7-vengeance/deck";
-import { createGame, hit, pickTargetPlayer, type Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
+import { createGame, hit, pickTargetCard, pickTargetPlayer, type Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
 import { BUST_CLOSE_MS, BUST_HOLD_MS, FLIGHT_MS, LEAD_MS, eventMs } from "@/games/flip-7-vengeance/motion";
 import { PlayerRow } from "@/games/flip-7-vengeance/ui/player-row";
 import { betterSample, pickUp, present, rowView, stage, still } from "@/games/flip-7-vengeance/ui/staging";
@@ -25,6 +25,46 @@ function bust() {
   const events = stamped(state.public, 10_000).slice(-1);
   return { before, after: state.public, events };
 }
+
+describe("a held Action card", () => {
+  it("lies in the drawer's row while its target is picked, then leaves for the discard pile", () => {
+    const three = [...two, { id: "p3", name: "Cici" }];
+    let state = withDrawPile(createGame(three), [num("x", 2), num("y", 9), num("z", 4), { kind: "ACTION", id: "act", action: "DISCARD" }]);
+    state = hit(hit(hit(state, "p1"), "p2"), "p3");
+    const beforeDraw = state.public;
+    state = hit(state, "p1");
+    const drawn = stage(beforeDraw, stamped(state.public, 10_000).slice(-1), 0);
+    const landed = drawn.frames.at(-1)!;
+    expect(rowView(landed, row(landed.pub, 0)).held.map((card) => card.id)).toEqual(["act"]);
+    expect(rowView(still(state.public), row(state.public, 0)).held.map((card) => card.id)).toEqual(["act"]);
+
+    const pending = state.public;
+    state = pickTargetCard(pickTargetPlayer(state, "p1", "p2"), "p1", "p2", "y");
+    const used = stage(pending, stamped(state.public, 20_000).slice(-1), 0);
+    const flying = used.frames[0]!;
+    expect(rowView(flying, row(flying.pub, 0)).mark(flying.held[0]!.card)).toBe("is-leaving");
+    const after = used.frames.at(-1)!;
+    expect(rowView(after, row(after.pub, 0)).held).toEqual([]);
+    expect(after.pub.topDiscard).not.toBeNull();
+    expect(after.pub.discardPileCount).toBe(pending.discardPileCount + 2);
+  });
+
+  it("lists a card played on its own holder once, and keeps held cards when a batch continues from another", () => {
+    let state = withDrawPile(createGame(two), [{ kind: "ACTION", id: "act", action: "FLIP_FOUR" }, num("a", 1), num("b", 2), num("c", 1)]);
+    const start = state.public;
+    state = hit(state, "p1");
+    const first = stage(start, stamped(state.public, 10_000).slice(-1), 0);
+    const pending = state.public;
+    state = pickTargetPlayer(state, "p1", "p1");
+    const second = stage(first.tail, stamped(state.public, 20_000).slice(-1), 0, first.held);
+    for (const frame of second.frames) {
+      const ids = rowView(frame, row(frame.pub, 0)).held.map((card) => card.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+    expect(rowView(second.frames[0]!, row(pending, 0)).held.map((card) => card.id)).toEqual(["act"]);
+    expect(second.held).toEqual([]);
+  });
+});
 
 describe("stage", () => {
   it("shows a bust card open beside its duplicate, then closes the row, and only then drops the score", () => {
@@ -78,7 +118,7 @@ describe("stage", () => {
 
   it("applies an event with no card moves at its start time", () => {
     const { before } = bust();
-    expect(stage(before, [{ seq: 9, startAt: 500 + LEAD_MS, moves: [] }], 0)).toEqual({ frames: [], end: 500 + LEAD_MS, tail: before });
+    expect(stage(before, [{ seq: 9, startAt: 500 + LEAD_MS, moves: [] }], 0)).toEqual({ frames: [], end: 500 + LEAD_MS, tail: before, held: [] });
   });
 });
 

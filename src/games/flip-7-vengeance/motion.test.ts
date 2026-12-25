@@ -23,6 +23,8 @@ import {
   autoHitAt,
   eventMs,
   motionEndsAt,
+  heldOf,
+  moveHeld,
 } from "@/games/flip-7-vengeance/motion";
 import { pcg32 } from "@/games/flip-7-vengeance/pcg";
 
@@ -46,7 +48,7 @@ describe("a moved modifier", () => {
     let state = hit(withDrawPile(table, [action("STEAL")]), "p1");
     const before = state.public;
     state = pickTargetCard(state, "p1", "p2", "mod-4");
-    expect(short(lastMoves(state))).toEqual(["mod-4:p2>p1"]);
+    expect(short(lastMoves(state))).toEqual(["mod-4:p2>p1", "act-STEAL:p1>discard together"]);
     const replayed = lastMoves(state).reduce(applyMove, before);
     expect(replayed.players.map((player) => player.modifiers.map((card) => card.id))).toEqual([["mod-4"], []]);
   });
@@ -60,7 +62,7 @@ describe("a moved modifier", () => {
     state = pickTargetPlayer(state, "p1", "p2");
     const before = state.public;
     state = pickTargetCard(state, "p1", "p2", "mod-4");
-    expect(short(lastMoves(state))).toEqual(["mod-4:p2>p1", "x:p1>p2 together"]);
+    expect(short(lastMoves(state))).toEqual(["mod-4:p2>p1", "x:p1>p2 together", "act-SWAP:p1>discard together"]);
     const replayed = lastMoves(state).reduce(applyMove, before);
     expect(replayed.players.map((player) => [player.numberCards.map((card) => card.id), player.modifiers.map((card) => card.id)])).toEqual([[[], ["mod-4"]], [["x"], []]]);
   });
@@ -97,6 +99,7 @@ describe("public card log", () => {
       "mod-4:deck>p2",
       "b:deck>p2",
       "c:deck>p2 bust",
+      "act-FLIP_FOUR:p2>discard together",
       "mod-4:p2>discard",
     ]);
   });
@@ -105,7 +108,7 @@ describe("public card log", () => {
     const rows = [[num("x", 2)], [num("y", 9)]];
     let steal = withDrawPile(withRows(createGame(two), rows), [action("STEAL")]);
     steal = pickTargetCard(hit(steal, "p1"), "p1", "p2", "y");
-    expect(short(lastMoves(steal))).toEqual(["y:p2>p1"]);
+    expect(short(lastMoves(steal))).toEqual(["y:p2>p1", "act-STEAL:p1>discard together"]);
 
     let swap = withDrawPile(withRows(createGame(two), rows), [action("SWAP")]);
     swap = hit(swap, "p1");
@@ -113,13 +116,13 @@ describe("public card log", () => {
     swap = pickTargetCard(swap, "p1", "p1", "x");
     swap = pickTargetPlayer(swap, "p1", "p2");
     swap = pickTargetCard(swap, "p1", "p2", "y");
-    expect(short(lastMoves(swap))).toEqual(["y:p2>p1", "x:p1>p2 together"]);
+    expect(short(lastMoves(swap))).toEqual(["y:p2>p1", "x:p1>p2 together", "act-SWAP:p1>discard together"]);
 
     let discard = withDrawPile(withRows(createGame(two), rows), [action("DISCARD")]);
     discard = hit(discard, "p1");
     discard = pickTargetPlayer(discard, "p1", "p2");
     discard = pickTargetCard(discard, "p1", "p2", "y");
-    expect(short(lastMoves(discard))).toEqual(["y:p2>discard"]);
+    expect(short(lastMoves(discard))).toEqual(["y:p2>discard", "act-DISCARD:p1>discard together"]);
 
     let unlucky = withDrawPile(withRows(createGame(two), [[num("x", 2), num("z", 4)]]), [num("u", 7, "UNLUCKY_7")]);
     unlucky = hit(unlucky, "p1");
@@ -140,6 +143,12 @@ describe("public card log", () => {
     expect(short(lastMoves(hit(old, "p1")))).toEqual(["a:deck>p1"]);
   });
 
+  it("sends a used Action card to the discard pile after the target's draw", () => {
+    let state = withDrawPile(createGame(two), [action("JUST_ONE_MORE"), num("a", 1)]);
+    state = pickTargetPlayer(hit(state, "p1"), "p1", "p2");
+    expect(short(lastMoves(state))).toEqual(["act-JUST_ONE_MORE:p1>p2", "a:deck>p2", "act-JUST_ONE_MORE:p2>discard together"]);
+  });
+
   it("replays to the engine's own rows through many random games", () => {
     const rows = (pub: Flip7PublicState) => pub.players.map((player) => ({ id: player.id, numbers: player.numberCards.map((card) => card.id).sort(), modifiers: player.modifiers.map((card) => card.id).sort() }));
     const four = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
@@ -152,6 +161,8 @@ describe("public card log", () => {
         state = randomStep(state, random);
         if (state.public.lastAction?.kind === "NEW_ROUND" && before.phase === "ROUND_OVER") continue; // the table is simply cleared
         const replayed = state.public.events!.at(-1)!.moves.reduce(applyMove, before);
+        const held = (list: ReturnType<typeof heldOf>) => list.map((item) => `${item.playerId}:${item.card.id}`).sort();
+        expect(held(state.public.events!.at(-1)!.moves.reduce(moveHeld, heldOf(before))), `held, seed ${seed}, turn ${turn}, ${JSON.stringify(state.public.events!.at(-1))}`).toEqual(held(heldOf(state.public)));
         expect(rows(replayed), `seed ${seed}, turn ${turn}, ${JSON.stringify(state.public.events!.at(-1))}`).toEqual(rows(state.public));
       }
     }

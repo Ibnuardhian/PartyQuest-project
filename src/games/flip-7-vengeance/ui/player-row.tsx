@@ -83,23 +83,21 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
       : <Fragment key={item.id}>{drawn}</Fragment>;
   };
 
-  return <li ref={rowRef} data-f7v-row={player.id} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 && !picked ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}`}>
+  return <li ref={rowRef} data-f7v-row={player.id} aria-current={turn ? "true" : undefined} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 && !picked ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}`}>
     <div className="f7v-player-head">
-      <span className="f7v-player-name">{player.name}</span>
-      {mine && <span className="f7c-badge">KAMU</span>}
-      {turn && <span className="f7c-badge">GILIRAN</span>}
-      {player.status !== "ACTIVE" && <span className="f7v-player-status">{player.status}</span>}
+      <span className="f7v-player-name">{mine && <span className="f7v-me-dot" role="img" aria-label="Kamu" />}{player.name}</span>
       <span className="f7v-player-score">
         <b aria-label={`Skor ${score.total}`}><TweenNumber value={score.total} /></b>
-        <small>{score.round >= 0 ? "+" : ""}{score.round} ronde ini</small>
+        <small>{score.round >= 0 ? "+" : ""}{score.round}<span className="f7v-round-label"> ronde ini</span></small>
       </span>
     </div>
     {hint && <p className="f7v-pick-hint">{hint}</p>}
     <div className={`f7v-player-cards f7c-row is-${player.status.toLowerCase()}`}>
-      {view.numbers.length === 0 && view.modifiers.length === 0 && <span className="f7v-mini-empty">Belum ada kartu</span>}
+      {view.numbers.length === 0 && view.modifiers.length === 0 && view.held.length === 0 && <span className="f7v-mini-empty">Belum ada kartu</span>}
       {view.numbers.map((item) => card(item, player.status !== "BUST"))}
       {view.modifiers.map((item) => card(item, true))}
-      {player.status === "BUST" && <span className="f7c-stamp">BUST</span>}
+      {view.held.map((item) => <CardFace key={item.id} card={item} size={size} mark={[view.mark(item), "is-held"].filter(Boolean).join(" ")} />)}
+      {player.status !== "ACTIVE" && <span className={`f7c-stamp${player.status === "STAY" ? " f7v-stamp-stay" : ""}`}>{player.status}</span>}
     </div>
     {view.bust && !view.bust.closed && view.bust.card.kind === "NUMBER" && <p className="f7v-bust-note" role="status">Angka {view.bust.card.value} kembar!</p>}
     {warning && <p className="f7v-mini-warning" role="status">{warning}</p>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PLAYERS } from "@/games/flip-7-vengeance/contract";
 import "./flip-7-vengeance.css";
 import "./catalog-logo.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
@@ -20,7 +21,7 @@ export function Flip7VengeanceCatalogCard() {
     tagline="Tarik terus, jangan sampai kembar!"
     genre="Kartu 108 taktis"
     minPlayers={2}
-    maxPlayers={8}
+    maxPlayers={MAX_PLAYERS}
     description="Kumpulkan 7 kartu angka berbeda sebelum menarik kartu kembar, sambil menyerang lawan dengan kartu aksi."
     accentColor="#F06452"
     accentInk="#0B1730"

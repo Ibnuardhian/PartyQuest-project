@@ -33,8 +33,11 @@ describe("createGame", () => {
     expect(state.public.phase).toBe("DRAWING");
   });
 
-  it("rejects fewer than 2 or more than 8 players", () => {
-    expect(() => createGame([{ id: "solo", name: "Solo" }])).toThrow();
+  it("accepts 2 to 12 players only", () => {
+    const seats = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `p${index}`, name: `P${index}` }));
+    expect(() => createGame(seats(1))).toThrow();
+    expect(createGame(seats(12)).public.players).toHaveLength(12);
+    expect(() => createGame(seats(13))).toThrow();
   });
 });
 

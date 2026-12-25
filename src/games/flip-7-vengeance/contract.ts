@@ -122,7 +122,7 @@ export interface Flip7Settings {
 export const DEFAULT_TARGET_SCORE = 200;
 export const DEFAULT_BRUTAL_MODE = false;
 export const MIN_PLAYERS = 2;
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 12;
 /** Cards needed to end the round by collecting seven distinct number values (The Zero and Lucky 13's second 13 still count toward it). */
 export const FLIP_7_COUNT = 7;
 
