@@ -6,7 +6,9 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
-Flip 7 (`flip-7-v`, PR ke `main`): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%); sudah direview.
+Game baru `exploding-kitten` (branch `exploding-kitten`, belum di-commit): riset Fase 0, desain, dan tasklist di `src/games/exploding-kitten/docs/`. Rilis 1: Original, Party Pack, Good vs Evil. Fase 1 selesai (kartu dan engine, sudah direview; 830 Vitest, typecheck, lint lulus). Berikutnya Fase 2 (jendela Eits, kombo, timeout) setelah user setuju.
+
+Flip 7 (PR #47, sudah di-merge dan di-deploy): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%).
 
 Undercover (PR #46, sudah di-merge ke `main`, belum direview): +10 pasangan kata satu kata per kategori (60; total 210).
 
