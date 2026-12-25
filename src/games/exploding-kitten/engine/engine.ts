@@ -1,15 +1,17 @@
 /**
  * Pure Release 1 engine. Every operation clones the state, so a rejected action (RuleError) changes nothing.
- * `public` is safe to show to everyone; `secret` holds hands, draw pile order (index 0 = top), and peeks.
+ * `public` is safe to show to everyone; `secret` holds hands, draw pile order (index 0 = top), peeks, and an
+ * unconfirmed play.
  *
- * A card is played in two steps: `playCard` puts it on the table (phase "pending"), `resolvePlay` runs its
- * effect. The "Eits!" window of phase 2 goes between the two.
+ * Time is injected (`now`, ms). Every decision gets a fresh deadline, except that choosing a target runs on the
+ * turn's own clock; an action at or after the deadline is rejected and `advance` applies the timeout instead. A play opens the Nope window (phase "pending") whatever anyone holds,
+ * and runs when the window expires.
  */
 
 import { CARDS, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
-import { deal, PEEK_SIZE, RuleError, shuffle, type RandomInt } from "../rules";
+import { comboOf, deal, PEEK_SIZE, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings } from "../rules";
 
-export type Phase = "turn" | "pending" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "game-over";
+export type Phase = "turn" | "target" | "pending" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "game-over";
 export type Charm = "gold-charm" | "burnt-charm";
 
 export interface PublicPlayer {
@@ -18,6 +20,35 @@ export interface PublicPlayer {
   handCount: number;
   /** The bomb that eliminated this player. */
   bomb: Card | null;
+}
+
+/** What a play still needs to say: who, which card name (triple), which discarded card (five different). */
+export interface Choice {
+  targetId?: string;
+  named?: CardType;
+  discardId?: string;
+}
+
+export interface Pending {
+  actorId: string;
+  /** What the played card counts as (differs from the card for the gold charm); null for a combo. */
+  type: CardType | null;
+  combo: Combo | null;
+  targetId: string | null;
+  named: CardType | null;
+  discardId: string | null;
+  /** Odd means cancelled. */
+  nopes: number;
+  lastNoperId: string | null;
+}
+
+/** Public record of what happened by itself or against a play. Never names a hidden card. */
+export interface LogEvent {
+  seq: number;
+  kind: "timeout" | "auto-defuse" | "nope" | "cancelled" | "no-card";
+  playerId: string;
+  /** The phase that timed out. */
+  phase?: Phase;
 }
 
 export interface PublicState {
@@ -33,23 +64,29 @@ export interface PublicState {
   drawPileCount: number;
   discardPile: Card[];
   playmat: Card[];
-  /** The card being resolved. `type` is what it counts as (differs from the card for the gold charm). */
-  pending: { actorId: string; type: CardType; targetId: string | null } | null;
+  /** The play waiting for Nope or being resolved. */
+  pending: Pending | null;
   /** Who has to defuse or be eliminated, and why. */
   danger: { playerId: string; source: "bomb"; bomb: Card } | { playerId: string; source: "burnt-charm" } | null;
-  /** Top cards shown to everyone by "Buka 3", until the draw pile changes. */
+  /** Top cards shown to everyone by "Reveal the Future", until the draw pile changes. */
   revealed: Card[];
-  /** Outcome of the latest "Adu Jimat"; both charms are face up by then. */
+  /** Outcome of the latest Armageddon; both charms are face up by then. */
   lastDuel: { actorId: string; targetId: string; goldHolderId: string; burntHolderId: string } | null;
   winnerId: string | null;
+  settings: { nopeMs: number; turnMs: number };
+  /** When the current decision expires; null once the game is over. */
+  deadline: number | null;
+  log: LogEvent[];
 }
 
 export interface SecretState {
   hands: Record<string, Card[]>;
   drawPile: Card[];
-  /** What one player currently knows of the top of the pile ("Intip 3", "Susun 3"). */
+  /** A play waiting for its target; the cards stay in the hand until it is chosen. */
+  staged: { actorId: string; cardIds: string[]; type: CardType | null; combo: Combo | null } | null;
+  /** What one player currently knows of the top of the pile ("See the Future", "Alter the Future"). */
   peek: { playerId: string; cards: Card[] } | null;
-  /** The card taken from the bottom by "Gali Bawah", not yet kept or put back. */
+  /** The card taken from the bottom by "Raising Heck", not yet kept or put back. */
   held: Card | null;
   /** The two charms during a duel: actor's card first, target's second. */
   duel: Card[];
@@ -66,7 +103,8 @@ function fail(message: string): never {
   throw new RuleError(message);
 }
 
-export function createGame(profile: ProfileId, playerIds: readonly string[], randomInt: RandomInt): GameState {
+export function createGame(profile: ProfileId, playerIds: readonly string[], randomInt: RandomInt, now: number, settings: Settings = {}): GameState {
+  const clock = timers(settings);
   if (new Set(playerIds).size !== playerIds.length) fail("Pemain ganda.");
   const { hands, drawPile, playmat, removed } = deal(profile, playerIds.length, randomInt);
   const seats = shuffle(playerIds, randomInt);
@@ -86,8 +124,11 @@ export function createGame(profile: ProfileId, playerIds: readonly string[], ran
       revealed: [],
       lastDuel: null,
       winnerId: null,
+      settings: clock,
+      deadline: now + clock.turnMs,
+      log: [],
     },
-    secret: { hands: Object.fromEntries(seats.map((id, index) => [id, hands[index]!])), drawPile, peek: null, held: null, duel: [], removed },
+    secret: { staged: null, hands: Object.fromEntries(seats.map((id, index) => [id, hands[index]!])), drawPile, peek: null, held: null, duel: [], removed },
   };
 }
 
@@ -95,13 +136,28 @@ export function currentPlayerId(state: GameState): string {
   return state.public.players[state.public.currentPlayerIndex]!.id;
 }
 
-/** Runs `change` on a copy and re-derives the public counts. */
-function update(state: GameState, change: (next: GameState) => void): GameState {
+/** Runs `change` on a copy, re-derives the public counts, and sets the next deadline. */
+function step(state: GameState, now: number, change: (next: GameState) => void): GameState {
   const next = structuredClone(state);
   change(next);
-  next.public.drawPileCount = next.secret.drawPile.length;
-  for (const player of next.public.players) player.handCount = next.secret.hands[player.id]!.length;
+  const table = next.public;
+  table.drawPileCount = next.secret.drawPile.length;
+  for (const player of table.players) player.handCount = next.secret.hands[player.id]!.length;
+  // Choosing a target runs on the turn's clock, or a play left unfinished would restart the turn forever.
+  if (table.phase === "target" || (state.public.phase === "target" && table.phase === "turn")) return next;
+  table.deadline = table.phase === "game-over" ? null : now + (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
   return next;
+}
+
+/** A player's action: refused once the deadline has passed. */
+function update(state: GameState, now: number, change: (next: GameState) => void): GameState {
+  if (state.public.deadline !== null && now >= state.public.deadline) fail("Waktu sudah habis.");
+  return step(state, now, change);
+}
+
+function log(state: GameState, kind: LogEvent["kind"], playerId: string, phase?: Phase) {
+  const seq = (state.public.log.at(-1)?.seq ?? 0) + 1;
+  state.public.log = [...state.public.log.slice(-49), { seq, kind, playerId, ...(phase && { phase }) }];
 }
 
 function requirePhase(state: GameState, phase: Phase) {
@@ -220,46 +276,124 @@ function takeBottom(state: GameState): Card {
 }
 
 /** Ends the turn by drawing the top card. */
-export function drawCard(state: GameState, playerId: string): GameState {
+export function drawCard(state: GameState, playerId: string, now: number): GameState {
   requireTurn(state, playerId);
-  return update(state, (next) => receive(next, playerId, takeTop(next)));
+  return update(state, now, (next) => receive(next, playerId, takeTop(next)));
 }
 
-/** Types the gold charm can be played as: the profile's turn cards. "Adu Jimat" needs the charm on the playmat. */
+/** Types the gold charm can be played as: the profile's turn cards. "Armageddon" needs the charm on the playmat. */
 export function charmChoices(profile: ProfileId): CardType[] {
   return (Object.keys(CARDS) as CardType[]).filter((type) => CARDS[type].timing === "turn" && type !== "armageddon" && copiesIn(profile, type) > 0);
 }
 
-export function playCard(state: GameState, playerId: string, cardId: string, options: { targetId?: string; as?: CardType } = {}): GameState {
+type Staged = NonNullable<SecretState["staged"]>;
+
+function needs({ type, combo }: Staged): (keyof Choice)[] {
+  if (combo === "five") return ["discardId"];
+  if (combo === "triple") return ["targetId", "named"];
+  return combo === "pair" || CARDS[type!].needsTarget ? ["targetId"] : [];
+}
+
+/** Puts the cards on the discard pile and opens the Nope window. */
+function commit(state: GameState, staged: Staged, choice: Choice) {
+  const { actorId, cardIds, type, combo } = staged;
+  const wanted = needs(staged);
+  if ((["targetId", "named", "discardId"] as const).some((key) => (choice[key] !== undefined) !== wanted.includes(key))) fail("Pilihan tidak lengkap atau tidak dipakai.");
+  const targetId = choice.targetId === undefined ? null : requireOpponent(state, actorId, choice.targetId);
+  if ((type === "favor" || combo) && targetId && state.secret.hands[targetId]!.length === 0) fail("Pemain itu tidak punya kartu.");
+  const { named, discardId } = choice;
+  if (named !== undefined && (named === "bomb" || named === "burnt-charm" || !CARDS[named] || copiesIn(state.public.profile, named) === 0)) fail("Kartu itu tidak bisa diminta.");
+  if (discardId !== undefined && !state.public.discardPile.some((card) => card.id === discardId)) fail("Kartu itu tidak ada di tumpukan buang.");
+  for (const cardId of cardIds) spend(state, removeFromHand(state, actorId, cardId));
+  state.secret.staged = null;
+  state.public.pending = { actorId, type, combo, targetId, named: named ?? null, discardId: discardId ?? null, nopes: 0, lastNoperId: null };
+  state.public.phase = "pending";
+}
+
+/** Commits a play, or waits in phase "target" when the choice has not been made yet. */
+function stage(state: GameState, staged: Staged, choice: Choice) {
+  const { actorId, type, combo } = staged;
+  if (type === "armageddon" && state.public.playmat.length < 2) fail("Kedua jimat harus ada di alas.");
+  if (Object.values(choice).some((value) => value !== undefined) || needs(staged).length === 0) return commit(state, staged, choice);
+  if (combo === "five" && state.public.discardPile.length === 0) fail("Tumpukan buang masih kosong.");
+  const someoneToPick = state.public.players.some((player) => player.alive && player.id !== actorId && (!(type === "favor" || combo) || state.secret.hands[player.id]!.length > 0));
+  if (combo !== "five" && !someoneToPick) fail("Tidak ada pemain yang bisa dipilih.");
+  state.secret.staged = staged;
+  state.public.phase = "target";
+}
+
+export function playCard(state: GameState, playerId: string, cardId: string, options: Choice & { as?: CardType }, now: number): GameState {
   requireTurn(state, playerId);
   const card = findInHand(state, playerId, cardId);
+  const { as, ...choice } = options;
   let type = card.type;
   if (card.type === "gold-charm") {
-    if (!options.as || !charmChoices(state.public.profile).includes(options.as)) fail("Pilih kartu yang ditiru Jimat Emas.");
-    type = options.as;
+    if (!as || !charmChoices(state.public.profile).includes(as)) fail("Pilih kartu yang ditiru Jimat Emas.");
+    type = as;
   } else {
-    if (options.as) fail("Hanya Jimat Emas yang bisa meniru kartu lain.");
+    if (as) fail("Hanya Jimat Emas yang bisa meniru kartu lain.");
     if (CARDS[type].timing !== "turn") fail("Kartu ini tidak bisa dimainkan sendiri.");
   }
+  return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [cardId], type, combo: null }, choice));
+}
 
-  let targetId: string | null = null;
-  if (CARDS[type].needsTarget) targetId = requireOpponent(state, playerId, options.targetId ?? null);
-  else if (options.targetId) fail("Kartu ini tidak memakai target.");
-  if (type === "favor" && state.secret.hands[targetId!]!.length === 0) fail("Pemain itu tidak punya kartu.");
-  if (type === "armageddon" && state.public.playmat.length < 2) fail("Kedua jimat harus ada di alas.");
+/** Two or three of a title, or five different titles. */
+export function playCombo(state: GameState, playerId: string, cardIds: readonly string[], choice: Choice, now: number): GameState {
+  requireTurn(state, playerId);
+  if (new Set(cardIds).size !== cardIds.length) fail("Kartu yang sama dipilih dua kali.");
+  const combo = comboOf(cardIds.map((id) => findInHand(state, playerId, id).type)) ?? fail("Kartu ini tidak membentuk kombo.");
+  return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [...cardIds], type: null, combo }, choice));
+}
 
-  return update(state, (next) => {
+/** Completes a play that is waiting in phase "target". */
+export function chooseTarget(state: GameState, playerId: string, choice: Choice, now: number): GameState {
+  requirePhase(state, "target");
+  if (state.secret.staged!.actorId !== playerId) fail("Bukan giliranmu memilih.");
+  return update(state, now, (next) => commit(next, next.secret.staged!, choice));
+}
+
+/** Any living player holding a Nope may answer the play, or the latest Nope, while the window is open. */
+export function playNope(state: GameState, playerId: string, cardId: string, now: number): GameState {
+  requirePhase(state, "pending");
+  const { actorId, lastNoperId } = state.public.pending!;
+  if (findInHand(state, playerId, cardId).type !== "nope") fail("Itu bukan kartu Nope.");
+  if (playerId === (lastNoperId ?? actorId)) fail("Tidak bisa menjawab kartumu sendiri.");
+  return update(state, now, (next) => {
     spend(next, removeFromHand(next, playerId, cardId));
-    next.public.pending = { actorId: playerId, type, targetId };
-    next.public.phase = "pending";
+    next.public.pending!.nopes += 1;
+    next.public.pending!.lastNoperId = playerId;
+    log(next, "nope", playerId);
   });
 }
 
-export function resolvePlay(state: GameState, randomInt: RandomInt): GameState {
-  requirePhase(state, "pending");
-  return update(state, (next) => {
-    const { actorId, type, targetId } = next.public.pending!;
-    const top = () => next.secret.drawPile.slice(0, PEEK_SIZE);
+function transfer(state: GameState, from: string, to: string, cardId: string) {
+  state.secret.hands[to]!.push(removeFromHand(state, from, cardId));
+}
+
+function resolveCombo(state: GameState, { actorId, combo, targetId, named, discardId }: Pending, randomInt: RandomInt) {
+  backToTurn(state);
+  if (combo === "five") {
+    const card = state.public.discardPile.find((other) => other.id === discardId)!;
+    state.public.discardPile = state.public.discardPile.filter((other) => other !== card);
+    state.secret.hands[actorId]!.push(card);
+    return;
+  }
+  const hand = state.secret.hands[targetId!]!;
+  const card = combo === "pair" ? (hand.length > 0 ? hand[randomInt(hand.length)] : undefined) : hand.find((other) => other.type === named);
+  if (card) transfer(state, targetId!, actorId, card.id);
+  else log(state, "no-card", targetId!);
+}
+
+/** The Nope window has closed: run the play, unless it was cancelled. */
+function resolve(next: GameState, randomInt: RandomInt) {
+  const pending = next.public.pending!;
+  const { actorId, type, targetId, nopes } = pending;
+  if (nopes % 2 === 1) {
+    log(next, "cancelled", actorId);
+    return backToTurn(next);
+  }
+  if (pending.combo) return resolveCombo(next, pending, randomInt);
+  const top = () => next.secret.drawPile.slice(0, PEEK_SIZE);
     switch (type) {
       case "attack":
       case "targeted-attack": {
@@ -269,7 +403,11 @@ export function resolvePlay(state: GameState, randomInt: RandomInt): GameState {
       case "skip":
         return endTurn(next);
       case "favor":
-        if (next.secret.hands[targetId!]!.length === 0) return backToTurn(next);
+        // The target may have spent their last card on a Nope.
+        if (next.secret.hands[targetId!]!.length === 0) {
+          log(next, "no-card", targetId!);
+          return backToTurn(next);
+        }
         next.public.phase = "favor";
         return;
       case "shuffle":
@@ -304,105 +442,170 @@ export function resolvePlay(state: GameState, randomInt: RandomInt): GameState {
       default:
         fail("Kartu ini tidak punya efek.");
     }
-  });
 }
 
-/** "Minta Jatah": the target picks the card. */
-export function giveCard(state: GameState, playerId: string, cardId: string): GameState {
+/** "Favor": the target picks the card. */
+export function giveCard(state: GameState, playerId: string, cardId: string, now: number): GameState {
   requirePhase(state, "favor");
   const { actorId, targetId } = state.public.pending!;
   if (playerId !== targetId) fail("Bukan kamu yang diminta memberi kartu.");
-  return update(state, (next) => {
-    next.secret.hands[actorId]!.push(removeFromHand(next, playerId, cardId));
+  return update(state, now, (next) => {
+    transfer(next, playerId, actorId, cardId);
     backToTurn(next);
   });
 }
 
-/** "Susun 3": `cardIds` is the new order of the peeked cards, top first. */
-export function reorderTop(state: GameState, playerId: string, cardIds: readonly string[]): GameState {
+/** "Alter the Future": `cardIds` is the new order of the peeked cards, top first. */
+export function reorderTop(state: GameState, playerId: string, cardIds: readonly string[], now: number): GameState {
   requirePhase(state, "alter");
   if (state.public.pending!.actorId !== playerId) fail("Bukan giliranmu menyusun kartu.");
   const seen = state.secret.peek!.cards;
   if (cardIds.length !== seen.length || new Set(cardIds).size !== seen.length) fail("Susunan harus memuat tiap kartu sekali.");
   const ordered = cardIds.map((id) => seen.find((card) => card.id === id) ?? fail("Kartu itu tidak termasuk yang diintip."));
-  return update(state, (next) => {
+  return update(state, now, (next) => {
     setDrawPile(next, [...ordered, ...next.secret.drawPile.slice(ordered.length)]);
     next.secret.peek = { playerId, cards: ordered };
     backToTurn(next);
   });
 }
 
-/** "Gali Bawah": keep the card or put it on top; either way the turn ends. */
-export function placeHeld(state: GameState, playerId: string, choice: "keep" | "top"): GameState {
+function place(next: GameState, choice: "keep" | "top") {
+  const card = next.secret.held!;
+  next.secret.held = null;
+  if (choice === "keep") next.secret.hands[next.public.pending!.actorId]!.push(card);
+  else setDrawPile(next, [card, ...next.secret.drawPile]);
+  endTurn(next);
+}
+
+/** "Raising Heck": keep the card or put it on top; either way the turn ends. */
+export function placeHeld(state: GameState, playerId: string, choice: "keep" | "top", now: number): GameState {
   requirePhase(state, "heck");
   if (state.public.pending!.actorId !== playerId) fail("Bukan giliranmu memilih.");
   if (choice !== "keep" && choice !== "top") fail("Pilihan tidak dikenal.");
-  return update(state, (next) => {
-    const card = next.secret.held!;
-    next.secret.held = null;
-    if (choice === "keep") next.secret.hands[playerId]!.push(card);
-    else setDrawPile(next, [card, ...next.secret.drawPile]);
-    endTurn(next);
-  });
+  return update(state, now, (next) => place(next, choice));
 }
 
-/** "Adu Jimat", step 1: the actor has seen both charms and chooses which one stays in front of them. */
-export function placeCharms(state: GameState, playerId: string, keep: Charm): GameState {
+function arrange(next: GameState, keep: Charm) {
+  next.secret.duel.sort((a) => (a.type === keep ? -1 : 1));
+  next.public.phase = "duel-swap";
+}
+
+/** "Armageddon", step 1: the actor has seen both charms and chooses which one stays in front of them. */
+export function placeCharms(state: GameState, playerId: string, keep: Charm, now: number): GameState {
   requirePhase(state, "duel-place");
   if (state.public.pending!.actorId !== playerId) fail("Bukan giliranmu meletakkan jimat.");
   if (keep !== "gold-charm" && keep !== "burnt-charm") fail("Pilihan tidak dikenal.");
-  return update(state, (next) => {
-    next.secret.duel.sort((a) => (a.type === keep ? -1 : 1));
-    next.public.phase = "duel-swap";
-  });
+  return update(state, now, (next) => arrange(next, keep));
 }
 
-/** "Adu Jimat", step 2: the target keeps or swaps without looking, then both charms are revealed. */
-export function answerDuel(state: GameState, playerId: string, swap: boolean): GameState {
+function reveal(next: GameState, swap: boolean) {
+  const { actorId, targetId } = next.public.pending!;
+  const [actorCard, targetCard] = swap ? [next.secret.duel[1]!, next.secret.duel[0]!] : [next.secret.duel[0]!, next.secret.duel[1]!];
+  next.secret.duel = [];
+  const actorHasGold = actorCard.type === "gold-charm";
+  const goldHolderId = actorHasGold ? actorId : targetId!;
+  const burntHolderId = actorHasGold ? targetId! : actorId;
+  next.secret.hands[goldHolderId]!.push(actorHasGold ? actorCard : targetCard);
+  next.public.playmat.push(actorHasGold ? targetCard : actorCard);
+  next.public.lastDuel = { actorId, targetId: targetId!, goldHolderId, burntHolderId };
+  endanger(next, { playerId: burntHolderId, source: "burnt-charm" });
+}
+
+/** "Armageddon", step 2: the target keeps or swaps without looking, then both charms are revealed. */
+export function answerDuel(state: GameState, playerId: string, swap: boolean, now: number): GameState {
   requirePhase(state, "duel-swap");
-  const { actorId, targetId } = state.public.pending!;
-  if (playerId !== targetId) fail("Bukan kamu lawan adu ini.");
-  return update(state, (next) => {
-    const [actorCard, targetCard] = swap ? [next.secret.duel[1]!, next.secret.duel[0]!] : [next.secret.duel[0]!, next.secret.duel[1]!];
-    next.secret.duel = [];
-    const actorHasGold = actorCard.type === "gold-charm";
-    const goldHolderId = actorHasGold ? actorId : playerId;
-    const burntHolderId = actorHasGold ? playerId : actorId;
-    next.secret.hands[goldHolderId]!.push(actorHasGold ? actorCard : targetCard);
-    next.public.playmat.push(actorHasGold ? targetCard : actorCard);
-    next.public.lastDuel = { actorId, targetId: playerId, goldHolderId, burntHolderId };
-    endanger(next, { playerId: burntHolderId, source: "burnt-charm" });
-  });
+  if (playerId !== state.public.pending!.targetId) fail("Bukan kamu lawan adu ini.");
+  return update(state, now, (next) => reveal(next, swap));
 }
 
-/** Spends "Siram" (or the gold charm). A bomb then has to be put back; the burnt charm ends the duel turn. */
-export function defuse(state: GameState, playerId: string, cardId: string): GameState {
+function extinguish(next: GameState, cardId: string) {
+  spend(next, removeFromHand(next, next.public.danger!.playerId, cardId));
+  if (next.public.danger!.source === "bomb") next.public.phase = "reinsert";
+  else endTurn(next);
+}
+
+/** Spends a Defuse (or the gold charm). A bomb then has to be put back; the burnt charm ends the duel turn. */
+export function defuse(state: GameState, playerId: string, cardId: string, now: number): GameState {
   requirePhase(state, "defuse");
   if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang terancam.");
   const { type } = findInHand(state, playerId, cardId);
   if (type !== "defuse" && type !== "gold-charm") fail("Kartu itu tidak bisa memadamkan.");
-  return update(state, (next) => {
-    spend(next, removeFromHand(next, playerId, cardId));
-    if (next.public.danger!.source === "bomb") next.public.phase = "reinsert";
-    else endTurn(next);
-  });
+  return update(state, now, (next) => extinguish(next, cardId));
 }
 
 /** Declines to defuse. */
-export function giveUp(state: GameState, playerId: string): GameState {
+export function giveUp(state: GameState, playerId: string, now: number): GameState {
   requirePhase(state, "defuse");
   if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang terancam.");
-  return update(state, lose);
+  return update(state, now, lose);
+}
+
+function insert(next: GameState, position: number) {
+  const danger = next.public.danger!;
+  if (danger.source !== "bomb") fail("Tidak ada petasan untuk diselipkan.");
+  setDrawPile(next, next.secret.drawPile.toSpliced(position, 0, danger.bomb));
+  endTurn(next);
 }
 
 /** Puts the defused bomb back into gap `position`: 0 is the top, `drawPileCount` the bottom. */
-export function reinsertBomb(state: GameState, playerId: string, position: number): GameState {
+export function reinsertBomb(state: GameState, playerId: string, position: number, now: number): GameState {
   requirePhase(state, "reinsert");
-  const danger = state.public.danger!;
-  if (danger.source !== "bomb" || danger.playerId !== playerId) fail("Bukan kamu yang menyelipkan petasan.");
+  if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang menyelipkan petasan.");
   if (!Number.isInteger(position) || position < 0 || position > state.secret.drawPile.length) fail("Posisi tidak sah.");
-  return update(state, (next) => {
-    setDrawPile(next, next.secret.drawPile.toSpliced(position, 0, danger.bomb));
-    endTurn(next);
+  return update(state, now, (next) => insert(next, position));
+}
+
+/** Who the current phase is waiting on. */
+function waitingOn(state: GameState): string {
+  const { phase, pending, danger } = state.public;
+  if (phase === "turn") return currentPlayerId(state);
+  if (phase === "target") return state.secret.staged!.actorId;
+  if (phase === "favor" || phase === "duel-swap") return pending!.targetId!;
+  if (phase === "defuse" || phase === "reinsert") return danger!.playerId;
+  return pending!.actorId;
+}
+
+/**
+ * Applies the timeout of an expired phase; returns the state unchanged before the deadline. No card is thrown
+ * out of a hand, except the Defuse that saves its holder from a bomb.
+ */
+export function advance(state: GameState, now: number, randomInt: RandomInt): GameState {
+  const { phase, deadline } = state.public;
+  if (deadline === null || now < deadline) return state;
+  return step(state, now, (next) => {
+    const playerId = waitingOn(next);
+    // The Nope window closing is how every play runs, not somebody running out of time.
+    if (phase !== "pending") log(next, "timeout", playerId, phase);
+    const hand = next.secret.hands[playerId]!;
+    const coin = () => randomInt(2) === 1;
+    switch (phase) {
+      case "turn":
+        return receive(next, playerId, takeTop(next));
+      case "target":
+        next.secret.staged = null;
+        return backToTurn(next);
+      case "pending":
+        return resolve(next, randomInt);
+      case "favor":
+        transfer(next, playerId, next.public.pending!.actorId, hand[randomInt(hand.length)]!.id);
+        return backToTurn(next);
+      case "alter":
+        return backToTurn(next);
+      case "heck":
+        return place(next, coin() ? "keep" : "top");
+      case "duel-place":
+        return arrange(next, coin() ? "gold-charm" : "burnt-charm");
+      case "duel-swap":
+        return reveal(next, coin());
+      case "defuse": {
+        const card = hand.find((other) => other.type === "defuse") ?? hand.find((other) => other.type === "gold-charm")!;
+        log(next, "auto-defuse", playerId);
+        extinguish(next, card.id);
+        if (next.public.phase === "reinsert") insert(next, randomInt(next.secret.drawPile.length + 1));
+        return;
+      }
+      case "reinsert":
+        return insert(next, randomInt(next.secret.drawPile.length + 1));
+    }
   });
 }

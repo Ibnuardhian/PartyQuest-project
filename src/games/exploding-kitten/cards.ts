@@ -27,7 +27,7 @@ export interface CardDefinition {
   counts: { original: number; partyPaw: number; partyPlain: number; goodVsEvil: number };
   timing: CardTiming;
   needsTarget: boolean;
-  /** Whether "Eits!" may cancel it. */
+  /** Whether a Nope may cancel it. */
   cancellable: boolean;
   source: CardZone;
   destination: CardZone;
@@ -56,28 +56,28 @@ function card(
 const SPARK_TEXT = "Tidak punya efek sendiri. Kumpulkan kembarannya untuk membuat kombo.";
 
 export const CARDS: Record<CardType, CardDefinition> = {
-  bomb: card("Petasan", "Kamu gugur, kecuali bisa menyiramnya.", [4, 0, 9, 4], "triggered", { source: "draw", destination: "out" }),
-  defuse: card("Siram", "Padamkan petasan, lalu selipkan lagi diam-diam ke tumpukan.", [6, 3, 7, 6], "triggered"),
-  nope: card("Eits!", "Batalkan aksi pemain lain. Bisa dibalas dengan Eits! lagi.", [5, 4, 5, 5], "any"),
-  attack: card("Lempar Giliran", "Selesai tanpa menarik. Pemain berikutnya main dua giliran.", [4, 2, 3, 2], "turn"),
-  "targeted-attack": card("Lempar Terarah", "Selesai tanpa menarik. Pemain pilihanmu main dua giliran.", [0, 2, 3, 2], "turn", { needsTarget: true }),
-  skip: card("Lewat", "Akhiri satu giliran tanpa menarik kartu.", [4, 4, 6, 0], "turn"),
-  favor: card("Minta Jatah", "Satu pemain memberimu satu kartu pilihannya.", [4, 2, 4, 4], "turn", { needsTarget: true }),
-  shuffle: card("Kocok", "Acak tumpukan tarik.", [4, 2, 4, 2], "turn"),
-  "see-3": card("Intip 3", "Lihat diam-diam tiga kartu teratas.", [5, 3, 3, 0], "turn"),
-  "alter-3": card("Susun 3", "Lihat tiga kartu teratas dan atur ulang urutannya.", [0, 2, 4, 0], "turn"),
-  "draw-bottom": card("Ambil Bawah", "Akhiri giliran dengan menarik kartu paling bawah.", [0, 3, 4, 0], "turn"),
+  bomb: card("Petasan", "Kamu gugur, kecuali memakai Defuse.", [4, 0, 9, 4], "triggered", { source: "draw", destination: "out" }),
+  defuse: card("Defuse", "Padamkan petasan, lalu selipkan lagi diam-diam ke tumpukan.", [6, 3, 7, 6], "triggered"),
+  nope: card("Nope", "Batalkan aksi pemain lain. Bisa dibalas dengan Nope lagi.", [5, 4, 5, 5], "any"),
+  attack: card("Attack (2x)", "Selesai tanpa menarik. Pemain berikutnya main dua giliran.", [4, 2, 3, 2], "turn"),
+  "targeted-attack": card("Targeted Attack (2x)", "Selesai tanpa menarik. Pemain pilihanmu main dua giliran.", [0, 2, 3, 2], "turn", { needsTarget: true }),
+  skip: card("Skip", "Akhiri satu giliran tanpa menarik kartu.", [4, 4, 6, 0], "turn"),
+  favor: card("Favor", "Satu pemain memberimu satu kartu pilihannya.", [4, 2, 4, 4], "turn", { needsTarget: true }),
+  shuffle: card("Shuffle", "Acak tumpukan tarik.", [4, 2, 4, 2], "turn"),
+  "see-3": card("See the Future (3x)", "Lihat diam-diam tiga kartu teratas.", [5, 3, 3, 0], "turn"),
+  "alter-3": card("Alter the Future (3x)", "Lihat tiga kartu teratas dan atur ulang urutannya.", [0, 2, 4, 0], "turn"),
+  "draw-bottom": card("Draw from the Bottom", "Akhiri giliran dengan menarik kartu paling bawah.", [0, 3, 4, 0], "turn"),
   "spark-rocket": card("Kembang Api Roket", SPARK_TEXT, [4, 3, 4, 4], "combo"),
   "spark-wheel": card("Kembang Api Cakram", SPARK_TEXT, [4, 3, 4, 4], "combo"),
   "spark-fountain": card("Kembang Api Air Mancur", SPARK_TEXT, [4, 3, 4, 4], "combo"),
   "spark-flare": card("Kembang Api Obor", SPARK_TEXT, [4, 3, 4, 4], "combo"),
   "spark-bloom": card("Kembang Api Mekar", SPARK_TEXT, [4, 3, 4, 0], "combo"),
   "spark-wild": card("Kembang Api Liar", "Bisa menjadi kembang api jenis apa saja dalam kombo.", [0, 2, 4, 4], "combo"),
-  armageddon: card("Adu Jimat", "Adu Jimat Emas lawan Jimat Gosong dengan satu pemain. Giliranmu selesai.", [0, 0, 0, 3], "turn", { needsTarget: true }),
-  "raising-heck": card("Gali Bawah", "Ambil kartu paling bawah, simpan atau taruh di atas. Giliranmu selesai.", [0, 0, 0, 2], "turn"),
-  "reveal-3": card("Buka 3", "Tiga kartu teratas diperlihatkan ke semua pemain.", [0, 0, 0, 3], "turn"),
-  "gold-charm": card("Jimat Emas", "Bisa dipakai sebagai kartu apa saja kecuali Eits!, lalu kembali ke alas.", [0, 0, 0, 1], "any", { source: "playmat", destination: "playmat" }),
-  "burnt-charm": card("Jimat Gosong", "Pemegangnya harus menyiram atau gugur.", [0, 0, 0, 1], "triggered", { source: "playmat", destination: "playmat" }),
+  armageddon: card("Armageddon", "Adu Jimat Emas lawan Jimat Gosong dengan satu pemain. Giliranmu selesai.", [0, 0, 0, 3], "turn", { needsTarget: true }),
+  "raising-heck": card("Raising Heck", "Ambil kartu paling bawah, simpan atau taruh di atas. Giliranmu selesai.", [0, 0, 0, 2], "turn"),
+  "reveal-3": card("Reveal the Future (3x)", "Tiga kartu teratas diperlihatkan ke semua pemain.", [0, 0, 0, 3], "turn"),
+  "gold-charm": card("Jimat Emas", "Bisa dipakai sebagai kartu apa saja kecuali Nope, lalu kembali ke alas.", [0, 0, 0, 1], "any", { source: "playmat", destination: "playmat" }),
+  "burnt-charm": card("Jimat Gosong", "Pemegangnya harus memakai Defuse atau gugur.", [0, 0, 0, 1], "triggered", { source: "playmat", destination: "playmat" }),
 };
 
 export function copiesIn(profile: ProfileId, type: CardType): number {

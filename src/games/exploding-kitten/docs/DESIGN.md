@@ -10,4 +10,4 @@
 - Font: Barlow Condensed untuk judul dan tombol, Inter untuk isi (dari PRD), di-host sendiri.
 - Motif: ledakan, garis gerak, halftone. Tanpa kucing dan cap telapak.
 
-Nama tampil tiap kartu Rilis 1 ada di kolom "Nama tampil" pada [TASKS.md](TASKS.md). Kartu rilis berikutnya diberi nama saat desain rilis itu.
+Keputusan user (2026-12-25): kartu aksi memakai nama acuannya (Defuse, Nope, Attack, dan seterusnya); nama buatan sendiri hanya untuk kartu karakter (Petasan, Kembang Api, Jimat Emas, Jimat Gosong). Nama tampil tiap kartu Rilis 1 ada di kolom "Nama tampil" pada [TASKS.md](TASKS.md). Kartu aksi rilis berikutnya juga berbahasa Inggris (Catomic Bomb menjadi Atomic Bomb, Curse of the Cat Butt menjadi Curse). Kartu karakter rilis berikutnya diberi nama saat desain rilis itu.

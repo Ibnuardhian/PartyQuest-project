@@ -29,7 +29,17 @@ describe("registry", () => {
     }
   });
 
-  it("lets Eits! cancel everything but the bomb, the defuse, and the burnt charm", () => {
+  it("keeps the reference names on action cards and its own on the rest", () => {
+    expect(CARD_TYPES.map((type) => CARDS[type].name)).toEqual([
+      "Petasan", "Defuse", "Nope", "Attack (2x)", "Targeted Attack (2x)", "Skip", "Favor", "Shuffle", "See the Future (3x)",
+      "Alter the Future (3x)", "Draw from the Bottom", "Kembang Api Roket", "Kembang Api Cakram", "Kembang Api Air Mancur",
+      "Kembang Api Obor", "Kembang Api Mekar", "Kembang Api Liar", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
+      "Jimat Emas", "Jimat Gosong",
+    ]);
+    expect(CARD_TYPES.filter((type) => /siram|nyiram|eits/i.test(CARDS[type].description))).toEqual([]);
+  });
+
+  it("lets Nope cancel everything but the bomb, the defuse, and the burnt charm", () => {
     expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm"]);
   });
 
@@ -63,7 +73,7 @@ describe("setup", () => {
         }
         expect(playmat.map((card) => card.type)).toEqual(profile === "good-vs-evil" ? ["gold-charm", "burnt-charm"] : []);
 
-        const state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), seeded(count));
+        const state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), seeded(count), 0);
         const cards = allCards(state);
         expect(cards).toHaveLength(TOTALS[profile]);
         expect(new Set(cards.map((card) => card.id)).size).toBe(TOTALS[profile]);
@@ -74,7 +84,7 @@ describe("setup", () => {
 
   it("seats players in a random order", () => {
     const ids = ["a", "b", "c", "d", "e"];
-    const orders = new Set([1, 2, 3, 4, 5].map((seed) => createGame("original", ids, seeded(seed)).public.players.map((player) => player.id).join()));
+    const orders = new Set([1, 2, 3, 4, 5].map((seed) => createGame("original", ids, seeded(seed), 0).public.players.map((player) => player.id).join()));
     expect(orders.size).toBeGreaterThan(1);
   });
 
@@ -84,6 +94,6 @@ describe("setup", () => {
       expect(() => deal(profile, 1, seeded())).toThrow(RuleError);
       expect(() => deal(profile, maxPlayers + 1, seeded())).toThrow(RuleError);
     }
-    expect(() => createGame("original", ["a", "a"], seeded())).toThrow(RuleError);
+    expect(() => createGame("original", ["a", "a"], seeded(), 0)).toThrow(RuleError);
   });
 });

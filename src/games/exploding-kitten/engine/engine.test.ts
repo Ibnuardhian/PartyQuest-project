@@ -2,14 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { CardType } from "../cards";
 import { RuleError } from "../rules";
 import {
-  answerDuel, charmChoices, defuse, drawCard, giveCard, giveUp, placeCharms, placeHeld, playCard, reinsertBomb, reorderTop, resolvePlay,
+  answerDuel, charmChoices, defuse, drawCard, giveCard, giveUp, placeCharms, placeHeld, playCard, reinsertBomb, reorderTop, advance, chooseTarget, playNope,
   currentPlayerId, type GameState,
 } from "./engine";
 import { cardId, rig, seeded } from "./testing";
 
 const random = seeded(7);
+/** Lets the Nope window run out. */
+const close = (state: GameState) => advance(state, state.public.deadline!, random);
 function play(state: GameState, player: string, type: CardType, options?: Parameters<typeof playCard>[3]) {
-  return resolvePlay(playCard(state, player, cardId(state, player, type), options), random);
+  return close(playCard(state, player, cardId(state, player, type), options ?? {}, 0));
 }
 const types = (cards: { type: CardType }[]) => cards.map((card) => card.type);
 const turn = (state: GameState) => [currentPlayerId(state), state.public.turnsOwed];
@@ -24,33 +26,33 @@ function rejects(state: GameState, action: () => unknown) {
 
 describe("drawing and bombs", () => {
   it("draws the top card and passes the turn", () => {
-    const next = drawCard(rig("original", [[], []], ["skip", "nope"]), "p1");
+    const next = drawCard(rig("original", [[], []], ["skip", "nope"]), "p1", 0);
     expect(types(next.secret.hands.p1!)).toEqual(["skip"]);
     expect(next.public.drawPileCount).toBe(1);
     expect(turn(next)).toEqual(["p2", 1]);
   });
 
   it("eliminates a player who cannot defuse and names the winner", () => {
-    const next = drawCard(rig("original", [["skip"], []], ["bomb", "nope"]), "p1");
+    const next = drawCard(rig("original", [["skip"], []], ["bomb", "nope"]), "p1", 0);
     expect(next.public).toMatchObject({ phase: "game-over", winnerId: "p2" });
     expect(player(next, "p1")).toMatchObject({ alive: false, handCount: 0, bomb: { type: "bomb" } });
     expect(next.public.discardPile).toEqual([]);
-    rejects(next, () => drawCard(next, "p2"));
+    rejects(next, () => drawCard(next, "p2", 0));
   });
 
   it("defuses, then puts the bomb into any of the N+1 gaps", () => {
-    const state = drawCard(rig("original", [["defuse", "skip"], []], ["bomb", "nope", "skip"]), "p1");
+    const state = drawCard(rig("original", [["defuse", "skip"], []], ["bomb", "nope", "skip"]), "p1", 0);
     expect(state.public.phase).toBe("defuse");
-    rejects(state, () => defuse(state, "p2", cardId(state, "p1", "defuse")));
-    rejects(state, () => defuse(state, "p1", cardId(state, "p1", "skip")));
-    rejects(state, () => drawCard(state, "p1"));
-    const defused = defuse(state, "p1", cardId(state, "p1", "defuse"));
+    rejects(state, () => defuse(state, "p2", cardId(state, "p1", "defuse"), 0));
+    rejects(state, () => defuse(state, "p1", cardId(state, "p1", "skip"), 0));
+    rejects(state, () => drawCard(state, "p1", 0));
+    const defused = defuse(state, "p1", cardId(state, "p1", "defuse"), 0);
     expect(defused.public.phase).toBe("reinsert");
     expect(types(defused.public.discardPile)).toEqual(["defuse"]);
-    for (const position of [-1, 3, 0.5]) rejects(defused, () => reinsertBomb(defused, "p1", position));
-    rejects(defused, () => reinsertBomb(defused, "p2", 0));
+    for (const position of [-1, 3, 0.5]) rejects(defused, () => reinsertBomb(defused, "p1", position, 0));
+    rejects(defused, () => reinsertBomb(defused, "p2", 0, 0));
     for (const position of [0, 1, 2]) {
-      const next = reinsertBomb(defused, "p1", position);
+      const next = reinsertBomb(defused, "p1", position, 0);
       expect(types(next.secret.drawPile).indexOf("bomb")).toBe(position);
       expect(next.public.danger).toBeNull();
       expect(turn(next)).toEqual(["p2", 1]);
@@ -58,9 +60,9 @@ describe("drawing and bombs", () => {
   });
 
   it("lets a player decline to defuse; the others play on", () => {
-    const state = drawCard(rig("original", [["defuse"], [], []], ["bomb", "nope"]), "p1");
-    rejects(state, () => giveUp(state, "p2"));
-    const next = giveUp(state, "p1");
+    const state = drawCard(rig("original", [["defuse"], [], []], ["bomb", "nope"]), "p1", 0);
+    rejects(state, () => giveUp(state, "p2", 0));
+    const next = giveUp(state, "p1", 0);
     expect(next.public.phase).toBe("turn");
     expect(player(next, "p1").alive).toBe(false);
     expect(turn(next)).toEqual(["p2", 1]);
@@ -68,37 +70,38 @@ describe("drawing and bombs", () => {
 
   it("rejects actions out of turn or out of phase", () => {
     const state = rig("party-pack", [["skip", "nope", "defuse", "spark-rocket", "favor"], []], ["skip"]);
-    rejects(state, () => drawCard(state, "p2"));
-    rejects(state, () => playCard(state, "p2", cardId(state, "p1", "skip")));
-    rejects(state, () => playCard(state, "p1", "nope-such-card"));
-    for (const type of ["nope", "defuse", "spark-rocket"] as const) rejects(state, () => playCard(state, "p1", cardId(state, "p1", type)));
-    rejects(state, () => playCard(state, "p1", cardId(state, "p1", "skip"), { targetId: "p2" }));
-    rejects(state, () => playCard(state, "p1", cardId(state, "p1", "skip"), { as: "attack" }));
-    for (const targetId of [undefined, "p1", "p9", "p2"]) rejects(state, () => playCard(state, "p1", cardId(state, "p1", "favor"), { targetId }));
-    rejects(state, () => resolvePlay(state, random));
-    rejects(state, () => giveCard(state, "p2", "x"));
-    rejects(state, () => reorderTop(state, "p1", []));
-    rejects(state, () => placeHeld(state, "p1", "keep"));
-    rejects(state, () => placeCharms(state, "p1", "gold-charm"));
-    rejects(state, () => answerDuel(state, "p2", false));
-    rejects(state, () => giveUp(state, "p1"));
-    rejects(state, () => reinsertBomb(state, "p1", 0));
+    rejects(state, () => drawCard(state, "p2", 0));
+    rejects(state, () => playCard(state, "p2", cardId(state, "p1", "skip"), {}, 0));
+    rejects(state, () => playCard(state, "p1", "nope-such-card", {}, 0));
+    for (const type of ["nope", "defuse", "spark-rocket"] as const) rejects(state, () => playCard(state, "p1", cardId(state, "p1", type), {}, 0));
+    rejects(state, () => playCard(state, "p1", cardId(state, "p1", "skip"), { targetId: "p2" }, 0));
+    rejects(state, () => playCard(state, "p1", cardId(state, "p1", "skip"), { as: "attack" }, 0));
+    for (const targetId of ["p1", "p9", "p2"]) rejects(state, () => playCard(state, "p1", cardId(state, "p1", "favor"), { targetId }, 0));
+    rejects(state, () => playNope(state, "p1", cardId(state, "p1", "nope"), 0));
+    rejects(state, () => chooseTarget(state, "p1", { targetId: "p2" }, 0));
+    rejects(state, () => giveCard(state, "p2", "x", 0));
+    rejects(state, () => reorderTop(state, "p1", [], 0));
+    rejects(state, () => placeHeld(state, "p1", "keep", 0));
+    rejects(state, () => placeCharms(state, "p1", "gold-charm", 0));
+    rejects(state, () => answerDuel(state, "p2", false, 0));
+    rejects(state, () => giveUp(state, "p1", 0));
+    rejects(state, () => reinsertBomb(state, "p1", 0, 0));
   });
 
   it("cannot target an eliminated player", () => {
     for (const [profile, type] of [["party-pack", "targeted-attack"], ["party-pack", "favor"], ["good-vs-evil", "armageddon"]] as const) {
       const state = rig(profile, [[type], ["attack"], []], ["favor"]);
       player(state, "p2").alive = false;
-      rejects(state, () => playCard(state, "p1", cardId(state, "p1", type), { targetId: "p2" }));
+      rejects(state, () => playCard(state, "p1", cardId(state, "p1", type), { targetId: "p2" }, 0));
     }
   });
 
   it("separates playing a card from resolving it", () => {
     const state = rig("original", [["skip"], []], ["nope"]);
-    const played = playCard(state, "p1", cardId(state, "p1", "skip"));
+    const played = playCard(state, "p1", cardId(state, "p1", "skip"), {}, 0);
     expect(played.public).toMatchObject({ phase: "pending", pending: { actorId: "p1", type: "skip" } });
     expect(types(played.public.discardPile)).toEqual(["skip"]);
-    rejects(played, () => drawCard(played, "p1"));
+    rejects(played, () => drawCard(played, "p1", 0));
   });
 });
 
@@ -110,8 +113,8 @@ describe("attacks", () => {
     expect(turn(attacked)).toEqual(["p2", 2]);
     const once = play(attacked, "p2", "skip");
     expect(turn(once)).toEqual(["p2", 1]);
-    expect(turn(drawCard(once, "p2"))).toEqual(["p3", 1]);
-    expect(turn(drawCard(attacked, "p2"))).toEqual(["p2", 1]);
+    expect(turn(drawCard(once, "p2", 0))).toEqual(["p3", 1]);
+    expect(turn(drawCard(attacked, "p2", 0))).toEqual(["p2", 1]);
   });
 
   it("stacks remaining turns plus two, to the next or a chosen player", () => {
@@ -123,14 +126,14 @@ describe("attacks", () => {
 
   it("keeps the other owed turns after a defuse", () => {
     const state = rig("original", [["attack"], ["defuse"], []], ["bomb", "nope"]);
-    const danger = drawCard(play(state, "p1", "attack"), "p2");
-    const next = reinsertBomb(defuse(danger, "p2", cardId(danger, "p2", "defuse")), "p2", 1);
+    const danger = drawCard(play(state, "p1", "attack"), "p2", 0);
+    const next = reinsertBomb(defuse(danger, "p2", cardId(danger, "p2", "defuse"), 0), "p2", 1, 0);
     expect(turn(next)).toEqual(["p2", 1]);
     expect(next.public.attacked).toBe(true);
   });
 
   it("drops the owed turns of an eliminated player", () => {
-    const next = drawCard(play(rig("original", [["attack"], [], []], ["bomb", "nope"]), "p1", "attack"), "p2");
+    const next = drawCard(play(rig("original", [["attack"], [], []], ["bomb", "nope"]), "p1", "attack"), "p2", 0);
     expect(turn(next)).toEqual(["p3", 1]);
     expect(next.public.attacked).toBe(false);
   });
@@ -140,9 +143,9 @@ describe("action cards", () => {
   it("favor: the target chooses the card", () => {
     const state = play(rig("original", [["favor"], ["skip", "nope"]], ["shuffle"]), "p1", "favor", { targetId: "p2" });
     expect(state.public.phase).toBe("favor");
-    rejects(state, () => giveCard(state, "p1", cardId(state, "p2", "nope")));
-    rejects(state, () => giveCard(state, "p2", "x"));
-    const next = giveCard(state, "p2", cardId(state, "p2", "nope"));
+    rejects(state, () => giveCard(state, "p1", cardId(state, "p2", "nope"), 0));
+    rejects(state, () => giveCard(state, "p2", "x", 0));
+    const next = giveCard(state, "p2", cardId(state, "p2", "nope"), 0);
     expect(types(next.secret.hands.p1!)).toEqual(["nope"]);
     expect(types(next.secret.hands.p2!)).toEqual(["skip"]);
     expect(turn(next)).toEqual(["p1", 1]);
@@ -150,9 +153,9 @@ describe("action cards", () => {
 
   it("favor does nothing if the target's hand is empty by the time it resolves", () => {
     const state = rig("original", [["favor"], ["skip"]], ["shuffle"]);
-    const played = playCard(state, "p1", cardId(state, "p1", "favor"), { targetId: "p2" });
+    const played = playCard(state, "p1", cardId(state, "p1", "favor"), { targetId: "p2" }, 0);
     played.secret.hands.p2 = [];
-    const next = resolvePlay(played, random);
+    const next = close(played);
     expect(next.public).toMatchObject({ phase: "turn", pending: null });
     expect(turn(next)).toEqual(["p1", 1]);
   });
@@ -178,11 +181,11 @@ describe("action cards", () => {
   it("alter 3 reorders only the top three", () => {
     const state = play(rig("party-pack", [["alter-3"], []], ["skip", "nope", "favor", "attack"]), "p1", "alter-3");
     const [a, b, c] = state.secret.peek!.cards.map((card) => card.id) as [string, string, string];
-    rejects(state, () => reorderTop(state, "p2", [a, b, c]));
-    rejects(state, () => reorderTop(state, "p1", [a, b]));
-    rejects(state, () => reorderTop(state, "p1", [a, a, b]));
-    rejects(state, () => reorderTop(state, "p1", [a, b, state.secret.drawPile[3]!.id]));
-    const next = reorderTop(state, "p1", [c, a, b]);
+    rejects(state, () => reorderTop(state, "p2", [a, b, c], 0));
+    rejects(state, () => reorderTop(state, "p1", [a, b], 0));
+    rejects(state, () => reorderTop(state, "p1", [a, a, b], 0));
+    rejects(state, () => reorderTop(state, "p1", [a, b, state.secret.drawPile[3]!.id], 0));
+    const next = reorderTop(state, "p1", [c, a, b], 0);
     expect(types(next.secret.drawPile)).toEqual(["favor", "skip", "nope", "attack"]);
     expect(turn(next)).toEqual(["p1", 1]);
     expect(next.secret.peek!.playerId).toBe("p1");
@@ -201,18 +204,18 @@ describe("action cards", () => {
     const next = play(rig("good-vs-evil", [["reveal-3"], []], ["favor", "nope", "shuffle", "attack"]), "p1", "reveal-3");
     expect(types(next.public.revealed)).toEqual(["favor", "nope", "shuffle"]);
     expect(turn(next)).toEqual(["p1", 1]);
-    expect(drawCard(next, "p1").public.revealed).toEqual([]);
+    expect(drawCard(next, "p1", 0).public.revealed).toEqual([]);
   });
 
   it("raising heck: keep the bottom card or move it to the top", () => {
     const state = play(rig("good-vs-evil", [["raising-heck"], []], ["favor", "nope"]), "p1", "raising-heck");
     expect(state.public.phase).toBe("heck");
     expect(state.secret.held!.type).toBe("nope");
-    rejects(state, () => placeHeld(state, "p2", "keep"));
-    const kept = placeHeld(state, "p1", "keep");
+    rejects(state, () => placeHeld(state, "p2", "keep", 0));
+    const kept = placeHeld(state, "p1", "keep", 0);
     expect(types(kept.secret.hands.p1!)).toEqual(["nope"]);
     expect(turn(kept)).toEqual(["p2", 1]);
-    const moved = placeHeld(state, "p1", "top");
+    const moved = placeHeld(state, "p1", "top", 0);
     expect(types(moved.secret.drawPile)).toEqual(["nope", "favor"]);
     expect(turn(moved)).toEqual(["p2", 1]);
   });
@@ -220,7 +223,7 @@ describe("action cards", () => {
   it("raising heck on a bomb counts as drawing it", () => {
     const state = play(rig("good-vs-evil", [["raising-heck", "defuse"], []], ["favor", "bomb"]), "p1", "raising-heck");
     expect(state.public).toMatchObject({ phase: "defuse", danger: { playerId: "p1", source: "bomb" } });
-    const next = reinsertBomb(defuse(state, "p1", cardId(state, "p1", "defuse")), "p1", 0);
+    const next = reinsertBomb(defuse(state, "p1", cardId(state, "p1", "defuse"), 0), "p1", 0, 0);
     expect(types(next.secret.drawPile)).toEqual(["bomb", "favor"]);
     expect(turn(next)).toEqual(["p2", 1]);
   });
@@ -232,23 +235,23 @@ describe("armageddon", () => {
 
   function duel(state: GameState, keep: "gold-charm" | "burnt-charm", swap: boolean) {
     const placing = play(state, currentPlayerId(state), "armageddon", { targetId: "p2" });
-    return answerDuel(placeCharms(placing, currentPlayerId(state), keep), "p2", swap);
+    return answerDuel(placeCharms(placing, currentPlayerId(state), keep, 0), "p2", swap, 0);
   }
 
   it("keeps the charms hidden until the opponent answers", () => {
     const placing = play(table([], []), "p1", "armageddon", { targetId: "p2" });
     expect(placing.public).toMatchObject({ phase: "duel-place", playmat: [] });
-    rejects(placing, () => placeCharms(placing, "p2", "gold-charm"));
-    const swapping = placeCharms(placing, "p1", "burnt-charm");
+    rejects(placing, () => placeCharms(placing, "p2", "gold-charm", 0));
+    const swapping = placeCharms(placing, "p1", "burnt-charm", 0);
     expect(types(swapping.secret.duel)).toEqual(["burnt-charm", "gold-charm"]);
     expect(JSON.stringify(swapping.public)).not.toContain("charm");
-    rejects(swapping, () => answerDuel(swapping, "p1", true));
+    rejects(swapping, () => answerDuel(swapping, "p1", true, 0));
   });
 
   it("deals the charms in either order", () => {
     const state = table([], []);
-    const played = playCard(state, "p1", cardId(state, "p1", "armageddon"), { targetId: "p2" });
-    const orders = new Set(Array.from({ length: 10 }, (_, seed) => types(resolvePlay(played, seeded((seed + 1) * 1_000_003)).secret.duel).join()));
+    const played = playCard(state, "p1", cardId(state, "p1", "armageddon"), { targetId: "p2" }, 0);
+    const orders = new Set(Array.from({ length: 10 }, (_, seed) => types(advance(played, played.public.deadline!, seeded((seed + 1) * 1_000_003)).secret.duel).join()));
     expect([...orders].sort()).toEqual(["burnt-charm,gold-charm", "gold-charm,burnt-charm"]);
   });
 
@@ -278,7 +281,7 @@ describe("armageddon", () => {
       it(`keep ${keep}, swap ${swap}: ${loser} defuses and nothing goes back into the pile`, () => {
         const state = duel(table(["defuse"], ["defuse"]), keep, swap);
         expect(state.public).toMatchObject({ phase: "defuse", danger: { playerId: loser, source: "burnt-charm" } });
-        const next = defuse(state, loser, cardId(state, loser, "defuse"));
+        const next = defuse(state, loser, cardId(state, loser, "defuse"), 0);
         expect(next.public.drawPileCount).toBe(2);
         expect(currentPlayerId(next)).toBe("p2");
       });
@@ -289,15 +292,15 @@ describe("armageddon", () => {
     const state = rig("good-vs-evil", [["attack"], ["armageddon", "defuse"], ["defuse"]], ["favor", "nope"]);
     const attacked = play(state, "p1", "attack");
     const placing = play(attacked, "p2", "armageddon", { targetId: "p3" });
-    const danger = answerDuel(placeCharms(placing, "p2", "gold-charm"), "p3", false);
-    expect(turn(defuse(danger, "p3", cardId(danger, "p3", "defuse")))).toEqual(["p2", 1]);
-    expect(turn(giveUp(danger, "p3"))).toEqual(["p2", 1]);
+    const danger = answerDuel(placeCharms(placing, "p2", "gold-charm", 0), "p3", false, 0);
+    expect(turn(defuse(danger, "p3", cardId(danger, "p3", "defuse"), 0))).toEqual(["p2", 1]);
+    expect(turn(giveUp(danger, "p3", 0))).toEqual(["p2", 1]);
   });
 
   it("drops the owed turns when the attacked player dies in it", () => {
     const state = rig("good-vs-evil", [["attack"], ["armageddon"], []], ["favor", "nope"]);
     const placing = play(play(state, "p1", "attack"), "p2", "armageddon", { targetId: "p3" });
-    const next = answerDuel(placeCharms(placing, "p2", "burnt-charm"), "p3", false);
+    const next = answerDuel(placeCharms(placing, "p2", "burnt-charm", 0), "p3", false, 0);
     expect(turn(next)).toEqual(["p3", 1]);
     expect(next.public.attacked).toBe(false);
   });
@@ -309,7 +312,7 @@ describe("armageddon", () => {
 
   it("needs both charms on the playmat", () => {
     const state = table([], ["gold-charm"]);
-    rejects(state, () => playCard(state, "p1", cardId(state, "p1", "armageddon"), { targetId: "p2" }));
+    rejects(state, () => playCard(state, "p1", cardId(state, "p1", "armageddon"), { targetId: "p2" }, 0));
   });
 });
 
@@ -318,7 +321,7 @@ describe("gold charm", () => {
     expect(charmChoices("good-vs-evil").sort()).toEqual(["attack", "favor", "raising-heck", "reveal-3", "shuffle", "targeted-attack"]);
     const state = rig("good-vs-evil", [["gold-charm"], []], ["favor"]);
     for (const as of [undefined, "nope", "skip", "armageddon", "bomb", "defuse", "gold-charm", "spark-rocket"] as const) {
-      rejects(state, () => playCard(state, "p1", cardId(state, "p1", "gold-charm"), { as }));
+      rejects(state, () => playCard(state, "p1", cardId(state, "p1", "gold-charm"), { as }, 0));
     }
   });
 
@@ -331,16 +334,16 @@ describe("gold charm", () => {
   });
 
   it("works as a defuse", () => {
-    const state = drawCard(rig("good-vs-evil", [["gold-charm"], []], ["bomb", "favor"]), "p1");
-    const next = defuse(state, "p1", cardId(state, "p1", "gold-charm"));
+    const state = drawCard(rig("good-vs-evil", [["gold-charm"], []], ["bomb", "favor"]), "p1", 0);
+    const next = defuse(state, "p1", cardId(state, "p1", "gold-charm"), 0);
     expect(next.public.phase).toBe("reinsert");
     expect(types(next.public.playmat)).toContain("gold-charm");
     expect(next.public.discardPile).toEqual([]);
   });
 
   it("returns to the playmat when its holder is eliminated", () => {
-    const state = drawCard(rig("good-vs-evil", [["gold-charm", "favor"], [], []], ["bomb", "favor"]), "p1");
-    const next = giveUp(state, "p1");
+    const state = drawCard(rig("good-vs-evil", [["gold-charm", "favor"], [], []], ["bomb", "favor"]), "p1", 0);
+    const next = giveUp(state, "p1", 0);
     expect(types(next.public.playmat).sort()).toEqual(["burnt-charm", "gold-charm"]);
     expect(types(next.secret.removed)).toContain("favor");
   });

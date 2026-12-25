@@ -16,6 +16,35 @@ export const PROFILES: Record<ProfileId, { minPlayers: number; maxPlayers: numbe
 
 export class RuleError extends Error {}
 
+export const NOPE_SECONDS = [3, 5, 7] as const;
+
+export interface Settings {
+  nopeSeconds?: number;
+  turnSeconds?: number;
+}
+
+export function timers({ nopeSeconds = 5, turnSeconds = 30 }: Settings): { nopeMs: number; turnMs: number } {
+  if (!(NOPE_SECONDS as readonly number[]).includes(nopeSeconds)) throw new RuleError("Jendela Nope harus 3, 5, atau 7 detik.");
+  if (!Number.isInteger(turnSeconds) || turnSeconds < 10 || turnSeconds > 120) throw new RuleError("Waktu giliran harus 10-120 detik.");
+  return { nopeMs: nopeSeconds * 1000, turnMs: turnSeconds * 1000 };
+}
+
+export type Combo = "pair" | "triple" | "five";
+
+/**
+ * Which combo these titles make, if any. "Kembang Api Liar" stands for a cat card only; the gold charm for any
+ * title but Nope. In "five different", wild cards fill titles that are not used yet.
+ */
+export function comboOf(types: readonly CardType[]): Combo | null {
+  const real = types.filter((type) => type !== "gold-charm" && type !== "spark-wild");
+  const titles = new Set(real);
+  if (types.length === 5) return titles.size === real.length ? "five" : null;
+  if ((types.length !== 2 && types.length !== 3) || titles.size > 1) return null;
+  if (types.includes("spark-wild") && real.some((type) => !type.startsWith("spark-"))) return null;
+  if (types.includes("gold-charm") && real.includes("nope")) return null;
+  return types.length === 2 ? "pair" : "triple";
+}
+
 export function shuffle<T>(items: readonly T[], randomInt: RandomInt): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {

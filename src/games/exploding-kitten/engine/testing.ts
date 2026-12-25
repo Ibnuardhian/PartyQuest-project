@@ -31,7 +31,7 @@ export function allCards(state: GameState): Card[] {
 /** A game with seats "p1".."pN" (in that order) holding exactly the given cards. */
 export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[]): GameState {
   const ids = hands.map((_, index) => `p${index + 1}`);
-  const state = createGame(profile, ids, seeded());
+  const state = createGame(profile, ids, seeded(), 0);
   const unused = allCards(state);
   const take = (type: CardType) => {
     const index = unused.findIndex((card) => card.type === type);

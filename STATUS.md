@@ -6,7 +6,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
-Game baru `exploding-kitten` (branch `exploding-kitten`, belum di-commit): riset Fase 0, desain, dan tasklist di `src/games/exploding-kitten/docs/`. Rilis 1: Original, Party Pack, Good vs Evil. Fase 1 selesai (kartu dan engine, sudah direview; 830 Vitest, typecheck, lint lulus). Berikutnya Fase 2 (jendela Eits, kombo, timeout) setelah user setuju.
+Game baru `exploding-kitten` (branch `exploding-kitten`, belum di-commit): riset Fase 0, desain, dan tasklist di `src/games/exploding-kitten/docs/`. Rilis 1: Original, Party Pack, Good vs Evil. Fase 1 di-commit (39e2b8c). Fase 2 (jendela Nope, kombo, timeout) selesai, sudah direview dan diperbaiki (895 Vitest, typecheck, lint lulus), belum di-commit. Berikutnya Fase 3 (Online Room).
 
 Flip 7 (PR #47, sudah di-merge dan di-deploy): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%).
 
