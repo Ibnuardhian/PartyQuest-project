@@ -56,8 +56,8 @@ function card(
 const SPARK_TEXT = "Tidak punya efek sendiri. Kumpulkan kembarannya untuk membuat kombo.";
 
 export const CARDS: Record<CardType, CardDefinition> = {
-  bomb: card("Petasan", "Kamu gugur, kecuali memakai Defuse.", [4, 0, 9, 4], "triggered", { source: "draw", destination: "out" }),
-  defuse: card("Defuse", "Padamkan petasan, lalu selipkan lagi diam-diam ke tumpukan.", [6, 3, 7, 6], "triggered"),
+  bomb: card("Exploding Cat", "Kamu gugur, kecuali memakai Defuse.", [4, 0, 9, 4], "triggered", { source: "draw", destination: "out" }),
+  defuse: card("Defuse", "Jinakkan Exploding Cat, lalu selipkan lagi diam-diam ke tumpukan.", [6, 3, 7, 6], "triggered"),
   nope: card("Nope", "Batalkan aksi pemain lain. Bisa dibalas dengan Nope lagi.", [5, 4, 5, 5], "any"),
   attack: card("Attack (2x)", "Selesai tanpa menarik. Pemain berikutnya main dua giliran.", [4, 2, 3, 2], "turn"),
   "targeted-attack": card("Targeted Attack (2x)", "Selesai tanpa menarik. Pemain pilihanmu main dua giliran.", [0, 2, 3, 2], "turn", { needsTarget: true }),

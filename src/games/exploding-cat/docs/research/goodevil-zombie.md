@@ -10,7 +10,7 @@ Arti status: `VERIFIED` = sumber resmi dan total cocok. `PRELIMINARY` = dari sum
 
 ---
 
-## 1. Exploding Kittens: Good vs Evil
+## 1. Exploding Cat: Good vs Evil
 
 Pemain 2-5. Kotak berisi 53 kartu **ditambah** 1 Godcat, 1 Devilcat, dan 1 playmat (S1 hlm. 1). Jadi ada 55 kartu fisik.
 
@@ -18,7 +18,7 @@ Pemain 2-5. Kotak berisi 53 kartu **ditambah** 1 Godcat, 1 Devilcat, dan 1 playm
 
 | Kartu | Jml | Paw (2p / tanpa) | Fungsi | Waktu | Nope |
 |---|---|---|---|---|---|
-| Exploding Kitten | 4 | tidak ada | Harus segera diperlihatkan. Tanpa Defuse, pemain mati. | Reaksi (saat diambil) | Tidak |
+| Exploding Cat | 4 | tidak ada | Harus segera diperlihatkan. Tanpa Defuse, pemain mati. | Reaksi (saat diambil) | Tidak |
 | Defuse | 6 | tidak ada | Menyelamatkan dari ledakan. Defuse dibuang, lalu Kitten dimasukkan diam-diam ke posisi bebas di Draw Pile tanpa melihat atau mengubah urutan kartu lain. | Reaksi | Tidak |
 | Armageddon | 3 | tidak ada | Memulai adu Godcat lawan Devilcat (lihat 1.3). Mengakhiri giliran tanpa mengambil kartu. | Giliran | Ya, hanya sebelum kedua kartu diangkat dari playmat |
 | Attack (2x) | 2 | tidak ada | Akhiri giliran tanpa mengambil; pemain berikutnya menjalani 2 giliran. | Giliran | Ya |
@@ -42,12 +42,12 @@ Catatan: Good vs Evil **tidak** memuat Skip maupun See the Future. Jumlah 16 Cat
 ### 1.2 Setup
 
 1. Godcat dan Devilcat diletakkan terbuka di playmat.
-2. Sisihkan 4 Exploding Kitten dan 6 Defuse. Tiap pemain menerima 1 Defuse.
+2. Sisihkan 4 Exploding Cat dan 6 Defuse. Tiap pemain menerima 1 Defuse.
 3. Dari sisa Defuse, 2 diacak kembali ke dek dan selebihnya dikeluarkan. Pada 5 pemain hanya tersisa 1, jadi hanya 1 yang kembali.
 4. Bagikan 7 kartu lagi per pemain (tangan awal 8).
-5. Masukkan Exploding Kitten sebanyak jumlah pemain dikurangi 1, acak, tentukan pemain pertama.
+5. Masukkan Exploding Cat sebanyak jumlah pemain dikurangi 1, acak, tentukan pemain pertama.
 
-| Pemain | Exploding Kitten di dek | Defuse dibagikan | Defuse masuk dek | Defuse dikeluarkan |
+| Pemain | Exploding Cat di dek | Defuse dibagikan | Defuse masuk dek | Defuse dikeluarkan |
 |---|---|---|---|---|
 | 2 | 1 | 2 | 2 | 2 |
 | 3 | 2 | 3 | 2 | 1 |
@@ -110,7 +110,7 @@ Pemain 2-5, 61 kartu (S4 hlm. 1).
 
 | Kartu | Jml | Paw / tanpa | Fungsi | Waktu | Nope |
 |---|---|---|---|---|---|
-| Exploding Kitten | 4 | di luar pembagian paw | Harus diperlihatkan; tanpa Zombie Kitten pemain menjadi Dead. | Reaksi | Tidak |
+| Exploding Cat | 4 | di luar pembagian paw | Harus diperlihatkan; tanpa Zombie Kitten pemain menjadi Dead. | Reaksi | Tidak |
 | Zombie Kitten | 5 | 2 / 3 | Pengganti Defuse, boleh tidak dipakai. Wajib menghidupkan 1 pemain Dead bila ada. Semua Kitten terkait dimasukkan diam-diam ke Draw Pile. Giliran selesai. | Reaksi | Tidak |
 | Attack (2x) | 2 | 2 / 0 | Akhiri giliran; pemain berikutnya menjalani 2 giliran. | Giliran | Ya |
 | Attack of the Dead | 3 | 0 / 3 | Akhiri giliran; pemain berikutnya menjalani 3 giliran per pemain Dead. Tidak bisa dimainkan bila tidak ada Dead. | Giliran | Ya |
@@ -135,13 +135,13 @@ Tanpa paw: 3+0+3+3+2+1+2+1+2+2+1+2+2+1+8 = **33**.
 
 ### 2.2 Setup
 
-1. Sisihkan 4 Exploding Kitten.
+1. Sisihkan 4 Exploding Cat.
 2. Pilih dek menurut jumlah pemain (tabel di bawah).
 3. Tiap pemain menerima 1 Zombie Kitten. Pada 4 pemain, 1 sisanya diacak ke dek.
 4. Bagikan 7 kartu lagi per pemain (tangan awal 8).
-5. Masukkan Exploding Kitten sebanyak pemain dikurangi 1, acak, tentukan pemain pertama.
+5. Masukkan Exploding Cat sebanyak pemain dikurangi 1, acak, tentukan pemain pertama.
 
-| Pemain | Kartu dipakai (di luar Exploding Kitten) | Exploding Kitten | Zombie Kitten dibagi / sisa ke dek |
+| Pemain | Kartu dipakai (di luar Exploding Cat) | Exploding Cat | Zombie Kitten dibagi / sisa ke dek |
 |---|---|---|---|
 | 2 | hanya paw (24) | 1 | 2 / 0 |
 | 3 | hanya tanpa paw (33) | 2 | 3 / 0 |
@@ -152,7 +152,7 @@ Rulebook 2025 (S4) menyebut ada aturan tambahan "enhanced 2 pemain" di situs web
 
 ### 2.3 Dead, hidup kembali, dan kasus tepi
 
-- Dead bila mengambil Exploding Kitten dan tidak memainkan Zombie Kitten (boleh sengaja). Kitten pembunuh diletakkan terbuka di depannya; kartu di tangan **tetap disimpan**. Tidak ada batas berapa kali mati.
+- Dead bila mengambil Exploding Cat dan tidak memainkan Zombie Kitten (boleh sengaja). Kitten pembunuh diletakkan terbuka di depannya; kartu di tangan **tetap disimpan**. Tidak ada batas berapa kali mati.
 - Pemain Dead tidak punya giliran, tetapi boleh memainkan Nope dan kartu NOW.
 - Kartu pemain Dead tidak bisa diambil kecuali kartunya secara khusus mengizinkan (Favor dan combo tidak boleh).
 - Saat menghidupkan: Kitten yang baru diambil dan Kitten di depan pemain yang dihidupkan dimasukkan **terpisah**, masing-masing ke posisi rahasia. Yang hidup kembali bermain normal dengan kartunya.
@@ -182,7 +182,7 @@ Rulebook 2025 (S4) menyebut ada aturan tambahan "enhanced 2 pemain" di situs web
 
 ## 3. Menggabungkan kedua produk
 
-Tidak ditemukan lembar resmi khusus "Good vs Evil + Zombie Kittens". Yang ada: aturan **Zombie Apocalypse** (Zombie Kittens + "versi Exploding Kittens apa pun", 2-9 pemain, S6) dan lembar integrasi Good vs Evil (S7). Penerapan keduanya pada pasangan ini berstatus **PRELIMINARY**.
+Tidak ditemukan lembar resmi khusus "Good vs Evil + Zombie Kittens". Yang ada: aturan **Zombie Apocalypse** (Zombie Kittens + "versi Exploding Cat apa pun", 2-9 pemain, S6) dan lembar integrasi Good vs Evil (S7). Penerapan keduanya pada pasangan ini berstatus **PRELIMINARY**.
 
 ### 3.1 Setup (S6)
 
@@ -200,9 +200,9 @@ Tidak ditemukan lembar resmi khusus "Good vs Evil + Zombie Kittens". Yang ada: a
 | 9 | 5 | 4 |
 
 2. Sisa Zombie Kitten dan Defuse dikeluarkan.
-3. Sisihkan Exploding Kitten dari kedua dek; keluarkan **semua** Cat Card dari dek non-Zombie.
+3. Sisihkan Exploding Cat dari kedua dek; keluarkan **semua** Cat Card dari dek non-Zombie.
 4. Gabungkan dek, bagikan 7 kartu (total 8).
-5. Pangkas acak Draw Pile ke ukuran berikut, lalu masukkan Exploding Kitten sebanyak pemain dikurangi 1.
+5. Pangkas acak Draw Pile ke ukuran berikut, lalu masukkan Exploding Cat sebanyak pemain dikurangi 1.
 
 | Pemain | Kartu Draw Pile |
 |---|---|
@@ -212,7 +212,7 @@ Tidak ditemukan lembar resmi khusus "Good vs Evil + Zombie Kittens". Yang ada: a
 | 5 | 30 |
 | 6-9 | 35 |
 
-Tabel ini tidak menyebut apakah Exploding Kitten termasuk dalam angka tersebut; urutan langkahnya menunjukkan ditambahkan sesudah pemangkasan (kesimpulan).
+Tabel ini tidak menyebut apakah Exploding Cat termasuk dalam angka tersebut; urutan langkahnya menunjukkan ditambahkan sesudah pemangkasan (kesimpulan).
 
 ### 3.2 Interaksi
 
@@ -225,7 +225,7 @@ Tabel ini tidak menyebut apakah Exploding Kitten termasuk dalam angka tersebut; 
 
 - Godcat sebagai Zombie Kitten (secara harfiah diizinkan oleh "kartu apa pun"), termasuk kewajiban menghidupkan.
 - Zombie Kitten terhadap Devilcat: apakah tetap menghidupkan pemain Dead, dan Kitten mana yang dimasukkan.
-- Mati karena Devilcat: tidak ada Exploding Kitten di depan pemain, sehingga prosedur kebangkitannya tidak jelas.
+- Mati karena Devilcat: tidak ada Exploding Cat di depan pemain, sehingga prosedur kebangkitannya tidak jelas.
 - Grave Robber terhadap pemain Dead yang memegang Godcat (bertabrakan dengan larangan Godcat masuk Draw Pile).
 - Godcat dipegang pemain Dead: Armageddon terkunci sampai ia hidup dan memakainya.
 - Apakah pemain Dead bisa dipilih sebagai lawan Armageddon.

@@ -542,7 +542,7 @@ export function giveUp(state: GameState, playerId: string, now: number): GameSta
 
 function insert(next: GameState, position: number) {
   const danger = next.public.danger!;
-  if (danger.source !== "bomb") fail("Tidak ada petasan untuk diselipkan.");
+  if (danger.source !== "bomb") fail("Tidak ada Exploding Cat untuk diselipkan.");
   setDrawPile(next, next.secret.drawPile.toSpliced(position, 0, danger.bomb));
   endTurn(next);
 }
@@ -550,7 +550,7 @@ function insert(next: GameState, position: number) {
 /** Puts the defused bomb back into gap `position`: 0 is the top, `drawPileCount` the bottom. */
 export function reinsertBomb(state: GameState, playerId: string, position: number, now: number): GameState {
   requirePhase(state, "reinsert");
-  if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang menyelipkan petasan.");
+  if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang menyelipkan Exploding Cat.");
   if (!Number.isInteger(position) || position < 0 || position > state.secret.drawPile.length) fail("Posisi tidak sah.");
   return update(state, now, (next) => insert(next, position));
 }

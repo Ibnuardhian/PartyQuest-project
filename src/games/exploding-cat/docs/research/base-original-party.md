@@ -1,4 +1,4 @@
-# Riset: Exploding Kittens Original Edition dan Party Pack Edition
+# Riset: Exploding Cat Original Edition dan Party Pack Edition
 
 Tanggal riset: 2026-12-25. Aturan di bawah adalah parafrase, bukan kutipan rulebook.
 
@@ -19,7 +19,7 @@ Kolom "Waktu": "Giliran sendiri" = dimainkan pada fase play sebelum menarik kart
 
 | Kartu | Jumlah | Fungsi | Waktu | Nope? |
 |---|---|---|---|---|
-| Exploding Kitten | 4 | Penarik harus langsung memperlihatkannya; tanpa Defuse ia tersingkir | Reaksi (terpicu saat ditarik) | Tidak |
+| Exploding Cat | 4 | Penarik harus langsung memperlihatkannya; tanpa Defuse ia tersingkir | Reaksi (terpicu saat ditarik) | Tidak |
 | Defuse | 6 | Menyelamatkan dari Kitten; Kitten diselipkan kembali secara rahasia di posisi bebas pada Draw Pile | Reaksi (setelah menarik Kitten) | Tidak |
 | Attack (2x) | 4 | Mengakhiri giliran tanpa menarik; pemain berikutnya wajib menjalani 2 giliran | Giliran sendiri | Ya |
 | Favor | 4 | Memaksa pemain lain memberi 1 kartu; si pemberi yang memilih kartunya | Giliran sendiri | Ya |
@@ -39,7 +39,7 @@ Catatan nama kucing: Field Guide resmi menampilkan 5 ikon kucing dengan keterang
 
 ### A.2 Setup
 
-1. Keluarkan 4 Exploding Kitten dan 6 Defuse.
+1. Keluarkan 4 Exploding Cat dan 6 Defuse.
 2. Beri tiap pemain 1 Defuse.
 3. Kembalikan sebagian sisa Defuse ke deck (tabel di bawah), buang sisanya dari permainan.
 4. Kocok, bagikan 7 kartu per pemain (total tangan 8 dengan Defuse).
@@ -92,7 +92,7 @@ Varian cepat (disarankan resmi untuk 2-3 pemain): sebelum Kitten dimasukkan, bua
 
 | Kartu | Paw | Polos | Total | Fungsi | Waktu | Nope? |
 |---|---|---|---|---|---|---|
-| Exploding Kitten | 0 | 9 | 9 | Sama seperti Original | Reaksi (terpicu) | Tidak |
+| Exploding Cat | 0 | 9 | 9 | Sama seperti Original | Reaksi (terpicu) | Tidak |
 | Defuse | 3 | 7 | 10 | Sama seperti Original | Reaksi | Tidak |
 | Attack (2x) | 2 | 3 | 5 | Akhiri giliran; pemain berikutnya menjalani 2 giliran | Giliran sendiri | Ya |
 | Targeted Attack (2x) | 2 | 3 | 5 | Seperti Attack, tetapi korban dipilih bebas; urutan berlanjut dari korban | Giliran sendiri | Ya |
@@ -116,7 +116,7 @@ Penjumlahan:
 - Polos: 9 + 7 + 3 + 3 + 6 + 3 + 4 + 4 + 4 + 4 + 5 + 20 (kucing) + 4 = **76** (67 tanpa Kitten).
 - Total: 44 + 76 = **120**, cocok dengan isi kotak di PDF resmi.
 
-Catatan: Field Guide hanya menulis "9" untuk Exploding Kitten tanpa rincian paw. Bagian setup menyatakan Kitten yang dipakai pada game 2-3 pemain adalah satu-satunya kartu tanpa paw di deck, sehingga Kitten dihitung polos. Nama kucing sama seperti di A.1 (status sama).
+Catatan: Field Guide hanya menulis "9" untuk Exploding Cat tanpa rincian paw. Bagian setup menyatakan Kitten yang dipakai pada game 2-3 pemain adalah satu-satunya kartu tanpa paw di deck, sehingga Kitten dihitung polos. Nama kucing sama seperti di A.1 (status sama).
 
 ### B.2 Setup
 
@@ -169,7 +169,7 @@ Sama dengan A.3 dan A.4: play atau pass lalu tarik, pemain terakhir menang, pair
 Dinyatakan di PDF resmi:
 
 - Nope boleh dimainkan siapa pun sebelum aksi mulai dijalankan. Kartu yang dibatalkan tetap hangus di Discard Pile. Rantai Nope bisa berlanjut tanpa batas. Combo bisa di-Nope.
-- Nope tidak bisa membatalkan Exploding Kitten atau Defuse.
+- Nope tidak bisa membatalkan Exploding Cat atau Defuse.
 - Memakai Defuse mengakhiri giliran. Kitten dikembalikan tanpa melihat atau mengubah urutan kartu lain; posisi paling atas diperbolehkan.
 - Korban Attack yang memainkan Attack memindahkan giliran ke korban berikutnya: sisa giliran (termasuk yang sedang berjalan) ditambah 2. Contoh: belum menyelesaikan satu pun dari 2 giliran, korban berikutnya dapat 4; sudah menyelesaikan 1, dapat 3.
 - Di Party Pack, penumpukan yang sama berlaku untuk Attack dan Targeted Attack dalam kombinasi apa pun.
@@ -192,15 +192,15 @@ Tidak dijelaskan di PDF (UNVERIFIED; perlu keputusan desain untuk versi digital)
 
 Resmi:
 
-1. Original Edition, rules dan Field Guide: https://cdn.shopify.com/s/files/1/0345/9180/1483/files/ekoe-instructions-english.pdf?v=1743802429 (ditautkan dari https://www.explodingkittens.com/pages/rules-kittens). Hal. 1: How It Works, Setup 1-6, Faster Game Variant, Taking Your Turn, Ending the Game, Three More Things. Hal. 2: Field Guide (jumlah per kartu), Special Combos, Example Turn.
-2. Party Pack, rules dan Field Guide: https://cdn.shopify.com/s/files/1/0345/9180/1483/files/ekpp-instructions-english.pdf?v=1743819467 (ditautkan dari https://www.explodingkittens.com/pages/rules-kittens-party). Hal. 1: Setup 1-8 termasuk pool paw print. Hal. 2: Field Guide, Special Combos.
+1. Original Edition, rules dan Field Guide: https://cdn.shopify.com/s/files/1/0345/9180/1483/files/ekoe-instructions-english.pdf?v=1743802429 (ditautkan dari [Exploding Cat: rules-kittens (situs resmi)](https://www.explodingkittens.com/pages/rules-kittens)). Hal. 1: How It Works, Setup 1-6, Faster Game Variant, Taking Your Turn, Ending the Game, Three More Things. Hal. 2: Field Guide (jumlah per kartu), Special Combos, Example Turn.
+2. Party Pack, rules dan Field Guide: https://cdn.shopify.com/s/files/1/0345/9180/1483/files/ekpp-instructions-english.pdf?v=1743819467 (ditautkan dari [Exploding Cat: rules-kittens-party (situs resmi)](https://www.explodingkittens.com/pages/rules-kittens-party)). Hal. 1: Setup 1-8 termasuk pool paw print. Hal. 2: Field Guide, Special Combos.
 
 Pihak ketiga (hanya pembanding):
 
-3. https://explodi.ng/decks/exploding-kittens-original-edition: situs penggemar, nama 5 kucing dan jumlah Original (cocok dengan resmi).
-4. https://cdn.1j1ju.com/medias/e7/ec/08-exploding-kittens-rules.pdf: salinan cetakan 2017, memuat combo 5 berbeda.
+3. [Exploding Cat: exploding-cat-original-edition (explodi.ng)](https://explodi.ng/decks/exploding-kittens-original-edition): situs penggemar, nama 5 kucing dan jumlah Original (cocok dengan resmi).
+4. [Exploding Cat: 08-exploding-cat-rules.pdf (cdn.1j1ju.com)](https://cdn.1j1ju.com/medias/e7/ec/08-exploding-kittens-rules.pdf): salinan cetakan 2017, memuat combo 5 berbeda.
 5. https://officialgamerules.org/wp-content/uploads/2025/02/EK-Party-Pack-Rulesbook.pdf: salinan cetakan 2018, 122 kartu, combo 5 berbeda.
-6. https://hobby.am/wp-content/uploads/2024/05/exploding-kittens-pravila.pdf: salinan cetakan LONS-202310-73, 120 kartu.
-7. https://dumekj556jp75.cloudfront.net/exploding-kittens/English.pdf: salinan cetakan 2022.
+6. [Exploding Cat: exploding-cat-pravila.pdf (hobby.am)](https://hobby.am/wp-content/uploads/2024/05/exploding-kittens-pravila.pdf): salinan cetakan LONS-202310-73, 120 kartu.
+7. [Exploding Cat: English.pdf (dumekj556jp75.cloudfront.net)](https://dumekj556jp75.cloudfront.net/exploding-kittens/English.pdf): salinan cetakan 2022.
 
 Tidak bisa diakses: halaman produk explodingkittens.com (HTTP 429) dan ek.explodingkittens.com (HTTP 526). Field guide terpisah di luar PDF di atas tidak dicari lebih lanjut.

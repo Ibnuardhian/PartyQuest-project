@@ -55,7 +55,7 @@ export function trackRecord(pub: Pick<NineLivesPublicState, "players" | "stats">
   const lines: TrackLine[] = [];
   if (stats.busts === 0) lines.push({ title: "Kucing Sakti", text: "Tidak pernah meledak", kind: "top" });
   else if (stats.busts >= 2 && stats.busts === most((item) => item.busts)) lines.push({ title: "Raja Petasan", text: `Meledak ${stats.busts}x, paling sering`, kind: "bust" });
-  else lines.push({ title: "Sumbu Pendek", text: `Meledak ${stats.busts}x`, kind: "bust" });
+  else lines.push({ title: "Exploding Cat", text: `Meledak ${stats.busts}x`, kind: "bust" });
   if (stats.bestBustStreak >= 2) lines.push({ title: "Langganan Meledak", text: `Meledak ${stats.bestBustStreak}x berturut-turut`, kind: "bust" });
   if (stats.biggestGain > 0) {
     const top = stats.biggestGain === most((item) => item.biggestGain);
@@ -69,7 +69,7 @@ export function trackRecord(pub: Pick<NineLivesPublicState, "players" | "stats">
 }
 
 /** Most telling first: category leaders, then the bust streak and a clean game, then the ordinary lines. */
-const BADGE_ORDER = ["Perampok", "Raja Copet", "Raja Petasan", "Langganan Meledak", "Kucing Sakti", "Pemburu Pot", "Tangan Panjang", "Sumbu Pendek"];
+const BADGE_ORDER = ["Perampok", "Raja Copet", "Raja Petasan", "Langganan Meledak", "Kucing Sakti", "Pemburu Pot", "Tangan Panjang", "Exploding Cat"];
 
 /** The one badge a player gets: their most telling track-record line. */
 export function trackBadge(pub: Pick<NineLivesPublicState, "players" | "stats">, playerId: string): TrackLine | null {

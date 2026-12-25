@@ -1,4 +1,4 @@
-# exploding-kitten: tasklist per fase
+# exploding-cat: tasklist per fase
 
 Game kartu baru PartyQuest, HP saja (tanpa TV di rilis pertama). Sumber kebutuhan: PRD v1.2. Sumber aturan: [RESEARCH_REPORT.md](RESEARCH_REPORT.md). Nama dan tampilan publik buatan sendiri: [DESIGN.md](DESIGN.md).
 
@@ -10,8 +10,8 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 
 | Kartu acuan | Nama tampil | Fungsi | O | PP | Im | St | Ba | Zo | GE | RfD |
 |---|---|---|--:|--:|--:|--:|--:|--:|--:|--:|
-| Exploding Kitten | Petasan | Gugur kecuali diselamatkan | 4 | 9 | - | 1 | - | 4 | 4 | 6 |
-| Defuse | Defuse | Selamat; petasan diselipkan lagi secara rahasia; giliran selesai | 6 | 10 | - | - | - | - | 6 | 8 |
+| Exploding Cat | Exploding Cat | Gugur kecuali diselamatkan | 4 | 9 | - | 1 | - | 4 | 4 | 6 |
+| Defuse | Defuse | Selamat; Exploding Cat diselipkan lagi secara rahasia; giliran selesai | 6 | 10 | - | - | - | - | 6 | 8 |
 | Nope | Nope | Batalkan aksi; bisa dibalas Nope | 5 | 9 | - | - | - | 5 | 5 | 8 |
 | Attack (2x) | Attack (2x) | Akhiri giliran; pemain berikutnya 2 giliran (menumpuk: sisa + 2) | 4 | 5 | - | - | - | 2 | 2 | 6 |
 | Skip | Skip | Akhiri satu giliran tanpa tarik | 4 | 10 | - | - | - | 3 | - | 5 |
@@ -25,13 +25,13 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 | Feral Cat | Kembang Api Liar | Pengganti kartu kembang api saja dalam kombo | - | 6 | 4 | - | - | - | 4 | 6 |
 | Imploding Kitten | belum diberi nama (rilis 2) | Tarikan kedua gugur, tidak bisa diselamatkan | - | - | 1 | - | - | - | - | 4 |
 | Reverse | Reverse | Balik arah dan akhiri giliran | - | - | 4 | - | - | - | - | 5 |
-| Streaking Kitten | belum diberi nama (rilis 2) | Boleh menyimpan 1 petasan di tangan | - | - | - | 1 | - | - | - | 1 |
+| Streaking Kitten | belum diberi nama (rilis 2) | Boleh menyimpan 1 Exploding Cat di tangan | - | - | - | 1 | - | - | - | 1 |
 | Super Skip | Super Skip | Akhiri semua giliran terutang | - | - | - | 1 | 1 | 2 | - | 2 |
 | See the Future (5x) | See the Future (5x) | Lihat 5 kartu teratas | - | - | - | 1 | - | - | - | 3 |
 | Alter the Future (5x) | Alter the Future (5x) | Susun ulang 5 kartu teratas | - | - | - | 1 | - | - | - | - |
 | Swap Top and Bottom | Swap Top and Bottom | Tukar kartu teratas dan terbawah | - | - | - | 3 | - | - | - | 3 |
 | Garbage Collection | Garbage Collection | Tiap pemain memasukkan 1 kartu, lalu kocok | - | - | - | 1 | - | - | - | 2 |
-| Catomic Bomb | Atomic Bomb | Semua petasan dipindah ke atas tumpukan | - | - | - | 1 | - | - | - | 1 |
+| Catomic Bomb | Atomic Bomb | Semua Exploding Cat dipindah ke atas tumpukan | - | - | - | 1 | - | - | - | 1 |
 | Mark | Mark | 1 kartu target terlihat pemain lain | - | - | - | 3 | - | - | - | 4 |
 | Curse of the Cat Butt | Curse | Target bermain tanpa melihat tangannya | - | - | - | 2 | - | - | - | - |
 | Barking Kitten | belum diberi nama (rilis 3) | Pasangannya memaksa pemegang lain Defuse atau gugur | - | - | - | - | 2 | - | - | 2 |
@@ -48,7 +48,7 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 | Clone | Clone | Menyalin kartu teratas tumpukan buang | - | - | - | - | - | 3 | - | - |
 | Grave Robber | Grave Robber | Tiap pemain gugur memasukkan 1 kartu pilihannya ke tumpukan tarik, lalu kocok | - | - | - | - | - | 1 | - | - |
 | Dig Deeper | Dig Deeper | Tolak kartu teratas, wajib ambil berikutnya | - | - | - | - | - | 4 | - | - |
-| Clairvoyance (NOW) | Clairvoyance (NOW) | Lihat tempat petasan diselipkan | - | - | - | - | - | 2 | - | - |
+| Clairvoyance (NOW) | Clairvoyance (NOW) | Lihat tempat Exploding Cat diselipkan | - | - | - | - | - | 2 | - | - |
 | Armageddon | Armageddon | Duel Godcat lawan Devilcat | - | - | - | - | - | - | 3 | - |
 | Raising Heck | Raising Heck | Ambil kartu terbawah, simpan atau taruh di atas | - | - | - | - | - | - | 2 | - |
 | Reveal the Future (3x) | Reveal the Future (3x) | 3 kartu teratas diperlihatkan ke semua | - | - | - | - | - | - | 3 | - |
@@ -79,7 +79,7 @@ Fase 1-6 di bawah adalah untuk Rilis 1: Original 2-5, Party Pack 2-10, dan Good 
 
 - [x] 2.1 Jendela "Nope" dengan deadline server, berantai, hanya untuk kartu yang boleh. Bukti: tes rantai dan deadline.
 - [x] 2.2 Kombo kembar 2, kembar 3, dan 5 judul berbeda (ambil 1 kartu dari tumpukan buang) di semua profil. Bukti: tes valid dan tidak valid.
-- [x] 2.3 Timeout per state: giliran habis = tarik biasa, reaksi = lewat, pilih target = batal dan kartu kembali, pilihan wajib = acak yang sah, susun = urutan tetap, petasan saat memegang Defuse mengikuti K8 (bukan "lewat"). Tidak pernah membuang kartu dari tangan. Bukti: tes per state.
+- [x] 2.3 Timeout per state: giliran habis = tarik biasa, reaksi = lewat, pilih target = batal dan kartu kembali, pilihan wajib = acak yang sah, susun = urutan tetap, Exploding Cat saat memegang Defuse mengikuti K8 (bukan "lewat"). Tidak pernah membuang kartu dari tangan. Bukti: tes per state.
 
 ## Fase 3: Online Room
 

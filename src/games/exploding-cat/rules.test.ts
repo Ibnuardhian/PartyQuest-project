@@ -31,7 +31,7 @@ describe("registry", () => {
 
   it("keeps the reference names on action cards and its own on the rest", () => {
     expect(CARD_TYPES.map((type) => CARDS[type].name)).toEqual([
-      "Petasan", "Defuse", "Nope", "Attack (2x)", "Targeted Attack (2x)", "Skip", "Favor", "Shuffle", "See the Future (3x)",
+      "Exploding Cat", "Defuse", "Nope", "Attack (2x)", "Targeted Attack (2x)", "Skip", "Favor", "Shuffle", "See the Future (3x)",
       "Alter the Future (3x)", "Draw from the Bottom", "Kembang Api Roket", "Kembang Api Cakram", "Kembang Api Air Mancur",
       "Kembang Api Obor", "Kembang Api Mekar", "Kembang Api Liar", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
       "Jimat Emas", "Jimat Gosong",

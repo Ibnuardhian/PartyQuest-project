@@ -1,4 +1,4 @@
-# Exploding Kittens: Recipes for Disaster: inventaris dan resep
+# Exploding Cat: Recipes for Disaster: inventaris dan resep
 
 Riset 2026-12-25. Semua aturan ditulis ulang dengan kata sendiri. Angka diambil dari sumber resmi (daftar di bagian akhir); tidak ada angka hasil tebakan.
 
@@ -35,11 +35,11 @@ Arti status: VERIFIED = sumber resmi, tidak melebihi isi kotak, dan (untuk resep
 
 | Kartu | Jumlah | Fungsi |
 |---|---|---|
-| Exploding Kitten | 6 | Pemain yang menariknya harus membuka kartu dan tersingkir, kecuali memakai Defuse. |
-| Defuse | 8 | Menyelamatkan dari Exploding Kitten; Kitten lalu diselipkan diam-diam di posisi bebas dalam Draw Pile dan giliran selesai. |
+| Exploding Cat | 6 | Pemain yang menariknya harus membuka kartu dan tersingkir, kecuali memakai Defuse. |
+| Defuse | 8 | Menyelamatkan dari Exploding Cat; Kitten lalu diselipkan diam-diam di posisi bebas dalam Draw Pile dan giliran selesai. |
 | Imploding Kitten | 4 | Tarikan pertama (tertutup): dikembalikan terbuka di posisi bebas. Tarikan saat terbuka: mati; tidak bisa di-Defuse atau di-Nope. |
 | Barking Kitten | 2 | Pemegang pasangannya harus Defuse atau meledak. Jika belum ada yang memegang, kartu diletakkan di depan dan pemainnya jadi target saat pasangan dimainkan. Memegang dua: pilih target. Tidak bisa di-Nope; target yang Defuse tidak menyisipkan kartu kembali. |
-| Streaking Kitten | 1 | Selama di tangan, boleh menyimpan 1 Exploding Kitten (bukan Imploding) secara rahasia; jika Streaking keluar dari tangan atau Kitten itu pindah/terbuang, ledakan berlaku. |
+| Streaking Kitten | 1 | Selama di tangan, boleh menyimpan 1 Exploding Cat (bukan Imploding) secara rahasia; jika Streaking keluar dari tangan atau Kitten itu pindah/terbuang, ledakan berlaku. |
 | See the Future (3x) | 6 | Lihat 3 kartu teratas tanpa mengubah urutan. (Di resep selain Power Play.) |
 | See the Future (5x) | 3 | Lihat 5 kartu teratas tanpa mengubah urutan. (Dipakai Power Play.) |
 | Alter the Future (3x) | 3 | Lihat dan susun ulang 3 kartu teratas. |
@@ -61,8 +61,8 @@ Arti status: VERIFIED = sumber resmi, tidak melebihi isi kotak, dan (untuk resep
 | Skip | 5 | Akhiri satu giliran tanpa menarik. |
 | Super Skip | 2 | Akhiri semua giliran yang masih tersisa tanpa menarik. |
 | Reverse | 5 | Balik arah main dan akhiri giliran tanpa menarik; dengan 2 pemain berlaku seperti Skip. |
-| I'll Take That | 4 | Diletakkan di depan lawan: tarikan berikutnya diserahkan kepada Anda (jika Exploding Kitten, Anda harus Defuse). Maksimal satu per pemain. |
-| Catomic Bomb | 1 | Kumpulkan semua Exploding Kitten dari Draw Pile, acak sisanya, taruh Kitten di atas; giliran selesai. Imploding Kitten tidak ikut. |
+| I'll Take That | 4 | Diletakkan di depan lawan: tarikan berikutnya diserahkan kepada Anda (jika Exploding Cat, Anda harus Defuse). Maksimal satu per pemain. |
+| Catomic Bomb | 1 | Kumpulkan semua Exploding Cat dari Draw Pile, acak sisanya, taruh Kitten di atas; giliran selesai. Imploding Kitten tidak ikut. |
 | Bury | 4 | Tarik kartu, lihat, lalu sisipkan kembali di posisi bebas; giliran selesai. Tidak bisa jika ada I'll Take That di depan Anda. |
 | Nope | 8 | Membatalkan aksi apa pun (termasuk kombo), kecuali Kitten yang meledak atau Defuse; Nope bisa di-Nope. |
 | **Total (dijumlahkan)** | **121** | Cocok dengan 121 di lembar aturan. |
@@ -76,7 +76,7 @@ Komponen di luar 121 kartu: 13 Recipe Card/booklet, 5 Recipe kosong, 1 Cone of S
 Status: **VERIFIED**.
 
 1. Pilih resep yang cocok dengan jumlah pemain, lalu susun deck dari daftar bahannya. Angka seperti (2x), (3x), (5x) adalah bagian nama kartu, bukan jumlah.
-2. Keluarkan dulu Exploding Kitten, Imploding Kitten, dan Defuse.
+2. Keluarkan dulu Exploding Cat, Imploding Kitten, dan Defuse.
 3. Bagikan Defuse sesuai resep. Sisa Defuse masuk ke deck.
 4. Acak, lalu bagikan kartu awal secara tertutup sesuai resep.
 5. Masukkan kembali Exploding/Imploding Kitten sesuai resep, acak, jadikan Draw Pile. Sediakan tempat buang.
@@ -101,7 +101,7 @@ Dalam tabel resep, jumlah Kitten dan Defuse sudah dihitung per jumlah pemain ("3
 
 | Bahan | 2p | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 | 4 |
+| Exploding Cat | 1 | 2 | 3 | 4 |
 | Defuse | 2 | 3 | 4 | 5 |
 | Bury | 4 | 4 | 4 | 4 |
 | See the Future (3x) | 6 | 6 | 6 | 6 |
@@ -123,7 +123,7 @@ Dalam tabel resep, jumlah Kitten dan Defuse sudah dihitung per jumlah pemain ("3
 
 | Bahan | 2p | 3p | 4p |
 |---|---|---|---|
-| Exploding Kitten | 1 (lama: 0) | 1 | 2 |
+| Exploding Cat | 1 (lama: 0) | 1 | 2 |
 | Defuse | 2 | 3 | 4 |
 | Imploding Kitten | 1 | 1 | 1 |
 | See the Future (3x) | 4 | 4 | 4 |
@@ -148,7 +148,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p | 3p | 4p |
 |---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 |
+| Exploding Cat | 1 | 2 | 3 |
 | Defuse | 2 | 3 | 4 |
 | Attack (2x) | 4 | 4 | 4 |
 | Targeted Attack (2x) | 2 | 2 | 2 |
@@ -166,7 +166,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 | 4 |
+| Exploding Cat | 1 | 2 | 3 | 4 |
 | Defuse | 3 | 4 | 5 | 6 |
 | Attack (2x) | 6 | 6 | 6 | 6 |
 | Targeted Attack (2x) | 4 | 4 | 4 | 6 (lama: 4) ! |
@@ -217,11 +217,11 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 - Status: **CONFLICT**
 - Pemain: 2-4. Waktu: 10 menit.
 - Pembagian: 7 kartu + 1 Defuse per pemain.
-- Aturan khusus: Tidak ada aturan khusus; porsi Exploding Kitten sangat tinggi.
+- Aturan khusus: Tidak ada aturan khusus; porsi Exploding Cat sangat tinggi.
 
 | Bahan | 2p | 3p | 4p |
 |---|---|---|---|
-| Exploding Kitten | 6 | 6 | 6 |
+| Exploding Cat | 6 | 6 | 6 |
 | Defuse | 2 | 3 | 4 |
 | Attack (2x) | 4 | 3 (lama: 4) | 4 |
 | Targeted Attack (2x) | 4 (lama: 2) | 4 (lama: 2) | 2 |
@@ -247,7 +247,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 3p | 4p | 5p |
 |---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 |
+| Exploding Cat | 1 | 2 | 3 |
 | Defuse | 4 | 5 | 6 |
 | Imploding Kitten | 1 | 1 | 1 |
 | See the Future (3x) | 5 | 5 | 5 |
@@ -272,7 +272,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p | 3p | 4p |
 |---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 |
+| Exploding Cat | 1 | 2 | 3 |
 | Defuse | 2 | 3 | 4 |
 | Skip | 4 | 4 | 4 |
 | Reverse | 2 | 2 | 2 |
@@ -288,7 +288,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 2 | 3 | 4 | 5 |
+| Exploding Cat | 2 | 3 | 4 | 5 |
 | Defuse | 5 | 6 | 7 | 8 |
 | Personal Attack (3x) | 4 | 4 | 4 | 4 |
 | I'll Take That | 2 | 2 | 2 | 2 |
@@ -311,7 +311,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 | 4 |
+| Exploding Cat | 1 | 2 | 3 | 4 |
 | Defuse | 2 | 3 | 4 | 5 |
 | Nope | 8 | 8 | 8 | 8 |
 | Shuffle | 4 | 4 | 4 | 4 |
@@ -336,7 +336,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p* | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 | 4 |
+| Exploding Cat | 1 | 2 | 3 | 4 |
 | Defuse | 3 | 5 | 6 | 7 |
 | Imploding Kitten | 1 | 1 | 1 | 1 |
 | Streaking Kitten | 1 | 1 | 1 | 1 |
@@ -364,7 +364,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p* | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 | 4 |
+| Exploding Cat | 1 | 2 | 3 | 4 |
 | Defuse | 3 | 4 | 5 | 6 |
 | Mark | 2 | 4 | 4 | 4 |
 | Share the Future (3x) | 2 | 4 | 4 | 4 |
@@ -388,7 +388,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 2p | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 2 | 3 | 4 | 5 |
+| Exploding Cat | 2 | 3 | 4 | 5 |
 | Defuse | 3 | 4 | 5 | 6 |
 | Attack (2x) | 4 | 4 | 4 | 4 |
 | Skip | 4 | 4 | 4 | 4 |
@@ -411,7 +411,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 
 | Bahan | 3p | 4p | 5p |
 |---|---|---|---|
-| Exploding Kitten | 2 (lama: 1) | 3 (lama: 2) | 4 (lama: 3) |
+| Exploding Cat | 2 (lama: 1) | 3 (lama: 2) | 4 (lama: 3) |
 | Defuse | 3 | 4 | 5 |
 | Imploding Kitten | 1 | 1 | 1 |
 | Catomic Bomb | 1 | 1 | 1 |
@@ -432,11 +432,11 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 - Status: **VERIFIED**
 - Pemain: 2-5 (gambar kartu resep menulis 3-4, deskripsi menulis 3-5). Waktu: 5 menit (halaman lama: 15).
 - Pembagian: 7 kartu + 1 Defuse per pemain; dengan 5 pemain: 5 kartu (hanya dari skrip halaman lama; deskripsi halaman sekarang tidak menyebutnya, PRELIMINARY).
-- Aturan khusus: Mendekati Exploding Kittens asli.
+- Aturan khusus: Mendekati Exploding Cat asli.
 
 | Bahan | 2p | 3p | 4p | 5p |
 |---|---|---|---|---|
-| Exploding Kitten | 1 | 2 | 3 | 4 |
+| Exploding Cat | 1 | 2 | 3 | 4 |
 | Defuse | 3 | 4 | 5 | 6 |
 | Nope | 3 | 5 | 5 | 5 |
 | Attack (2x) | 2 | 4 | 4 | 4 |
@@ -454,7 +454,7 @@ Konflik: angka utama = halaman sekarang, "(lama: n)" = halaman resmi 2021/2022. 
 1. Lembar aturan resmi (2 halaman; hlm. 1 setup dan kartu contoh, hlm. 2 giliran, combo, Cone of Shame, contoh booklet Sticky Fingers di lapisan teks bagian "What is a recipe"): https://cdn.shopify.com/s/files/1/0345/9180/1483/files/EKG-RFD_Instructions_Core_04APR2025_Web-compressed.pdf?v=1743819845
 2. Field guide resmi (2 halaman; jumlah dan fungsi tiap kartu): https://cdn.shopify.com/s/files/1/0345/9180/1483/files/EKG-RFD_field_guide_instructions_04APR2025_Web-compressed.pdf?v=1743819838
 3. Lembar aturan versi lama (pembanding): https://dumekj556jp75.cloudfront.net/recipes-for-disaster/RFD_instructions.pdf
-4. Halaman resmi resep, versi sekarang (objek `data-recipe-settings`, kunci `settings_2..5`), dibaca lewat salinan Internet Archive 2023-12 s.d. 2026-09; isinya sama kecuali koreksi Card Hoarders 2p pada 2024: https://web.archive.org/web/20260905201959/https://www.explodingkittens.com/pages/recipes?name=sticky-fingers (halaman langsung: https://www.explodingkittens.com/pages/recipes)
-5. Halaman resmi resep lama (objek `window.rfdOnlineRecipesCard` dan skrip `theme.bundle.js` untuk aturan 5 pemain), salinan 2022: https://web.archive.org/web/20220615001216/https://www.explodingkittens.com/pages/recipes-for-disaster-online-recipe-page?name=attack-of-the-attacks
-6. Halaman produk resmi (13 booklet; Classic Mode online), teks dibaca lewat salinan arsip: https://www.explodingkittens.com/products/recipes-for-disaster
-7. Cek silang pihak ketiga (bukan dasar angka; dibaca lewat ringkasan alat): https://dag7.it/appunti/misc/Exploding-Kittens
+4. Halaman resmi resep, versi sekarang (objek `data-recipe-settings`, kunci `settings_2..5`), dibaca lewat salinan Internet Archive 2023-12 s.d. 2026-09; isinya sama kecuali koreksi Card Hoarders 2p pada 2024: [Exploding Cat: recipes?name=sticky-fingers (situs resmi)](https://web.archive.org/web/20260905201959/https://www.explodingkittens.com/pages/recipes?name=sticky-fingers) (halaman langsung: [Exploding Cat: recipes (situs resmi)](https://www.explodingkittens.com/pages/recipes))
+5. Halaman resmi resep lama (objek `window.rfdOnlineRecipesCard` dan skrip `theme.bundle.js` untuk aturan 5 pemain), salinan 2022: [Exploding Cat: recipes-for-disaster-online-recipe-page?name=attack-of-the-attacks (situs resmi)](https://web.archive.org/web/20220615001216/https://www.explodingkittens.com/pages/recipes-for-disaster-online-recipe-page?name=attack-of-the-attacks)
+6. Halaman produk resmi (13 booklet; Classic Mode online), teks dibaca lewat salinan arsip: [Exploding Cat: recipes-for-disaster (situs resmi)](https://www.explodingkittens.com/products/recipes-for-disaster)
+7. Cek silang pihak ketiga (bukan dasar angka; dibaca lewat ringkasan alat): [Exploding Cat: Exploding-Cat (dag7.it)](https://dag7.it/appunti/misc/Exploding-Kittens)
