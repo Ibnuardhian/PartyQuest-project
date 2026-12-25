@@ -1,0 +1,52 @@
+/** Indonesian sentences for the public log (`public.log`). An event holds nothing secret, so neither does its line. */
+
+import { CARDS } from "./cards";
+import type { LogEvent, Phase } from "./engine/engine";
+
+const PHASE_LABEL: Record<Phase, string> = {
+  turn: "giliran", target: "memilih sasaran", pending: "reaksi", favor: "memberi kartu", alter: "menyusun kartu", heck: "menaruh kartu",
+  "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", "game-over": "selesai",
+};
+
+export function describeEvent(event: LogEvent, nameOf: (id: string) => string): string {
+  const who = nameOf(event.playerId);
+  const target = event.targetId ? nameOf(event.targetId) : "";
+  const cards = event.cards?.map((type) => CARDS[type].name).join(" + ") ?? "";
+  switch (event.kind) {
+    case "play":
+      return `${who} memainkan ${cards}${event.as ? ` sebagai ${CARDS[event.as].name}` : ""}${event.named ? `, meminta ${CARDS[event.named].name}` : ""}${target ? ` ke ${target}` : ""}.`;
+    case "nope":
+      return `${who} memainkan Nope.`;
+    case "cancelled":
+      return `Aksi ${who} dibatalkan.`;
+    case "timeout":
+      return `Waktu ${who} habis (${PHASE_LABEL[event.phase!]}).`;
+    case "auto-defuse":
+      return `Defuse ${who} dipakai otomatis.`;
+    case "no-card":
+      return `${who} tidak punya kartu yang diminta.`;
+    case "give":
+      return `${who} memberi satu kartu ke ${target}.`;
+    case "take":
+      if (!target) return `${who} mengambil ${cards} dari tumpukan buang.`;
+      return `${who} mengambil ${cards || "satu kartu"} dari ${target}.`;
+    case "draw":
+      return `${who} menarik kartu.`;
+    case "bomb":
+      return `${who} menarik Exploding Cat!`;
+    case "defuse":
+      return `${who} menjinakkan dengan ${cards}.`;
+    case "reinsert":
+      return `${who} menyelipkan Exploding Cat kembali ke tumpukan.`;
+    case "keep":
+      return `${who} menyimpan kartu dari dasar tumpukan.`;
+    case "put-top":
+      return `${who} menaruh kartu dari dasar ke atas tumpukan.`;
+    case "duel":
+      return `Armageddon: ${who} mendapat Devilcat, ${target} mendapat Godcat.`;
+    case "out":
+      return `${who} gugur.`;
+    case "win":
+      return `${who} menang!`;
+  }
+}

@@ -1,0 +1,26 @@
+/* Exploding Cat landing page. Tokens and visuals only; the layout is the shared landing skeleton and the palette is
+   the game's (exploding-cat.css). Every rule is under .ec-setup, so no in-game screen changes. */
+.ec-setup {
+  --lp-bg: var(--ek-bg); --lp-alt: var(--ek-surface); --lp-card: var(--ek-surface); --lp-card-line: #27212640; --lp-line: #27212666;
+  --lp-heading: var(--ek-ink); --lp-text: var(--ek-muted); --lp-focus: var(--ek-ink); --lp-display: var(--ek-display); --lp-weight: 800;
+  --lp-dark: var(--ek-ink); --lp-dark-heading: var(--ek-surface); --lp-dark-text: var(--ek-bg); --lp-dark-line: #fff9f140; --lp-dark-focus: var(--ek-gold);
+}
+/* The theme's ink focus ring would vanish on the dark band; follow the ground. */
+.ec-setup.lp :is(a, button):focus-visible { outline-color: var(--lp-focus); }
+.ec-setup .lp-h1 em { display: block; color: var(--ek-primary); }
+.ec-setup .lp-room { border: 2px solid var(--ek-ink); box-shadow: 4px 4px 0 var(--ek-ink); }
+.ec-setup .lp-room .gx-kicker { color: var(--ek-deep); }
+.ec-setup .lp-room .ec-error { margin: 0; }
+
+.ec-setup .ec-lp-fan { display: flex; justify-content: center; padding: 48px 0; }
+.ec-setup .ec-lp-fan .ec-card { scale: 1.4; margin: 0 8px; }
+.ec-setup .ec-lp-fan .ec-card:first-child { rotate: -9deg; translate: -16px 18px; }
+.ec-setup .ec-lp-fan .ec-card:last-child { rotate: 9deg; translate: 16px 18px; }
+
+.ec-setup .ec-lp-combos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ec-setup .ec-lp-combos li { padding: 18px; border: 1px solid var(--lp-line); border-radius: 14px; }
+
+@media (max-width: 480px) {
+  .ec-setup .ec-lp-fan { padding: 24px 0; }
+  .ec-setup .ec-lp-fan .ec-card { scale: 1; margin: 0; }
+}

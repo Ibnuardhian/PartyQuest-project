@@ -83,7 +83,7 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
       : <Fragment key={item.id}>{drawn}</Fragment>;
   };
 
-  return <li ref={rowRef} data-f7v-row={player.id} aria-current={turn ? "true" : undefined} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 && !picked ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}`}>
+  return <li ref={rowRef} data-f7v-row={player.id} aria-current={turn ? "true" : undefined} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}`}>
     <div className="f7v-player-head">
       <span className="f7v-player-name">{mine && <span className="f7v-me-dot" role="img" aria-label="Kamu" />}{player.name}</span>
       <span className="f7v-player-score">
@@ -102,6 +102,6 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
     {view.bust && !view.bust.closed && view.bust.card.kind === "NUMBER" && <p className="f7v-bust-note" role="status">Angka {view.bust.card.value} kembar!</p>}
     {warning && <p className="f7v-mini-warning" role="status">{warning}</p>}
     {confirm && <div className="f7v-row-confirm"><GameButton wide variant="primary" disabled={busy} onClick={(event) => { if (event.detail <= 1) onSelect(confirm); }}>{confirm.label}</GameButton></div>}
-    {selector && <button type="button" className="f7v-row-pick" onClick={() => onSelect(selector)}><span>{`Pilih ${mine ? "dirimu" : player.name}`}</span></button>}
+    {selector && <button type="button" className="f7v-row-pick" aria-label={`Pilih ${mine ? "dirimu" : player.name}`} onClick={() => onSelect(selector)}><span>Pilih<i> {mine ? "dirimu" : player.name}</i></span></button>}
   </li>;
 }

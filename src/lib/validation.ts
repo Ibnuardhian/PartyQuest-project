@@ -22,4 +22,6 @@ export const displayNameSchema = z
   .string()
   .trim()
   .transform(stripControlChars)
+  // One space between words, or "Budi  Santoso" would pass as a second name that looks the same as "Budi Santoso".
+  .transform((value) => value.replace(/\s+/g, " "))
   .pipe(z.string().trim().min(1).max(24));

@@ -30,7 +30,7 @@ interface Queue { id: string; seq: number; tail: Flip7PublicState; held?: HeldCa
 
 /**
  * The table as this screen should show it now. `latest` is the newest server state; the card moves in its log are
- * played out before the screen catches up with it. `id` is the session, `speaker` plays the card sounds.
+ * played out before the screen catches up with it. `id` is the session, `speaker` plays every card sound, others only the draw.
  */
 export function useStagedTable(id: string | null, latest: Flip7PublicState | null, now: () => number, speaker: boolean): Frame | null {
   const [shown, setShown] = useState<{ id: string; seq: number; frame: Frame } | null>(null);
@@ -86,7 +86,10 @@ export function useStagedTable(id: string | null, latest: Flip7PublicState | nul
     for (const frame of frames) {
       schedule(frame.at, () => {
         show(frame);
-        if (speakerRef.current && now() - frame.at < LATE_CUE_MS) for (const key of [...moveCues(frame.flying, false), ...moveCues(frame.arrived, true)]) sfx().play(key);
+        if (now() - frame.at < LATE_CUE_MS) for (const key of [...moveCues(frame.flying, false), ...moveCues(frame.arrived, true)]) {
+          // Every screen hears a draw; the other card sounds belong to the table speaker.
+          if (speakerRef.current || key === "draw") sfx().play(key);
+        }
       });
     }
     // A moment after the last picture. A newer batch takes over instead.

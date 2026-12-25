@@ -7,6 +7,7 @@ export const DEV_GAMES = [
   { key: "undercover", title: "Undercover · Online Room", note: "Adapter online dijalankan di browser dengan bot; maju waktu untuk fase berbatas waktu." },
   { key: "nine-lives", title: "Nine Lives · Online Room", note: "Adapter asli dengan bot aman, nekat, dan peledak; layar HP + TV; jeda dan mundur langkah mengendalikan jam catur." },
   { key: "flip-7-vengeance", title: "Flip 7: Vengeance · Online Room", note: "Adapter penuh (108 kartu, Action card, Flip Four, Brutal Mode) dengan bot aman, nekat, dan pemicu-Flip7; layar HP dan TV." },
+  { key: "exploding-cat", title: "Exploding Cat · Online Room", note: "Adapter asli dengan bot di kursi lain, layar HP sederhana, dan log permainan publik." },
 ] as const;
 
 export type DevGameKey = (typeof DEV_GAMES)[number]["key"];

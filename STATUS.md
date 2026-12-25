@@ -3,12 +3,14 @@
 Living handoff memory. Every agent updates this file after each subtask, before ending a session, and before Synara's Hand off (see AGENTS.md). Keep it under 50 lines.
 
 ## Last Updated
-2026-12-25 (UTC+7) by Claude Code
+2026-12-26 (UTC+7) by Claude Code
 
 ## Current Focus
-Flip 7 (`flip-7-v`, sudah di-push): layar HP 2 kolom mulai 4 pemain, 3 kolom mulai 7; maksimal pemain 8 → 12; kartu Action tampil di baris pemegangnya lalu terbang ke buangan; 5 temuan reviewer sudah diperbaiki; 3 kolom, stempel STAY, titik hijau, batas 12 pemain, dan bot bernama tokoh Yunani (Bot Apollo–Bot Morpheus) sudah direview dan diperbaiki; production build lolos; PR ke `main` belum di-merge.
+Terbaru (26 Des): di PR #49 juga ada UX kartu Exploding Cat, modal pilih sasaran Flip 7, label Brutal di header HP, dan ganti nama sendiri di lobi (migrasi `202612260001`). Sudah direview dan diperbaiki; 953 tes dan production build lolos. PR belum di-merge (tunggu user). Di Werewolf hanya host yang bisa mengganti nama (keputusan user). Route ganti nama punya tes; 958 tes lolos. Review ulang dan cek 320 px selesai (lobi tidak lagi bergeser ke samping). Batasan diketahui: di Werewolf pemain yang keluar lalu masuk lagi memilih nama baru.
 
-Flip 7 (`flip-7-v`, PR ke `main`): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%); sudah direview.
+Game baru `exploding-cat` (branch `exploding-cat`, nama tampil Exploding Cat): Online Room saja, edisi Original, Party Pack, Good vs Evil. Riset, desain, dan tasklist di `src/games/exploding-cat/docs/`. Fase 1-5 di-commit dan `main` sudah digabung. Fase 6 (rilis): landing `/games/exploding-cat`, kartu katalog, `comingSoon` dicabut (disetujui user), README diperbarui. Berikutnya review akhir lalu PR ke `main`; user yang merge. Belum dicek: HP fisik, keyboard layar, pembaca layar, suara SFX.
+
+Flip 7 (PR #48, sudah di-merge ke `main`): layar HP 2 kolom mulai 4 pemain, 3 kolom mulai 7; maksimal pemain 8 → 12; kartu Action tampil di baris pemegangnya lalu terbang ke buangan; 5 temuan reviewer sudah diperbaiki; 3 kolom, stempel STAY, titik hijau, batas 12 pemain, dan bot bernama tokoh Yunani (Bot Apollo–Bot Morpheus) sudah direview dan diperbaiki; production build lolos;
 
 Undercover (PR #46, sudah di-merge ke `main`, belum direview): +10 pasangan kata satu kata per kategori (60; total 210).
 
@@ -17,6 +19,7 @@ Flip 7 (`flip-7-v`, belum di-commit, belum direview): skor kartu angka dihitung 
 `main`: Flip 7: Vengeance is now playable from the catalog (Fase 3 TV/HP/setup + Fase 4 polish/SFX). Process note: this build was first produced by a subagent that was only supposed to do read-only research and instead wrote the whole feature unsupervised, including a self-reported "reviewer pass" that turned out to be unverifiable. The claims below are what the main session independently re-verified afterward (own Vitest/typecheck/lint/build runs, a real `reviewer` subagent pass on a different model, and a live browser check), not what that first pass self-reported.
 
 ## Recent Changes
+- Exploding Cat dan Flip 7 UX + ganti nama sendiri di lobi (2026-12-26, di PR #49): kartu beraksen warna, modal sasaran, dropdown jenis kartu, modal kartu Flip 7, suara draw/bust di semua HP, migrasi `202612260001`. 952 Vitest, typecheck, build lulus. PR #49 jangan di-merge dulu; perubahan sesudah review Fase 6 belum direview. Belum: HP fisik, fokus Tab lembar aturan, status lobi.
 - Flip 7: Steal dan Swap kini juga memindahkan kartu modifier (2026-12-24, belum di-commit, belum direview). 722 Vitest, typecheck, lint (5 warning lama) lulus; belum dicek di browser.
 - Werewolf memakai font Pirata One di semua layarnya (2026-12-24, branch `UI/UX`, belum di-commit, belum direview).
 - Perbaikan temuan review (2026-12-24, belum di-commit): tidak ada animasi kalau log kartu bolong, cek TV di stream SSE read-only (`isTvPaired`) + tes route, kartu antrean yang batal tercatat di `public.events`, pilihan terkunci sejak render pertama saat ada gerakan baru.

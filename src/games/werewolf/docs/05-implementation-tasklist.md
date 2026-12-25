@@ -97,5 +97,5 @@ The eleven roles below appear on the role cards (4.7) but are not in `CLASSIC_RO
 - [x] **9.2** Voice audit for twist roles: Cupid and Witch (the only twist roles that wake at night) and all four win lines already exist for Microsoft and ElevenLabs; `voice-coverage.test.ts` now guards this for future roles (see docs/03 §1.2b).
 - [x] **9.3** Role card on phones (≤ 640 px): a tapped card flips and fills the screen with a 16 px margin, 17 px description, scrolls if taller, closes on tap, backdrop, or Escape; desktop keeps the inline flip.
 - [x] **9.4** The Hunter's last shot is a pick-then-**Tembak** button (no tap-to-fire).
-- [x] **9.5** Host can rename a player in the lobby (`PATCH /api/rooms/<code>/members/<id>` → `rename_room_member`, Werewolf opt-in via `hostCanRenameMembers`) so a guest cannot pass as another player.
+- [x] **9.5** Host can rename a player in the lobby (`PATCH /api/rooms/<code>/members/<id>` → `rename_room_member`, Werewolf opt-in via `onlyHostRenames`: only the host renames there) so a guest cannot pass as another player.
 - [x] **9.6** Role list (`RoleFlipGrid`) cards on phones: a flipped card fills the screen with a 16 px margin and 18 px text instead of a clipped 149 px card.

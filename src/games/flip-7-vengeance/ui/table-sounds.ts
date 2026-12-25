@@ -13,8 +13,8 @@ function numberCardsOf(player: { numberCards: readonly Card[] }) {
  * Who plays what (one room, one speaker for the table):
  * - With a TV: the TV plays every table sound; every phone plays only its own sounds.
  * - Without a TV: the host phone is the table speaker; the other phones play only their own sounds.
- * The only personal (phone-only) cue is "it's your turn / your pick" (`turn`); every other sound is a table
- * event (a card drawn or played, STAY, BUST, Flip 7, Unlucky 7, Steal/Swap completing, a Brutal Strike).
+ * A card drawn and a BUST sound on every screen. The only personal (phone-only) cue is "it's your turn / your
+ * pick" (`turn`); every other sound is a table sound (a card played, STAY, BUST, Flip 7, Unlucky 7, Steal/Swap completing, a Brutal Strike).
  */
 export interface SoundOptions {
   mode: "tv" | "phone";
@@ -83,13 +83,12 @@ export function soundsFor(before: Flip7PublicState, after: Flip7PublicState, opt
   }
 
   // By the row, not by `lastAction`: a bust turns the row before the screen announces what happened.
-  if (table) {
-    for (const player of after.players) {
-      const was = before.players.find((candidate) => candidate.id === player.id);
-      if (!was) continue;
-      if (player.status === "BUST" && was.status !== "BUST") cues.push({ key: "bust", delay: 0 });
-      if (isFlip7(numberCardsOf(player)) && !isFlip7(numberCardsOf(was))) cues.push({ key: "flip7", delay: 0 });
-    }
+  for (const player of after.players) {
+    const was = before.players.find((candidate) => candidate.id === player.id);
+    if (!was) continue;
+    // Every screen hears a bust, like a draw (`useStagedTable`).
+    if (player.status === "BUST" && was.status !== "BUST") cues.push({ key: "bust", delay: 0 });
+    if (table && isFlip7(numberCardsOf(player)) && !isFlip7(numberCardsOf(was))) cues.push({ key: "flip7", delay: 0 });
   }
 
   if (me) {

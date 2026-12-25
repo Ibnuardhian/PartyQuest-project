@@ -174,6 +174,12 @@ def placed_question(d, x=84, y=107, s=0.82):
 
 QUESTION = placed_question(HOOK + MASK)
 
+# Exploding Cat: a burst whose two tallest points are a cat's ears, with slit eyes left standing inside it.
+BURST = poly([(84, 52), (112, 92), (144, 92), (172, 52), (170, 106), (192, 116), (168, 134), (182, 168), (146, 160),
+              (128, 196), (110, 160), (74, 168), (88, 134), (64, 116), (86, 106)])
+SLITS = poly([(104, 112), (118, 122), (104, 132)]) + poly([(152, 112), (152, 132), (138, 122)])
+
+
 GAMES = {
     # primary = tile, secondary = main figure, tertiary = accent. Every value already exists in the app.
     "nine-lives": dict(name="Nine Lives", lines=("NINE", "LIVES"), primary="#7C3AED", secondary="#FFFFFF",
@@ -182,6 +188,8 @@ GAMES = {
                      tertiary="#38BDF8", ink="#0B1530", light_accent="#0284C7", night="#1E293B", bounds=NIGHT[0::2] + NIGHT[1::2]),
     "undercover": dict(name="Undercover", lines=("UNDER", "COVER"), primary="#1C0A12", secondary="#E11D48",
                        tertiary="#F1F5F9", ink="#1C0A12", light_accent="#E11D48", bounds=(22, 238, 2, 248)),
+    "exploding-cat": dict(name="Exploding Cat", lines=("EXPLODING", "CAT"), primary="#A91D27", secondary="#FFF9F1",
+                          tertiary="#E9A43B", ink="#272126", light_accent="#A91D27", bounds=(52, 204, 16, 240)),
 }
 # Colour of each part, per variant. A missing "figure" means the shape is cut out of the card (a real hole).
 STYLES = {
@@ -194,6 +202,8 @@ STYLES = {
                    "reversed": dict(card="#E11D48", back="#F1F5F9", figure="#F1F5F9", fold="#F1F5F9"),
                    "black": dict(card="#000000", back="#000000", fold="#000000"),
                    "white": dict(card="#FFFFFF", back="#FFFFFF", fold="#FFFFFF")},
+    "exploding-cat": {"colour": dict(card="#A91D27", fold="#272126"), "reversed": dict(card="#FFF9F1", fold="#E9A43B"),
+                      "black": dict(card="#000000", fold="#000000"), "white": dict(card="#FFFFFF", fold="#FFFFFF")},
 }
 
 
@@ -202,6 +212,8 @@ def mark(key, variant):
     style = STYLES[key][variant]
     if key == "nine-lives":
         return path(CAT_HEAD + NINE, style["card"]) + path(flap(204, 240), style["fold"])
+    if key == "exploding-cat":
+        return path(card(52, 16, 204, 240) + BURST + SLITS, style["card"]) + path(flap(204, 240), style["fold"])
     figure = style.get("figure")
     if key == "werewolf":
         body = ""
@@ -229,6 +241,11 @@ def small_mark(key, mono=None):
              + poly([(80, 56), (120, 56), (144, 80), (144, 120), (96, 240), (56, 240), (88, 168), (80, 168), (56, 144),
                      (56, 80)])
              + poly([(88, 88), (112, 88), (112, 136), (88, 136)]))
+        return path(d, main) + path(SMALL_FLAP, accent)
+    if key == "exploding-cat":
+        d = ("M56 16H200A24 24 0 0 1 224 40V144H144V240H56A24 24 0 0 1 32 216V40A24 24 0 0 1 56 16Z"
+             + poly([(64, 40), (104, 80), (152, 80), (192, 40), (192, 112), (168, 128), (192, 144), (144, 144),
+                     (128, 208), (112, 160), (64, 176), (88, 128), (64, 112)]))
         return path(d, main) + path(SMALL_FLAP, accent)
     if key == "werewolf":
         # No card, ruff detail or fang: a thick crescent, one ear, a pointed muzzle over the open jaw, one eye.
@@ -264,6 +281,11 @@ def app_icon(key, scale, background=TILE):
 # Wordmarks: the constructed condensed capitals of docs/logo-flip7/build.py (100 units tall, stem 24, chamfer 14),
 # with the letters these three names add (D, O, R, S, U, W) built the same way.
 GLYPHS = {
+    "A": (64, [[(17, 0), (47, 0), (64, 100), (40, 100), (37, 78), (27, 78), (24, 100), (0, 100)], [(30, 30), (34, 30), (35, 56), (29, 56)]]),
+    "G": (60, [[(14, 0), (46, 0), (60, 14), (60, 32), (36, 32), (36, 22), (24, 22), (24, 78), (36, 78), (36, 62), (30, 62), (30, 42), (60, 42), (60, 86), (46, 100), (14, 100), (0, 86), (0, 14)]]),
+    "P": (58, [[(0, 0), (44, 0), (58, 14), (58, 50), (44, 64), (24, 64), (24, 100), (0, 100)], [(24, 22), (34, 22), (34, 42), (24, 42)]]),
+    "T": (56, [[(0, 0), (56, 0), (56, 22), (40, 22), (40, 100), (16, 100), (16, 22), (0, 22)]]),
+    "X": (62, [[(0, 0), (25, 0), (31, 30), (37, 0), (62, 0), (44, 50), (62, 100), (37, 100), (31, 70), (25, 100), (0, 100), (18, 50)]]),
     "C": (60, [[(14, 0), (46, 0), (60, 14), (60, 34), (36, 34), (36, 22), (24, 22), (24, 78), (36, 78), (36, 66), (60, 66), (60, 86), (46, 100), (14, 100), (0, 86), (0, 14)]]),
     "D": (60, [[(0, 0), (46, 0), (60, 14), (60, 86), (46, 100), (0, 100)], [(24, 22), (36, 22), (36, 78), (24, 78)]]),
     "E": (52, [[(0, 0), (52, 0), (52, 22), (24, 22), (24, 39), (46, 39), (46, 61), (24, 61), (24, 78), (52, 78), (52, 100), (0, 100)]]),
@@ -403,7 +425,8 @@ def rect(x, y, width, height, colour):
 
 
 def build_preview(render):
-    column, out = 460, [rect(0, 0, 1380, 1000, "#F5F3EE"), rect(0, 390, 1380, 390, "#111318")]
+    column, width = 460, 460 * len(GAMES)
+    out = [rect(0, 0, width, 1000, "#F5F3EE"), rect(0, 390, width, 390, "#111318")]
     for index, key in enumerate(GAMES):
         kit, x = KIT / key, index * column + 30
         for top, lock in [(0, "lockup-colour"), (390, "lockup-reversed")]:
@@ -425,8 +448,8 @@ def build_preview(render):
         out.append(place(kit / "compact-white.svg", x + 362, 800, 60, 60))
         out.append(place(kit / "lockup-black.svg", x + 290, 880, 132, 62))
     sheet = OUT / "_preview.svg"
-    sheet.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 970" width="1380" height="970">{"".join(out)}</svg>', encoding="utf-8")
-    render(str(sheet), str(OUT / "preview.png"), 1380, 970)
+    sheet.write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 970" width="{width}" height="970">{"".join(out)}</svg>', encoding="utf-8")
+    render(str(sheet), str(OUT / "preview.png"), width, 970)
     sheet.unlink()
 
 

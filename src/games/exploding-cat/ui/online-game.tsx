@@ -1,0 +1,440 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import "./exploding-cat.css";
+import { useRouter } from "next/navigation";
+import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
+import { RulesSheet } from "@/components/ui/rules-sheet";
+import { useRoomEvents } from "@/lib/realtime/use-room-events";
+import { CARDS, type Card, type CardType } from "../cards";
+import type { ExplodingCatMove, ExplodingCatView } from "../contract";
+import { charmChoices, type Choice } from "../engine/engine";
+import { describeEvent } from "../log";
+import { CardFace, CardIcon } from "./card";
+import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, sortHand, shownGroup } from "./draft";
+import { comboLabel, defuseCards, describePending, positionLabel, topSheet } from "./screen";
+import { QUICK_RULES, RULE_SECTIONS } from "./rules-text";
+import { isMuted, playSound, setMuted, unlockAudio } from "./sfx";
+import { Countdown, Sheet } from "./sheet";
+
+type Payload = ExplodingCatView & { stateVersion: number; serverNow?: number };
+interface ApiPayload { data?: Payload; error?: { message?: string; code?: string } }
+
+const POLL_MS = 1500;
+
+export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
+  const [view, setView] = useState<Payload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  /** A failed poll; separate from a refused move, and gone with the next good one. */
+  const [offline, setOffline] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  /** Server clock minus this device's clock. */
+  const [skew, setSkew] = useState(0);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [choice, setChoice] = useState<Choice>({});
+  const [mimic, setMimic] = useState<CardType | null>(null);
+  const [gap, setGap] = useState(0);
+  const [sorted, setSorted] = useState(false);
+  // Undefined until the player taps a heading (see shownGroup).
+  const [openGroup, setOpenGroup] = useState<string | null | undefined>(undefined);
+  const [picker, setPicker] = useState<{ key: string; open: boolean } | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [seenPeek, setSeenPeek] = useState("");
+  const [panel, setPanel] = useState<"log" | "rules" | null>(null);
+  const [muted, setMutedState] = useState(isMuted);
+  const versionRef = useRef(0);
+  /** Phase and whose decision it is, to drop choices that belonged to an earlier one. */
+  const sceneRef = useRef("");
+  const heardRef = useRef<{ seq: number; mine: boolean } | null>(null);
+  const router = useRouter();
+
+  const apply = useCallback((next: Payload) => {
+    if (next.stateVersion < versionRef.current) return;
+    if (next.stateVersion > versionRef.current) setError(null);
+    versionRef.current = next.stateVersion;
+    const scene = `${next.public.phase}:${next.waitingOnId}`;
+    if (scene !== sceneRef.current) {
+      sceneRef.current = scene;
+      setChoice({});
+      setMimic(null);
+      setGap(0);
+      setPicker(null);
+      setOpenGroup(undefined);
+      // Cards picked in advance stay picked, except where one tap now means "give this away".
+      if (next.public.phase === "favor" && next.waitingOnId === next.meId) setSelected([]);
+    }
+    if (next.serverNow !== undefined) setSkew(next.serverNow - Date.now());
+    setView(next);
+  }, []);
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/sessions/${sessionId}/view`);
+      const payload = (await response.json()) as ApiPayload;
+      if (!response.ok || !payload.data) setOffline(payload.error?.message ?? "Permainan belum dapat dimuat.");
+      else {
+        setOffline(null);
+        apply(payload.data);
+      }
+    } catch {
+      setOffline("Tidak bisa terhubung ke permainan. Memeriksa ulang...");
+    }
+  }, [sessionId, apply]);
+
+  useRoomEvents(roomCode, load);
+
+  useEffect(() => {
+    const first = window.setTimeout(() => void load(), 0);
+    const poll = window.setInterval(() => void load(), POLL_MS);
+    const tick = window.setInterval(() => setNow(Date.now()), 250);
+    window.addEventListener("pointerdown", unlockAudio);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(poll);
+      window.clearInterval(tick);
+      window.removeEventListener("pointerdown", unlockAudio);
+    };
+  }, [load]);
+
+  // One sound per new public event, and one when the turn becomes yours. Nothing on the first view (a reload).
+  useEffect(() => {
+    if (!view) return;
+    const seq = view.public.log.at(-1)?.seq ?? 0;
+    const before = heardRef.current;
+    // A Nope window is nobody's turn: keep what it was, or the turn would "return" after every card played.
+    const mine = view.public.phase === "pending" ? (before?.mine ?? false) : view.waitingOnId === view.meId;
+    heardRef.current = { seq, mine };
+    if (!before) return;
+    const fresh = view.public.log.filter((event) => event.seq > before.seq).map((event) => event.kind);
+    const sound = fresh.includes("win") ? "win" : fresh.includes("bomb") ? "bomb" : fresh.includes("nope") ? "nope" : fresh.includes("defuse") ? "safe"
+      : fresh.includes("play") ? "play" : fresh.includes("draw") ? "draw" : null;
+    if (sound) playSound(sound);
+    if (mine && !before.mine) {
+      playSound("turn");
+      navigator.vibrate?.(60);
+    }
+  }, [view]);
+
+  // Ask again the moment a deadline passes, so expiry does not wait for the next poll.
+  const deadline = view?.public.deadline ?? null;
+  useEffect(() => {
+    if (deadline === null) return;
+    const due = window.setTimeout(() => void load(), Math.max(0, deadline - skew - Date.now()) + 100);
+    return () => window.clearTimeout(due);
+  }, [deadline, skew, load]);
+
+  const clear = useCallback(() => {
+    setSelected([]);
+    setChoice({});
+    setMimic(null);
+    setPicker(null);
+    setOpenGroup(undefined);
+    setError(null);
+  }, []);
+
+  const send = useCallback(async (move: ExplodingCatMove) => {
+    setBusy(true);
+    setError(null);
+    const expectedVersion = versionRef.current;
+    // The same tap on the same state gets the same id, so the server applies it once.
+    const action = { ...move, actionId: JSON.stringify([expectedVersion, move]) };
+    try {
+      const response = await fetch(`/api/sessions/${sessionId}/actions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ expectedVersion, action }) });
+      const payload = (await response.json()) as ApiPayload;
+      if (!response.ok || !payload.data) {
+        if (payload.error?.code !== "version_conflict") setError(payload.error?.message ?? "Aksi belum tersimpan.");
+      } else {
+        apply(payload.data);
+        clear();
+      }
+      void load();
+    } catch {
+      setError("Aksi belum terkirim. Periksa koneksi, lalu coba lagi.");
+    } finally {
+      setBusy(false);
+    }
+  }, [sessionId, apply, load, clear]);
+
+  if (!view) return <main className="ec-theme ec-game"><p role="status">{offline ?? "Memuat permainan..."}</p></main>;
+
+  const table = view.public;
+  const { phase, pending } = table;
+  const nameOf = (id: string) => (id === view.meId ? "Kamu" : view.players.find((player) => player.id === id)?.name ?? "Pemain");
+  const mine = view.waitingOnId === view.meId;
+  const me = table.players.find((player) => player.id === view.meId);
+  const remaining = table.deadline === null ? 0 : table.deadline - now - skew;
+  const seconds = Math.max(0, Math.ceil(remaining / 1000));
+  const bar = table.deadline === null ? null : <Countdown key={table.deadline} milliseconds={remaining} />;
+  // Cards that left the hand drop out of the selection by themselves.
+  const picked = selected.flatMap((id) => view.hand.filter((card) => card.id === id));
+  const myTurn = mine && phase === "turn";
+  const draft = myTurn ? draftOf(picked, mimic) : null;
+  // A play waiting in phase "target" asks for the same choices.
+  const staged = mine && phase === "target" ? view.staged : null;
+  const needs: (keyof Choice)[] = staged ? (staged.combo === "five" ? ["discardId"] : staged.combo === "triple" ? ["targetId", "named"] : ["targetId"]) : draft?.needs ?? [];
+  const needsFromTarget = staged?.combo ? true : draft?.combo ? true : (staged?.type ?? draft?.type) === "favor";
+  const targetable = (playerId: string) => {
+    const player = table.players.find((other) => other.id === playerId);
+    return !!player && needs.includes("targetId") && player.alive && playerId !== view.meId && (!needsFromTarget || player.handCount > 0);
+  };
+  // A chosen player who has since dropped out or run out of cards no longer counts.
+  const targetId = choice.targetId && targetable(choice.targetId) ? choice.targetId : undefined;
+  const chosen: Choice = { ...choice, targetId };
+  const blocked = draft?.type === "armageddon" && table.playmat.length < 2 ? "Armageddon butuh Godcat dan Devilcat di alas."
+    : draft?.combo === "five" && table.discardPile.length === 0 ? "Tumpukan buang masih kosong." : null;
+  const move = draft && !blocked ? moveOf(draft, picked, chosen) : null;
+  const toggle = (card: Card) => {
+    playSound("tap");
+    setError(null);
+    setOpenGroup(undefined);
+    setChoice({});
+    setMimic(null);
+    setSelected((list) => (phase === "favor" ? (list.includes(card.id) ? [] : [card.id]) : list.includes(card.id) ? list.filter((id) => id !== card.id) : [...list, card.id]));
+  };
+
+  // While giving a Favor one tap means "give this away", so nothing is suggested.
+  const partners = phase === "favor" && mine ? new Set<string>() : partnersOf(picked, view.hand);
+  const nope = view.hand.find((card) => card.type === "nope");
+  const nopeKey = pending ? `${pending.id}.${pending.nopes}` : "";
+  const canNope = phase === "pending" && !!pending && !!me?.alive && !!nope && (pending.lastNoperId ?? pending.actorId) !== view.meId;
+  // Sorted: reordering the same cards is not a new peek.
+  const peekIds = view.peek?.map((card) => card.id).sort().join() ?? "";
+  const peekKey = phase === "alter" ? "" : peekIds;
+  const playedLine = describePending(table, nameOf);
+  const sheet = topSheet({ phase, mine, nope: canNope && dismissed !== nopeKey, peek: peekKey !== "" && seenPeek !== peekKey, panel: panel !== null });
+  const top = table.discardPile.at(-1);
+
+  const status = phase === "game-over" ? `${nameOf(table.winnerId!)} menang!`
+    : phase === "pending" ? (pending!.nopes % 2 === 1 ? "Aksi sedang dibatalkan" : "Jendela Nope")
+      : mine ? (phase === "turn" ? (table.turnsOwed > 1 ? `Giliranmu, ${table.turnsOwed} kali` : "Giliranmu") : "Keputusanmu")
+        : phase === "defuse" || phase === "reinsert" ? `${nameOf(view.waitingOnId!)} sedang menjinakkan Exploding Cat`
+          : `Menunggu ${nameOf(view.waitingOnId!)}`;
+
+  const chips = <T extends string>(label: string, options: ReadonlyArray<[T, string]>, value: T | undefined | null, pick: (next: T) => void) => <div className="ec-chips" role="group" aria-label={label}>
+    <span className="ec-chips-label">{label}</span>
+    {options.map(([key, text]) => <button key={key} type="button" className="ec-chip" aria-pressed={value === key} onClick={() => pick(key)}>{text}</button>)}
+  </div>;
+  // Card names under their kind, one kind open at a time so the modal stays short; a closed one still says what is picked.
+  const grouped = (label: string, items: { type: CardType; key: string }[], value: string | undefined, pick: (key: string) => void) => {
+    const groups = groupCards(items);
+    const shown = shownGroup(groups.map(([name]) => name), openGroup);
+    return <div className="ec-groups" role="group" aria-label={label}>
+      <p className="ec-groups-label">{label}</p>
+      {groups.map(([name, list]) => {
+        const picked = list.find((item) => item.key === value);
+        return <div key={name} className="ec-group">
+          <button type="button" className="ec-group-head" aria-expanded={shown === name} onClick={() => setOpenGroup(shown === name ? null : name)}>
+            <span>{name}{picked && <b>: {CARDS[picked.type].name}</b>}</span>
+            <span aria-hidden="true">{shown === name ? "\u25b4" : "\u25be"}</span>
+          </button>
+          {shown === name && <div className="ec-chips">{list.map((item) => <button key={item.key} type="button" className="ec-chip" aria-pressed={value === item.key} onClick={() => pick(item.key)}>{CARDS[item.type].name}</button>)}</div>}
+        </div>;
+      })}
+    </div>;
+  };
+  const choiceFields = <>
+    {needs.includes("targetId") && <ul className="ec-targets" aria-label="Sasaran">{table.players.filter((player) => player.alive && player.id !== view.meId).map((player) => <li key={player.id}>
+      <button type="button" className={`ec-player is-pickable${targetId === player.id ? " is-target" : ""}`} aria-pressed={targetId === player.id} disabled={!targetable(player.id)} onClick={() => setChoice((current) => ({ ...current, targetId: player.id }))}>
+        <b>{nameOf(player.id)}</b>
+        <span>{player.handCount} kartu</span>
+      </button>
+    </li>)}</ul>}
+    {needs.includes("named") && grouped("Kartu yang diminta", requestable(table.profile).map((type) => ({ type, key: type })), choice.named, (named) => setChoice((current) => ({ ...current, named: named as CardType })))}
+    {needs.includes("discardId") && grouped("Ambil dari tumpukan buang", onePerType(table.discardPile).map((card) => ({ type: card.type, key: card.id })), choice.discardId, (discardId) => setChoice((current) => ({ ...current, discardId })))}
+  </>;
+  const action = (label: string, request: ExplodingCatMove | null, secondary = false) => <button type="button" className={secondary ? "ec-ghost" : "ec-button"} disabled={busy || !request} onClick={() => request && void send(request)}>{label}</button>;
+  const confirmLabel = targetId ? `Mainkan ke ${nameOf(targetId)}` : "Mainkan";
+
+  // The choices open in a modal. A play already waiting for them opens it at once; a new one opens it from the tray.
+  const pickKey = staged ? `staged.${staged.type ?? staged.combo}` : picked.map((card) => card.id).join();
+  const pickOpen = needs.length > 0 && (picker?.key === pickKey ? picker.open : !!staged);
+  const pickLabel = needs.includes("targetId") ? "Pilih sasaran" : "Pilih kartu";
+  const pickButton = <button type="button" className="ec-button" disabled={busy || !!blocked} onClick={() => setPicker({ key: pickKey, open: true })}>{pickLabel}</button>;
+
+  // Repeated inside each clocked sheet: the line on the page is behind the backdrop.
+  const sheetError = error && <p className="ec-error" role="alert">{error}</p>;
+
+  let tray = null;
+  if (staged) {
+    tray = <>
+      <b>Selesaikan pilihanmu</b>
+      {pickButton}
+    </>;
+  } else if (picked.length > 0) {
+    const one = picked.length === 1 ? picked[0]! : null;
+    tray = <>
+      <div className="ec-tray-head">
+        <b>{draft?.combo ? comboLabel(draft.combo) : one ? CARDS[one.type].name : `${picked.length} kartu`}</b>
+        <button type="button" className="ec-ghost" onClick={clear}>Batal</button>
+      </div>
+      <p className="ec-hint">{blocked ?? (one ? CARDS[one.type].description : !myTurn ? "Kombo hanya bisa dimainkan di giliranmu." : draft?.combo ? "" : "Kartu ini belum membentuk kombo.")}</p>
+      {draft?.needsMimic && chips("Godcat sebagai", charmChoices(table.profile).map((type) => [type, CARDS[type].name] as [CardType, string]), mimic, (type) => { setMimic(type); setChoice({}); })}
+      {myTurn && draft && (needs.length > 0 ? pickButton : action(confirmLabel, move))}
+      {mine && phase === "favor" && one && action(`Berikan ke ${nameOf(pending!.actorId)}`, { type: "give", cardId: one.id })}
+    </>;
+  } else if (canNope && dismissed === nopeKey) {
+    tray = <>{action("Nope!", { type: "nope", cardId: nope!.id, playId: pending!.id, nopes: pending!.nopes })}</>;
+  } else if (mine && phase === "favor") {
+    tray = <b>Ketuk satu kartu untuk diberikan ke {nameOf(pending!.actorId)}.</b>;
+  }
+
+  return <main className="ec-theme ec-game">
+    <header className="ec-nav">
+      <h1>Exploding Cat</h1>
+      <button type="button" className="ec-ghost" onClick={() => setPanel("log")}>Log</button>
+      <button type="button" className="ec-ghost" onClick={() => setPanel("rules")}>Aturan</button>
+      <button type="button" className="ec-ghost" onClick={() => { setMuted(!muted); setMutedState(!muted); }}>{muted ? "Suara mati" : "Suara"}</button>
+    </header>
+
+    <ul className="ec-players" aria-label="Urutan pemain">{table.players.map((player) => {
+      const content = <>
+        <b>{nameOf(player.id)}</b>
+        <span>{player.alive ? `${player.handCount} kartu` : "Gugur"}</span>
+      </>;
+      const className = `ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${player.alive ? "" : " is-out"}${targetId === player.id ? " is-target" : ""}`;
+      return <li key={player.id}><span className={className}>{content}</span></li>;
+    })}</ul>
+
+    <section className="ec-status">
+      <p><b role="status">{status}</b>{table.deadline !== null && <span className="ec-seconds">{seconds} dtk</span>}</p>
+      {bar}
+      {phase === "pending" && <p>{playedLine}</p>}
+      {table.log.length > 0 && phase !== "pending" && <p className="ec-last">{describeEvent(table.log.at(-1)!, nameOf)}</p>}
+    </section>
+
+    {(error ?? offline) && <p className="ec-error" role="alert">{error ?? offline}</p>}
+
+    <section className="ec-table" aria-label="Meja">
+      <button type="button" className="ec-deck" disabled={!myTurn || busy} onClick={() => void send({ type: "draw" })}>
+        <b>{table.drawPileCount}</b>
+        <span>{myTurn ? "Tarik kartu" : "Tumpukan"}</span>
+      </button>
+      <div className="ec-discard">
+        {top ? <CardFace key={top.id} type={top.type} /> : <span className="ec-empty">Belum ada</span>}
+        <span>Buang</span>
+      </div>
+      {table.playmat.length > 0 && <div className="ec-playmat">{table.playmat.map((card) => <span key={card.id}><CardIcon type={card.type} />{CARDS[card.type].name}</span>)}</div>}
+    </section>
+
+    {table.revealed.length > 0 && <section className="ec-row" aria-label="Diperlihatkan ke semua">
+      <span>Diperlihatkan (atas dulu):</span>{table.revealed.map((card) => <CardFace key={card.id} type={card.type} small />)}
+    </section>}
+    {peekKey && seenPeek === peekKey && <button type="button" className="ec-ghost" onClick={() => setSeenPeek("")}>Lihat intipanmu lagi</button>}
+    {view.duelKeep && <p className="ec-hint">Di depanmu: {CARDS[view.duelKeep].name}. Menunggu lawan menukar atau tidak.</p>}
+
+    {phase === "game-over" && <AutoReturnNotice onReturn={() => router.push(`/room/${roomCode}`)} />}
+
+    <div className="ec-bottom">
+      {tray && <section className="ec-tray">{tray}</section>}
+      {me && !me.alive && phase !== "game-over" && <p className="ec-tray">Kamu gugur. Tonton sampai selesai.</p>}
+      {view.hand.length > 1 && <div className="ec-sort"><button type="button" className="ec-ghost" aria-pressed={sorted} aria-label="Urutkan kartu" title="Urutkan kartu" onClick={() => setSorted(!sorted)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.500-3.500M13 6h8M13 11h6M13 16h4" /></svg>
+      </button></div>}
+      <div className="ec-hand" role="group" aria-label={`Kartumu, ${view.hand.length} kartu`}>
+        {(sorted ? sortHand(view.hand) : view.hand).map((card) => <CardFace key={card.id} type={card.type} selected={selected.includes(card.id)} hint={partners.has(card.id)} onClick={() => toggle(card)} />)}
+      </div>
+    </div>
+
+    {sheet === null && pickOpen && <Sheet center title={pickLabel} deadline={bar} onClose={() => setPicker({ key: pickKey, open: false })}>
+      {sheetError}
+      {choiceFields}
+      {action(confirmLabel, staged ? (needs.every((key) => chosen[key]) ? { type: "choose-target", ...chosen } : null) : move)}
+    </Sheet>}
+
+    {sheet === "nope" && <Sheet title={pending!.nopes % 2 === 1 ? "Balas dengan Nope?" : "Batalkan dengan Nope?"} deadline={bar} onClose={() => setDismissed(nopeKey)} closeLabel="Biarkan">
+      {sheetError}
+      <p>{playedLine} <b>{seconds} dtk</b></p>
+      <Armed key={nopeKey}>{action("Nope!", { type: "nope", cardId: nope!.id, playId: pending!.id, nopes: pending!.nopes })}</Armed>
+    </Sheet>}
+
+    {sheet === "decision" && phase === "defuse" && <Sheet title={table.danger?.source === "bomb" ? "Kamu menarik Exploding Cat!" : "Kamu memegang Devilcat!"} deadline={bar}>
+      {sheetError}
+      <div className="ec-boom"><CardIcon type={table.danger?.source === "bomb" ? "bomb" : "burnt-charm"} size={96} /></div>
+      <p>Selamatkan dirimu dalam {seconds} detik.</p>
+      {defuseCards(view.hand).map((card) => <span key={card.id}>{action(`Pakai ${CARDS[card.type].name}`, { type: "defuse", cardId: card.id })}</span>)}
+      {action("Menyerah", { type: "give-up" }, true)}
+    </Sheet>}
+
+    {sheet === "decision" && phase === "reinsert" && <Sheet title="Selipkan Exploding Cat" deadline={bar}>
+      {sheetError}
+      <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
+      <p className="ec-gap" aria-live="polite">{positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)}</p>
+      <div className="ec-pile-picker">
+        <span className="ec-track"><input type="range" aria-label="Posisi di tumpukan, dari atas" aria-orientation="vertical" aria-valuetext={positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)} min={0} max={table.drawPileCount} value={Math.min(gap, table.drawPileCount)} onChange={(event) => setGap(Number(event.target.value))} onKeyDown={(event) => {
+          // Up is always toward the top of the pile; browsers differ on vertical sliders.
+          const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+          if (!step) return;
+          event.preventDefault();
+          setGap(Math.max(0, Math.min(table.drawPileCount, gap + step)));
+        }} /></span>
+        <div className="ec-pile" aria-hidden="true"><i style={{ top: `${(Math.min(gap, table.drawPileCount) / Math.max(1, table.drawPileCount)) * 100}%` }} /></div>
+      </div>
+      {action("Selipkan", { type: "reinsert", position: Math.min(gap, table.drawPileCount) })}
+    </Sheet>}
+
+    {sheet === "decision" && phase === "alter" && view.peek && <Reorder key={view.peek.map((card) => card.id).join()} cards={view.peek} deadline={bar} busy={busy} seconds={seconds} error={sheetError} onSave={(cardIds) => { setSeenPeek(peekIds); void send({ type: "reorder", cardIds }); }} />}
+
+    {sheet === "peek" && <Sheet title="Hanya kamu yang melihat" deadline={bar} onClose={() => setSeenPeek(peekKey)}>
+      <p>Urutan dari atas tumpukan:{mine && ` (waktumu ${seconds} dtk)`}</p>
+      <ol className="ec-peek">{view.peek!.map((card) => <li key={card.id}><CardFace type={card.type} /></li>)}</ol>
+    </Sheet>}
+
+    {sheet === "decision" && phase === "heck" && view.held && <Sheet title="Kartu dari dasar" deadline={bar}>
+      {sheetError}
+      <CardFace type={view.held.type} />
+      <p>Waktumu {seconds} dtk.</p>
+      {action("Simpan di tangan", { type: "place-held", choice: "keep" })}
+      {action("Taruh di atas tumpukan", { type: "place-held", choice: "top" }, true)}
+    </Sheet>}
+
+    {sheet === "decision" && phase === "duel-place" && <Sheet title="Armageddon: kartu di depanmu" deadline={bar}>
+      {sheetError}
+      <p>Taruh Godcat atau Devilcat tertutup di depanmu. Lawan mendapat yang lain. Waktumu {seconds} dtk.</p>
+      {action("Godcat", { type: "place-charms", keep: "gold-charm" })}
+      {action("Devilcat", { type: "place-charms", keep: "burnt-charm" })}
+    </Sheet>}
+
+    {sheet === "decision" && phase === "duel-swap" && <Sheet title="Armageddon: tukar kartu?" deadline={bar}>
+      {sheetError}
+      <p>Kartu di depanmu tertutup. Tukar dengan milik lawan? Waktumu {seconds} dtk.</p>
+      {action("Tukar", { type: "answer-duel", swap: true })}
+      {action("Biarkan", { type: "answer-duel", swap: false }, true)}
+    </Sheet>}
+
+    {sheet === "panel" && panel === "log" && <Sheet title="Log permainan" onClose={() => setPanel(null)}>
+      <ol className="ec-log" reversed>{[...table.log].reverse().map((event) => <li key={event.seq}>{describeEvent(event, nameOf)}</li>)}</ol>
+    </Sheet>}
+    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={QUICK_RULES} sections={RULE_SECTIONS} onClose={() => setPanel(null)} />}
+  </main>;
+}
+
+/** Ignores taps for a moment: the Nope sheet opens unasked, right where a finger may be on the hand. */
+function Armed({ children }: { children: React.ReactNode }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArmed(true), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <div style={{ pointerEvents: armed ? "auto" : "none" }}>{children}</div>;
+}
+
+/** "Alter the Future": move the peeked cards up or down; nothing is sent until "Simpan urutan". */
+function Reorder({ cards, deadline, seconds, busy, error, onSave }: { cards: Card[]; deadline: React.ReactNode; error: React.ReactNode; seconds: number; busy: boolean; onSave: (cardIds: string[]) => void }) {
+  const [order, setOrder] = useState(cards);
+  const move = (from: number, to: number) => setOrder((list) => {
+    const next = [...list];
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    return next;
+  });
+  return <Sheet title="Susun ulang kartu teratas" deadline={deadline}>
+    {error}
+    <p>Yang paling atas ditarik lebih dulu. Kalau waktu habis ({seconds} dtk), urutan tidak berubah.</p>
+    <ol className="ec-reorder">{order.map((card, index) => <li key={card.id}>
+      <CardFace type={card.type} small />
+      <button type="button" className="ec-ghost" disabled={index === 0} aria-label={`Naikkan ${CARDS[card.type].name}`} onClick={() => move(index, index - 1)}>↑</button>
+      <button type="button" className="ec-ghost" disabled={index === order.length - 1} aria-label={`Turunkan ${CARDS[card.type].name}`} onClick={() => move(index, index + 1)}>↓</button>
+    </li>)}</ol>
+    <button type="button" className="ec-button" disabled={busy} onClick={() => onSave(order.map((card) => card.id))}>Simpan urutan</button>
+  </Sheet>;
+}
