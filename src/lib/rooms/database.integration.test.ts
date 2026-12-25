@@ -188,7 +188,7 @@ suite("PostgreSQL room functions", () => {
     });
   });
 
-  it("lets only the host rename an active member, before the round, to a name no one else has", async () => {
+  it("lets a member rename themselves and only the host rename others, before the round, to a name no one else has", async () => {
     await inRollback(async () => {
       const { room, ids } = await roomWithPlayers(3, "werewolf", 16);
       const rename = (host: string, target: string, name: string) => client.query<{ n: string }>("select rename_room_member($1, $2, $3, $4) as n", [room.id, host, target, name]);
@@ -211,6 +211,9 @@ suite("PostgreSQL room functions", () => {
       // Keeping a member's own name is fine, and the host can rename themselves.
       expect((await rename(ids[0]!, ids[1]!, "budi santoso")).rows[0]!.n).toBe("budi santoso");
       expect((await rename(ids[0]!, ids[0]!, "Ketua")).rows[0]!.n).toBe("Ketua");
+      // Anyone renames themselves, under the same name rules.
+      expect((await rename(ids[2]!, ids[2]!, "Nama Sendiri")).rows[0]!.n).toBe("Nama Sendiri");
+      expect(await fails(() => rename(ids[2]!, ids[2]!, "ketua"))).toContain("duplicate_name");
       // Invalid names, strangers, and a running round.
       expect(await fails(() => rename(ids[0]!, ids[1]!, "   "))).toContain("invalid_name");
       expect(await fails(() => rename(ids[0]!, ids[1]!, "x".repeat(25)))).toContain("invalid_name");

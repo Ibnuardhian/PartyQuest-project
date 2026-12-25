@@ -225,7 +225,7 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 @media (max-width: 520px) { .lj-card { padding: 18px; } }
 
 /* Host renames a member in the lobby (games that opt in, such as Werewolf). */
-.lb-edit { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; opacity: .65; cursor: pointer; }
+.lb-edit { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; opacity: .65; cursor: pointer; }
 .lb-edit:hover:not(:disabled), .lb-edit:focus-visible { opacity: 1; border-color: currentColor; }
 .lb-rename { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0; }
 .lb-rename-input { flex: 1 1 0; width: 0; min-width: 0; padding: 6px 8px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; }

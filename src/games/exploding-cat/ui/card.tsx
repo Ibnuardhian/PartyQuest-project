@@ -34,18 +34,25 @@ export function CardIcon({ type, size = 24 }: { type: CardType; size?: number })
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[type]}</svg>;
 }
 
-/** Colour family of a title; the name and icon carry the meaning, the colour only helps. */
-const tone = (type: CardType) =>
-  type === "bomb" || type === "burnt-charm" ? "danger" : type === "defuse" || type === "gold-charm" ? "save" : type === "nope" ? "stop" : CARDS[type].timing === "combo" ? "cat" : "action";
+/** Accent after the original game's cards, shown as the card's top band; the name and icon carry the meaning. */
+export const CARD_ACCENTS: Record<CardType, string> = {
+  bomb: "#272126", defuse: "#2e7d32", nope: "#c1202b", favor: "#1d1a1d",
+  attack: "#f28c28", "targeted-attack": "#f28c28", skip: "#1f5fbf", shuffle: "#7a4a24",
+  "see-3": "#ec6f9e", "reveal-3": "#ec6f9e", "alter-3": "#6b3fa0", "draw-bottom": "#12645f",
+  "cat-taco": "#8d8580", "cat-melon": "#8d8580", "cat-potato": "#8d8580", "cat-beard": "#8d8580", "cat-rainbow": "#8d8580", "cat-feral": "#8d8580",
+  armageddon: "#7b1f3a", "raising-heck": "#43306e", "gold-charm": "#e0a82e", "burnt-charm": "#4a2c2a",
+};
 
-export function CardFace({ type, selected, onClick, small, order, style }: { type: CardType; selected?: boolean; onClick?: () => void; small?: boolean; order?: number; style?: CSSProperties }) {
-  const className = `ec-card ec-tone-${tone(type)}${small ? " is-small" : ""}${selected ? " is-selected" : ""}`;
+export function CardFace({ type, selected, hint, onClick, small, order, style }: { type: CardType; selected?: boolean; hint?: boolean; onClick?: () => void; small?: boolean; order?: number; style?: CSSProperties }) {
+  const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}`;
+  const colored = { "--ec-tone": CARD_ACCENTS[type], ...(type === "bomb" && { background: "#ffd9d2" }), ...style } as CSSProperties;
   const body = <>
     <CardIcon type={type} size={small ? 20 : 28} />
     <span className="ec-card-name">{CARDS[type].name}</span>
+    {hint && <span className="ec-card-hint">Cocok</span>}
     {order !== undefined && <span className="ec-card-order">{order}</span>}
   </>;
   return onClick
-    ? <button type="button" className={className} style={style} aria-pressed={selected} onClick={onClick}>{body}</button>
-    : <span className={className} style={style}>{body}</span>;
+    ? <button type="button" className={className} style={colored} aria-pressed={selected} onClick={onClick}>{body}</button>
+    : <span className={className} style={colored}>{body}</span>;
 }

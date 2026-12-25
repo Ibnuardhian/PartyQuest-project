@@ -36,7 +36,41 @@ export function moveOf(draft: Draft, cards: readonly Card[], choice: Choice): Ex
   return { type: "play", cardId: cards[0]!.id, ...(draft.needsMimic && { as: draft.type }), ...wanted };
 }
 
+/** The hand with equal cards side by side, in registry order. Derived on every render, so new cards fall into place. */
+export function sortHand(hand: readonly Card[]): Card[] {
+  return [...hand].sort((a, b) => CARD_TYPES.indexOf(a.type) - CARD_TYPES.indexOf(b.type));
+}
+
+/** Ids of the unpicked cards that would grow a picked cat card into a pair or triple. A hint only. */
+export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<string> {
+  if (!picked.some((card) => card.type.startsWith("cat-") && card.type !== "cat-feral")) return new Set();
+  const types = picked.map((card) => card.type);
+  return new Set(hand.filter((card) => !picked.some((other) => other.id === card.id) && comboOf([...types, card.type])).map((card) => card.id));
+}
+
 /** Card names a triple may ask for in this edition. */
 export function requestable(profile: ProfileId): CardType[] {
   return CARD_TYPES.filter((type) => type !== "bomb" && type !== "burnt-charm" && copiesIn(profile, type) > 0);
+}
+
+const CARD_GROUPS: ReadonlyArray<[string, (type: CardType) => boolean]> = [
+  ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm"],
+  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "favor"].includes(type)],
+  ["Intip dan atur deck", (type) => ["see-3", "reveal-3", "alter-3", "shuffle", "draw-bottom"].includes(type)],
+  ["Kucing", (type) => type.startsWith("cat-")],
+  ["Lainnya", () => true],
+];
+
+/** Items under the first group that takes their card type, in group order; empty groups are left out. */
+export function groupCards<T extends { type: CardType }>(items: readonly T[]): [string, T[]][] {
+  const groupOf = (type: CardType) => CARD_GROUPS.find(([, takes]) => takes(type))![0];
+  return CARD_GROUPS.flatMap(([name]): [string, T[]][] => {
+    const inGroup = items.filter((item) => groupOf(item.type) === name);
+    return inGroup.length ? [[name, inGroup]] : [];
+  });
+}
+
+/** One card per title, the newest: two copies of a card are the same choice. */
+export function onePerType(pile: readonly Card[]): Card[] {
+  return [...new Map(pile.map((card) => [card.type, card])).values()];
 }

@@ -69,10 +69,10 @@ describe("choicesFor: selecting before committing", () => {
     expect(b8.action).toBeUndefined();
     const picked = b8.next!;
     expect(swapFirst(pub, "a", picked)).toMatchObject({ playerId: "b", locked: false, card: { id: "b8" } });
-    // The same row offers the card back, or another one in its place.
-    const again = choicesFor(pub, "a", picked);
-    expect(again.find((choice) => choice.cardId === "b8")!.next).toEqual({ playerId: "b", first: null });
-    expect(again.find((choice) => choice.cardId === "b3")!.next!.first).toEqual({ targetPlayerId: "b", cardId: "b3" });
+    // A Swap is between two players, so the first card's row offers nothing more, tapped or not.
+    const others = choicesFor(pub, "a", picked);
+    expect(others.length).toBeGreaterThan(0);
+    expect(others.map((choice) => choice.playerId)).not.toContain("b");
 
     const second = choicesFor(pub, "a", { ...picked, playerId: "a" });
     const a3 = second.find((choice) => choice.cardId === "a3")!;

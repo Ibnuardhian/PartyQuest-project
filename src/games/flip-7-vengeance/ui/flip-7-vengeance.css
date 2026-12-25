@@ -216,6 +216,8 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-dialog[open] { display: flex; flex-direction: column; gap: 14px; }
 .f7v-dialog::backdrop { background: #172B50b3; }
 .f7v-dialog > * { flex: none; }
+.f7v-choice-item small { display: block; font-size: 14px; font-weight: 600; }
+.f7v-dialog > .f7v-chip-button { min-height: 44px; }
 .f7v-dialog-title { margin: 0; font: 800 28px/1.15 var(--display); text-align: center; text-wrap: balance; }
 .f7v-choice-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .f7v-choice-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }

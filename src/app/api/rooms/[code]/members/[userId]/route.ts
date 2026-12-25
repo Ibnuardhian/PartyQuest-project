@@ -13,8 +13,9 @@ const bodySchema = z.object({ displayName: displayNameSchema }).strict();
 const userIdSchema = z.string().uuid();
 
 /**
- * Host renames a room member (Werewolf opts in) so nobody can pass as another player. The acting user comes
- * only from the verified cookie; the host check, lobby phase, and name uniqueness are enforced in SQL.
+ * A member renames themselves (every game); the host may also rename others where the game opts in (Werewolf).
+ * The acting user comes only from the verified cookie; the self-or-host check, lobby phase, and name uniqueness
+ * are enforced in SQL.
  */
 export async function PATCH(request: Request, { params }: { params: Promise<{ code: string; userId: string }> }) {
   const guest = await requireGuest();
@@ -28,7 +29,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
     const found = await findRoomForCode(code, { userId: guest.userId });
     if ("error" in found) return found.error;
     const room = found.room;
-    if (!getOnlineGame(room.game_key)?.hostCanRenameMembers) return apiError(403, "rename_unavailable", "Game ini tidak mendukung ganti nama oleh host.");
+    if (userId !== guest.userId && !getOnlineGame(room.game_key)?.hostCanRenameMembers) return apiError(403, "rename_unavailable", "Game ini tidak mendukung ganti nama oleh host.");
     const renamed = await renameRoomMember(room.id, guest.userId, userId, body.data.displayName);
     return apiSuccess({ displayName: renamed?.display_name ?? body.data.displayName });
   } catch (error) {

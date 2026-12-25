@@ -11,8 +11,8 @@ import type { ExplodingCatMove, ExplodingCatView } from "../contract";
 import { charmChoices, type Choice } from "../engine/engine";
 import { describeEvent } from "../log";
 import { CardFace, CardIcon } from "./card";
-import { draftOf, moveOf, requestable } from "./draft";
-import { comboLabel, defuseCards, describePending, topSheet } from "./screen";
+import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, sortHand } from "./draft";
+import { comboLabel, defuseCards, describePending, positionLabel, topSheet } from "./screen";
 import { QUICK_RULES, RULE_SECTIONS } from "./rules-text";
 import { isMuted, playSound, setMuted, unlockAudio } from "./sfx";
 import { Countdown, Sheet } from "./sheet";
@@ -35,6 +35,10 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const [choice, setChoice] = useState<Choice>({});
   const [mimic, setMimic] = useState<CardType | null>(null);
   const [gap, setGap] = useState(0);
+  const [sorted, setSorted] = useState(false);
+  // Undefined until the player taps a heading: the first kind is open.
+  const [openGroup, setOpenGroup] = useState<string | null | undefined>(undefined);
+  const [picker, setPicker] = useState<{ key: string; open: boolean } | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [seenPeek, setSeenPeek] = useState("");
   const [panel, setPanel] = useState<"log" | "rules" | null>(null);
@@ -182,6 +186,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     setSelected((list) => (phase === "favor" ? (list.includes(card.id) ? [] : [card.id]) : list.includes(card.id) ? list.filter((id) => id !== card.id) : [...list, card.id]));
   };
 
+  // While giving a Favor one tap means "give this away", so nothing is suggested.
+  const partners = phase === "favor" && mine ? new Set<string>() : partnersOf(picked, view.hand);
   const nope = view.hand.find((card) => card.type === "nope");
   const nopeKey = pending ? `${pending.id}.${pending.nopes}` : "";
   const canNope = phase === "pending" && !!pending && !!me?.alive && !!nope && (pending.lastNoperId ?? pending.actorId) !== view.meId;
@@ -202,21 +208,48 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     <span className="ec-chips-label">{label}</span>
     {options.map(([key, text]) => <button key={key} type="button" className="ec-chip" aria-pressed={value === key} onClick={() => pick(key)}>{text}</button>)}
   </div>;
+  // Card names under their kind, one kind open at a time so the modal stays short; a closed one still says what is picked.
+  const grouped = (label: string, items: { type: CardType; key: string }[], value: string | undefined, pick: (key: string) => void) => {
+    const groups = groupCards(items);
+    const shown = openGroup === undefined ? groups[0]?.[0] : openGroup;
+    return <div className="ec-groups" role="group" aria-label={label}>
+      <p className="ec-groups-label">{label}</p>
+      {groups.map(([name, list]) => {
+        const picked = list.find((item) => item.key === value);
+        return <div key={name} className="ec-group">
+          <button type="button" className="ec-group-head" aria-expanded={shown === name} onClick={() => setOpenGroup(shown === name ? null : name)}>
+            <span>{name}{picked && <b>: {CARDS[picked.type].name}</b>}</span>
+            <span aria-hidden="true">{shown === name ? "\u25b4" : "\u25be"}</span>
+          </button>
+          {shown === name && <div className="ec-chips">{list.map((item) => <button key={item.key} type="button" className="ec-chip" aria-pressed={value === item.key} onClick={() => pick(item.key)}>{CARDS[item.type].name}</button>)}</div>}
+        </div>;
+      })}
+    </div>;
+  };
   const choiceFields = <>
-    {needs.includes("targetId") && <p className="ec-hint">{targetId ? `Sasaran: ${nameOf(targetId)}. Ketuk pemain lain untuk mengganti.` : "Ketuk pemain di atas untuk memilih sasaran."}</p>}
-    {needs.includes("named") && chips("Kartu yang diminta", requestable(table.profile).map((type) => [type, CARDS[type].name] as [CardType, string]), choice.named, (named) => setChoice((current) => ({ ...current, named })))}
-    {needs.includes("discardId") && chips("Ambil dari tumpukan buang", table.discardPile.map((card) => [card.id, CARDS[card.type].name] as [string, string]), choice.discardId, (discardId) => setChoice((current) => ({ ...current, discardId })))}
+    {needs.includes("targetId") && <ul className="ec-targets" aria-label="Sasaran">{table.players.filter((player) => player.alive && player.id !== view.meId).map((player) => <li key={player.id}>
+      <button type="button" className={`ec-player is-pickable${targetId === player.id ? " is-target" : ""}`} aria-pressed={targetId === player.id} disabled={!targetable(player.id)} onClick={() => setChoice((current) => ({ ...current, targetId: player.id }))}>
+        <b>{nameOf(player.id)}</b>
+        <span>{player.handCount} kartu</span>
+      </button>
+    </li>)}</ul>}
+    {needs.includes("named") && grouped("Kartu yang diminta", requestable(table.profile).map((type) => ({ type, key: type })), choice.named, (named) => setChoice((current) => ({ ...current, named: named as CardType })))}
+    {needs.includes("discardId") && grouped("Ambil dari tumpukan buang", onePerType(table.discardPile).map((card) => ({ type: card.type, key: card.id })), choice.discardId, (discardId) => setChoice((current) => ({ ...current, discardId })))}
   </>;
   const action = (label: string, request: ExplodingCatMove | null, secondary = false) => <button type="button" className={secondary ? "ec-ghost" : "ec-button"} disabled={busy || !request} onClick={() => request && void send(request)}>{label}</button>;
   const confirmLabel = targetId ? `Mainkan ke ${nameOf(targetId)}` : "Mainkan";
 
+  // The choices open in a modal. A play already waiting for them opens it at once; a new one opens it from the tray.
+  const pickKey = staged ? `staged.${staged.type ?? staged.combo}` : picked.map((card) => card.id).join();
+  const pickOpen = needs.length > 0 && (picker?.key === pickKey ? picker.open : !!staged);
+  const pickLabel = needs.includes("targetId") ? "Pilih sasaran" : "Pilih kartu";
+  const pickButton = <button type="button" className="ec-button" disabled={busy || !!blocked} onClick={() => setPicker({ key: pickKey, open: true })}>{pickLabel}</button>;
+
   let tray = null;
   if (staged) {
-    const ready = needs.every((key) => chosen[key]);
     tray = <>
       <b>Selesaikan pilihanmu</b>
-      {choiceFields}
-      {action(confirmLabel, ready ? { type: "choose-target", ...chosen } : null)}
+      {pickButton}
     </>;
   } else if (picked.length > 0) {
     const one = picked.length === 1 ? picked[0]! : null;
@@ -227,8 +260,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       </div>
       <p className="ec-hint">{blocked ?? (one ? CARDS[one.type].description : !myTurn ? "Kombo hanya bisa dimainkan di giliranmu." : draft?.combo ? "" : "Kartu ini belum membentuk kombo.")}</p>
       {draft?.needsMimic && chips("Godcat sebagai", charmChoices(table.profile).map((type) => [type, CARDS[type].name] as [CardType, string]), mimic, (type) => { setMimic(type); setChoice({}); })}
-      {choiceFields}
-      {myTurn && draft && action(confirmLabel, move)}
+      {myTurn && draft && (needs.length > 0 ? pickButton : action(confirmLabel, move))}
       {mine && phase === "favor" && one && action(`Berikan ke ${nameOf(pending!.actorId)}`, { type: "give", cardId: one.id })}
     </>;
   } else if (canNope && dismissed === nopeKey) {
@@ -251,9 +283,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         <span>{player.alive ? `${player.handCount} kartu` : "Gugur"}</span>
       </>;
       const className = `ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${player.alive ? "" : " is-out"}${targetId === player.id ? " is-target" : ""}`;
-      return <li key={player.id}>{targetable(player.id)
-        ? <button type="button" className={`${className} is-pickable`} aria-pressed={targetId === player.id} onClick={() => setChoice((current) => ({ ...current, targetId: player.id }))}>{content}</button>
-        : <span className={className}>{content}</span>}</li>;
+      return <li key={player.id}><span className={className}>{content}</span></li>;
     })}</ul>
 
     <section className="ec-status">
@@ -288,10 +318,18 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     <div className="ec-bottom">
       {tray && <section className="ec-tray">{tray}</section>}
       {me && !me.alive && phase !== "game-over" && <p className="ec-tray">Kamu gugur. Tonton sampai selesai.</p>}
+      {view.hand.length > 1 && <div className="ec-sort"><button type="button" className="ec-ghost" aria-pressed={sorted} aria-label="Urutkan kartu" title="Urutkan kartu" onClick={() => setSorted(!sorted)}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 4v16M3.5 16.5L7 20l3.500-3.500M13 6h8M13 11h6M13 16h4" /></svg>
+      </button></div>}
       <div className="ec-hand" role="group" aria-label={`Kartumu, ${view.hand.length} kartu`}>
-        {view.hand.map((card) => <CardFace key={card.id} type={card.type} selected={selected.includes(card.id)} onClick={() => toggle(card)} />)}
+        {(sorted ? sortHand(view.hand) : view.hand).map((card) => <CardFace key={card.id} type={card.type} selected={selected.includes(card.id)} hint={partners.has(card.id)} onClick={() => toggle(card)} />)}
       </div>
     </div>
+
+    {sheet === null && pickOpen && <Sheet center title={pickLabel} deadline={bar} onClose={() => setPicker({ key: pickKey, open: false })}>
+      {choiceFields}
+      {action(confirmLabel, staged ? (needs.every((key) => chosen[key]) ? { type: "choose-target", ...chosen } : null) : move)}
+    </Sheet>}
 
     {sheet === "nope" && <Sheet title={pending!.nopes % 2 === 1 ? "Balas dengan Nope?" : "Batalkan dengan Nope?"} deadline={bar} onClose={() => setDismissed(nopeKey)} closeLabel="Biarkan">
       <p>{playedLine} <b>{seconds} dtk</b></p>
@@ -307,11 +345,16 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
 
     {sheet === "decision" && phase === "reinsert" && <Sheet title="Selipkan Exploding Cat" deadline={bar}>
       <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
-      <p className="ec-gap" aria-live="polite">{gap <= 0 ? "Paling atas (ditarik berikutnya)" : gap >= table.drawPileCount ? "Paling bawah" : `Di bawah ${gap} kartu`}</p>
-      <input type="range" aria-label="Posisi dari atas" min={0} max={table.drawPileCount} value={Math.min(gap, table.drawPileCount)} onChange={(event) => setGap(Number(event.target.value))} />
-      <div className="ec-chips">
-        {([["Teratas", 0], ["Ke-2", 1], ["Ke-3", 2], ["Tengah", Math.floor(table.drawPileCount / 2)], ["Terbawah", table.drawPileCount]] as const).map(([label, value]) => <button key={label} type="button" className="ec-chip" aria-pressed={gap === value} onClick={() => setGap(value)}>{label}</button>)}
-        <button type="button" className="ec-chip" onClick={() => setGap(Math.floor(Math.random() * (table.drawPileCount + 1)))}>Acak</button>
+      <p className="ec-gap" aria-live="polite">{positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)}</p>
+      <div className="ec-pile-picker">
+        <span className="ec-track"><input type="range" aria-label="Posisi di tumpukan, dari atas" aria-orientation="vertical" aria-valuetext={positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)} min={0} max={table.drawPileCount} value={Math.min(gap, table.drawPileCount)} onChange={(event) => setGap(Number(event.target.value))} onKeyDown={(event) => {
+          // Up is always toward the top of the pile; browsers differ on vertical sliders.
+          const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+          if (!step) return;
+          event.preventDefault();
+          setGap(Math.max(0, Math.min(table.drawPileCount, gap + step)));
+        }} /></span>
+        <div className="ec-pile" aria-hidden="true"><i style={{ top: `${(Math.min(gap, table.drawPileCount) / Math.max(1, table.drawPileCount)) * 100}%` }} /></div>
       </div>
       {action("Selipkan", { type: "reinsert", position: Math.min(gap, table.drawPileCount) })}
     </Sheet>}

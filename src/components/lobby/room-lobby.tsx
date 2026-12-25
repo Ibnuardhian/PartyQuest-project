@@ -163,7 +163,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     await load(false);
   }
 
-  /** Host renames a member (Werewolf): stops a guest from passing as another player. */
+  /** A player renames themselves; the host may rename others where the game allows it (Werewolf). */
   async function renameMember(userId: string, displayName: string) {
     setBusy(true); setError("");
     try {
@@ -367,7 +367,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
                   <button type="button" className="lb-rename-cancel" disabled={busy} onClick={() => setRenaming(null)} aria-label="Batal ganti nama">✕</button>
                 </form>
                 : <span className="lb-name">{member.display_name}{member.user_id === room.hostUserId && <small className="lb-chip host">♛ Host</small>}{member.is_bot && <small className="lb-chip">BOT</small>}</span>}
-              {room.isHost && room.hostCanRenameMembers && (status === "lobby" || status === "finished") && renaming?.userId !== member.user_id && <button type="button" className="lb-edit" disabled={busy} aria-label={`Ganti nama ${member.display_name}`} title="Ganti nama" onClick={() => setRenaming({ userId: member.user_id, value: member.display_name })}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
+              {(member.user_id === room.currentUserId || (room.isHost && room.hostCanRenameMembers)) && (status === "lobby" || status === "finished") && renaming?.userId !== member.user_id && <button type="button" className="lb-edit" disabled={busy} aria-label={`Ganti nama ${member.display_name}`} title="Ganti nama" onClick={() => setRenaming({ userId: member.user_id, value: member.display_name })}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
               {room.isHost && member.is_bot && (status === "lobby" || status === "finished") && <button type="button" className="lb-edit" disabled={busy} aria-label={`Hapus ${member.display_name}`} title="Hapus bot" onClick={() => void removeBot(member.user_id)}>✕</button>}
               {room.scores && <span className="lb-score" aria-label={`Skor ${room.scores[member.user_id] ?? 0}`}>🏆 {room.scores[member.user_id] ?? 0}</span>}
               {status === "finished"

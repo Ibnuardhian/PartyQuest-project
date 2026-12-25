@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, CardType } from "../cards";
-import { draftOf, moveOf, requestable } from "./draft";
+import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, sortHand } from "./draft";
 
 const cards = (...types: CardType[]): Card[] => types.map((type, index) => ({ id: `c${index}`, type }));
 
@@ -38,5 +38,35 @@ describe("draftOf and moveOf", () => {
     expect(requestable("good-vs-evil")).toContain("gold-charm");
     expect(requestable("good-vs-evil")).not.toContain("bomb");
     expect(requestable("good-vs-evil")).not.toContain("burnt-charm");
+  });
+});
+
+describe("hand helpers", () => {
+  it("sorts equal cards together without touching the given hand", () => {
+    const hand = cards("cat-taco", "skip", "cat-taco", "defuse");
+    expect(sortHand(hand).map((card) => card.id)).toEqual(["c3", "c1", "c0", "c2"]);
+    expect(hand[0]!.type).toBe("cat-taco");
+  });
+
+  it("raises only what can join a picked cat card", () => {
+    const hand = cards("cat-taco", "cat-taco", "cat-feral", "gold-charm", "cat-melon", "skip");
+    expect([...partnersOf([hand[0]!], hand)]).toEqual(["c1", "c2", "c3"]);
+    expect([...partnersOf([hand[0]!, hand[1]!], hand)]).toEqual(["c2", "c3"]);
+    expect(partnersOf([hand[0]!, hand[1]!, hand[2]!], hand).size).toBe(0);
+    expect(partnersOf([hand[2]!], hand).size).toBe(0);
+    expect(partnersOf([hand[5]!], hand).size).toBe(0);
+  });
+});
+
+describe("discard choices", () => {
+  it("offers one card per title, under its kind", () => {
+    const pile = cards("draw-bottom", "draw-bottom", "cat-taco", "draw-bottom", "defuse");
+    const offered = onePerType(pile);
+    expect(offered.map((card) => card.id)).toEqual(["c3", "c2", "c4"]);
+    expect(groupCards(offered).map(([name, list]) => [name, list.map((card) => card.type)])).toEqual([
+      ["Penyelamat", ["defuse"]],
+      ["Intip dan atur deck", ["draw-bottom"]],
+      ["Kucing", ["cat-taco"]],
+    ]);
   });
 });

@@ -92,7 +92,8 @@ export function choicesFor(pub: Flip7PublicState, meId: string | null, draft: Dr
   const takesCard = type === "STEAL" || type === "DISCARD" || type === "SWAP";
   const commit = (picks: PickTarget[]) => ({ type: "pick-targets", picks });
 
-  return rows.flatMap((id): Choice[] => {
+  // A Swap is between two players: the row of the card selected first is closed ("Ganti" takes the card back).
+  return rows.filter((id) => id !== first?.playerId).flatMap((id): Choice[] => {
     if (id !== openId) return [select(id)];
     if (!takesCard) return [{ id, playerId: id, label: `Pakai ke ${id === meId ? "dirimu" : nameOf(id)}`, action: commit([{ targetPlayerId: id }]), risk: null }];
     const row = pub.players.find((player) => player.id === id);

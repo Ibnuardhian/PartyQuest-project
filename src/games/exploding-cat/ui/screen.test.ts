@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defuseCards, describePending, topSheet } from "./screen";
+import { positionLabel, defuseCards, describePending, topSheet } from "./screen";
 
 const quiet = { mine: false, nope: false, peek: false, panel: false };
 
@@ -32,5 +32,13 @@ describe("describePending", () => {
   it("names the card a five-card combo takes", () => {
     const five = { ...pending, combo: "five" as const, targetId: null, named: null, discardId: "d", nopes: 0, lastNoperId: null };
     expect(describePending({ pending: five, discardPile: [{ id: "d", type: "skip" }] }, nameOf)).toBe("A memainkan Kombo 5 berbeda, mengambil Skip.");
+  });
+});
+
+describe("positionLabel", () => {
+  it("names both ends and counts one more place than there are cards", () => {
+    expect(positionLabel(0, 11)).toBe("Paling atas (posisi 1 dari 12)");
+    expect(positionLabel(2, 11)).toBe("Posisi 3 dari 12");
+    expect(positionLabel(11, 11)).toBe("Paling bawah (posisi 12 dari 12)");
   });
 });

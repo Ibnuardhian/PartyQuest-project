@@ -25,6 +25,13 @@ export function defuseCards(hand: readonly Card[]): Card[] {
 const COMBO_LABEL = { pair: "Kombo kembar 2", triple: "Kombo kembar 3", five: "Kombo 5 berbeda" } as const;
 export const comboLabel = (combo: keyof typeof COMBO_LABEL) => COMBO_LABEL[combo];
 
+/** Where a card slipped back under `gap` cards lands, for a pile of `count` cards (`count` + 1 places). */
+export function positionLabel(gap: number, count: number): string {
+  const place = `posisi ${gap + 1} dari ${count + 1}`;
+  const end = gap <= 0 ? "Paling atas" : gap >= count ? "Paling bawah" : null;
+  return end ? `${end} (${place})` : `P${place.slice(1)}`;
+}
+
 /** What is being played, with everything public about it: target, card asked for or taken, and the latest Nope. */
 export function describePending(table: Pick<PublicState, "pending" | "discardPile">, nameOf: (id: string) => string): string {
   const { pending } = table;
