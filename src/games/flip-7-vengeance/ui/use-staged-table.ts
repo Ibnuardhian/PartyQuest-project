@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
+import type { HeldCard } from "@/games/flip-7-vengeance/motion";
 import { sfx } from "@/games/flip-7-vengeance/ui/sfx";
 import { betterSample, pickUp, present, stage, still, type ClockSample, type Frame } from "@/games/flip-7-vengeance/ui/staging";
 import { moveCues } from "@/games/flip-7-vengeance/ui/table-sounds";
@@ -25,7 +26,7 @@ export function useServerClock() {
   return clock;
 }
 
-interface Queue { id: string; seq: number; tail: Flip7PublicState; end: number; latest: Flip7PublicState; batch: number; running: boolean }
+interface Queue { id: string; seq: number; tail: Flip7PublicState; held?: HeldCard[]; end: number; latest: Flip7PublicState; batch: number; running: boolean }
 
 /**
  * The table as this screen should show it now. `latest` is the newest server state; the card moves in its log are
@@ -70,14 +71,16 @@ export function useStagedTable(id: string | null, latest: Flip7PublicState | nul
     if (fresh.length === 0) {
       if (!queue.running) {
         queue.tail = latest;
+        queue.held = undefined;
         schedule(0, () => show(still(latest)));
       }
       return;
     }
 
-    const { frames, end, tail } = stage(queue.tail, fresh, queue.running ? queue.end : from);
+    const { frames, end, tail, held } = stage(queue.tail, fresh, queue.running ? queue.end : from, queue.held);
     const batch = (queue.batch += 1);
     queue.tail = tail;
+    queue.held = held;
     queue.end = end;
     queue.running = true;
     for (const frame of frames) {
@@ -91,6 +94,7 @@ export function useStagedTable(id: string | null, latest: Flip7PublicState | nul
       if (batch !== queue.batch) return;
       queue.running = false;
       queue.tail = queue.latest;
+      queue.held = undefined;
       show({ ...still(queue.latest), arrived: frames.at(-1)?.arrived ?? [] });
     });
   }, [id, latest, now]);

@@ -6,7 +6,7 @@ Sumber: PRD §1 (Ringkasan Produk & Prinsip Pengembangan) dan §2 (Pemetaan Modu
 
 * **Nama Game:** Flip 7: Vengeance *(adaptasi digital resmi Flip 7: With a Vengeance)*
 * **Platform Host:** PartyQuest — Second-Screen Party Game (Shared TV Display + Mobile Browser Controller).
-* **Kapasitas Pemain:** 2–8 Pemain (optimal 4–8 pemain).
+* **Kapasitas Pemain:** 2–12 Pemain (optimal 4–8 pemain; PRD asal 2–8, dinaikkan 25 Desember 2026, sama dengan Board Game Arena).
 * **Prinsip utama eksekusi (PRD):**
   1. 100% existing tech stack: Next.js, TypeScript, PostgreSQL, real-time sync existing, Docker. Tanpa library/layanan eksternal baru.
   2. Maximum module reusability dari Nine Lives dan game PartyQuest lain.
@@ -29,7 +29,7 @@ Sumber: PRD §1 (Ringkasan Produk & Prinsip Pengembangan) dan §2 (Pemetaan Modu
 
 | Kebutuhan PRD | Ada di platform? | Catatan |
 | --- | --- | --- |
-| 2–8 pemain per room | **Ada, tanpa migrasi baru** | `min_players`/`max_players` sudah kolom per-room sejak `202612050001_nine_lives_platform.sql`; Nine Lives sudah pakai 2–8. |
+| 2–12 pemain per room | **Ada, tanpa migrasi baru** | `min_players`/`max_players` sudah kolom per-room sejak `202612050001_nine_lives_platform.sql`; Nine Lives sudah pakai 2–8. |
 | State publik (semua kartu terbuka) + state rahasia kosong | Ada (pola `OnlineGameServer`, state privat opsional) | Lebih sederhana dari Nine Lives/Werewolf karena tidak ada tangan rahasia. |
 | TV read-only shared screen | Ada (`publicView`, pairing TV) | TV wajib menurut PRD; opsional menurut pola platform — F1 di README §5. |
 | Giliran terkunci saat menunggu pilihan target | Ada secara konsep (`PENDING_*` sudah dipakai Nine Lives untuk `SUPER_STEAL_SELECT`) | Flip 7 punya lebih banyak sub-fase pending (`PENDING_TARGET_PLAYER`, `PENDING_TARGET_CARD`, `PENDING_BRUTAL_FLIP7_CHOICE`) — pola sama, state lebih banyak. |

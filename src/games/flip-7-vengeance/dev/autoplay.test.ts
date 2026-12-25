@@ -13,6 +13,8 @@ describe("Flip 7: Vengeance autoplay (bots take every seat, the viewer included)
     [3, false],
     [5, false],
     [8, false],
+    [12, false],
+    [12, true],
     [5, true],
   ])("plays a whole game through without ever stalling on a seat (%i players, brutalMode=%s)", (players, brutalMode) => {
     const created = createAdapterSandbox(flip7VengeanceOnline, players, { targetScore: 150, brutalMode });

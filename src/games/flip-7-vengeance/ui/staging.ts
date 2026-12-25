@@ -5,7 +5,7 @@
  */
 
 import type { Card, CardMove, Flip7PublicState, MotionEvent, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
-import { BUST_CLOSE_MS, BUST_HOLD_MS, FLIGHT_MS, STEP_GAP_MS, applyMove, eventMs, joinsRow, stepsOf } from "@/games/flip-7-vengeance/motion";
+import { BUST_CLOSE_MS, BUST_HOLD_MS, FLIGHT_MS, STEP_GAP_MS, applyMove, eventMs, heldOf, isHeld, joinsRow, moveHeld, stepsOf, type HeldCard } from "@/games/flip-7-vengeance/motion";
 import { scoreline } from "@/games/flip-7-vengeance/rules";
 
 export interface BustView {
@@ -27,11 +27,13 @@ export interface Frame {
   /** Cards that have just landed. */
   arrived: CardMove[];
   busts: BustView[];
+  /** Action cards and unplaced Modifiers lying in front of a player in this picture. */
+  held: HeldCard[];
   /** The screen is still catching up with the server, so nothing can be picked. */
   running: boolean;
 }
 
-export const still = (pub: Flip7PublicState): Frame => ({ at: 0, pub, flying: [], landsAt: 0, arrived: [], busts: [], running: false });
+export const still = (pub: Flip7PublicState): Frame => ({ at: 0, pub, flying: [], landsAt: 0, arrived: [], busts: [], held: heldOf(pub), running: false });
 
 /** True while this picture shows cards moving, so "waiting for a pick" would be stale words. */
 export const isDealing = (frame: Frame) => frame.flying.length + frame.arrived.length + frame.busts.length > 0 && frame.running;
@@ -57,41 +59,47 @@ export function pickUp(events: readonly MotionEvent[], seen: number, now: number
 /** The picture to render: nothing can be picked while the server has card moves this screen has not taken in. */
 export const present = (frame: Frame, takenSeq: number, latestSeq: number): Frame => (latestSeq > takenSeq ? { ...frame, running: true } : frame);
 
-/** Pictures for `events` on top of the table `base`, none earlier than `from`. `tail` is the table they end on. */
-export function stage(base: Flip7PublicState, events: readonly MotionEvent[], from: number): { frames: Frame[]; end: number; tail: Flip7PublicState } {
+/**
+ * Pictures for `events` on top of the table `base`, none earlier than `from`. `tail` is the table they end on and
+ * `held` its held cards: the log moves rows only, so a batch that continues from `tail` must be given them.
+ */
+export function stage(base: Flip7PublicState, events: readonly MotionEvent[], from: number, baseHeld: HeldCard[] = heldOf(base)): { frames: Frame[]; end: number; tail: Flip7PublicState; held: HeldCard[] } {
   const frames: Frame[] = [];
   let pub = base;
   let end = from;
+  let held = baseHeld;
   for (const event of events) {
     let at = Math.max(end, event.startAt ?? end);
     stepsOf(event.moves).forEach((step, index) => {
       if (index > 0) at += STEP_GAP_MS;
-      frames.push({ ...still(pub), at, flying: step, landsAt: at + FLIGHT_MS, running: true });
+      frames.push({ ...still(pub), held, at, flying: step, landsAt: at + FLIGHT_MS, running: true });
       pub = step.reduce(applyMove, pub);
+      held = step.reduce(moveHeld, held);
       at += FLIGHT_MS;
       const busts: BustView[] = step.filter((move) => move.bust).flatMap((move) => {
         const player = pub.players.find((candidate) => candidate.id === move.to);
         return player ? [{ playerId: move.to, card: move.card, closed: false, score: scoreline(player, pub.phase, pub.brutalMode) }] : [];
       });
-      frames.push({ ...still(pub), at, arrived: step, busts, running: true });
+      frames.push({ ...still(pub), held, at, arrived: step, busts, running: true });
       if (busts.length === 0) return;
       at += BUST_HOLD_MS;
       pub = { ...pub, players: pub.players.map((player) => (busts.some((bust) => bust.playerId === player.id) ? { ...player, status: "BUST" } : player)) };
-      frames.push({ ...still(pub), at, busts: busts.map((bust) => ({ ...bust, closed: true })), running: true });
+      frames.push({ ...still(pub), held, at, busts: busts.map((bust) => ({ ...bust, closed: true })), running: true });
       at += BUST_CLOSE_MS;
     });
     end = at;
   }
-  return { frames, end, tail: pub };
+  return { frames, end, tail: pub, held };
 }
 
 /** What one row draws in this picture: its cards, the ones on their way, the bust card, and each card's mark. */
-export function rowView(frame: Pick<Frame, "flying" | "arrived" | "busts">, player: PlayerPublicState) {
+export function rowView(frame: Pick<Frame, "flying" | "arrived" | "busts" | "held">, player: PlayerPublicState) {
   const bust = frame.busts.find((candidate) => candidate.playerId === player.id) ?? null;
   const leaving = new Set(frame.flying.filter((move) => move.from === player.id).map((move) => move.card.id));
-  const arriving = frame.flying.filter((move) => move.to === player.id && (move.bust || joinsRow(move))).map((move) => move.card);
+  const arriving = frame.flying.filter((move) => move.to === player.id && (move.bust || joinsRow(move) || isHeld(move))).map((move) => move.card);
   const landed = new Set(frame.arrived.map((move) => move.card.id));
-  const extra = bust ? [...arriving, bust.card] : arriving;
+  const joining = arriving.filter((card) => !frame.flying.some((move) => move.card === card && !move.bust && isHeld(move)));
+  const extra = bust ? [...joining, bust.card] : joining;
   const mark = (card: Card): string => {
     if (arriving.includes(card)) return "is-incoming";
     if (leaving.has(card.id)) return "is-leaving";
@@ -100,8 +108,15 @@ export function rowView(frame: Pick<Frame, "flying" | "arrived" | "busts">, play
     const flip = landed.has(card.id) || (open && card.id === bust.card.id);
     return [match ? "is-match" : "", flip ? "is-open" : ""].filter(Boolean).join(" ");
   };
+  // A card played onto its own holder (Flip Four on yourself) is both held and arriving: list it once.
+  const incoming = arriving.filter((card) => frame.flying.some((move) => move.card === card && isHeld(move)));
+  const held = [
+    ...frame.held.filter((item) => item.playerId === player.id && !incoming.some((card) => card.id === item.card.id)).map((item) => item.card),
+    ...incoming,
+  ];
   return {
     bust,
+    held,
     numbers: [...player.numberCards, ...extra.filter((card) => card.kind === "NUMBER")],
     modifiers: [...player.modifiers, ...extra.filter((card) => card.kind === "MODIFIER")],
     mark,

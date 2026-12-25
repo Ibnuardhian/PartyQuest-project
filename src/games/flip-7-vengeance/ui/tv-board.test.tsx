@@ -8,13 +8,14 @@ const players = [{ id: "p1", name: "Ayu" }, { id: "p2", name: "Budi" }, { id: "p
 const base = (): Flip7PublicState => createGame(players).public;
 
 describe("tvGridColumns", () => {
-  it("picks 2 columns for 2-4 players, 3 for 5-6, 4 for 7-8", () => {
+  it("picks 2 columns for 2-4 players, 3 for 5-6, 4 for 7-12", () => {
     expect(tvGridColumns(2)).toBe(2);
     expect(tvGridColumns(4)).toBe(2);
     expect(tvGridColumns(5)).toBe(3);
     expect(tvGridColumns(6)).toBe(3);
     expect(tvGridColumns(7)).toBe(4);
     expect(tvGridColumns(8)).toBe(4);
+    expect(tvGridColumns(12)).toBe(4);
   });
 });
 
