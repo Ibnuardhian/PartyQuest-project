@@ -60,6 +60,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       setMimic(null);
       setGap(0);
       setPicker(null);
+      setOpenGroup(undefined);
       // Cards picked in advance stay picked, except where one tap now means "give this away".
       if (next.public.phase === "favor" && next.waitingOnId === next.meId) setSelected([]);
     }
@@ -128,6 +129,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     setChoice({});
     setMimic(null);
     setPicker(null);
+    setOpenGroup(undefined);
+    setError(null);
   }, []);
 
   const send = useCallback(async (move: ExplodingCatMove) => {
@@ -183,6 +186,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const move = draft && !blocked ? moveOf(draft, picked, chosen) : null;
   const toggle = (card: Card) => {
     playSound("tap");
+    setError(null);
+    setOpenGroup(undefined);
     setChoice({});
     setMimic(null);
     setSelected((list) => (phase === "favor" ? (list.includes(card.id) ? [] : [card.id]) : list.includes(card.id) ? list.filter((id) => id !== card.id) : [...list, card.id]));
@@ -368,7 +373,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {action("Selipkan", { type: "reinsert", position: Math.min(gap, table.drawPileCount) })}
     </Sheet>}
 
-    {sheet === "decision" && phase === "alter" && view.peek && <Reorder key={view.peek.map((card) => card.id).join()} cards={view.peek} deadline={bar} busy={busy} seconds={seconds} onSave={(cardIds) => { setSeenPeek(peekIds); void send({ type: "reorder", cardIds }); }} />}
+    {sheet === "decision" && phase === "alter" && view.peek && <Reorder key={view.peek.map((card) => card.id).join()} cards={view.peek} deadline={bar} busy={busy} seconds={seconds} error={sheetError} onSave={(cardIds) => { setSeenPeek(peekIds); void send({ type: "reorder", cardIds }); }} />}
 
     {sheet === "peek" && <Sheet title="Hanya kamu yang melihat" deadline={bar} onClose={() => setSeenPeek(peekKey)}>
       <p>Urutan dari atas tumpukan:{mine && ` (waktumu ${seconds} dtk)`}</p>
@@ -415,7 +420,7 @@ function Armed({ children }: { children: React.ReactNode }) {
 }
 
 /** "Alter the Future": move the peeked cards up or down; nothing is sent until "Simpan urutan". */
-function Reorder({ cards, deadline, seconds, busy, onSave }: { cards: Card[]; deadline: React.ReactNode; seconds: number; busy: boolean; onSave: (cardIds: string[]) => void }) {
+function Reorder({ cards, deadline, seconds, busy, error, onSave }: { cards: Card[]; deadline: React.ReactNode; error: React.ReactNode; seconds: number; busy: boolean; onSave: (cardIds: string[]) => void }) {
   const [order, setOrder] = useState(cards);
   const move = (from: number, to: number) => setOrder((list) => {
     const next = [...list];
@@ -423,6 +428,7 @@ function Reorder({ cards, deadline, seconds, busy, onSave }: { cards: Card[]; de
     return next;
   });
   return <Sheet title="Susun ulang kartu teratas" deadline={deadline}>
+    {error}
     <p>Yang paling atas ditarik lebih dulu. Kalau waktu habis ({seconds} dtk), urutan tidak berubah.</p>
     <ol className="ec-reorder">{order.map((card, index) => <li key={card.id}>
       <CardFace type={card.type} small />

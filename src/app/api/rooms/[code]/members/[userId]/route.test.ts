@@ -41,8 +41,14 @@ describe("member rename route", () => {
     expect((await rename(HOST)).status).toBe(403);
     expect(mocks.rename).not.toHaveBeenCalled();
     mocks.userId = HOST;
-    expect((await rename(PLAYER)).status).toBe(200);
+    expect((await rename(PLAYER, { displayName: "  Budi   S " })).status).toBe(200);
+    expect(mocks.rename).toHaveBeenCalledWith("room-1", HOST, PLAYER, "Budi S");
     expect((await rename(HOST)).status).toBe(200);
+  });
+
+  it("passes a name already taken on as a refusal", async () => {
+    mocks.rename.mockRejectedValue(new Error("duplicate_name"));
+    expect((await rename(PLAYER)).status).toBe(409);
   });
 
   it("refuses a visitor, a bad name, and an extra field before the database", async () => {

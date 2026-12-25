@@ -189,8 +189,12 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .lb-modal { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .72); display: grid; place-items: center; padding: 20px; }
 .lb-modal-card { background: #fff; color: #111; border-radius: 10px; padding: 20px; display: grid; justify-items: center; gap: 14px; }
 .lb-modal-card .qr-code { flex-direction: column; margin: 0; }.lb-modal-card .qr-code svg { width: min(72vw, 360px); height: min(72vw, 360px); }.lb-modal-card figcaption { color: #111; }
-@media (max-width: 900px) { .lb-grid { grid-template-columns: 1fr; }.lb-settings, .lb-people { grid-column: auto; }.lb-people { order: -1; } }
+@media (max-width: 900px) { .lb-grid { grid-template-columns: minmax(0, 1fr); }.lb-settings, .lb-people { grid-column: auto; }.lb-people { order: -1; } }
 @media (max-width: 520px) { .lb-set-grid, .lb-stats { grid-template-columns: 1fr; } }
+/* The QR and a six-letter code do not fit side by side on the narrowest phones. */
+@media (max-width: 360px) { .lb-invite { flex-wrap: wrap; } .lb-card { padding: 16px; } }
+/* ...and the ready pill moves under the name, which would otherwise wrap after three letters. */
+@media (max-width: 360px) { .lb-row { flex-wrap: wrap; row-gap: 6px; } .lb-row .lb-name { flex-basis: calc(100% - 80px); } .lb-row .lb-pill { margin-left: auto; } }
 
 .lb-hint { display: block; margin-top: 5px; font-size: 11px; color: var(--muted); }
 

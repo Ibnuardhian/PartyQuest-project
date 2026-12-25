@@ -163,7 +163,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   };
   const pickTitle = iAmBrutalChooser ? "Flip 7! Pilih bonusmu."
     : !pending ? ""
-    : first && (openId === null || openId === first.playerId) ? `Pilih pemain kedua untuk ${ACTION_LABEL[pending.type]}.`
+    : first && openId === null ? `Pilih pemain kedua untuk ${ACTION_LABEL[pending.type]}.`
     : pending.step === "CARD" || pending.step === "SECOND_CARD" || choices.some((choice) => choice.cardId) ? `Pilih kartu untuk ${ACTION_LABEL[pending.type]}.`
     : openId ? `Pakai ${ACTION_LABEL[pending.type]}, atau pilih pemain lain.`
     : `Pilih pemain untuk ${ACTION_LABEL[pending.type]}.`;
@@ -215,7 +215,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
       </div>
       <div className="f7v-utility">
         <button type="button" className="f7v-chip-button" aria-pressed={!sound.muted} onClick={() => { sfx().setMuted(!sound.muted); if (sound.muted) void sfx().unlock(); }}>
-          <SoundIcon off={sound.muted} />Suara
+          <SoundIcon off={sound.muted} /><span className="f7v-chip-label">Suara</span>
         </button>
         <button type="button" className="f7v-chip-button" onClick={() => unlockAndPlay(() => setShowRules(true))}>Aturan</button>
         {isHost && <button type="button" className="f7v-chip-button" onClick={() => setShowHostMenu(true)}>Host</button>}
