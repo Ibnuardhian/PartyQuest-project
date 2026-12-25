@@ -25,7 +25,7 @@ import type {
   PendingActionType,
   PlayerPublicState,
 } from "@/games/flip-7-vengeance/contract";
-import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE } from "@/games/flip-7-vengeance/contract";
+import { DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS } from "@/games/flip-7-vengeance/contract";
 import { buildDeck, drawCard, shuffle } from "@/games/flip-7-vengeance/deck";
 import { FLIP_7_BONUS, canStay, isFlip7, roundScore, rowCards, validActionTargets, validModifierTargets, wouldBust } from "@/games/flip-7-vengeance/rules";
 
@@ -87,7 +87,7 @@ export function createGame(
   settings: Flip7Settings = { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE },
   random?: () => number,
 ): Flip7EngineState {
-  if (players.length < 2 || players.length > 8) fail("Flip 7: Vengeance membutuhkan 2 sampai 8 pemain.");
+  if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) fail(`Flip 7: Vengeance membutuhkan ${MIN_PLAYERS} sampai ${MAX_PLAYERS} pemain.`);
   const drawPile = shuffle(buildDeck(), random);
   return {
     public: {
@@ -376,14 +376,16 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
     const fromId = pending.firstPlayerId as string;
     const taken = takeCard(state, fromId, cardId, "Kartu curian tidak ditemukan.");
     const { index: actorIndex } = requirePlayer(state, pending.actorId);
-    const next = receiveCard(discardUnresolved(taken.state, pending.card), actorIndex, taken.card, fromId);
+    const received = receiveCard(discardUnresolved(taken.state, pending.card), actorIndex, taken.card, fromId);
+    const next = recordMove(received, { card: pending.card, from: pending.actorId, to: "discard", together: true });
     const marked = bumpLastAction(next, "STEAL", pending.actorId, fromId, taken.card);
     return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
   }
   if (type === "DISCARD") {
     const fromId = pending.firstPlayerId as string;
     const taken = takeCard(state, fromId, cardId, "Kartu yang dibuang tidak ditemukan.");
-    const next = recordDiscards(discardUnresolved(discardUnresolved(taken.state, pending.card), taken.card), [taken.card], fromId);
+    const thrown = recordDiscards(discardUnresolved(discardUnresolved(taken.state, pending.card), taken.card), [taken.card], fromId);
+    const next = recordMove(thrown, { card: pending.card, from: pending.actorId, to: "discard", together: true });
     const marked = bumpLastAction(next, "DISCARD", pending.actorId, fromId, taken.card);
     return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
   }
@@ -401,6 +403,7 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
   const { index: i2 } = requirePlayer(state, secondPlayerId);
   let next = receiveCard(discardUnresolved(second.state, pending.card), i1, second.card, secondPlayerId);
   next = receiveCard(next, i2, first.card, firstPlayerId, true);
+  next = recordMove(next, { card: pending.card, from: pending.actorId, to: "discard", together: true });
   next = noteAttack(noteAttack(next, pending.actorId, firstPlayerId, second.card), pending.actorId, secondPlayerId, first.card);
   const marked = bumpLastAction(next, "SWAP", pending.actorId, firstPlayerId, null, secondPlayerId);
   return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
@@ -415,11 +418,12 @@ function resolveJustOneMore(state: Flip7EngineState, actorId: string, targetPlay
   let next: Flip7EngineState = discardUnresolved({ ...drawn.state, public: { ...drawn.state.public, pendingAction: null } }, actionCard);
   if (card.kind === "MODIFIER" || card.kind === "ACTION") {
     next = recordMove(next, { card, from: "deck", to: targetPlayerId });
+    next = recordMove(next, { card: actionCard, from: targetPlayerId, to: "discard", together: true });
     next = { ...next, public: { ...next.public, justOneMoreTargetIds: [...next.public.justOneMoreTargetIds, targetPlayerId] } };
     return beginAction(next, targetPlayerId, card);
   }
   const result = applyNumberDraw(next, targetIndex, card as NumberCard, "deck");
-  next = bumpLastAction(result.state, "JUST_ONE_MORE", actorId, targetPlayerId, card);
+  next = bumpLastAction(recordMove(result.state, { card: actionCard, from: targetPlayerId, to: "discard", together: true }), "JUST_ONE_MORE", actorId, targetPlayerId, card);
   next = { ...next, public: { ...next.public, justOneMoreTargetIds: [...next.public.justOneMoreTargetIds, targetPlayerId] } };
   return advanceDeferredOrFinish(next);
 }
@@ -452,7 +456,7 @@ function resolveFlipFour(state: Flip7EngineState, actorId: string, targetPlayerI
       break;
     }
   }
-  working = discardUnresolved(working, actionCard);
+  working = recordMove(discardUnresolved(working, actionCard), { card: actionCard, from: targetPlayerId, to: "discard", together: true });
   if (cancelled) {
     for (const item of deferred) working = discardUnresolved(working, item.card);
     working = recordDiscards(working, deferred.map((item) => item.card), targetPlayerId);

@@ -34,7 +34,8 @@ export function CardFlights({ frame, scope, now, size, follow = false }: {
   useLayoutEffect(() => {
     const root = scope.current;
     const host = layer.current;
-    const moved = frame.flying.at(-1);
+    // A used Action card leaves for the discard pile alongside the move that matters, so follow that one.
+    const moved = frame.flying.findLast((move) => move.to !== "discard") ?? frame.flying[0];
     if (!root || !host || !moved) return;
     // Before measuring, so the flight goes to where the row ends up.
     if (follow) root.querySelector(`[data-f7v-row="${moved.to === "discard" ? moved.from : moved.to}"]`)?.scrollIntoView({ block: "nearest" });

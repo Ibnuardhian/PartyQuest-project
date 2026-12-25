@@ -164,7 +164,7 @@ function RoomSection() {
     <div>
       <h2 id="f7l-play-title">MAIN ONLINE <em>SEKARANG</em></h2>
       <p className="f7l-lead">Satu HP per pemain. Host membuat room, teman bergabung dengan kode 6 karakter, dan layar TV bisa dipakai sebagai papan bersama.</p>
-      <ul className="f7l-facts"><li>2–8 pemain</li><li>15–25 menit</li><li>108 kartu</li></ul>
+      <ul className="f7l-facts"><li>2–12 pemain</li><li>15–25 menit</li><li>108 kartu</li></ul>
     </div>
     <GameCard aria-labelledby="f7v-setup-title" className="f7l-room">
       <GameCardSection>

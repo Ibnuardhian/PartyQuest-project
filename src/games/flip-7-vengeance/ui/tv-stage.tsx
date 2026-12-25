@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
-import type { Flip7PublicState } from "@/games/flip-7-vengeance/contract";
+import { MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState } from "@/games/flip-7-vengeance/contract";
 import { preloadAssets, sfx, useSfxState } from "@/games/flip-7-vengeance/ui/sfx";
 import { useTableSounds } from "@/games/flip-7-vengeance/ui/table-sounds";
 import { TvLobby } from "@/games/flip-7-vengeance/ui/tv-lobby";
@@ -79,7 +79,7 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
         <SoundIcon off={sound.muted || !sound.ready} />{sound.muted ? "Bisu" : sound.ready ? "Suara aktif" : "Aktifkan suara"}
       </button>
     </header>
-    {frame ? <TvBoard pub={frame.pub} motion={frame} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
+    {frame ? <TvBoard pub={frame.pub} motion={frame} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? MIN_PLAYERS} maxPlayers={data?.room.maxPlayers ?? MAX_PLAYERS} />}
     {frame && <CardFlights frame={frame} scope={screenRef} now={clock.now} size="tv-small" />}
     {error && <p className="f7v-error" role="alert">{error}</p>}
     {qr && <div className="f7v-sheet-backdrop is-center" onClick={() => setQr(false)}>

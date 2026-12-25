@@ -8,7 +8,7 @@ import { TablePiles } from "@/games/flip-7-vengeance/ui/table-motion";
 
 export { ACTION_LABEL, cardLabel };
 
-/** docs/03 §1: `2×2` for 2-4 players, `3×2` for 5-6, `4×2` for 7-8. Exposed as columns; the grid runs out of rows on its own. */
+/** docs/03 §1: `2×2` for 2-4 players, `3×2` for 5-6, four columns from 7 (`4×2`, `4×3` for 9-12). Exposed as columns; the grid runs out of rows on its own. */
 export function tvGridColumns(playerCount: number): number {
   if (playerCount <= 4) return 2;
   if (playerCount <= 6) return 3;

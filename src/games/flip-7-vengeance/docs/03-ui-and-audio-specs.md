@@ -5,13 +5,13 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 ## 1. Tahap fungsional (prioritas utama — playable core)
 
 **Layar TV (16:9 shared board):**
-- Grid responsif semua pemain sekaligus: `2×2` untuk 2–4 pemain, `3×2` untuk 5–6 pemain, `4×2` untuk 7–8 pemain.
+- Grid responsif semua pemain sekaligus: `2×2` untuk 2–4 pemain, `3×2` untuk 5–6 pemain, `4×2` untuk 7–8 pemain, `4×3` untuk 9–12 pemain.
 - Tiap kotak pemain: nama, total skor, status (`ACTIVE`/`STAY`/`BUST`), daftar kartu angka terbuka (face-up), daftar Negative Modifier aktif, kalkulasi skor ronde sementara.
 - Header: nomor ronde, target skor, badge `BRUTAL MODE` (jika aktif), sisa kartu deck, Last Action Banner (log aksi terakhir).
 
 **Layar HP (100dvh pure controller):**
 - Header status: nama pemain, status giliran, skor saat ini (`Total / Target`).
-- Satu baris per pemain (menggantikan "Personal Mini-Card Strip" di PRD, 24 Desember 2026): nama, status, skor berjalan, kartu; baris sendiri berlabel "KAMU" dan memuat peringatan The Zero atau Lucky 13. Saat TV tersambung hanya baris sendiri yang tampil.
+- Satu baris per pemain (menggantikan "Personal Mini-Card Strip" di PRD, 24 Desember 2026): nama, status, skor berjalan, kartu; baris sendiri ditandai titik hijau di depan nama dan memuat peringatan The Zero atau Lucky 13. Saat TV tersambung hanya baris sendiri yang tampil. Status STAY dan BUST tampil sebagai stempel di tengah kartu; giliran ditandai sorotan kotak. Mulai 4 pemain baris disusun dua kolom, mulai 7 pemain tiga kolom; baris yang dibuka untuk memilih kartu memakai lebar penuh. Kartu Action yang sedang dipakai dan Negative Modifier yang belum punya target tampil (garis putus-putus) di baris pemegangnya; kartu Action yang sudah dipakai terbang ke tumpukan buangan.
 - Zona aksi utama:
   - Tombol HIT dan STAY menempel di bawah layar (STAY terkunci bila memegang The Zero atau belum punya kartu angka; bila memegang The Zero, HIT juga terkunci karena berjalan otomatis, dengan banner "The Zero: HIT berjalan otomatis.").
   - Daftar tombol pemilih pemain target saat kartu Action/Negative Modifier aktif.
@@ -22,7 +22,7 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 
 ## 2. Tahap polish UI (fase paling akhir)
 
-- Proporsi kartu poker `5:7` dan overlapping stack: kartu dasar TV `104×146px` (2–4 pemain), `80×112px` (5–8 pemain), overlap horizontal 38% (maksimal 7 slot kartu angka).
+- Proporsi kartu poker `5:7` dan overlapping stack: kartu dasar TV `104×146px` (2–4 pemain), `80×112px` (5–12 pemain), overlap horizontal 38% (maksimal 7 slot kartu angka).
 - Visual state meja: rotasi kartu paling kiri 90° untuk status STAY, animasi flip tertutup (face-down) untuk BUST, tucked badge modifier (`52×36px`) di sudut kanan atas kotak pemain.
 - Ergonomi mobile: zona ibu jari `12%` header / `26%` mini-card strip / `62%` action zone, animasi transisi kartu, integrasi SFX/VO Bahasa Indonesia, audit visual selaras tema cerah PartyQuest.
 

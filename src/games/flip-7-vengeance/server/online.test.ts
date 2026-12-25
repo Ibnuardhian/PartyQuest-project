@@ -483,7 +483,7 @@ describe("Flip 7: Vengeance pick-targets (the whole choice at once)", () => {
     expect(hand(resolved, c)).toEqual(["n7"]);
     const events = pub(resolved).events!;
     expect(events.map((event) => event.seq)).toEqual([...pub(pending).events!.map((event) => event.seq), pub(pending).events!.at(-1)!.seq + 1]);
-    expect(events.at(-1)!.moves).toHaveLength(2);
+    expect(events.at(-1)!.moves).toHaveLength(3); // both swapped cards, and the Swap card to the discard pile
     expect(events.at(-1)!.startAt).not.toBeNull();
   });
 

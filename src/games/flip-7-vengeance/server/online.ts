@@ -27,8 +27,8 @@ import { canStay, rowCards, validActionTargets, validModifierTargets } from "@/g
  * route each intent to the matching engine function and translate `Flip7RuleError` into an `OnlineGameError`.
  */
 
-/** Indonesian spelling alphabet: the next free letter names the next bot. */
-const BOT_NAMES = ["Ambon", "Bandung", "Cepu", "Demak", "Ende", "Flores", "Garut", "Halong", "Irian", "Jepara", "Kendal", "Lombok", "Medan", "Namlea", "Opak", "Pati", "Quibek", "Rembang", "Solo", "Timor", "Ungaran", "Victor", "Wilis", "Ekstra", "Yogya", "Zainal"].map((word) => `Bot ${word}`);
+/** Greek figures, A to M: the next free name names the next bot. */
+const BOT_NAMES = ["Apollo", "Boreas", "Chronos", "Demeter", "Eros", "Fates", "Gaia", "Hades", "Iris", "Kharon", "Leto", "Morpheus"].map((name) => `Bot ${name}`);
 
 export const flip7SettingsSchema = z
   .object({

@@ -53,7 +53,7 @@ Pendaftaran: `src/games/registry.ts` (sudah, langkah ini), `src/games/online-reg
 
 ## 5. Perubahan platform yang dibutuhkan
 
-**Tidak ada perubahan desain baru.** Berbeda dari audit Nine Lives sebelumnya (yang perlu migrasi minimal-pemain), Flip 7 2–8 pemain sudah tercakup oleh kolom `min_players`/`max_players` yang sudah ada sejak migrasi Nine Lives (`202612050001_nine_lives_platform.sql`). `game_key` tetap perlu ditambah ke constraint `game_rooms_game_key_check` saat adapter online dibuat (Fase 2 TASKS), tetapi itu perubahan baris, bukan desain baru — selesai di `202612230001_flip_7_vengeance.sql` saat Fase 2.
+**Tidak ada perubahan desain baru.** Berbeda dari audit Nine Lives sebelumnya (yang perlu migrasi minimal-pemain), Flip 7 2–12 pemain sudah tercakup oleh kolom `min_players`/`max_players` yang sudah ada sejak migrasi Nine Lives (`202612050001_nine_lives_platform.sql`). `game_key` tetap perlu ditambah ke constraint `game_rooms_game_key_check` saat adapter online dibuat (Fase 2 TASKS), tetapi itu perubahan baris, bukan desain baru — selesai di `202612230001_flip_7_vengeance.sql` saat Fase 2.
 
 ## 6. Kesamaan dengan game yang sudah ada (termasuk `/dev`)
 

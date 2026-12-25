@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ userId: "host", gameKey: "flip-7-vengeance", a
 
 vi.mock("@/lib/auth/require-guest", () => ({ requireGuest: async () => ({ userId: mocks.userId }) }));
 vi.mock("@/lib/rooms/code-guard", () => ({ findRoomForCode: async () => ({ room: { id: "room-1", host_user_id: "host", game_key: mocks.gameKey } }) }));
-vi.mock("@/lib/rooms/repository", () => ({ addBot: mocks.addBot, removeBot: mocks.removeBot, listActiveMembers: async () => [{ display_name: "bot ambon" }], assignFreeColor: vi.fn() }));
+vi.mock("@/lib/rooms/repository", () => ({ addBot: mocks.addBot, removeBot: mocks.removeBot, listActiveMembers: async () => [{ display_name: "bot apollo" }], assignFreeColor: vi.fn() }));
 
 const params = { params: Promise.resolve({ code: "ABC234" }) };
 const request = (body: unknown) => new Request("http://localhost/api/rooms/ABC234/bots", { method: "POST", body: JSON.stringify(body) });
@@ -22,7 +22,7 @@ describe("room bots route", () => {
   it("adds a bot with the next free name", async () => {
     const response = await POST(request({}), params);
     expect(response.status).toBe(201);
-    expect(mocks.addBot).toHaveBeenCalledWith("room-1", "host", "Bot Bandung");
+    expect(mocks.addBot).toHaveBeenCalledWith("room-1", "host", "Bot Boreas");
     mocks.gameKey = "nine-lives";
     await POST(request({}), params);
     expect(mocks.addBot).toHaveBeenLastCalledWith("room-1", "host", "Bot Alfa");

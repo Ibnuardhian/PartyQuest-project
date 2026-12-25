@@ -18,6 +18,15 @@ describe("PlayerRow", () => {
     expect(html).not.toContain("f7v-row-pick");
   });
 
+  it("stamps STAY over the cards, and marks the turn and your own row without chips", () => {
+    expect(row("STAY")).toContain('class="f7c-stamp f7v-stamp-stay">STAY<');
+    expect(row("STAY")).toContain('class="f7v-me-dot" role="img" aria-label="Kamu"');
+    const turn = renderToStaticMarkup(<PlayerRow pub={pub} player={pub.players[1]!} mine={false} turn picking={false} choices={[]} onSelect={() => {}} />);
+    expect(turn).toContain('aria-current="true"');
+    expect(turn).not.toContain("GILIRAN");
+    expect(turn).not.toContain("f7v-me-dot");
+  });
+
   // card-face.css turns the STAY and BUST cards through `.f7c-row > .f7c…`, so a wrapper element would break both.
   it("keeps the cards as direct children of the card row", () => {
     expect(row("STAY")).toMatch(/f7c-row is-stay"><span class="f7c f7c-mini/);
