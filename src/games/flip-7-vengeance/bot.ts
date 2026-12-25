@@ -172,6 +172,15 @@ function targetsFor(pub: Flip7PublicState, bot: PlayerPublicState, type: Pending
     const ordered = [...rivals].sort((a, b) => takeTier(a, mine) - takeTier(b, mine) || (takeTier(a, mine) > 0 ? bestTake(b, mine) - bestTake(a, mine) : 0));
     return (type === "STEAL" ? grudgeFirst(pub, bot, type, ordered) : ordered).concat(bot);
   }
+  if (type === "DISCARD") {
+    // Discarding a card that costs points helps its owner: rivals with a gaining card first, then the bot's own
+    // costly card, and only then the rival it helps least.
+    const best = (player: PlayerPublicState) => Math.max(...rowCards(player).map(worth));
+    const gaining = rivals.filter((player) => best(player) > 0);
+    const others = rivals.filter((player) => !(best(player) > 0)).sort((a, b) => best(b) - best(a));
+    const own = rowCards(bot).some((card) => worth(card) < 0) ? [bot] : [];
+    return [...grudgeFirst(pub, bot, type, gaining), ...own, ...others, bot];
+  }
   return [...grudgeFirst(pub, bot, type, rivals), bot];
 }
 

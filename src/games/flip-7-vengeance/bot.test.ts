@@ -280,6 +280,24 @@ describe("bot retaliation", () => {
     }
   });
 
+  it("does not help the leader by discarding its minus modifier", () => {
+    const leader = { modifiers: [minus("m")], totalScore: 90 };
+    const discard = (mine: Row, other: Row) => finish(pending("DISCARD", [mine, leader, other]));
+    const own = { numberCards: [num("a1", 1)] };
+    // Another rival has a card that scores.
+    const onRival = discard(own, { numberCards: [num("c9", 9)] });
+    expect(onRival[1]!.modifiers).toHaveLength(1);
+    expect(onRival[2]!.numberCards).toEqual([]);
+    // No rival scores: the bot sheds its own minus modifier.
+    const onSelf = discard({ modifiers: [minus("a")] }, {});
+    expect(onSelf[0]!.modifiers).toEqual([]);
+    expect(onSelf[1]!.modifiers).toHaveLength(1);
+    // Nothing else to pick but its own points: helping the leader costs less.
+    const forced = discard(own, {});
+    expect(forced[0]!.numberCards).toHaveLength(1);
+    expect(forced[1]!.modifiers).toEqual([]);
+  });
+
   it("aims a Swap at its attacker through every step", () => {
     const rows: Row[] = [{ lastAttackerId: "b", numberCards: [num("a5", 5), num("a9", 9)] }, { numberCards: [num("b5", 5), num("b1", 1)] }, { numberCards: [num("c9", 9), num("c2", 2)], totalScore: 90 }];
     const busted = (players: PlayerPublicState[]) => players.filter((player) => player.status === "BUST").map((player) => player.id);
