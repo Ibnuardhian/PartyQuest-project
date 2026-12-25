@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
       scores: game?.roundPoints ? scores : null,
       session,
       tvConnected,
-      hostCanRenameMembers: Boolean(game?.hostCanRenameMembers),
+      onlyHostRenames: Boolean(game?.onlyHostRenames),
       botsSupported: Boolean(game?.supportsBots),
       currentUserId: guest.userId,
       hostUserId: room.host_user_id,

@@ -6,7 +6,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-26 (UTC+7) by Claude Code
 
 ## Current Focus
-Terbaru (26 Des): di PR #49 juga ada UX kartu Exploding Cat, modal pilih sasaran Flip 7, label Brutal di header HP, dan ganti nama sendiri di lobi (migrasi `202612260001`). Sudah direview dan diperbaiki; 953 tes dan production build lolos. PR belum di-merge (tunggu user). Terbuka: keputusan apakah nama yang diubah host Werewolf harus dikunci.
+Terbaru (26 Des): di PR #49 juga ada UX kartu Exploding Cat, modal pilih sasaran Flip 7, label Brutal di header HP, dan ganti nama sendiri di lobi (migrasi `202612260001`). Sudah direview dan diperbaiki; 953 tes dan production build lolos. PR belum di-merge (tunggu user). Di Werewolf hanya host yang bisa mengganti nama (keputusan user). Route ganti nama punya tes; 957 tes lolos.
 
 Game baru `exploding-cat` (branch `exploding-cat`, nama tampil Exploding Cat): Online Room saja, edisi Original, Party Pack, Good vs Evil. Riset, desain, dan tasklist di `src/games/exploding-cat/docs/`. Fase 1-5 di-commit dan `main` sudah digabung. Fase 6 (rilis): landing `/games/exploding-cat`, kartu katalog, `comingSoon` dicabut (disetujui user), README diperbarui. Berikutnya review akhir lalu PR ke `main`; user yang merge. Belum dicek: HP fisik, keyboard layar, pembaca layar, suara SFX.
 

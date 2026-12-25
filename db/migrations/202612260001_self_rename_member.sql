@@ -1,5 +1,5 @@
--- Every member can change their own room name in the lobby, in every game. Renaming somebody else stays with the
--- host (games opt in through OnlineGameServer.hostCanRenameMembers). `p_host_id` is the acting user.
+-- A member can change their own room name in the lobby; renaming somebody else stays with the host. Which of the
+-- two a game allows is decided by the API route (OnlineGameServer.onlyHostRenames). `p_host_id` is the acting user.
 create or replace function public.rename_room_member(p_room_id uuid, p_host_id uuid, p_target_id uuid, p_display_name text)
 returns text
 language plpgsql
