@@ -8,10 +8,10 @@ const pairKey = ([a, b]: readonly [string, string]) => [a, b].map((word) => word
 const allPairs = [...THEMED.flatMap((category) => WORD_PAIRS[category]), ...GENERAL_WORD_PAIRS];
 
 describe("Undercover word library", () => {
-  it("has the curated 25 pairs in every themed category and in the general set (150 in total)", () => {
-    for (const category of THEMED) expect(WORD_PAIRS[category].length, category).toBe(25);
-    expect(GENERAL_WORD_PAIRS.length).toBe(25);
-    expect(allPairs).toHaveLength(150);
+  it("has 35 pairs in every themed category and in the general set (210 in total)", () => {
+    for (const category of THEMED) expect(WORD_PAIRS[category].length, category).toBe(35);
+    expect(GENERAL_WORD_PAIRS.length).toBe(35);
+    expect(allPairs).toHaveLength(210);
   });
 
   it("contains clean pairs: two different, trimmed words that fit the guess limit", () => {
@@ -30,6 +30,12 @@ describe("Undercover word library", () => {
     const words = (phrase: string) => phrase.toLocaleLowerCase("id-ID").split(/[\s-]+/).filter(Boolean);
     const sharing = allPairs.filter(([a, b]) => words(a).some((word) => words(b).includes(word))).map(([a, b]) => `${a} / ${b}`);
     expect(sharing).toEqual([]);
+  });
+
+  it("uses one word per entry and no word twice in the library", () => {
+    const words = allPairs.flat().map((word) => word.toLocaleLowerCase("id-ID"));
+    expect(words.filter((word) => /\s/.test(word))).toEqual([]);
+    expect(words.filter((word, index) => words.indexOf(word) !== index)).toEqual([]);
   });
 
   it("has no duplicate pair anywhere in the library, in either order", () => {
