@@ -32,15 +32,15 @@ export function timers({ nopeSeconds = 5, turnSeconds = 30 }: Settings): { nopeM
 export type Combo = "pair" | "triple" | "five";
 
 /**
- * Which combo these titles make, if any. "Kembang Api Liar" stands for a cat card only; the gold charm for any
+ * Which combo these titles make, if any. "Feral Cat" stands for a cat card only; the gold charm for any
  * title but Nope. In "five different", wild cards fill titles that are not used yet.
  */
 export function comboOf(types: readonly CardType[]): Combo | null {
-  const real = types.filter((type) => type !== "gold-charm" && type !== "spark-wild");
+  const real = types.filter((type) => type !== "gold-charm" && type !== "cat-feral");
   const titles = new Set(real);
   if (types.length === 5) return titles.size === real.length ? "five" : null;
   if ((types.length !== 2 && types.length !== 3) || titles.size > 1) return null;
-  if (types.includes("spark-wild") && real.some((type) => !type.startsWith("spark-"))) return null;
+  if (types.includes("cat-feral") && real.some((type) => !type.startsWith("cat-"))) return null;
   if (types.includes("gold-charm") && real.includes("nope")) return null;
   return types.length === 2 ? "pair" : "triple";
 }

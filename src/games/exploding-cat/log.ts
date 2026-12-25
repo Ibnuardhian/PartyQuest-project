@@ -5,7 +5,7 @@ import type { LogEvent, Phase } from "./engine/engine";
 
 const PHASE_LABEL: Record<Phase, string> = {
   turn: "giliran", target: "memilih sasaran", pending: "reaksi", favor: "memberi kartu", alter: "menyusun kartu", heck: "menaruh kartu",
-  "duel-place": "meletakkan jimat", "duel-swap": "menukar jimat", defuse: "menjinakkan", reinsert: "menyelipkan", "game-over": "selesai",
+  "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", "game-over": "selesai",
 };
 
 export function describeEvent(event: LogEvent, nameOf: (id: string) => string): string {
@@ -43,7 +43,7 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
     case "put-top":
       return `${who} menaruh kartu dari dasar ke atas tumpukan.`;
     case "duel":
-      return `Armageddon: ${who} mendapat Jimat Gosong, ${target} mendapat Jimat Emas.`;
+      return `Armageddon: ${who} mendapat Devilcat, ${target} mendapat Godcat.`;
     case "out":
       return `${who} gugur.`;
     case "win":

@@ -17,8 +17,8 @@ describe("registry", () => {
     const table: Record<CardType, [number, number, number, number]> = {
       bomb: [4, 0, 9, 4], defuse: [6, 3, 7, 6], nope: [5, 4, 5, 5], attack: [4, 2, 3, 2], "targeted-attack": [0, 2, 3, 2],
       skip: [4, 4, 6, 0], favor: [4, 2, 4, 4], shuffle: [4, 2, 4, 2], "see-3": [5, 3, 3, 0], "alter-3": [0, 2, 4, 0],
-      "draw-bottom": [0, 3, 4, 0], "spark-rocket": [4, 3, 4, 4], "spark-wheel": [4, 3, 4, 4], "spark-fountain": [4, 3, 4, 4],
-      "spark-flare": [4, 3, 4, 4], "spark-bloom": [4, 3, 4, 0], "spark-wild": [0, 2, 4, 4], armageddon: [0, 0, 0, 3],
+      "draw-bottom": [0, 3, 4, 0], "cat-taco": [4, 3, 4, 4], "cat-melon": [4, 3, 4, 4], "cat-potato": [4, 3, 4, 4],
+      "cat-beard": [4, 3, 4, 4], "cat-rainbow": [4, 3, 4, 0], "cat-feral": [0, 2, 4, 4], armageddon: [0, 0, 0, 3],
       "raising-heck": [0, 0, 0, 2], "reveal-3": [0, 0, 0, 3], "gold-charm": [0, 0, 0, 1], "burnt-charm": [0, 0, 0, 1],
     };
     expect(Object.keys(table).sort()).toEqual([...CARD_TYPES].sort());
@@ -32,9 +32,9 @@ describe("registry", () => {
   it("keeps the reference names on action cards and its own on the rest", () => {
     expect(CARD_TYPES.map((type) => CARDS[type].name)).toEqual([
       "Exploding Cat", "Defuse", "Nope", "Attack (2x)", "Targeted Attack (2x)", "Skip", "Favor", "Shuffle", "See the Future (3x)",
-      "Alter the Future (3x)", "Draw from the Bottom", "Kembang Api Roket", "Kembang Api Cakram", "Kembang Api Air Mancur",
-      "Kembang Api Obor", "Kembang Api Mekar", "Kembang Api Liar", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
-      "Jimat Emas", "Jimat Gosong",
+      "Alter the Future (3x)", "Draw from the Bottom", "Tacocat", "Cattermelon", "Hairy Potato Cat",
+      "Beard Cat", "Rainbow-Ralphing Cat", "Feral Cat", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
+      "Godcat", "Devilcat",
     ]);
     expect(CARD_TYPES.filter((type) => /siram|nyiram|eits/i.test(CARDS[type].description))).toEqual([]);
   });

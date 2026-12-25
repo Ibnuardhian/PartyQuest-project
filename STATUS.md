@@ -6,7 +6,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
-Game baru `exploding-cat` (branch `exploding-cat`, nama tampil Exploding Cat, lokal, belum di-push): riset Fase 0, desain, dan tasklist di `src/games/exploding-cat/docs/`. Rilis 1: Original, Party Pack, Good vs Evil. Fase 1 di-commit (39e2b8c). Fase 2 (jendela Nope, kombo, timeout) selesai, sudah direview dan diperbaiki (895 Vitest, typecheck, lint lulus) di-commit (608b203). Fase 3 (Online Room, 3.1-3.5) selesai dibangun, belum di-commit dan belum direview `reviewer`: 921 Vitest, typecheck, lint (5 warning lama), build, dan satu ronde HTTP penuh di dev server lulus; layar masih polos. Berikutnya review, lalu Fase 4 (UI HP).
+Game baru `exploding-cat` (branch `exploding-cat`, nama tampil Exploding Cat, lokal, belum di-push): riset Fase 0, desain, dan tasklist di `src/games/exploding-cat/docs/`. Rilis 1: Original, Party Pack, Good vs Evil. Fase 1 di-commit (39e2b8c). Fase 2 (jendela Nope, kombo, timeout) selesai, sudah direview dan diperbaiki (895 Vitest, typecheck, lint lulus) di-commit (608b203). Fase 3 (Online Room) di-commit (df4dbd6). Fase 4 (antarmuka HP) selesai dan sudah direview (931 Vitest, typecheck, lint, build lulus; satu ronde dua pemain di browser). Kartu kucing dan Godcat/Devilcat memakai nama acuan, gambar buatan sendiri. Berikutnya Fase 5 (QA).
 
 Flip 7 (PR #47, sudah di-merge dan di-deploy): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%).
 

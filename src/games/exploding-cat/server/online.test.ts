@@ -166,7 +166,7 @@ describe("server time", () => {
 
 describe("public log", () => {
   it("tells the story without naming a hidden card or a position", () => {
-    let { session } = table([["skip"], ["favor", "defuse"], ["defuse", "spark-rocket"]], ["see-3", "bomb", "shuffle"]);
+    let { session } = table([["skip"], ["favor", "defuse"], ["defuse", "cat-taco"]], ["see-3", "bomb", "shuffle"]);
     const lines: string[] = [];
     let seen: unknown = null;
     const step = (next: StoredSession) => {
@@ -178,7 +178,7 @@ describe("public log", () => {
     step(apply(session, "p1", { type: "draw", actionId: "1" }, 0));
     step(apply(session, "p2", { type: "play", actionId: "2", cardId: cardId(gameOf(session), "p2", "favor"), targetId: "p3" }, 0));
     step(window());
-    step(apply(session, "p3", { type: "give", actionId: "3", cardId: cardId(gameOf(session), "p3", "spark-rocket") }, 5001));
+    step(apply(session, "p3", { type: "give", actionId: "3", cardId: cardId(gameOf(session), "p3", "cat-taco") }, 5001));
     step(apply(session, "p2", { type: "draw", actionId: "4" }, 5002));
     step(apply(session, "p2", { type: "defuse", actionId: "5", cardId: cardId(gameOf(session), "p2", "defuse") }, 5003));
     step(apply(session, "p2", { type: "reinsert", actionId: "6", position: 1 }, 5004));

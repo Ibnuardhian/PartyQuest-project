@@ -62,10 +62,10 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   }
 
   if (victim && die(view, seed, "steal", 3) === 0) {
-    const sparks = view.hand.filter((card) => CARDS[card.type].timing === "combo");
-    const wild = sparks.filter((card) => card.type === "spark-wild");
-    for (const card of sparks) {
-      const same = card.type === "spark-wild" ? wild : [...sparks.filter((other) => other.type === card.type), ...wild];
+    const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
+    const wild = cats.filter((card) => card.type === "cat-feral");
+    for (const card of cats) {
+      const same = card.type === "cat-feral" ? wild : [...cats.filter((other) => other.type === card.type), ...wild];
       if (same.length >= 3) return { type: "combo", cardIds: same.slice(0, 3).map((other) => other.id), targetId: victim, named: "defuse" };
       if (same.length === 2) return { type: "combo", cardIds: same.map((other) => other.id), targetId: victim };
     }
@@ -75,7 +75,7 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
 
   const lost = table.discardPile.find((card) => card.type === "defuse");
   if (lost && !find("defuse")) {
-    const titles = new Map(view.hand.filter((card) => !["defuse", "gold-charm", "spark-wild"].includes(card.type)).map((card) => [card.type, card.id]));
+    const titles = new Map(view.hand.filter((card) => !["defuse", "gold-charm", "cat-feral"].includes(card.type)).map((card) => [card.type, card.id]));
     if (titles.size >= 5) return { type: "combo", cardIds: [...titles.values()].slice(0, 5), discardId: lost.id };
   }
   if (die(view, seed, "duel", 4) === 0 && table.playmat.length === 2) {

@@ -69,11 +69,11 @@ describe("drawing and bombs", () => {
   });
 
   it("rejects actions out of turn or out of phase", () => {
-    const state = rig("party-pack", [["skip", "nope", "defuse", "spark-rocket", "favor"], []], ["skip"]);
+    const state = rig("party-pack", [["skip", "nope", "defuse", "cat-taco", "favor"], []], ["skip"]);
     rejects(state, () => drawCard(state, "p2", 0));
     rejects(state, () => playCard(state, "p2", cardId(state, "p1", "skip"), {}, 0));
     rejects(state, () => playCard(state, "p1", "nope-such-card", {}, 0));
-    for (const type of ["nope", "defuse", "spark-rocket"] as const) rejects(state, () => playCard(state, "p1", cardId(state, "p1", type), {}, 0));
+    for (const type of ["nope", "defuse", "cat-taco"] as const) rejects(state, () => playCard(state, "p1", cardId(state, "p1", type), {}, 0));
     rejects(state, () => playCard(state, "p1", cardId(state, "p1", "skip"), { targetId: "p2" }, 0));
     rejects(state, () => playCard(state, "p1", cardId(state, "p1", "skip"), { as: "attack" }, 0));
     for (const targetId of ["p1", "p9", "p2"]) rejects(state, () => playCard(state, "p1", cardId(state, "p1", "favor"), { targetId }, 0));
@@ -320,7 +320,7 @@ describe("gold charm", () => {
   it("copies the profile's turn cards only", () => {
     expect(charmChoices("good-vs-evil").sort()).toEqual(["attack", "favor", "raising-heck", "reveal-3", "shuffle", "targeted-attack"]);
     const state = rig("good-vs-evil", [["gold-charm"], []], ["favor"]);
-    for (const as of [undefined, "nope", "skip", "armageddon", "bomb", "defuse", "gold-charm", "spark-rocket"] as const) {
+    for (const as of [undefined, "nope", "skip", "armageddon", "bomb", "defuse", "gold-charm", "cat-taco"] as const) {
       rejects(state, () => playCard(state, "p1", cardId(state, "p1", "gold-charm"), { as }, 0));
     }
   });

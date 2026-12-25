@@ -5,7 +5,7 @@ export type ProfileId = (typeof PROFILE_IDS)[number];
 
 export const CARD_TYPES = [
   "bomb", "defuse", "nope", "attack", "targeted-attack", "skip", "favor", "shuffle", "see-3", "alter-3", "draw-bottom",
-  "spark-rocket", "spark-wheel", "spark-fountain", "spark-flare", "spark-bloom", "spark-wild",
+  "cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow", "cat-feral",
   "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm",
 ] as const;
 export type CardType = (typeof CARD_TYPES)[number];
@@ -53,7 +53,7 @@ function card(
   };
 }
 
-const SPARK_TEXT = "Tidak punya efek sendiri. Kumpulkan kembarannya untuk membuat kombo.";
+const CAT_TEXT = "Tidak punya efek sendiri. Kumpulkan kembarannya untuk membuat kombo.";
 
 export const CARDS: Record<CardType, CardDefinition> = {
   bomb: card("Exploding Cat", "Kamu gugur, kecuali memakai Defuse.", [4, 0, 9, 4], "triggered", { source: "draw", destination: "out" }),
@@ -67,17 +67,17 @@ export const CARDS: Record<CardType, CardDefinition> = {
   "see-3": card("See the Future (3x)", "Lihat diam-diam tiga kartu teratas.", [5, 3, 3, 0], "turn"),
   "alter-3": card("Alter the Future (3x)", "Lihat tiga kartu teratas dan atur ulang urutannya.", [0, 2, 4, 0], "turn"),
   "draw-bottom": card("Draw from the Bottom", "Akhiri giliran dengan menarik kartu paling bawah.", [0, 3, 4, 0], "turn"),
-  "spark-rocket": card("Kembang Api Roket", SPARK_TEXT, [4, 3, 4, 4], "combo"),
-  "spark-wheel": card("Kembang Api Cakram", SPARK_TEXT, [4, 3, 4, 4], "combo"),
-  "spark-fountain": card("Kembang Api Air Mancur", SPARK_TEXT, [4, 3, 4, 4], "combo"),
-  "spark-flare": card("Kembang Api Obor", SPARK_TEXT, [4, 3, 4, 4], "combo"),
-  "spark-bloom": card("Kembang Api Mekar", SPARK_TEXT, [4, 3, 4, 0], "combo"),
-  "spark-wild": card("Kembang Api Liar", "Bisa menjadi kembang api jenis apa saja dalam kombo.", [0, 2, 4, 4], "combo"),
-  armageddon: card("Armageddon", "Adu Jimat Emas lawan Jimat Gosong dengan satu pemain. Giliranmu selesai.", [0, 0, 0, 3], "turn", { needsTarget: true }),
+  "cat-taco": card("Tacocat", CAT_TEXT, [4, 3, 4, 4], "combo"),
+  "cat-melon": card("Cattermelon", CAT_TEXT, [4, 3, 4, 4], "combo"),
+  "cat-potato": card("Hairy Potato Cat", CAT_TEXT, [4, 3, 4, 4], "combo"),
+  "cat-beard": card("Beard Cat", CAT_TEXT, [4, 3, 4, 4], "combo"),
+  "cat-rainbow": card("Rainbow-Ralphing Cat", CAT_TEXT, [4, 3, 4, 0], "combo"),
+  "cat-feral": card("Feral Cat", "Bisa menjadi kucing jenis apa saja dalam kombo.", [0, 2, 4, 4], "combo"),
+  armageddon: card("Armageddon", "Adu Godcat lawan Devilcat dengan satu pemain. Giliranmu selesai.", [0, 0, 0, 3], "turn", { needsTarget: true }),
   "raising-heck": card("Raising Heck", "Ambil kartu paling bawah, simpan atau taruh di atas. Giliranmu selesai.", [0, 0, 0, 2], "turn"),
   "reveal-3": card("Reveal the Future (3x)", "Tiga kartu teratas diperlihatkan ke semua pemain.", [0, 0, 0, 3], "turn"),
-  "gold-charm": card("Jimat Emas", "Bisa dipakai sebagai kartu apa saja kecuali Nope, lalu kembali ke alas.", [0, 0, 0, 1], "any", { source: "playmat", destination: "playmat" }),
-  "burnt-charm": card("Jimat Gosong", "Pemegangnya harus memakai Defuse atau gugur.", [0, 0, 0, 1], "triggered", { source: "playmat", destination: "playmat" }),
+  "gold-charm": card("Godcat", "Bisa dipakai sebagai kartu apa saja kecuali Nope, lalu kembali ke alas.", [0, 0, 0, 1], "any", { source: "playmat", destination: "playmat" }),
+  "burnt-charm": card("Devilcat", "Pemegangnya harus memakai Defuse atau gugur.", [0, 0, 0, 1], "triggered", { source: "playmat", destination: "playmat" }),
 };
 
 export function copiesIn(profile: ProfileId, type: CardType): number {

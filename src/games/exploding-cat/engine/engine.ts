@@ -308,7 +308,8 @@ export function charmChoices(profile: ProfileId): CardType[] {
 
 type Staged = NonNullable<SecretState["staged"]>;
 
-function needs({ type, combo }: Staged): (keyof Choice)[] {
+/** Which choices a play has to name; the screen asks for exactly these. */
+export function choicesNeeded({ type, combo }: Pick<Staged, "type" | "combo">): (keyof Choice)[] {
   if (combo === "five") return ["discardId"];
   if (combo === "triple") return ["targetId", "named"];
   return combo === "pair" || CARDS[type!].needsTarget ? ["targetId"] : [];
@@ -317,7 +318,7 @@ function needs({ type, combo }: Staged): (keyof Choice)[] {
 /** Puts the cards on the discard pile and opens the Nope window. */
 function commit(state: GameState, staged: Staged, choice: Choice) {
   const { actorId, cardIds, type, combo } = staged;
-  const wanted = needs(staged);
+  const wanted = choicesNeeded(staged);
   if ((["targetId", "named", "discardId"] as const).some((key) => (choice[key] !== undefined) !== wanted.includes(key))) fail("Pilihan tidak lengkap atau tidak dipakai.");
   const targetId = choice.targetId === undefined ? null : requireOpponent(state, actorId, choice.targetId);
   if ((type === "favor" || combo) && targetId && state.secret.hands[targetId]!.length === 0) fail("Pemain itu tidak punya kartu.");
@@ -340,8 +341,8 @@ function commit(state: GameState, staged: Staged, choice: Choice) {
 /** Commits a play, or waits in phase "target" when the choice has not been made yet. */
 function stage(state: GameState, staged: Staged, choice: Choice) {
   const { actorId, type, combo } = staged;
-  if (type === "armageddon" && state.public.playmat.length < 2) fail("Kedua jimat harus ada di alas.");
-  if (Object.values(choice).some((value) => value !== undefined) || needs(staged).length === 0) return commit(state, staged, choice);
+  if (type === "armageddon" && state.public.playmat.length < 2) fail("Godcat dan Devilcat harus ada di alas.");
+  if (Object.values(choice).some((value) => value !== undefined) || choicesNeeded(staged).length === 0) return commit(state, staged, choice);
   if (combo === "five" && state.public.discardPile.length === 0) fail("Tumpukan buang masih kosong.");
   const someoneToPick = state.public.players.some((player) => player.alive && player.id !== actorId && (!(type === "favor" || combo) || state.secret.hands[player.id]!.length > 0));
   if (combo !== "five" && !someoneToPick) fail("Tidak ada pemain yang bisa dipilih.");
@@ -355,10 +356,10 @@ export function playCard(state: GameState, playerId: string, cardId: string, opt
   const { as, ...choice } = options;
   let type = card.type;
   if (card.type === "gold-charm") {
-    if (!as || !charmChoices(state.public.profile).includes(as)) fail("Pilih kartu yang ditiru Jimat Emas.");
+    if (!as || !charmChoices(state.public.profile).includes(as)) fail("Pilih kartu yang ditiru Godcat.");
     type = as;
   } else {
-    if (as) fail("Hanya Jimat Emas yang bisa meniru kartu lain.");
+    if (as) fail("Hanya Godcat yang bisa meniru kartu lain.");
     if (CARDS[type].timing !== "turn") fail("Kartu ini tidak bisa dimainkan sendiri.");
   }
   return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [cardId], type, combo: null }, choice));
@@ -525,7 +526,7 @@ function arrange(next: GameState, keep: Charm) {
 /** "Armageddon", step 1: the actor has seen both charms and chooses which one stays in front of them. */
 export function placeCharms(state: GameState, playerId: string, keep: Charm, now: number): GameState {
   requirePhase(state, "duel-place");
-  if (state.public.pending!.actorId !== playerId) fail("Bukan giliranmu meletakkan jimat.");
+  if (state.public.pending!.actorId !== playerId) fail("Bukan giliranmu meletakkan kartu.");
   if (keep !== "gold-charm" && keep !== "burnt-charm") fail("Pilihan tidak dikenal.");
   return update(state, now, (next) => arrange(next, keep));
 }

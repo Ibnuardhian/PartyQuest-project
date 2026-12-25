@@ -16,7 +16,7 @@ function move(state: GameState, random: RandomInt): GameState {
   if (random(8) === 0) return advance(state, state.public.deadline!, random);
   const choice = (): Choice => ({
     targetId: pick([undefined, ...state.public.players.filter((player) => player.alive).map((player) => player.id)]),
-    named: random(2) === 0 ? pick(["defuse", "nope", "skip", "favor", "spark-rocket"] as const) : undefined,
+    named: random(2) === 0 ? pick(["defuse", "nope", "skip", "favor", "cat-taco"] as const) : undefined,
     discardId: random(2) === 0 ? pick(state.public.discardPile)?.id : undefined,
   });
   /** A random choice may not fit the play: try a few. */
@@ -63,7 +63,7 @@ function move(state: GameState, random: RandomInt): GameState {
         const size = pick([1, 2, 3, 5]);
         if (hand.length < size) continue;
         // Half the time gather equal titles, or a random hand would rarely make a combo.
-        const equal = hand.filter((card) => card.type === hand[0]!.type || card.type === "spark-wild" || card.type === "gold-charm");
+        const equal = hand.filter((card) => card.type === hand[0]!.type || card.type === "cat-feral" || card.type === "gold-charm");
         const cards = (size < 5 && equal.length >= size ? equal : hand).slice(0, size).map((card) => card.id);
         const as = hand[0]!.type === "gold-charm" ? pick(charmChoices(profile)) : undefined;
         const given = random(3) === 0 ? {} : choice();

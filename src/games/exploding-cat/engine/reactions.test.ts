@@ -116,17 +116,17 @@ describe("combo titles", () => {
     [["skip", "skip"], "pair"],
     [["defuse", "defuse", "defuse"], "triple"],
     [["nope", "nope"], "pair"],
-    [["spark-rocket", "spark-wild"], "pair"],
-    [["spark-wild", "spark-wild"], "pair"],
-    [["spark-rocket", "spark-wild", "spark-wild"], "triple"],
-    [["skip", "spark-wild"], null],
-    [["spark-rocket", "spark-wheel"], null],
+    [["cat-taco", "cat-feral"], "pair"],
+    [["cat-feral", "cat-feral"], "pair"],
+    [["cat-taco", "cat-feral", "cat-feral"], "triple"],
+    [["skip", "cat-feral"], null],
+    [["cat-taco", "cat-melon"], null],
     [["skip", "gold-charm"], "pair"],
-    [["spark-rocket", "spark-wild", "gold-charm"], "triple"],
+    [["cat-taco", "cat-feral", "gold-charm"], "triple"],
     [["nope", "gold-charm"], null],
     [["skip", "nope", "favor", "defuse", "attack"], "five"],
-    [["skip", "nope", "favor", "spark-wild", "gold-charm"], "five"],
-    [["spark-rocket", "spark-wheel", "spark-wild", "spark-wild", "nope"], "five"],
+    [["skip", "nope", "favor", "cat-feral", "gold-charm"], "five"],
+    [["cat-taco", "cat-melon", "cat-feral", "cat-feral", "nope"], "five"],
     [["skip", "skip", "favor", "defuse", "attack"], null],
     [["skip"], null],
     [["skip", "skip", "skip", "skip"], null],
@@ -138,7 +138,7 @@ describe("combo titles", () => {
 describe("combos", () => {
   for (const profile of ["original", "party-pack", "good-vs-evil"] as const) {
     it(`${profile}: pair steals a random card, triple asks by name, five takes from the discard pile`, () => {
-      const spark = "spark-rocket";
+      const spark = "cat-taco";
       const pair = expire(combo(rig(profile, [[spark, spark], ["favor"]], ["shuffle"]), [spark, spark], { targetId: "p2" }));
       expect(hand(pair, "p1")).toEqual(["favor"]);
       expect(hand(pair, "p2")).toEqual([]);

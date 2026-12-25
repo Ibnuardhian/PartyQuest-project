@@ -21,8 +21,8 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 | Targeted Attack (2x) | Targeted Attack (2x) | Attack ke target pilihan | - | 5 | 3 | - | - | - | 2 | 4 |
 | Alter the Future (3x) | Alter the Future (3x) | Lihat dan susun ulang 3 kartu teratas | - | 6 | 4 | - | - | - | - | 3 |
 | Draw from the Bottom | Draw from the Bottom | Akhiri giliran dengan tarik kartu terbawah | - | 7 | 4 | - | - | - | - | 3 |
-| Cat Cards | Kembang Api (5 jenis) | Tanpa efek; dipakai untuk kombo | 20 | 35 | - | - | - | 16 | 16 | 16 |
-| Feral Cat | Kembang Api Liar | Pengganti kartu kembang api saja dalam kombo | - | 6 | 4 | - | - | - | 4 | 6 |
+| Cat Cards | Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat | Tanpa efek; dipakai untuk kombo | 20 | 35 | - | - | - | 16 | 16 | 16 |
+| Feral Cat | Feral Cat | Pengganti kartu kucing saja dalam kombo | - | 6 | 4 | - | - | - | 4 | 6 |
 | Imploding Kitten | belum diberi nama (rilis 2) | Tarikan kedua gugur, tidak bisa diselamatkan | - | - | 1 | - | - | - | - | 4 |
 | Reverse | Reverse | Balik arah dan akhiri giliran | - | - | 4 | - | - | - | - | 5 |
 | Streaking Kitten | belum diberi nama (rilis 2) | Boleh menyimpan 1 Exploding Cat di tangan | - | - | - | 1 | - | - | - | 1 |
@@ -52,8 +52,8 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 | Armageddon | Armageddon | Duel Godcat lawan Devilcat | - | - | - | - | - | - | 3 | - |
 | Raising Heck | Raising Heck | Ambil kartu terbawah, simpan atau taruh di atas | - | - | - | - | - | - | 2 | - |
 | Reveal the Future (3x) | Reveal the Future (3x) | 3 kartu teratas diperlihatkan ke semua | - | - | - | - | - | - | 3 | - |
-| Godcat | Jimat Emas | Kartu apa pun kecuali Nope; kembali ke alas | - | - | - | - | - | - | 1 | - |
-| Devilcat | Jimat Gosong | Pemegangnya harus Defuse atau gugur | - | - | - | - | - | - | 1 | - |
+| Godcat | Godcat | Kartu apa pun kecuali Nope; kembali ke alas | - | - | - | - | - | - | 1 | - |
+| Devilcat | Devilcat | Pemegangnya harus Defuse atau gugur | - | - | - | - | - | - | 1 | - |
 | **Total** | | | **56** | **120** | **20** | **15** | **20** | **61** | **55** | **121** |
 
 ## Fase 0: Riset dan desain (tanpa kode)
@@ -70,10 +70,10 @@ Fase 1-6 di bawah adalah untuk Rilis 1: Original 2-5, Party Pack 2-10, dan Good 
 ## Fase 1: Kartu dan engine inti (murni, tanpa React/DB)
 
 - [x] 1.1 `cards.ts` (registry: id, nama tampil, jumlah per profil dan pembagian paw, timing, target, bisa di-Nope, zona asal/tujuan) dan `rules.ts`. Bukti: tes total 56, 120, dan 55, pool 44/67/111.
-- [x] 1.2 Setup per jumlah pemain (Original: sisa Defuse masuk maksimal 2; Party Pack: semua sisa di pool masuk; Good vs Evil: sisa masuk maksimal 2, Jimat Emas dan Jimat Gosong mulai di alas) dan kocok Fisher-Yates dengan `crypto.randomInt`. Bukti: tes ukuran tumpukan 2-10 pemain dan konservasi kartu.
+- [x] 1.2 Setup per jumlah pemain (Original: sisa Defuse masuk maksimal 2; Party Pack: semua sisa di pool masuk; Good vs Evil: sisa masuk maksimal 2, Godcat dan Devilcat mulai di alas) dan kocok Fisher-Yates dengan `crypto.randomInt`. Bukti: tes ukuran tumpukan 2-10 pemain dan konservasi kartu.
 - [x] 1.3 Giliran, tarik, gugur, selamat, posisi selip (N kartu = N+1 celah), pemenang. Bukti: tes tiap transisi dan aksi tidak sah.
 - [x] 1.4 Efek semua kartu aksi Rilis 1; tumpukan serang (sisa giliran + 2) dan Skip mengurangi satu. Bukti: tes setelah selamat dan setelah gugur.
-- [x] 1.5 Good vs Evil: Armageddon (dua jimat tertutup, lawan boleh menukar), Jimat Emas sebagai kartu apa pun kecuali Nope lalu kembali ke alas, Jimat Gosong (Defuse atau gugur), Raising Heck, Reveal the Future (3x). Bukti: tes tiap jalur, termasuk Armageddon saat menanggung giliran serang.
+- [x] 1.5 Good vs Evil: Armageddon (dua jimat tertutup, lawan boleh menukar), Godcat sebagai kartu apa pun kecuali Nope lalu kembali ke alas, Devilcat (Defuse atau gugur), Raising Heck, Reveal the Future (3x). Bukti: tes tiap jalur, termasuk Armageddon saat menanggung giliran serang.
 
 ## Fase 2: Reaksi, kombo, timeout
 
@@ -91,11 +91,11 @@ Fase 1-6 di bawah adalah untuk Rilis 1: Original 2-5, Party Pack 2-10, dan Good 
 
 ## Fase 4: Antarmuka HP
 
-- [ ] 4.1 Setup dan lobby; posisi dan urutan mengikuti lobby yang ada. Bukti: screenshot berdampingan.
-- [ ] 4.2 Tangan kipas (dari Nine Lives) dengan deskripsi kartu saat diketuk.
-- [ ] 4.3 Pemilih target (dari Flip 7) sesuai K5.
-- [ ] 4.4 Overlay reaksi, pemilih celah selip, intip/susun, panel log.
-- [ ] 4.5 Tema, kartu tipografi dan ikon SVG, `prefers-reduced-motion`, SFX sendiri.
+- [x] 4.1 Setup dan lobby; posisi dan urutan mengikuti lobby yang ada. Bukti: screenshot berdampingan.
+- [x] 4.2 Tangan kipas (dari Nine Lives) dengan deskripsi kartu saat diketuk.
+- [x] 4.3 Pemilih target (dari Flip 7) sesuai K5.
+- [x] 4.4 Overlay reaksi, pemilih celah selip, intip/susun, panel log.
+- [x] 4.5 Tema, kartu tipografi dan ikon SVG, `prefers-reduced-motion`, SFX sendiri.
 
 Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 
