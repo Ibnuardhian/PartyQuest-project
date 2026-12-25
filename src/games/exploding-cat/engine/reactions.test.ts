@@ -62,7 +62,7 @@ describe("Nope window", () => {
     expect(cancelled.public).toMatchObject({ phase: "turn", pending: null });
     expect(currentPlayerId(cancelled)).toBe("p1");
     expect(types(cancelled.public.discardPile)).toEqual(["skip", "nope"]);
-    expect(kinds(cancelled)).toEqual(["nope", "cancelled"]);
+    expect(kinds(cancelled)).toEqual(["play", "nope", "cancelled"]);
     const twice = nope(once, "p1", 8000);
     expect(currentPlayerId(expire(twice))).toBe("p2");
     expect(currentPlayerId(expire(nope(twice, "p3", 9000)))).toBe("p1");
@@ -262,7 +262,7 @@ describe("timeouts", () => {
     expect(types(next.public.discardPile)).toEqual(["defuse"]);
     expect(types(next.secret.drawPile)).toContain("bomb");
     expect(currentPlayerId(next)).toBe("p2");
-    expect(kinds(next)).toEqual(["timeout", "auto-defuse"]);
+    expect(kinds(next)).toEqual(["bomb", "timeout", "auto-defuse", "defuse", "reinsert"]);
     expect(JSON.stringify(next.public.log)).not.toContain("position");
   });
 
@@ -285,7 +285,7 @@ describe("timeouts", () => {
 
   it("window: closing is not logged as a timeout", () => {
     const state = rig("original", [["skip"], []], ["favor"]);
-    expect(expire(playCard(state, "p1", cardId(state, "p1", "skip"), {}, 0)).public.log).toEqual([]);
+    expect(kinds(expire(playCard(state, "p1", cardId(state, "p1", "skip"), {}, 0)))).toEqual(["play"]);
   });
 
   it.each([
@@ -314,7 +314,7 @@ describe("timeouts", () => {
     state.public.log = Array.from({ length: 50 }, (_, index) => ({ seq: index + 1, kind: "nope" as const, playerId: "p1" }));
     const { log } = expire(state).public;
     expect(log).toHaveLength(50);
-    expect([log[0]!.seq, log.at(-1)!.seq]).toEqual([2, 51]);
+    expect([log[0]!.seq, log.at(-1)!.seq]).toEqual([3, 52]); // the timeout and the draw
   });
 });
 

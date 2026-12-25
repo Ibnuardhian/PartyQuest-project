@@ -1,0 +1,12 @@
+/* Placeholder styling until Fase 4; tokens from docs/REQUIREMENTS.md. */
+.ec-theme { --game-accent: #a91d27; --game-accent-ink: #fff9f1; --ek-bg: #f6ebdd; --ek-surface: #fff9f1; --ek-ink: #272126; }
+.ec-theme.ec-game, .ec-theme.ec-setup { box-sizing: border-box; max-width: 480px; margin: 0 auto; padding: 16px; min-height: 100dvh; background: var(--ek-bg); color: var(--ek-ink); }
+.ec-panel { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; padding: 12px; border: 1px solid var(--ek-ink); background: var(--ek-surface); }
+.ec-panel p { flex-basis: 100%; margin: 0; }
+.ec-field { display: flex; flex-direction: column; gap: 4px; flex-basis: 100%; }
+.ec-field select, .ec-field input { min-height: 44px; color: var(--ek-ink); background: var(--ek-surface); }
+.ec-hand { display: flex; flex-wrap: wrap; gap: 8px; }
+.ec-card { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ek-ink); border-radius: 8px; background: var(--ek-surface); color: var(--ek-ink); }
+.ec-card[aria-pressed="true"] { background: var(--game-accent); color: var(--game-accent-ink); }
+.ec-error { color: var(--game-accent); }
+.ec-catalog-art { width: 96px; height: 96px; }

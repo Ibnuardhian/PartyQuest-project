@@ -83,11 +83,11 @@ Fase 1-6 di bawah adalah untuk Rilis 1: Original 2-5, Party Pack 2-10, dan Good 
 
 ## Fase 3: Online Room
 
-- [ ] 3.1 `server/online.ts` (`OnlineGameServer`: settings, intent, view per pemain, `advance`, `usesPresence`). Bukti: view tidak memuat tangan lawan atau urutan tumpukan.
-- [ ] 3.2 Aksi aman diulang (`actionId`, versi state). Bukti: tes double tap dan dua reaksi bersamaan.
-- [ ] 3.3 Kunci game disepakati, migration, daftar di `online-registry.ts` dan `registry.ts` (`comingSoon: true`), ikon. Bukti: `npm run db:migrate` dan `site-icons.test.ts`.
-- [ ] 3.4 Bot yang hanya memakai informasi publik dan tangannya sendiri. Bukti: autoplay 2, 5, 10 pemain, termasuk Good vs Evil.
-- [ ] 3.5 Bench `/dev` (`AdapterBench`) dan log permainan publik tanpa rahasia. Bukti: satu ronde selesai dengan bot, tes isi log.
+- [x] 3.1 `server/online.ts` (`OnlineGameServer`: settings, intent, view per pemain, `advance`, `usesPresence`). Bukti: view tidak memuat tangan lawan atau urutan tumpukan.
+- [x] 3.2 Aksi aman diulang (`actionId`, versi state). Bukti: tes double tap dan dua reaksi bersamaan.
+- [x] 3.3 Kunci game disepakati, migration, daftar di `online-registry.ts` dan `registry.ts` (`comingSoon: true`), ikon. Bukti: `npm run db:migrate` dan `site-icons.test.ts`.
+- [x] 3.4 Bot yang hanya memakai informasi publik dan tangannya sendiri. Bukti: autoplay 2, 5, 10 pemain, termasuk Good vs Evil.
+- [x] 3.5 Bench `/dev` (`AdapterBench`) dan log permainan publik tanpa rahasia. Bukti: satu ronde selesai dengan bot, tes isi log.
 
 ## Fase 4: Antarmuka HP
 

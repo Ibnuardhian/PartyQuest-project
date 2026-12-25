@@ -30,6 +30,8 @@ export interface Choice {
 }
 
 export interface Pending {
+  /** Log number of the play; a Nope names it, so an answer never lands on a later play. */
+  id: number;
   actorId: string;
   /** What the played card counts as (differs from the card for the gold charm); null for a combo. */
   type: CardType | null;
@@ -42,13 +44,26 @@ export interface Pending {
   lastNoperId: string | null;
 }
 
-/** Public record of what happened by itself or against a play. Never names a hidden card. */
+export type LogKind =
+  | "play" | "nope" | "cancelled" | "timeout" | "auto-defuse" | "no-card"
+  /** A card changed hands (`give`: chosen by the giver, `take`: stolen, asked for, or picked from the discard pile). */
+  | "give" | "take"
+  | "draw" | "bomb" | "defuse" | "reinsert" | "keep" | "put-top" | "duel" | "out" | "win";
+
+/** Public record of the game, newest last. Never names a hidden card or a position in the draw pile. */
 export interface LogEvent {
   seq: number;
-  kind: "timeout" | "auto-defuse" | "nope" | "cancelled" | "no-card";
+  kind: LogKind;
   playerId: string;
   /** The phase that timed out. */
   phase?: Phase;
+  targetId?: string;
+  /** Only cards everyone has seen: played, defused with, asked for by name, or taken from the discard pile. */
+  cards?: CardType[];
+  /** What a gold charm was played as. */
+  as?: CardType;
+  /** The card name asked for by a triple. */
+  named?: CardType;
 }
 
 export interface PublicState {
@@ -155,9 +170,10 @@ function update(state: GameState, now: number, change: (next: GameState) => void
   return step(state, now, change);
 }
 
-function log(state: GameState, kind: LogEvent["kind"], playerId: string, phase?: Phase) {
+function log(state: GameState, kind: LogKind, playerId: string, extra: Omit<LogEvent, "seq" | "kind" | "playerId"> = {}): number {
   const seq = (state.public.log.at(-1)?.seq ?? 0) + 1;
-  state.public.log = [...state.public.log.slice(-49), { seq, kind, playerId, ...(phase && { phase }) }];
+  state.public.log = [...state.public.log.slice(-49), { seq, kind, playerId, ...extra }];
+  return seq;
 }
 
 function requirePhase(state: GameState, phase: Phase) {
@@ -225,6 +241,7 @@ function backToTurn(state: GameState) {
 function eliminate(state: GameState, playerId: string) {
   const player = state.public.players.find((other) => other.id === playerId)!;
   player.alive = false;
+  log(state, "out", playerId);
   if (state.public.danger?.source === "bomb") player.bomb = state.public.danger.bomb;
   for (const card of state.secret.hands[playerId]!) (card.type === "gold-charm" ? state.public.playmat : state.secret.removed).push(card);
   state.secret.hands[playerId] = [];
@@ -239,6 +256,7 @@ function lose(state: GameState) {
   if (alive.length === 1) {
     Object.assign(state.public, { phase: "game-over", pending: null, danger: null, winnerId: alive[0]!.id });
     state.secret.peek = null;
+    log(state, "win", alive[0]!.id);
   } else if (playerId === currentPlayerId(state)) passTurn(state, nextAliveIndex(state), 1, false);
   else endTurn(state);
 }
@@ -252,6 +270,7 @@ function endanger(state: GameState, danger: NonNullable<PublicState["danger"]>) 
   state.public.danger = danger;
   state.public.pending = null;
   state.public.phase = "defuse";
+  if (danger.source === "bomb") log(state, "bomb", danger.playerId);
   if (!canDefuse(state, danger.playerId)) lose(state);
 }
 
@@ -259,6 +278,7 @@ function endanger(state: GameState, danger: NonNullable<PublicState["danger"]>) 
 function receive(state: GameState, playerId: string, card: Card) {
   if (card.type === "bomb") return endanger(state, { playerId, source: "bomb", bomb: card });
   state.secret.hands[playerId]!.push(card);
+  log(state, "draw", playerId);
   endTurn(state);
 }
 
@@ -304,9 +324,16 @@ function commit(state: GameState, staged: Staged, choice: Choice) {
   const { named, discardId } = choice;
   if (named !== undefined && (named === "bomb" || named === "burnt-charm" || !CARDS[named] || copiesIn(state.public.profile, named) === 0)) fail("Kartu itu tidak bisa diminta.");
   if (discardId !== undefined && !state.public.discardPile.some((card) => card.id === discardId)) fail("Kartu itu tidak ada di tumpukan buang.");
-  for (const cardId of cardIds) spend(state, removeFromHand(state, actorId, cardId));
+  const played = cardIds.map((cardId) => removeFromHand(state, actorId, cardId));
+  for (const card of played) spend(state, card);
   state.secret.staged = null;
-  state.public.pending = { actorId, type, combo, targetId, named: named ?? null, discardId: discardId ?? null, nopes: 0, lastNoperId: null };
+  const id = log(state, "play", actorId, {
+    cards: played.map((card) => card.type),
+    ...(type && type !== played[0]!.type && { as: type }),
+    ...(targetId && { targetId }),
+    ...(named && { named }),
+  });
+  state.public.pending = { id, actorId, type, combo, targetId, named: named ?? null, discardId: discardId ?? null, nopes: 0, lastNoperId: null };
   state.public.phase = "pending";
 }
 
@@ -376,12 +403,15 @@ function resolveCombo(state: GameState, { actorId, combo, targetId, named, disca
     const card = state.public.discardPile.find((other) => other.id === discardId)!;
     state.public.discardPile = state.public.discardPile.filter((other) => other !== card);
     state.secret.hands[actorId]!.push(card);
+    log(state, "take", actorId, { cards: [card.type] });
     return;
   }
   const hand = state.secret.hands[targetId!]!;
   const card = combo === "pair" ? (hand.length > 0 ? hand[randomInt(hand.length)] : undefined) : hand.find((other) => other.type === named);
-  if (card) transfer(state, targetId!, actorId, card.id);
-  else log(state, "no-card", targetId!);
+  if (card) {
+    transfer(state, targetId!, actorId, card.id);
+    log(state, "take", actorId, { targetId: targetId!, ...(named && { cards: [named] }) });
+  } else log(state, "no-card", targetId!);
 }
 
 /** The Nope window has closed: run the play, unless it was cancelled. */
@@ -451,6 +481,7 @@ export function giveCard(state: GameState, playerId: string, cardId: string, now
   if (playerId !== targetId) fail("Bukan kamu yang diminta memberi kartu.");
   return update(state, now, (next) => {
     transfer(next, playerId, actorId, cardId);
+    log(next, "give", playerId, { targetId: actorId });
     backToTurn(next);
   });
 }
@@ -472,6 +503,7 @@ export function reorderTop(state: GameState, playerId: string, cardIds: readonly
 function place(next: GameState, choice: "keep" | "top") {
   const card = next.secret.held!;
   next.secret.held = null;
+  log(next, choice === "keep" ? "keep" : "put-top", next.public.pending!.actorId);
   if (choice === "keep") next.secret.hands[next.public.pending!.actorId]!.push(card);
   else setDrawPile(next, [card, ...next.secret.drawPile]);
   endTurn(next);
@@ -508,6 +540,7 @@ function reveal(next: GameState, swap: boolean) {
   next.secret.hands[goldHolderId]!.push(actorHasGold ? actorCard : targetCard);
   next.public.playmat.push(actorHasGold ? targetCard : actorCard);
   next.public.lastDuel = { actorId, targetId: targetId!, goldHolderId, burntHolderId };
+  log(next, "duel", burntHolderId, { targetId: goldHolderId });
   endanger(next, { playerId: burntHolderId, source: "burnt-charm" });
 }
 
@@ -519,7 +552,10 @@ export function answerDuel(state: GameState, playerId: string, swap: boolean, no
 }
 
 function extinguish(next: GameState, cardId: string) {
-  spend(next, removeFromHand(next, next.public.danger!.playerId, cardId));
+  const { playerId } = next.public.danger!;
+  const card = removeFromHand(next, playerId, cardId);
+  spend(next, card);
+  log(next, "defuse", playerId, { cards: [card.type] });
   if (next.public.danger!.source === "bomb") next.public.phase = "reinsert";
   else endTurn(next);
 }
@@ -544,6 +580,7 @@ function insert(next: GameState, position: number) {
   const danger = next.public.danger!;
   if (danger.source !== "bomb") fail("Tidak ada Exploding Cat untuk diselipkan.");
   setDrawPile(next, next.secret.drawPile.toSpliced(position, 0, danger.bomb));
+  log(next, "reinsert", danger.playerId);
   endTurn(next);
 }
 
@@ -556,7 +593,7 @@ export function reinsertBomb(state: GameState, playerId: string, position: numbe
 }
 
 /** Who the current phase is waiting on. */
-function waitingOn(state: GameState): string {
+export function waitingOn(state: GameState): string {
   const { phase, pending, danger } = state.public;
   if (phase === "turn") return currentPlayerId(state);
   if (phase === "target") return state.secret.staged!.actorId;
@@ -575,7 +612,7 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
   return step(state, now, (next) => {
     const playerId = waitingOn(next);
     // The Nope window closing is how every play runs, not somebody running out of time.
-    if (phase !== "pending") log(next, "timeout", playerId, phase);
+    if (phase !== "pending") log(next, "timeout", playerId, { phase });
     const hand = next.secret.hands[playerId]!;
     const coin = () => randomInt(2) === 1;
     switch (phase) {
@@ -588,6 +625,7 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
         return resolve(next, randomInt);
       case "favor":
         transfer(next, playerId, next.public.pending!.actorId, hand[randomInt(hand.length)]!.id);
+        log(next, "give", playerId, { targetId: next.public.pending!.actorId });
         return backToTurn(next);
       case "alter":
         return backToTurn(next);
