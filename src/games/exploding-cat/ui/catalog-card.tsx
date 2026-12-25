@@ -16,9 +16,11 @@ export function ExplodingCatCatalogCard() {
     description="Mainkan aksi, lempar Nope, dan selipkan Exploding Cat ke giliran lawan."
     accentColor="#a91d27"
     accentInk="#ffffff"
-    comingSoon
-    // eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here
-    artwork={<img className="ec-catalog-art" src="/icons/exploding-cat/icon.svg" width={96} height={96} alt="" />}
+    bannerClassName="ec-catalog-banner"
+    artwork={<>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
+      <img className="ec-catalog-logo" src="/icons/exploding-cat/logo-dark.svg" width={516} height={239} alt="" />
+    </>}
     action={{ label: "Pilih game", href: EXPLODING_CAT_SETUP_PATH }}
   />;
 }

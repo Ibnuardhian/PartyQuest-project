@@ -16,7 +16,7 @@
   font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums;
 }
 .ec-theme h1, .ec-theme h2 { margin: 0; font-family: var(--ek-display); font-weight: 800; letter-spacing: .01em; }
-.ec-theme.ec-game, .ec-theme.ec-setup { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: 12px; }
+.ec-theme.ec-game { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: 12px; }
 .ec-theme p { margin: 0; }
 .ec-theme :is(button, input, select, a):focus-visible { outline: 3px solid var(--ek-ink); outline-offset: 2px; }
 .ec-theme .ec-deck:focus-visible { outline: 4px solid var(--ek-ink); outline-offset: 6px; }
@@ -119,14 +119,12 @@ button.ec-card.is-selected { transform: translateY(-14px); border-color: var(--e
 @keyframes ec-pop { from { transform: scale(1.2); } }
 @keyframes ec-shake { 25% { transform: rotate(-8deg) scale(1.08); } 75% { transform: rotate(8deg) scale(1.08); } }
 
-/* Setup page */
-.ec-hero { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.ec-hero h1 { font-size: 46px; line-height: 1; color: var(--ek-primary); }
-.ec-hero-cards { display: flex; padding: 6px 0; }
-.ec-hero-cards .ec-card:first-child { transform: rotate(-9deg) translateY(8px); }
-.ec-hero-cards .ec-card:last-child { transform: rotate(9deg) translateY(8px); }
-.ec-catalog-art { width: 96px; height: 96px; }
-
+/* Catalog card: a deep red banner, so the lockup for dark grounds. */
+.ec-catalog-banner { background: radial-gradient(circle at 80% 30%, #a91d27 0, transparent 55%), linear-gradient(160deg, #78131d, #272126 85%); }
+.ec-catalog-banner .gcc-banner-title { display: none; }
+.ec-catalog-banner .gcc-tagline { color: #f6ebdd; }
+.ec-catalog-logo { position: absolute; left: 20px; top: 50px; width: auto; height: 64px; }
+@media (max-width: 480px) { .ec-catalog-logo { top: 46px; height: 56px; } } 
 @media (prefers-reduced-motion: reduce) {
   .ec-theme *, .ec-theme *::before { animation: none !important; transition: none !important; }
   .ec-countdown { display: none; }

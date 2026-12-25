@@ -108,8 +108,8 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 
 ## Fase 6: Rilis
 
-- [ ] 6.1 Landing dan kartu katalog; cabut `comingSoon` setelah user setuju.
-- [ ] 6.2 Perbarui `AGENTS.md`, `README.md`, `STATUS.md`.
+- [x] 6.1 Landing dan kartu katalog; cabut `comingSoon` setelah user setuju. Bukti: `ui/setup.test.tsx`; landing (320 dan 1264 px) dan kartu katalog dicek di browser.
+- [x] 6.2 Perbarui `AGENTS.md`, `README.md`, `STATUS.md`.
 - [ ] 6.3 Review akhir, PR ke `main`. User yang merge.
 
 ## Rilis berikutnya

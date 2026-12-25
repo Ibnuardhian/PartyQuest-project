@@ -14,7 +14,7 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     title: "Giliran dan reaksi",
     items: [
       "Kartu aksi dimainkan sebelum menarik. Menarik kartu mengakhiri giliran.",
-      "Setiap kartu yang dimainkan membuka jendela Nope. Siapa pun boleh membatalkannya, dan Nope bisa dibalas Nope.",
+      "Setiap kartu aksi atau kombo yang dimainkan membuka jendela Nope (Defuse tidak bisa di-Nope). Siapa pun boleh membatalkannya, dan Nope bisa dibalas Nope.",
       "Kalau waktu giliran habis, kartu ditarik otomatis. Kartu di tanganmu tidak pernah dibuang otomatis.",
     ],
   },
