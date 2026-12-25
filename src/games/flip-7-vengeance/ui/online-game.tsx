@@ -150,7 +150,8 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
   // A selection belongs to the state it was made on: once the table moves, it is gone.
   const draft = drafted?.version === view.stateVersion ? drafted.draft : EMPTY_DRAFT;
-  const setDraft = (next: Draft) => setDrafted({ version: view.stateVersion, draft: next });
+  // Choosing again also brings back a modal that was put away with "Lihat meja".
+  const setDraft = (next: Draft) => { setDrafted({ version: view.stateVersion, draft: next }); setClosedAt(null); };
   const choices = moving ? [] : choicesFor(pub, meId, draft);
   const first = moving ? null : swapFirst(pub, meId, draft);
   const openId = openRowOf(choices);
@@ -171,8 +172,11 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   // Closed to look at the table; the next state of the table opens it again.
   const dialogClosed = closedAt === view.stateVersion;
   const numbersOf = (playerId: string) => {
-    const held = pub.players.find((player) => player.id === playerId)?.numberCards.flatMap((card) => (card.kind === "NUMBER" ? [card.value] : [])) ?? [];
-    return held.length ? `Angka: ${held.join(" \u00b7 ")}` : "Belum ada angka";
+    const player = pub.players.find((other) => other.id === playerId);
+    const held = player?.numberCards.flatMap((card) => (card.kind === "NUMBER" ? [card.value] : [])) ?? [];
+    const numbers = held.length ? `Angka: ${held.join(" \u00b7 ")}` : "Belum ada angka";
+    // Steal, Swap, and Discard can take a Negative Modifier too.
+    return player?.modifiers.length ? `${numbers} \u00b7 ${player.modifiers.length} Modifier` : numbers;
   };
   const openPlayer = pub.players.find((player) => player.id === openId);
   const canGoBack = openId !== null && draft.playerId === openId && choices.some((choice) => choice.playerId !== openId);
@@ -206,8 +210,8 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   return <div ref={screenRef} className="f7v-screen f7v-theme" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="f7v-header">
       <div className="f7v-header-title">
-        <h1>Flip 7</h1>
-        <p className="f7v-sub">Room {roomCode} &middot; Target <b>{pub.targetScore}</b></p>
+        <div className="f7v-header-name"><h1>Flip 7</h1>{pub.brutalMode && <span className="f7v-brutal-tag">Brutal</span>}</div>
+        <p className="f7v-sub">Room {roomCode} &middot; <span className="f7v-nowrap">Target <b>{pub.targetScore}</b></span></p>
       </div>
       <div className="f7v-utility">
         <button type="button" className="f7v-chip-button" aria-pressed={!sound.muted} onClick={() => { sfx().setMuted(!sound.muted); if (sound.muted) void sfx().unlock(); }}>

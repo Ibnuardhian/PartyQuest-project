@@ -41,7 +41,7 @@ export function sortHand(hand: readonly Card[]): Card[] {
   return [...hand].sort((a, b) => CARD_TYPES.indexOf(a.type) - CARD_TYPES.indexOf(b.type));
 }
 
-/** Ids of the unpicked cards that would grow a picked cat card into a pair or triple. A hint only. */
+/** Ids of the unpicked cards that would grow a picked cat card into a combo. A hint only. */
 export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<string> {
   if (!picked.some((card) => card.type.startsWith("cat-") && card.type !== "cat-feral")) return new Set();
   const types = picked.map((card) => card.type);
@@ -51,6 +51,12 @@ export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<
 /** Card names a triple may ask for in this edition. */
 export function requestable(profile: ProfileId): CardType[] {
   return CARD_TYPES.filter((type) => type !== "bomb" && type !== "burnt-charm" && copiesIn(profile, type) > 0);
+}
+
+/** The one open card group: the tapped one, else the first. `null` means the player closed them all. */
+export function shownGroup(names: readonly string[], tapped: string | null | undefined): string | null {
+  if (tapped === null) return null;
+  return tapped && names.includes(tapped) ? tapped : names[0] ?? null;
 }
 
 const CARD_GROUPS: ReadonlyArray<[string, (type: CardType) => boolean]> = [

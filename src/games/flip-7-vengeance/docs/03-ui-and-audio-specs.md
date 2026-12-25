@@ -11,7 +11,7 @@ Sumber: PRD §5 (arsitektur antarmuka, dua tahap: fungsional dulu lalu polish), 
 
 **Layar HP (100dvh pure controller):**
 - Header status: nama pemain, status giliran, skor saat ini (`Total / Target`).
-- Satu baris per pemain (menggantikan "Personal Mini-Card Strip" di PRD, 24 Desember 2026): nama, status, skor berjalan, kartu; baris sendiri ditandai titik hijau di depan nama dan memuat peringatan The Zero atau Lucky 13. Saat TV tersambung hanya baris sendiri yang tampil. Status STAY dan BUST tampil sebagai stempel di tengah kartu; giliran ditandai sorotan kotak. Mulai 4 pemain baris disusun dua kolom, mulai 7 pemain tiga kolom; baris yang dibuka untuk memilih kartu memakai lebar penuh. Kartu Action yang sedang dipakai dan Negative Modifier yang belum punya target tampil (garis putus-putus) di baris pemegangnya; kartu Action yang sudah dipakai terbang ke tumpukan buangan.
+- Satu baris per pemain (menggantikan "Personal Mini-Card Strip" di PRD, 24 Desember 2026): nama, status, skor berjalan, kartu; baris sendiri ditandai titik hijau di depan nama dan memuat peringatan The Zero atau Lucky 13. Saat TV tersambung hanya baris sendiri yang tampil. Status STAY dan BUST tampil sebagai stempel di tengah kartu; giliran ditandai sorotan kotak. Mulai 4 pemain baris disusun dua kolom, mulai 7 pemain tiga kolom; memilih sasaran dilakukan di modal: ketuk baris pemain, lalu kartunya. Kartu Action yang sedang dipakai dan Negative Modifier yang belum punya target tampil (garis putus-putus) di baris pemegangnya; kartu Action yang sudah dipakai terbang ke tumpukan buangan.
 - Zona aksi utama:
   - Tombol HIT dan STAY menempel di bawah layar (STAY terkunci bila memegang The Zero atau belum punya kartu angka; bila memegang The Zero, HIT juga terkunci karena berjalan otomatis, dengan banner "The Zero: HIT berjalan otomatis.").
   - Daftar tombol pemilih pemain target saat kartu Action/Negative Modifier aktif.
@@ -56,7 +56,7 @@ Satu komponen `ui/card-face.tsx` (`CardFace`, `CardBack`) dengan gaya di `ui/car
 
 ## 3. Desain suara (disusun dari reuse nyata, bukan dari PRD)
 
-PRD menyebut "Audio & VO Dispatcher ... reuse penuh" tetapi tidak merinci event suara seperti PRD Nine Lives aslinya pernah lakukan. Karena Flip 7 tidak punya giliran malam bernarasi (beda dari Werewolf), kebutuhannya adalah **SFX pendek**, bukan narator TTS. Pola yang ditiru: `src/games/nine-lives/ui/sfx.ts` (satu `SfxEngine` per game, baca `sfx-pack.json` miliknya, fallback sintesis Web Audio saat berkas MP3 belum ada) dan `src/games/nine-lives/ui/table-sounds.ts` (pemetaan perubahan state publik → daftar `Cue` bersuara, dimainkan hanya di "meja" — TV atau HP Host tanpa TV).
+PRD menyebut "Audio & VO Dispatcher ... reuse penuh" tetapi tidak merinci event suara seperti PRD Nine Lives aslinya pernah lakukan. Karena Flip 7 tidak punya giliran malam bernarasi (beda dari Werewolf), kebutuhannya adalah **SFX pendek**, bukan narator TTS. Pola yang ditiru: `src/games/nine-lives/ui/sfx.ts` (satu `SfxEngine` per game, baca `sfx-pack.json` miliknya, fallback sintesis Web Audio saat berkas MP3 belum ada) dan `src/games/nine-lives/ui/table-sounds.ts` (pemetaan perubahan state publik → daftar `Cue` bersuara, dimainkan di "meja" (TV atau HP Host tanpa TV), kecuali draw dan bust yang berbunyi di semua layar).
 
 | Event Flip 7 | SFX | Sumber berkas |
 | --- | --- | --- |

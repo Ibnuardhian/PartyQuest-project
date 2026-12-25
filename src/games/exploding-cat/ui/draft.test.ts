@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, CardType } from "../cards";
-import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, sortHand } from "./draft";
+import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, shownGroup, sortHand } from "./draft";
 
 const cards = (...types: CardType[]): Card[] => types.map((type, index) => ({ id: `c${index}`, type }));
 
@@ -68,5 +68,13 @@ describe("discard choices", () => {
       ["Intip dan atur deck", ["draw-bottom"]],
       ["Kucing", ["cat-taco"]],
     ]);
+  });
+});
+
+describe("shownGroup", () => {
+  it("falls back to the first group when the remembered one is gone, and stays closed when closed", () => {
+    expect(shownGroup(["Aksi", "Kucing"], "Kucing")).toBe("Kucing");
+    expect(shownGroup(["Aksi"], "Kucing")).toBe("Aksi");
+    expect(shownGroup(["Aksi"], null)).toBeNull();
   });
 });

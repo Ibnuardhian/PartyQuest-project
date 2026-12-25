@@ -101,8 +101,8 @@ export function choicesFor(pub: Flip7PublicState, meId: string | null, draft: Dr
     return rowCards(row).map((card) => {
       const pick = { targetPlayerId: id, cardId: card.id };
       const base = { id: card.id, playerId: id, cardId: card.id };
-      // Swap's first card stays on this screen; tapping it again takes it back.
-      if (type === "SWAP" && (!first || first.playerId === id)) return { ...base, next: { playerId: id, first: first?.card.id === card.id ? null : pick }, risk: null };
+      // Swap's first card stays on this screen; "Ganti" takes it back.
+      if (type === "SWAP" && !first) return { ...base, next: { playerId: id, first: pick }, risk: null };
       // A bust warning only where the receiving hand is known: Steal gives to the actor; Swap trades both ways.
       const receiver = type === "STEAL" ? pending.actorId : first?.playerId;
       const receiverCards = receiver ? numbersOf(receiver).filter((other) => other.id !== first?.card.id) : [];

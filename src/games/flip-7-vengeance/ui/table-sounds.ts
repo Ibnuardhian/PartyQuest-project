@@ -14,7 +14,7 @@ function numberCardsOf(player: { numberCards: readonly Card[] }) {
  * - With a TV: the TV plays every table sound; every phone plays only its own sounds.
  * - Without a TV: the host phone is the table speaker; the other phones play only their own sounds.
  * A card drawn and a BUST sound on every screen. The only personal (phone-only) cue is "it's your turn / your
- * pick" (`turn`); every other sound is a table (a card drawn or played, STAY, BUST, Flip 7, Unlucky 7, Steal/Swap completing, a Brutal Strike).
+ * pick" (`turn`); every other sound is a table sound (a card played, STAY, BUST, Flip 7, Unlucky 7, Steal/Swap completing, a Brutal Strike).
  */
 export interface SoundOptions {
   mode: "tv" | "phone";

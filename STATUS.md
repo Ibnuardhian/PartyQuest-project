@@ -3,9 +3,11 @@
 Living handoff memory. Every agent updates this file after each subtask, before ending a session, and before Synara's Hand off (see AGENTS.md). Keep it under 50 lines.
 
 ## Last Updated
-2026-12-25 (UTC+7) by Claude Code
+2026-12-26 (UTC+7) by Claude Code
 
 ## Current Focus
+Terbaru (26 Des): di PR #49 juga ada UX kartu Exploding Cat, modal pilih sasaran Flip 7, label Brutal di header HP, dan ganti nama sendiri di lobi (migrasi `202612260001`). Sudah direview dan diperbaiki; 953 tes dan production build lolos. PR belum di-merge (tunggu user). Terbuka: keputusan apakah nama yang diubah host Werewolf harus dikunci.
+
 Game baru `exploding-cat` (branch `exploding-cat`, nama tampil Exploding Cat): Online Room saja, edisi Original, Party Pack, Good vs Evil. Riset, desain, dan tasklist di `src/games/exploding-cat/docs/`. Fase 1-5 di-commit dan `main` sudah digabung. Fase 6 (rilis): landing `/games/exploding-cat`, kartu katalog, `comingSoon` dicabut (disetujui user), README diperbarui. Berikutnya review akhir lalu PR ke `main`; user yang merge. Belum dicek: HP fisik, keyboard layar, pembaca layar, suara SFX.
 
 Flip 7 (PR #48, sudah di-merge ke `main`): layar HP 2 kolom mulai 4 pemain, 3 kolom mulai 7; maksimal pemain 8 → 12; kartu Action tampil di baris pemegangnya lalu terbang ke buangan; 5 temuan reviewer sudah diperbaiki; 3 kolom, stempel STAY, titik hijau, batas 12 pemain, dan bot bernama tokoh Yunani (Bot Apollo–Bot Morpheus) sudah direview dan diperbaiki; production build lolos;

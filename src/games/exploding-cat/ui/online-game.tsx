@@ -11,7 +11,7 @@ import type { ExplodingCatMove, ExplodingCatView } from "../contract";
 import { charmChoices, type Choice } from "../engine/engine";
 import { describeEvent } from "../log";
 import { CardFace, CardIcon } from "./card";
-import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, sortHand } from "./draft";
+import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, sortHand, shownGroup } from "./draft";
 import { comboLabel, defuseCards, describePending, positionLabel, topSheet } from "./screen";
 import { QUICK_RULES, RULE_SECTIONS } from "./rules-text";
 import { isMuted, playSound, setMuted, unlockAudio } from "./sfx";
@@ -36,7 +36,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const [mimic, setMimic] = useState<CardType | null>(null);
   const [gap, setGap] = useState(0);
   const [sorted, setSorted] = useState(false);
-  // Undefined until the player taps a heading: the first kind is open.
+  // Undefined until the player taps a heading (see shownGroup).
   const [openGroup, setOpenGroup] = useState<string | null | undefined>(undefined);
   const [picker, setPicker] = useState<{ key: string; open: boolean } | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -59,6 +59,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       setChoice({});
       setMimic(null);
       setGap(0);
+      setPicker(null);
       // Cards picked in advance stay picked, except where one tap now means "give this away".
       if (next.public.phase === "favor" && next.waitingOnId === next.meId) setSelected([]);
     }
@@ -126,6 +127,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     setSelected([]);
     setChoice({});
     setMimic(null);
+    setPicker(null);
   }, []);
 
   const send = useCallback(async (move: ExplodingCatMove) => {
@@ -211,7 +213,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   // Card names under their kind, one kind open at a time so the modal stays short; a closed one still says what is picked.
   const grouped = (label: string, items: { type: CardType; key: string }[], value: string | undefined, pick: (key: string) => void) => {
     const groups = groupCards(items);
-    const shown = openGroup === undefined ? groups[0]?.[0] : openGroup;
+    const shown = shownGroup(groups.map(([name]) => name), openGroup);
     return <div className="ec-groups" role="group" aria-label={label}>
       <p className="ec-groups-label">{label}</p>
       {groups.map(([name, list]) => {
@@ -244,6 +246,9 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const pickOpen = needs.length > 0 && (picker?.key === pickKey ? picker.open : !!staged);
   const pickLabel = needs.includes("targetId") ? "Pilih sasaran" : "Pilih kartu";
   const pickButton = <button type="button" className="ec-button" disabled={busy || !!blocked} onClick={() => setPicker({ key: pickKey, open: true })}>{pickLabel}</button>;
+
+  // Repeated inside each clocked sheet: the line on the page is behind the backdrop.
+  const sheetError = error && <p className="ec-error" role="alert">{error}</p>;
 
   let tray = null;
   if (staged) {
@@ -327,16 +332,19 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </div>
 
     {sheet === null && pickOpen && <Sheet center title={pickLabel} deadline={bar} onClose={() => setPicker({ key: pickKey, open: false })}>
+      {sheetError}
       {choiceFields}
       {action(confirmLabel, staged ? (needs.every((key) => chosen[key]) ? { type: "choose-target", ...chosen } : null) : move)}
     </Sheet>}
 
     {sheet === "nope" && <Sheet title={pending!.nopes % 2 === 1 ? "Balas dengan Nope?" : "Batalkan dengan Nope?"} deadline={bar} onClose={() => setDismissed(nopeKey)} closeLabel="Biarkan">
+      {sheetError}
       <p>{playedLine} <b>{seconds} dtk</b></p>
       <Armed key={nopeKey}>{action("Nope!", { type: "nope", cardId: nope!.id, playId: pending!.id, nopes: pending!.nopes })}</Armed>
     </Sheet>}
 
     {sheet === "decision" && phase === "defuse" && <Sheet title={table.danger?.source === "bomb" ? "Kamu menarik Exploding Cat!" : "Kamu memegang Devilcat!"} deadline={bar}>
+      {sheetError}
       <div className="ec-boom"><CardIcon type={table.danger?.source === "bomb" ? "bomb" : "burnt-charm"} size={96} /></div>
       <p>Selamatkan dirimu dalam {seconds} detik.</p>
       {defuseCards(view.hand).map((card) => <span key={card.id}>{action(`Pakai ${CARDS[card.type].name}`, { type: "defuse", cardId: card.id })}</span>)}
@@ -344,6 +352,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </Sheet>}
 
     {sheet === "decision" && phase === "reinsert" && <Sheet title="Selipkan Exploding Cat" deadline={bar}>
+      {sheetError}
       <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
       <p className="ec-gap" aria-live="polite">{positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)}</p>
       <div className="ec-pile-picker">
@@ -367,6 +376,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </Sheet>}
 
     {sheet === "decision" && phase === "heck" && view.held && <Sheet title="Kartu dari dasar" deadline={bar}>
+      {sheetError}
       <CardFace type={view.held.type} />
       <p>Waktumu {seconds} dtk.</p>
       {action("Simpan di tangan", { type: "place-held", choice: "keep" })}
@@ -374,12 +384,14 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </Sheet>}
 
     {sheet === "decision" && phase === "duel-place" && <Sheet title="Armageddon: kartu di depanmu" deadline={bar}>
+      {sheetError}
       <p>Taruh Godcat atau Devilcat tertutup di depanmu. Lawan mendapat yang lain. Waktumu {seconds} dtk.</p>
       {action("Godcat", { type: "place-charms", keep: "gold-charm" })}
       {action("Devilcat", { type: "place-charms", keep: "burnt-charm" })}
     </Sheet>}
 
     {sheet === "decision" && phase === "duel-swap" && <Sheet title="Armageddon: tukar kartu?" deadline={bar}>
+      {sheetError}
       <p>Kartu di depanmu tertutup. Tukar dengan milik lawan? Waktumu {seconds} dtk.</p>
       {action("Tukar", { type: "answer-duel", swap: true })}
       {action("Biarkan", { type: "answer-duel", swap: false }, true)}
