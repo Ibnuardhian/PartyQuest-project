@@ -338,6 +338,13 @@ function beginAction(state: Flip7EngineState, actorId: string, card: Card): Flip
   return { ...state, public: { ...state.public, phase: "PENDING_TARGET_PLAYER", pendingAction: pending } };
 }
 
+/** A bot remembers who last put a Negative Modifier on it. Nothing in the rules reads this. */
+function noteAttack(state: Flip7EngineState, attackerId: string, targetId: string, card: Card): Flip7EngineState {
+  if (card.kind !== "MODIFIER" || attackerId === targetId) return state;
+  const players = state.public.players.map((player) => (player.id === targetId && player.bot ? { ...player, lastAttackerId: attackerId } : player));
+  return { ...state, public: { ...state.public, players } };
+}
+
 /** Resolves (or advances) a pending action once a player target has been chosen, whether picked by a real intent or auto-picked by `beginAction`. */
 function resolvePlayerPick(state: Flip7EngineState, pending: PendingAction, targetPlayerId: string): Flip7EngineState {
   const { type, card } = pending;
@@ -347,7 +354,7 @@ function resolvePlayerPick(state: Flip7EngineState, pending: PendingAction, targ
     players[index] = { ...player, modifiers: [...player.modifiers, card] };
     const placed = recordMove({ ...state, public: { ...state.public, players, pendingAction: null } }, { card, from: pending.actorId, to: targetPlayerId });
     const marked = bumpLastAction(placed, "MODIFIER", pending.actorId, targetPlayerId, card);
-    return advanceDeferredOrFinish(marked);
+    return advanceDeferredOrFinish(noteAttack(marked, pending.actorId, targetPlayerId, card));
   }
   if (type === "JUST_ONE_MORE") return resolveJustOneMore(state, pending.actorId, targetPlayerId, card);
   if (type === "FLIP_FOUR") return resolveFlipFour(state, pending.actorId, targetPlayerId, card);
@@ -394,6 +401,7 @@ function resolveCardPick(state: Flip7EngineState, pending: PendingAction, cardId
   const { index: i2 } = requirePlayer(state, secondPlayerId);
   let next = receiveCard(discardUnresolved(second.state, pending.card), i1, second.card, secondPlayerId);
   next = receiveCard(next, i2, first.card, firstPlayerId, true);
+  next = noteAttack(noteAttack(next, pending.actorId, firstPlayerId, second.card), pending.actorId, secondPlayerId, first.card);
   const marked = bumpLastAction(next, "SWAP", pending.actorId, firstPlayerId, null, secondPlayerId);
   return advanceDeferredOrFinish({ ...marked, public: { ...marked.public, pendingAction: null } });
 }
@@ -535,6 +543,7 @@ export function restartGame(state: Flip7EngineState): Flip7EngineState {
     ...opened,
     public: {
       ...opened.public,
+      players: opened.public.players.map((player) => ({ ...player, lastAttackerId: undefined })),
       phase: "GAME_OVER",
       winnerId: null,
       suddenDeathContenderIds: null,

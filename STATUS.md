@@ -6,7 +6,9 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-25 (UTC+7) by Claude Code
 
 ## Current Focus
-Undercover (`undercover-game`, sejajar `main` setelah PR #45; PR ke `main`, belum direview): +10 pasangan kata satu kata per kategori (60; total 210).
+Flip 7 (`flip-7-v`, PR ke `main`): bot memakai Swap untuk membuat lawan BUST dan membalas penyerang modifier minus (60%); sudah direview.
+
+Undercover (PR #46, sudah di-merge ke `main`, belum direview): +10 pasangan kata satu kata per kategori (60; total 210).
 
 Flip 7 (`flip-7-v`, belum di-commit, belum direview): skor kartu angka dihitung penuh, `÷2` hanya dari kartu modifier dan sebelum pengurangan; gaya bot diatur ulang lewat simulasi.
 

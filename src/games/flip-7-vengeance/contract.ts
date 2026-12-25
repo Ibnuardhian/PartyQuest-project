@@ -135,6 +135,8 @@ export interface PlayerPublicState {
   bot?: true;
   /** How a bot plays, drawn at random for each game. */
   botStyle?: BotStyle;
+  /** Bots only: who last put a Negative Modifier on it, until it has gone after them (`bot.ts`). */
+  lastAttackerId?: string;
   id: string;
   name: string;
   status: PlayerStatus;
