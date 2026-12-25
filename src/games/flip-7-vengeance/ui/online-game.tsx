@@ -15,7 +15,7 @@ import { isTableSpeaker, useTableSounds } from "@/games/flip-7-vengeance/ui/tabl
 import { ACTION_LABEL } from "@/games/flip-7-vengeance/ui/card-face";
 import { EMPTY_DRAFT, choicesFor, openRowOf, swapFirst, type Choice, type Draft } from "@/games/flip-7-vengeance/ui/choices";
 import { FirstPickNote, PickDialog } from "@/games/flip-7-vengeance/ui/pick-dialog";
-import { PlayerRow } from "@/games/flip-7-vengeance/ui/player-row";
+import { PlayerRow, warningFor } from "@/games/flip-7-vengeance/ui/player-row";
 import { SoundIcon } from "@/games/flip-7-vengeance/ui/sound-icon";
 import { CardFlights, TablePiles } from "@/games/flip-7-vengeance/ui/table-motion";
 import { isDealing } from "@/games/flip-7-vengeance/ui/staging";
@@ -169,6 +169,8 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
   const openPlayer = pub.players.find((player) => player.id === openId);
   const canGoBack = openId !== null && draft.playerId === openId && choices.some((choice) => choice.playerId !== openId);
   const rows = tvConnected && me ? [me] : pub.players;
+  // A narrow column would stretch its whole grid row around this sentence, so the grid shows it over the buttons.
+  const gridWarning = rows.length >= 4 && me ? warningFor(me) : null;
   const bonusSelf = iAmBrutalChooser && <GameButton wide variant="primary" disabled={busy || moving} onClick={() => void send({ type: "choose-flip7-bonus", mode: "self" })}>+15 untuk diri sendiri</GameButton>;
 
   // Audio unlock only works from a real user gesture, but it must never gate the actual game action behind its
@@ -234,6 +236,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
     {pub.phase !== "GAME_OVER" && <div className="f7v-action-bar">
       {!tvConnected && firstNote}
+      {gridWarning && <p className="f7v-mini-warning f7v-bar-warning" role="status">{gridWarning}</p>}
       {pub.phase === "ROUND_OVER" ? <GameButton wide variant="primary" disabled={busy || moving} onClick={() => void send({ type: "next-round" })}>Ronde Berikutnya</GameButton>
         : bonusSelf || <div className="f7v-action-pair">
           <GameButton wide variant="primary" disabled={!canAct || zeroLocked} onClick={() => unlockAndPlay(() => void send({ type: "hit" }))}>HIT</GameButton>

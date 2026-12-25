@@ -8,7 +8,7 @@ import type { Choice } from "@/games/flip-7-vengeance/ui/choices";
 import { rowView, still, type Frame } from "@/games/flip-7-vengeance/ui/staging";
 
 /** The one warning a player needs about their own row: The Zero, or how many 13s Lucky 13 still forgives. */
-function warningFor(player: PlayerPublicState): string | null {
+export function warningFor(player: PlayerPublicState): string | null {
   const numbers = player.numberCards.filter((card): card is Extract<Card, { kind: "NUMBER" }> => card.kind === "NUMBER");
   if (hasZeroLock(numbers)) return "Kamu memegang The Zero: skor ronde terkunci ke 0, STAY tidak bisa, dan HIT berjalan otomatis.";
   if (!numbers.some((card) => card.special === "LUCKY_13")) return null;

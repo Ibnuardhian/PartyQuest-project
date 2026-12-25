@@ -131,8 +131,10 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-player-stay { background: #dcf2f4; }
 .f7v-player-bust { background: #fbd3cc; }
 /* STAY cards stay face up, so its stamp lets them show through, and moves aside while cards are being picked. */
-.f7v-player-cards .f7v-stamp-stay { background: #1f8f9ee0; }
-.f7v-player.is-open .f7v-player-cards .f7v-stamp-stay { top: 0; }
+.f7v-player-cards .f7v-stamp-stay { background: #1f8f9e99; }
+.f7v-player.is-open .f7v-player-cards .f7v-stamp-stay { top: auto; bottom: 2px; left: auto; right: 2px; transform: rotate(-8deg); }
+.f7v-players.is-grid .f7v-mini-warning { display: none; }
+.f7v-action-bar .f7v-bar-warning { margin: 0 0 8px; }
 .f7v-player-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .f7v-player-name { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 800; }
 .f7v-me-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1.5px solid var(--navy); border-radius: 50%; background: #2fbf5a; }
@@ -156,13 +158,14 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-players.is-grid .f7c-mini .f7c-key b { font-size: 21px; }
 .f7v-players.is-grid .f7c-mini.is-action .f7c-symbol { width: 24px; height: 24px; }
 .f7v-players.is-grid .f7c-mini.is-action .f7c-ribbons span { font-size: 7px; }
-/* Seven or eight players: three columns, so every name is on screen at once. */
+/* Seven to twelve players: three columns, so every name is on screen at once. */
 .f7v-players.is-crowded { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
 .f7v-players.is-crowded .f7v-player { padding: 6px; }
+.f7v-players.is-crowded .f7v-player-me { padding: 5px 4px; }
 .f7v-players.is-crowded .f7v-player:not(.is-open) .f7v-player-name { font-size: 12px; }
 .f7v-players.is-crowded .f7v-player:not(.is-open) .f7v-player-score b { font-size: 18px; }
 .f7v-players.is-crowded .f7v-player:not(.is-open) .f7v-player-score small { font-size: 10px; }
-.f7v-players.is-crowded .f7v-player-cards { gap: 3px; min-height: 42px; margin-top: 4px; }
+.f7v-players.is-crowded .f7v-player-cards { gap: 2px; min-height: 42px; margin-top: 4px; }
 .f7v-players.is-crowded .f7v-mini-empty { font-size: 11px; }
 .f7v-players.is-crowded .f7c-mini { --w: 28px; --h: 40px; --r: 4px; }
 .f7v-players.is-crowded .f7c-mini .f7c-key b { font-size: 16px; }
@@ -170,7 +173,7 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-players.is-crowded .f7c-mini .f7c-icon { width: 9px; height: 9px; }
 .f7v-players.is-crowded .f7c-mini.is-action .f7c-symbol { width: 18px; height: 18px; }
 .f7v-players.is-crowded .f7c-mini.is-action .f7c-ribbons span { font-size: 5px; }
-.f7v-players.is-crowded .f7c-stamp { padding: 3px 8px; font-size: 14px; }
+.f7v-players.is-crowded .f7c-stamp { padding: 2px 6px; font-size: 12px; }
 /* With many rows, the top of the screen gives up height: each pile's count sits beside its card. */
 .f7v-screen:has(> .f7v-players.is-grid) { gap: 8px; }
 .f7v-screen:has(> .f7v-players.is-grid) > .f7v-banner { padding: 6px 10px; }
@@ -343,5 +346,12 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 .f7v-muted, .f7v-error { margin: 0; font-size: 13px; color: var(--muted); }
 .f7v-error { color: #8a2313; }
 
+/* A small TV browser (960x540) with many tiles: tighter tiles and smaller cards instead of cards over the score. */
+@media (max-height: 760px) {
+  .f7v-tv-player { gap: 3px; padding: 5px 10px; }
+  .f7v-tv-player-cards > .f7c { --h: max(28px, min(146px, 100cqh)); }
+  .f7v-tv-player-cards > .f7c-tv-small { --h: max(28px, min(112px, 100cqh)); }
+  .f7v-tv-player-score b { font-size: 22px; }
+}
 @media (max-width: 900px) { .f7v-tv { height: auto; min-height: 100dvh; } .f7v-tv-head { grid-template-columns: 1fr; height: auto; padding: 8px 0; } .f7v-tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 @media (prefers-reduced-motion: reduce) { .f7v-tv *, .f7v-tv *::before, .f7v-tv *::after { animation: none !important; transition: none !important; } .f7v-tv .f7v-tv-reveal { animation: f7v-reveal-still 2s steps(1, end) !important; } }
