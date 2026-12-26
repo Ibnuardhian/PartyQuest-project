@@ -2,10 +2,10 @@
 
 import { CARDS, type Card } from "../cards";
 import type { ExplodingCatView } from "../contract";
-import type { Phase, PublicState, Receipt } from "../engine/engine";
+import type { Loss, Phase, PublicState, Receipt } from "../engine/engine";
 
 /** Decisions that open their own sheet for the player they wait on. */
-const DECISION_PHASES: readonly Phase[] = ["defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap"];
+const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap"];
 
 export type TopSheet = "decision" | "peek" | "panel" | null;
 
@@ -78,16 +78,31 @@ export function receivedLine({ how, fromId }: Pick<Receipt, "how" | "fromId">, n
   return how === "favor" ? `${nameOf(fromId!)} memberimu` : `Kamu mengambil dari ${nameOf(fromId!)}`;
 }
 
-/**
- * Exploding Cats left in the draw pile, from public facts alone: one per seat but one, less those that took a
- * player out and the one being defused or put back.
- */
-export function bombsInPile(table: Pick<PublicState, "players" | "danger">): number {
-  return table.players.length - 1 - table.players.filter((player) => player.bomb).length - (table.danger?.source === "bomb" ? 1 : 0);
+// The danger meter's counting is shared with the bot, so it lives in the rules.
+export { bombsInPile, dangerPercent, drawRisk } from "../rules";
+
+/** The notice for a card another player took; a hidden hand keeps the card's name to itself. */
+export function lostNotice(lost: Loss, hidden: boolean, nameOf: (id: string) => string): { line: string; name: string; tail: string } {
+  const other = nameOf(lost.byId);
+  const name = hidden ? "satu kartu" : CARDS[lost.card.type].name;
+  return lost.how === "favor" ? { line: "Kamu memberi", name, tail: `ke ${other}` } : { line: `${other} mengambil`, name, tail: "darimu" };
 }
 
-export function dangerOf(bombs: number, cards: number): { percent: number; text: string } {
-  if (cards <= 0) return { percent: 0, text: "Tumpukan tarik kosong" };
-  const percent = Math.round((bombs / cards) * 100);
-  return { percent, text: `${bombs} Exploding Cat di ${cards} kartu (${percent}%)` };
+/** How hot the attack fire burns: none for a single turn, then 2-3, 4-5, and 6 or more draws still owed. */
+export function fireLevel(turnsOwed: number): 0 | 1 | 2 | 3 {
+  return turnsOwed >= 6 ? 3 : turnsOwed >= 4 ? 2 : turnsOwed >= 2 ? 1 : 0;
+}
+
+export type GapPreset = "top" | "middle" | "bottom" | "random";
+
+/** The gap a reinsert button stands for, in a pile of `count` cards. `random` returns a number in [0, 1). */
+export function reinsertGap(preset: GapPreset, count: number, random: () => number = Math.random): number {
+  if (preset === "top") return 0;
+  if (preset === "bottom") return count;
+  return preset === "middle" ? Math.floor(count / 2) : Math.floor(random() * (count + 1));
+}
+
+/** Who got what once both Armageddon charms are face up. */
+export function duelLine(duel: NonNullable<PublicState["lastDuel"]>, nameOf: (id: string) => string): string {
+  return `${duel.swapped ? "Ditukar" : "Tidak ditukar"}. ${nameOf(duel.goldHolderId)} mendapat Godcat, ${nameOf(duel.burntHolderId)} mendapat Devilcat.`;
 }

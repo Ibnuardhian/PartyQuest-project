@@ -20,15 +20,15 @@ function cards({ public: table, secret }: GameState) {
   ];
 }
 
-const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse" };
+const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap" };
 
 describe("Exploding Cat dev scenarios", () => {
   it.each([2, 5, 10])("every scenario keeps the whole box and gives the viewer a valid view (%i players)", (players) => {
-    const fresh = playScenario(explodingCatOnline, players, DEFAULT_SETTINGS, { name: "kosong", build: (sandbox) => ({ sandbox, viewerId: "" }) });
-    if (isDevError(fresh)) throw new Error(fresh.message);
-    const total = cards(gameOf(fresh.sandbox.secretState)).length;
-
     for (const scenario of explodingCatScenarios) {
+      // The box differs per edition and seat count, so each scenario is measured against its own fresh round.
+      const fresh = playScenario(explodingCatOnline, players, DEFAULT_SETTINGS, { ...scenario, build: (sandbox) => ({ sandbox, viewerId: "" }) });
+      if (isDevError(fresh)) throw new Error(fresh.message);
+      const total = cards(gameOf(fresh.sandbox.secretState)).length;
       // Repeated: the deal is random, and no deal may break a scenario.
       for (let round = 0; round < 25; round += 1) {
         const built = playScenario(explodingCatOnline, players, DEFAULT_SETTINGS, scenario);

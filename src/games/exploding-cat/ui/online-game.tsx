@@ -7,23 +7,29 @@ import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import { RulesSheet } from "@/components/ui/rules-sheet";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import { CARDS, type Card, type CardType } from "../cards";
+import { mayTargetSelf } from "../rules";
 import type { ExplodingCatMove, ExplodingCatView } from "../contract";
 import { charmChoices, type Choice } from "../engine/engine";
 import { describeEvent } from "../log";
 import { CardFace, CardIcon } from "./card";
+import { DuelPlace, DuelSlots, DuelReveal, type Duel } from "./duel";
 import { draftOf, gestureKey, groupCards, isDoubleTap, mergeHand, moveItem, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, type Draft, type Tap } from "./draft";
 import { FutureSheet } from "./future";
 import { Hand } from "./hand";
-import { announces, bombsInPile, comboLabel, dangerOf, defuseCards, describePending, forgetsPeek, nopeLine, positionLabel, receivedNotice, topSheet } from "./screen";
+import { announces, comboLabel, defuseCards, drawRisk, describePending, forgetsPeek, lostNotice, nopeLine, receivedNotice, topSheet } from "./screen";
+import { ReinsertSheet } from "./reinsert";
 import { QUICK_RULES, RULE_SECTIONS } from "./rules-text";
 import { isMuted, playSound, setMuted, unlockAudio } from "./sfx";
 import { Countdown, Sheet } from "./sheet";
+import { AttackFire, CardBacks, RiskGauge, TurnArrow } from "./table-bits";
 
 type Payload = ExplodingCatView & { stateVersion: number; serverNow?: number };
 interface ApiPayload { data?: Payload; error?: { message?: string; code?: string } }
 
 const POLL_MS = 1500;
 const RECEIVED_MS = 4000;
+/** As long as the reveal animation and its caption need. */
+const REVEAL_MS = 4500;
 
 export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
   const [view, setView] = useState<Payload | null>(null);
@@ -37,7 +43,6 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const [selected, setSelected] = useState<string[]>([]);
   const [choice, setChoice] = useState<Choice>({});
   const [mimic, setMimic] = useState<CardType | null>(null);
-  const [gap, setGap] = useState(0);
   const [sorted, setSorted] = useState(false);
   // Undefined until the player taps a heading (see shownGroup).
   const [openGroup, setOpenGroup] = useState<string | null | undefined>(undefined);
@@ -45,7 +50,13 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const [order, setOrder] = useState<string[]>([]);
   const [handHidden, setHandHidden] = useState(false);
   const [tappedId, setTappedId] = useState<string | null>(null);
+  /** The card that just arrived, or the one just taken away. */
   const [got, setGot] = useState<NonNullable<ExplodingCatView["received"]> | null>(null);
+  const [lost, setLost] = useState<NonNullable<ExplodingCatView["lost"]> | null>(null);
+  const [reveal, setReveal] = useState<Duel | null>(null);
+  /** The last loss and Armageddon seen; undefined until the first view. */
+  const lostRef = useRef<string | null | undefined>(undefined);
+  const duelRef = useRef<string | null | undefined>(undefined);
   const orderRef = useRef<string[] | null>(null);
   /** The last receipt seen; undefined until the first view. */
   const gotRef = useRef<string | null | undefined>(undefined);
@@ -69,7 +80,6 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       sceneRef.current = scene;
       setChoice({});
       setMimic(null);
-      setGap(0);
       setPicker(null);
       setOpenGroup(undefined);
       // Cards picked in advance stay picked, except where one tap now means "give this away".
@@ -82,8 +92,22 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     setOrder(orderRef.current);
     const receipt = next.received;
     const key = receipt && `${receipt.seq}:${receipt.card.id}`;
-    if (announces(gotRef.current, key)) setGot(receipt);
+    // The two notices share one spot, so the newer one replaces the other.
+    const lostKey = next.lost ? `${next.lost.seq}` : null;
+    const newReceipt = announces(gotRef.current, key);
+    if (announces(lostRef.current, lostKey) && (!newReceipt || next.lost!.seq > receipt!.seq)) {
+      setLost(next.lost);
+      setGot(null);
+    } else if (newReceipt) {
+      setGot(receipt);
+      setLost(null);
+    }
     gotRef.current = key ?? gotRef.current ?? null;
+    lostRef.current = lostKey ?? lostRef.current ?? null;
+    const duelSeq = next.public.log.findLast((event) => event.kind === "duel")?.seq;
+    const duelKey = duelSeq === undefined ? null : `${duelSeq}`;
+    if (announces(duelRef.current, duelKey)) setReveal(next.public.lastDuel);
+    duelRef.current = duelKey ?? duelRef.current ?? null;
     if (forgetsPeek(pendingRef.current, next)) setSeenPeek("");
     // Cards you are rearranging are already seen, so an Alter that times out does not reopen them as a peek.
     if (next.public.phase === "alter" && next.waitingOnId === next.meId && next.peek) setSeenPeek(next.peek.map((card) => card.id).sort().join());
@@ -97,6 +121,18 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     const timer = window.setTimeout(() => setGot(null), RECEIVED_MS);
     return () => window.clearTimeout(timer);
   }, [got]);
+
+  useEffect(() => {
+    if (!lost) return;
+    const timer = window.setTimeout(() => setLost(null), RECEIVED_MS);
+    return () => window.clearTimeout(timer);
+  }, [lost]);
+
+  useEffect(() => {
+    if (!reveal) return;
+    const timer = window.setTimeout(() => setReveal(null), REVEAL_MS);
+    return () => window.clearTimeout(timer);
+  }, [reveal]);
 
   const load = useCallback(async () => {
     try {
@@ -137,7 +173,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     heardRef.current = { seq, mine };
     if (!before) return;
     const fresh = view.public.log.filter((event) => event.seq > before.seq).map((event) => event.kind);
-    const sound = fresh.includes("win") ? "win" : fresh.includes("bomb") ? "bomb" : fresh.includes("nope") ? "nope" : fresh.includes("defuse") ? "safe"
+    const sound = fresh.includes("win") ? "win" : fresh.includes("bomb") || fresh.includes("imploding") || fresh.includes("imploded") ? "bomb" : fresh.includes("nope") ? "nope" : fresh.includes("defuse") ? "safe"
       : fresh.includes("play") ? "play" : fresh.includes("draw") ? "draw" : null;
     if (sound) playSound(sound);
     if (mine && !before.mine) {
@@ -204,9 +240,10 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const staged = mine && phase === "target" ? view.staged : null;
   const needs: (keyof Choice)[] = staged ? (staged.combo === "five" ? ["discardId"] : staged.combo === "triple" ? ["targetId", "named"] : ["targetId"]) : draft?.needs ?? [];
   const needsFromTarget = staged?.combo ? true : draft?.combo ? true : (staged?.type ?? draft?.type) === "favor";
+  const selfTarget = mayTargetSelf(staged?.type ?? draft?.type, table.profile);
   const targetable = (playerId: string) => {
     const player = table.players.find((other) => other.id === playerId);
-    return !!player && needs.includes("targetId") && player.alive && playerId !== view.meId && (!needsFromTarget || player.handCount > 0);
+    return !!player && needs.includes("targetId") && player.alive && (selfTarget || playerId !== view.meId) && (!needsFromTarget || player.handCount > 0);
   };
   // A chosen player who has since dropped out or run out of cards no longer counts.
   const targetId = choice.targetId && targetable(choice.targetId) ? choice.targetId : undefined;
@@ -236,6 +273,15 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const hidden = handHidden && !giving;
 
   const notice = got && receivedNotice(got, hidden, nameOf);
+  const taken = lost && lostNotice(lost, hidden, nameOf);
+  // Who the face-down cards of a steal belong to, and the two seats of an Armageddon.
+  const stealFrom = phase === "pick" ? table.players.find((player) => player.id === pending?.targetId) : undefined;
+  const duelists = (phase === "duel-place" || phase === "duel-swap") && pending?.targetId ? [pending.actorId, pending.targetId] as const : null;
+  const duelSlots = duelists && <DuelSlots motion={phase === "duel-place" ? "wait" : "deal"} slots={[
+    { name: nameOf(duelists[0]), face: view.duelKeep },
+    { name: nameOf(duelists[1]), face: null },
+  ]} />;
+  const out = table.players.filter((player) => !player.alive);
 
   const cardsOf = (ids: string[]) => ids.flatMap((id) => view.hand.filter((card) => card.id === id));
   /** What lifting this card onto the table would do, in words; `ok` when it does something. */
@@ -303,12 +349,14 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const peekKey = phase === "alter" ? "" : peekIds;
   const playedLine = describePending(table, nameOf);
   const sheet = topSheet({ phase, mine, nope: canNope, peek: peekKey !== "" && seenPeek !== peekKey, panel: panel !== null });
-  const danger = dangerOf(bombsInPile(table), table.drawPileCount);
+  const danger = drawRisk(table);
+  const imploding = table.danger?.source === "bomb" && table.danger.bomb.type === "imploding";
   const top = table.discardPile.at(-1);
 
   const status = phase === "game-over" ? `${nameOf(table.winnerId!)} menang!`
     : phase === "pending" ? (pending!.nopes % 2 === 1 ? "Aksi sedang dibatalkan" : "Jendela Nope")
-      : mine ? (phase === "turn" ? (table.turnsOwed > 1 ? `Giliranmu, ${table.turnsOwed} kali` : "Giliranmu") : "Keputusanmu")
+      : mine ? (phase === "turn" ? "Giliranmu" : "Keputusanmu")
+        : phase === "reinsert" && imploding ? `${nameOf(view.waitingOnId!)} sedang menyelipkan ${CARDS.imploding.name}`
         : phase === "defuse" || phase === "reinsert" ? `${nameOf(view.waitingOnId!)} sedang menjinakkan Exploding Cat`
           : `Menunggu ${nameOf(view.waitingOnId!)}`;
 
@@ -335,13 +383,13 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </div>;
   };
   const choiceFields = <>
-    {needs.includes("targetId") && <ul className="ec-targets" aria-label="Sasaran">{table.players.filter((player) => player.alive && player.id !== view.meId).map((player) => <li key={player.id}>
+    {needs.includes("targetId") && <ul className="ec-targets" aria-label="Sasaran">{table.players.filter((player) => player.alive && (selfTarget || player.id !== view.meId)).map((player) => <li key={player.id}>
       <button type="button" className={`ec-player is-pickable${targetId === player.id ? " is-target" : ""}`} aria-pressed={targetId === player.id} disabled={!targetable(player.id)} onClick={() => setChoice((current) => ({ ...current, targetId: player.id }))}>
         <b>{nameOf(player.id)}</b>
         <span>{player.handCount} kartu</span>
       </button>
     </li>)}</ul>}
-    {needs.includes("named") && grouped("Kartu yang diminta", requestable(table.profile).map((type) => ({ type, key: type })), choice.named, (named) => setChoice((current) => ({ ...current, named: named as CardType })))}
+    {needs.includes("named") && grouped("Kartu yang diminta", requestable(table.profile, table.imploding).map((type) => ({ type, key: type })), choice.named, (named) => setChoice((current) => ({ ...current, named: named as CardType })))}
     {needs.includes("discardId") && grouped("Ambil dari tumpukan buang", onePerType(table.discardPile).map((card) => ({ type: card.type, key: card.id })), choice.discardId, (discardId) => setChoice((current) => ({ ...current, discardId })))}
   </>;
   const action = (label: string, request: ExplodingCatMove | null, secondary = false) => <button type="button" className={secondary ? "ec-ghost" : "ec-button"} disabled={busy || !request} onClick={() => request && void send(request)}>{label}</button>;
@@ -379,7 +427,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     tray = <b>Ketuk satu kartu untuk diberikan ke {nameOf(pending!.actorId)}.</b>;
   }
 
-  return <main className="ec-theme ec-game">
+  return <main className={reveal ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
     <header className="ec-nav">
       <h1>Exploding Cat</h1>
       <button type="button" className="ec-ghost" onClick={() => setPanel("log")}>Log</button>
@@ -389,14 +437,15 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       </button>
     </header>
 
-    <ul className="ec-players" aria-label="Urutan pemain">{table.players.map((player) => {
-      const content = <>
-        <b>{nameOf(player.id)}</b>
-        <span>{player.alive ? `${player.handCount} kartu` : "Gugur"}</span>
-      </>;
-      const className = `ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${player.alive ? "" : " is-out"}${targetId === player.id ? " is-target" : ""}`;
-      return <li key={player.id}><span className={className}>{content}</span></li>;
-    })}</ul>
+    <div className="ec-order">
+      <TurnArrow direction={table.direction ?? 1} />
+      <ul className="ec-players" aria-label="Urutan pemain">{table.players.filter((player) => player.alive).map((player) => <li key={player.id}>
+        <span className={`ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${targetId === player.id ? " is-target" : ""}`}>
+          <b>{nameOf(player.id)}</b>
+          <span>{player.handCount} kartu</span>
+        </span>
+      </li>)}</ul>
+    </div>
 
     <section className="ec-status">
       <p><b role="status">{status}</b>{table.deadline !== null && <span className="ec-seconds">{seconds} dtk</span>}</p>
@@ -408,14 +457,18 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {(error ?? offline) && <p className="ec-error" role="alert">{error ?? offline}</p>}
 
     <section className="ec-table" aria-label="Meja">
-      <p className="ec-danger">
-        <span>Risiko: <b>{danger.text}</b></span>
-        <i aria-hidden="true"><i style={{ width: `${Math.min(100, danger.percent)}%` }} /></i>
-      </p>
-      <button type="button" className="ec-deck" disabled={!myTurn || busy} onClick={() => void send({ type: "draw" })}>
-        <b>{table.drawPileCount}</b>
-        <span>{myTurn ? "Tarik kartu" : "Tumpukan"}</span>
-      </button>
+      {phase !== "game-over" && <AttackFire turns={table.turnsOwed} name={nameOf(table.players[table.currentPlayerIndex]!.id)} />}
+      {/* Left of the pile: the risk and the count, so the pile card carries no number and the table gains no row. */}
+      <div className="ec-side">
+        <RiskGauge percent={danger} label={table.imploding ? "Risiko tarikan maut" : "Risiko menarik Exploding Cat"} />
+        <p className="ec-count"><b>{table.drawPileCount}</b> kartu</p>
+      </div>
+      <div className="ec-draw">
+        <button type="button" className={table.implodingOnTop ? "ec-deck is-face-up" : "ec-deck"} disabled={!myTurn || busy} onClick={() => void send({ type: "draw" })}>
+          {table.implodingOnTop ? <CardFace type="imploding" /> : <span>{myTurn ? "Tarik kartu" : "Tumpukan"}</span>}
+        </button>
+        {table.implodingOnTop && <span>{myTurn ? "Tarik kartu" : "Di atas!"}</span>}
+      </div>
       <div className="ec-discard">
         {top ? <CardFace key={top.id} type={top.type} /> : <span className="ec-empty">Belum ada</span>}
         <span>Buang</span>
@@ -423,11 +476,20 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {table.playmat.length > 0 && <div className="ec-playmat">{table.playmat.map((card) => <span key={card.id}><CardIcon type={card.type} />{CARDS[card.type].name}</span>)}</div>}
     </section>
 
+    {table.implodingFaceUp && <p className="ec-hint">{CARDS.imploding.name} terbuka ada di tumpukan. Yang menariknya gugur.</p>}
     {table.revealed.length > 0 && <section className="ec-row" aria-label="Diperlihatkan ke semua">
       <span>Diperlihatkan (atas dulu):</span>{table.revealed.map((card) => <CardFace key={card.id} type={card.type} small />)}
     </section>}
+    {stealFrom && !view.pick && <section className="ec-watch" aria-label="Pengambilan kartu">
+      <p>{nameOf(pending!.actorId)} sedang memilih kartu dari {nameOf(stealFrom.id)}.</p>
+      <CardBacks count={stealFrom.handCount} />
+    </section>}
+    {duelSlots && <section className="ec-watch" aria-label="Armageddon">
+      <p>{phase === "duel-place" ? `${nameOf(duelists![0])} mengatur Godcat dan Devilcat.` : `${nameOf(duelists![1])} memilih tukar atau tidak.`}</p>
+      {duelSlots}
+    </section>}
+    {phase === "game-over" && out.length > 0 && <p className="ec-hint">Gugur: {out.map((player) => nameOf(player.id)).join(", ")}</p>}
     {peekKey && seenPeek === peekKey && <button type="button" className="ec-ghost" onClick={() => setSeenPeek("")}>Lihat intipanmu lagi</button>}
-    {view.duelKeep && <p className="ec-hint">Di depanmu: {CARDS[view.duelKeep].name}. Menunggu lawan menukar atau tidak.</p>}
 
     {phase === "game-over" && <AutoReturnNotice onReturn={() => router.push(`/room/${roomCode}`)} />}
 
@@ -435,6 +497,11 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {!hidden && <CardFace type={got!.card.type} small />}
       <p>{notice.line}<b>{notice.name}</b></p>
     </div>}
+    {taken && <div className="ec-got" role="status" key={`lost-${lost!.seq}`}>
+      {!hidden && <CardFace type={lost!.card.type} small />}
+      <p>{taken.line}<b>{taken.name}</b>{taken.tail}</p>
+    </div>}
+    {reveal && <DuelReveal duel={reveal} nameOf={nameOf} />}
 
     <div className="ec-bottom">
       {canNope && <section className="ec-tray" aria-label="Kesempatan Nope">
@@ -468,6 +535,13 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {action(confirmLabel, staged ? (needs.every((key) => chosen[key]) ? { type: "choose-target", ...chosen } : null) : move)}
     </Sheet>}
 
+    {sheet === "decision" && phase === "pick" && view.pick && <Sheet title={`Ambil satu kartu dari ${nameOf(view.pick.targetId)}`} deadline={bar}>
+      {sheetError}
+      <p>{view.pick.charmAt === null ? "" : "Punggung emas adalah Godcat. "}Waktumu {seconds} dtk.</p>
+      {/* The sheet opens unasked, over the hand: a tap already on its way must not choose. */}
+      <Armed><CardBacks count={view.pick.count} charmAt={view.pick.charmAt} disabled={busy} onPick={(index) => void send({ type: "pick-card", index })} /></Armed>
+    </Sheet>}
+
     {sheet === "decision" && phase === "defuse" && <Sheet title={table.danger?.source === "bomb" ? "Kamu menarik Exploding Cat!" : "Kamu memegang Devilcat!"} deadline={bar}>
       {sheetError}
       <div className="ec-boom"><CardIcon type={table.danger?.source === "bomb" ? "bomb" : "burnt-charm"} size={96} /></div>
@@ -476,28 +550,14 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {action("Menyerah", { type: "give-up" }, true)}
     </Sheet>}
 
-    {sheet === "decision" && phase === "reinsert" && <Sheet title="Selipkan Exploding Cat" deadline={bar}>
-      {sheetError}
-      <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
-      <p className="ec-gap" aria-live="polite">{positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)}</p>
-      <div className="ec-pile-picker">
-        <span className="ec-track"><input type="range" aria-label="Posisi di tumpukan, dari atas" aria-orientation="vertical" aria-valuetext={positionLabel(Math.min(gap, table.drawPileCount), table.drawPileCount)} min={0} max={table.drawPileCount} value={Math.min(gap, table.drawPileCount)} onChange={(event) => setGap(Number(event.target.value))} onKeyDown={(event) => {
-          // Up is always toward the top of the pile; browsers differ on vertical sliders.
-          const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
-          if (!step) return;
-          event.preventDefault();
-          setGap(Math.max(0, Math.min(table.drawPileCount, gap + step)));
-        }} /></span>
-        <div className="ec-pile" aria-hidden="true"><i style={{ top: `${(Math.min(gap, table.drawPileCount) / Math.max(1, table.drawPileCount)) * 100}%` }} /></div>
-      </div>
-      {action("Selipkan", { type: "reinsert", position: Math.min(gap, table.drawPileCount) })}
-    </Sheet>}
+    {sheet === "decision" && phase === "reinsert" && <ReinsertSheet count={table.drawPileCount} seconds={seconds} busy={busy} deadline={bar} error={sheetError} imploding={imploding}
+      onSend={(position) => void send({ type: "reinsert", position })} />}
 
-    {sheet === "decision" && phase === "alter" && view.peek && <FutureSheet key={view.peek.map((card) => card.id).join()} title="Susun kartu teratas" cards={view.peek} deadline={bar} error={sheetError}
+    {sheet === "decision" && phase === "alter" && view.peek && <FutureSheet key={view.peek.map((card) => card.id).join()} title="Susun kartu teratas" cards={view.peek} deadline={bar} error={sheetError} hand={hidden ? null : shownHand}
       note={`Seret kartu atau pakai tombol panah. Kalau waktu habis (${seconds} dtk), urutan tidak berubah.`}
       save={{ busy, send: (cardIds) => { setSeenPeek(peekIds); void send({ type: "reorder", cardIds }); } }} />}
 
-    {sheet === "peek" && <FutureSheet title="Hanya kamu yang melihat" cards={view.peek!} deadline={bar} note={mine ? `Waktumu ${seconds} dtk.` : ""} onClose={() => setSeenPeek(peekKey)} />}
+    {sheet === "peek" && <FutureSheet title="Hanya kamu yang melihat" cards={view.peek!} hand={hidden ? null : shownHand} deadline={bar} note={mine ? `Waktumu ${seconds} dtk.` : ""} onClose={() => setSeenPeek(peekKey)} />}
 
     {sheet === "decision" && phase === "heck" && view.held && <Sheet title="Kartu dari dasar" deadline={bar}>
       {sheetError}
@@ -507,15 +567,15 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {action("Taruh di atas tumpukan", { type: "place-held", choice: "top" }, true)}
     </Sheet>}
 
-    {sheet === "decision" && phase === "duel-place" && <Sheet title="Armageddon: kartu di depanmu" deadline={bar}>
+    {sheet === "decision" && phase === "duel-place" && duelists && <Sheet title="Armageddon: atur kartunya" deadline={bar}>
       {sheetError}
-      <p>Taruh Godcat atau Devilcat tertutup di depanmu. Lawan mendapat yang lain. Waktumu {seconds} dtk.</p>
-      {action("Godcat", { type: "place-charms", keep: "gold-charm" })}
-      {action("Devilcat", { type: "place-charms", keep: "burnt-charm" })}
+      <p>Pilih yang di depanmu. {nameOf(duelists[1])} mendapat yang lain. Waktumu {seconds} dtk.</p>
+      <DuelPlace target={nameOf(duelists[1])} busy={busy} onPlace={(keep) => void send({ type: "place-charms", keep })} />
     </Sheet>}
 
     {sheet === "decision" && phase === "duel-swap" && <Sheet title="Armageddon: tukar kartu?" deadline={bar}>
       {sheetError}
+      {duelSlots}
       <p>Kartu di depanmu tertutup. Tukar dengan milik lawan? Waktumu {seconds} dtk.</p>
       {action("Tukar", { type: "answer-duel", swap: true })}
       {action("Biarkan", { type: "answer-duel", swap: false }, true)}

@@ -20,6 +20,8 @@ describe("registry", () => {
       "draw-bottom": [0, 3, 4, 0], "cat-taco": [4, 3, 4, 4], "cat-melon": [4, 3, 4, 4], "cat-potato": [4, 3, 4, 4],
       "cat-beard": [4, 3, 4, 4], "cat-rainbow": [4, 3, 4, 0], "cat-feral": [0, 2, 4, 4], armageddon: [0, 0, 0, 3],
       "raising-heck": [0, 0, 0, 2], "reveal-3": [0, 0, 0, 3], "gold-charm": [0, 0, 0, 1], "burnt-charm": [0, 0, 0, 1],
+    // Imploding pack only: see IMPLODING_PACK.
+    reverse: [0, 0, 0, 0], imploding: [0, 0, 0, 0],
     };
     expect(Object.keys(table).sort()).toEqual([...CARD_TYPES].sort());
     for (const type of CARD_TYPES) {
@@ -34,13 +36,13 @@ describe("registry", () => {
       "Exploding Cat", "Defuse", "Nope", "Attack (2x)", "Targeted Attack (2x)", "Skip", "Favor", "Shuffle", "See the Future (3x)",
       "Alter the Future (3x)", "Draw from the Bottom", "Tacocat", "Cattermelon", "Hairy Potato Cat",
       "Beard Cat", "Rainbow-Ralphing Cat", "Feral Cat", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
-      "Godcat", "Devilcat",
+      "Godcat", "Devilcat", "Reverse", "Imploding Cat",
     ]);
     expect(CARD_TYPES.filter((type) => /siram|nyiram|eits/i.test(CARDS[type].description))).toEqual([]);
   });
 
   it("lets Nope cancel everything but the bomb, the defuse, and the burnt charm", () => {
-    expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm"]);
+    expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm", "imploding"]);
   });
 
   it("splits the party pack into pools of 44, 67, and 111 cards without bombs", () => {

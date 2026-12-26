@@ -4,7 +4,7 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { announces, bombsInPile, dangerOf, forgetsPeek, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, topSheet } from "./screen";
+import { announces, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, lostNotice, reinsertGap, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, topSheet } from "./screen";
 
 const quiet = { mine: false, nope: false, peek: false, panel: false };
 
@@ -99,8 +99,8 @@ describe("forgetsPeek", () => {
 
 describe("danger meter", () => {
   it("handles an empty pile", () => {
-    expect(dangerOf(1, 0)).toEqual({ percent: 0, text: "Tumpukan tarik kosong" });
-    expect(dangerOf(3, 20).percent).toBe(15);
+    expect(dangerPercent(1, 0)).toBe(0);
+    expect(dangerPercent(3, 20)).toBe(15);
   });
 
   it("stays right in Good vs Evil when Armageddon eliminates a player without a bomb", () => {
@@ -141,5 +141,37 @@ describe("danger meter", () => {
       }
       expect((stored.secretState as { game: GameState }).game.public.phase).toBe("game-over");
     }
+  });
+});
+
+describe("lostNotice", () => {
+  const nameOf = (id: string) => id.toUpperCase();
+  const lost = { seq: 1, card: { id: "c", type: "nope" as const }, how: "steal" as const, byId: "dimas" };
+
+  it("says who took which card, and keeps the name while the hand is hidden", () => {
+    expect(lostNotice(lost, false, nameOf)).toEqual({ line: "DIMAS mengambil", name: "Nope", tail: "darimu" });
+    expect(lostNotice(lost, true, nameOf).name).toBe("satu kartu");
+    expect(lostNotice({ ...lost, how: "favor" }, false, nameOf)).toEqual({ line: "Kamu memberi", name: "Nope", tail: "ke DIMAS" });
+  });
+});
+
+describe("fireLevel", () => {
+  it("burns only for more than one turn and escalates at 4 and 6", () => {
+    expect([1, 2, 3, 4, 5, 6, 12].map(fireLevel)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+  });
+});
+
+describe("reinsertGap", () => {
+  it("stays within the pile", () => {
+    expect((["top", "middle", "bottom"] as const).map((preset) => reinsertGap(preset, 7))).toEqual([0, 3, 7]);
+    expect(reinsertGap("random", 7, () => 0)).toBe(0);
+    expect(reinsertGap("random", 7, () => 0.999)).toBe(7);
+  });
+});
+
+describe("duelLine", () => {
+  it("says whether they swapped and who holds what", () => {
+    const duel = { actorId: "a", targetId: "b", goldHolderId: "b", burntHolderId: "a", swapped: true };
+    expect(duelLine(duel, (id) => id.toUpperCase())).toBe("Ditukar. B mendapat Godcat, A mendapat Devilcat.");
   });
 });

@@ -4,7 +4,7 @@ import { CARDS } from "./cards";
 import type { LogEvent, Phase } from "./engine/engine";
 
 const PHASE_LABEL: Record<Phase, string> = {
-  turn: "giliran", target: "memilih sasaran", pending: "reaksi", favor: "memberi kartu", alter: "menyusun kartu", heck: "menaruh kartu",
+  turn: "giliran", target: "memilih sasaran", pending: "reaksi", pick: "mengambil kartu", favor: "memberi kartu", alter: "menyusun kartu", heck: "menaruh kartu",
   "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", "game-over": "selesai",
 };
 
@@ -38,6 +38,12 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
       return `${who} menjinakkan dengan ${cards}.`;
     case "reinsert":
       return `${who} menyelipkan Exploding Cat kembali ke tumpukan.`;
+    case "imploding":
+      return `${who} menarik ${CARDS.imploding.name}! Kartu itu harus diselipkan lagi secara terbuka.`;
+    case "reinsert-imploding":
+      return `${who} menyelipkan ${CARDS.imploding.name} terbuka ke tumpukan.`;
+    case "imploded":
+      return `${who} menarik ${CARDS.imploding.name} yang terbuka!`;
     case "keep":
       return `${who} menyimpan kartu dari dasar tumpukan.`;
     case "put-top":

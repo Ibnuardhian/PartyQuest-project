@@ -12,6 +12,7 @@ import {
   drawCard,
   giveCard,
   giveUp,
+  pickCard,
   placeCharms,
   placeHeld,
   playCard,
@@ -23,7 +24,7 @@ import {
   type GameState,
   type PublicState,
 } from "@/games/exploding-cat/engine/engine";
-import { NOPE_SECONDS, PROFILES, RuleError, type RandomInt } from "@/games/exploding-cat/rules";
+import { implodingProblem, NOPE_SECONDS, PROFILES, RuleError, type RandomInt } from "@/games/exploding-cat/rules";
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
@@ -33,7 +34,11 @@ import { NOPE_SECONDS, PROFILES, RuleError, type RandomInt } from "@/games/explo
 /** A player is timed out early this long after their last heartbeat, on their own decision. */
 export const OFFLINE_MS = 45_000;
 
-const BOT_NAMES = ["Mercon", "Petasan", "Roket", "Cakram", "Obor", "Mekar", "Sumbu", "Percik", "Letup", "Bara", "Asap", "Kilat"].map((word) => `Bot ${word}`);
+/** Scientists from A to Z; the lobby gives the next free one. */
+const BOT_NAMES = [
+  "Arrhenius", "Bohr", "Curie", "Darwin", "Einstein", "Faraday", "Galileo", "Hawking", "Ibn", "Joule", "Kepler", "Lavoisier", "Maxwell",
+  "Newton", "Oppenheimer", "Pasteur", "Quimby", "Rutherford", "Schrödinger", "Tesla", "Urey", "Volta", "Watson", "X-ray", "Yukawa", "Zeeman",
+].map((name) => `Bot ${name}`);
 
 /** Web Crypto rather than `node:crypto`, so the same adapter runs on the server and in the `/dev` bench. */
 const cryptoRandomInt: RandomInt = (max) => {
@@ -48,6 +53,7 @@ const settingsSchema = z
     profile: z.enum(PROFILE_IDS),
     nopeSeconds: z.number().refine((value) => (NOPE_SECONDS as readonly number[]).includes(value)),
     turnSeconds: z.number().int().min(10).max(120),
+    imploding: z.boolean().default(false),
   })
   .strict();
 
@@ -65,6 +71,7 @@ const intentSchema = z.discriminatedUnion("type", [
   move("combo", { cardIds: z.array(id).min(2).max(5), ...choice }),
   move("choose-target", choice),
   move("nope", { cardId: id, playId: z.number().int(), nopes: z.number().int().nonnegative() }),
+  move("pick-card", { index: z.number().int().nonnegative() }),
   move("give", { cardId: id }),
   move("reorder", { cardIds: z.array(id).min(1).max(5) }),
   move("place-held", { choice: z.enum(["keep", "top"]) }),
@@ -121,6 +128,8 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
       if (game.public.phase !== "pending" || pending?.id !== intent.playId || pending.nopes !== intent.nopes) throw new RuleError("Sudah terlambat: sudah ada yang membalas atau aksinya selesai.");
       return playNope(game, userId, intent.cardId, now);
     }
+    case "pick-card":
+      return pickCard(game, userId, intent.index, now);
     case "give":
       return giveCard(game, userId, intent.cardId, now);
     case "reorder":
@@ -151,6 +160,8 @@ function viewOf({ game, names, bots }: Stored, viewer: Viewer): ExplodingCatView
   if (!table.players.some((player) => player.id === me)) return null;
   const actor = table.pending?.actorId === me;
   const got = secret.received?.[me];
+  const victim = table.phase === "pick" && actor ? table.pending!.targetId! : null;
+  const charmAt = victim === null ? -1 : secret.hands[victim]!.findIndex((card) => card.type === "gold-charm");
   return {
     public: table,
     players: table.players.map((player) => ({ id: player.id, name: names[player.id] ?? "Pemain", bot: bots.includes(player.id) })),
@@ -160,10 +171,12 @@ function viewOf({ game, names, bots }: Stored, viewer: Viewer): ExplodingCatView
     hand: secret.hands[me]!,
     peek: secret.peek?.playerId === me ? secret.peek.cards : null,
     staged: secret.staged?.actorId === me ? { cardIds: secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo } : null,
+    pick: victim === null ? null : { targetId: victim, count: secret.hands[victim]!.length, charmAt: charmAt < 0 ? null : charmAt },
     held: table.phase === "heck" && actor ? secret.held : null,
     duelKeep: table.phase === "duel-swap" && actor ? (secret.duel[0]!.type as ExplodingCatView["duelKeep"]) : null,
     // Only while the card is still held: given away or played, it is no longer this view's to carry.
     received: (got && secret.hands[me]!.some((card) => card.id === got.card.id) && got) || null,
+    lost: secret.lost?.[me] ?? null,
   };
 }
 
@@ -198,6 +211,8 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
     parseSettings(input: unknown): ExplodingCatSettings {
       const parsed = settingsSchema.safeParse(input ?? DEFAULT_SETTINGS);
       if (!parsed.success) throw new OnlineGameError(400, "invalid_settings", "Pengaturan Exploding Cat tidak valid.");
+      const problem = parsed.data.imploding ? implodingProblem(parsed.data.profile) : null;
+      if (problem) throw new OnlineGameError(400, "invalid_settings", problem);
       return parsed.data;
     },
 

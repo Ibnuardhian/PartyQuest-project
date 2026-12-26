@@ -112,7 +112,6 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-player { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 84px; min-height: 52px; padding: 4px 10px; border: 2px solid var(--ek-border); border-radius: 12px; font: inherit; font-size: 13px; text-align: left; white-space: nowrap; color: var(--ek-text); background: var(--ek-surface); }
 .ec-player b { overflow: hidden; max-width: 110px; text-overflow: ellipsis; }
 .ec-player.is-turn { border-color: var(--ek-accent); box-shadow: inset 0 -4px 0 var(--ek-accent); }
-.ec-player.is-out { color: var(--ek-muted); text-decoration: line-through; }
 .ec-player.is-pickable { border-color: var(--ek-strong); cursor: pointer; }
 .ec-player.is-pickable:hover:not(:disabled, .is-target) { background: var(--ek-control); }
 .ec-player.is-target { border-color: var(--ek-text); color: var(--ek-surface); background: var(--ek-text); }
@@ -128,12 +127,27 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-countdown i { display: block; height: 100%; background: var(--ek-primary); transform-origin: left; animation: ec-shrink linear forwards; }
 @keyframes ec-shrink { to { transform: scaleX(0); } }
 
-.ec-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; padding: 10px 14px 14px; border: 1px solid var(--ek-border); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); }
-.ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 128px; border: 0; border-radius: 14px; font: inherit; color: var(--ek-on-primary); background: var(--ek-deck); box-shadow: var(--ek-shadow); }
-.ec-deck b { font-family: var(--ek-display); font-size: 40px; font-weight: 700; }
+.ec-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; padding: 10px 14px 14px; border: 1px solid var(--ek-border); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); }
+.ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 4px; border: 0; border-radius: 12px; font: inherit; color: var(--ek-on-primary); background: var(--ek-deck); box-shadow: var(--ek-shadow); }
 .ec-deck span { font-size: 13px; font-weight: 600; }
+/* The face-up Imploding Cat on top: its picture and name on the pile, so colour is not the only sign. */
+.ec-future-state { font-size: 12px; font-weight: 700; }
 .ec-deck:enabled { background: var(--ek-primary); cursor: pointer; outline: 3px solid var(--ek-gold); outline-offset: 2px; }
 .ec-deck:enabled:hover { background: var(--ek-hover); }
+/* The face-up Imploding Cat: the pile is that card, on the same plain face as every other card. */
+.ec-deck.is-face-up, .ec-deck.is-face-up:enabled:hover { padding: 0; color: var(--ek-text); background: none; }
+.ec-deck.is-face-up .ec-card { width: 100%; height: 100%; }
+.ec-deck.is-face-up .ec-card.is-bomb { background: var(--ek-surface); }
+.ec-draw { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
+.ec-side { display: flex; width: 76px; height: 118px; flex-direction: column; justify-content: space-between; align-items: center; }
+.ec-count { margin: 0; font-size: 13px; color: var(--ek-muted); white-space: nowrap; }
+.ec-count b { font-family: var(--ek-display); font-size: 30px; font-weight: 700; line-height: 1; color: var(--ek-text); font-variant-numeric: tabular-nums; }
+.ec-gauge { display: grid; justify-items: center; }
+.ec-gauge svg { width: 76px; height: 43px; fill: none; stroke-width: 12; }
+.ec-gauge-track { stroke: var(--ek-border); }
+.ec-gauge-fill { stroke: var(--ek-primary); }
+.ec-gauge b { margin-top: -18px; font-family: var(--ek-display); font-size: 16px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ec-gauge span { font-size: 12px; color: var(--ek-muted); }
 .ec-discard { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
 .ec-discard .ec-card { animation: ec-pop .25s ease-out; }
 .ec-empty { display: grid; place-items: center; width: 84px; height: 118px; border: 2px dashed var(--ek-strong); border-radius: 12px; color: var(--ek-muted); }
@@ -144,6 +158,8 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-card { position: relative; display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 8px 4px 4px; border: 1px solid var(--ek-strong); border-radius: 12px; color: var(--ek-text); background: var(--ek-surface); box-shadow: inset 0 8px 0 var(--ec-tone), inset 0 10px 0 var(--ek-stripe-edge), var(--ek-shadow-sm); font: inherit; text-align: center; }
 .ec-card.is-bomb { background: var(--ek-soft); }
 .ec-card-name { font-family: var(--ek-display); font-size: 13px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+/* The longest one-word names would break inside the discard pile. */
+.ec-discard .ec-card-name { font-size: 11.5px; letter-spacing: -.02em; }
 .ec-card.is-small { width: 68px; height: 84px; gap: 3px; }
 .ec-card.is-small .ec-card-name { font-size: 11px; letter-spacing: -.02em; }
 button.ec-card { cursor: pointer; transition: transform .12s ease; }
@@ -188,9 +204,6 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-drop.is-over { border-style: solid; border-color: var(--ek-accent); border-width: 4px; background: var(--ek-soft); }
 .ec-drop.is-no { color: var(--ek-muted); border-color: var(--ek-strong); background: var(--ek-control); }
 
-.ec-danger { display: flex; flex-basis: 100%; flex-direction: column; gap: 3px; font-size: 13px; text-align: center; }
-.ec-danger > i { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--ek-border); }
-.ec-danger > i > i { display: block; height: 100%; border-radius: 999px; background: var(--ek-primary); }
 /* A card that just arrived: over the top of the screen and click-through, so it blocks nothing. */
 .ec-got { position: fixed; z-index: 30; top: 8px; left: 50%; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: max-content; max-width: calc(100% - 24px); padding: 8px 14px 8px 8px; border: 1px solid var(--ek-strong); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); translate: -50% 0; pointer-events: none; animation: ec-pop .25s ease-out; }
 .ec-got p { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
@@ -214,14 +227,12 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ec-targets .ec-player { width: 100%; min-height: 60px; font-size: 15px; white-space: normal; overflow-wrap: anywhere; }
 .ec-targets .ec-player:disabled { opacity: .5; cursor: not-allowed; }
-.ec-gap { font-family: var(--ek-display); font-size: 24px; font-weight: 700; text-align: center; }
-/* Draw pile seen from the side, top card first: the slider runs down it and the marker shows the gap. */
-.ec-pile-picker { --ec-track: min(260px, 36dvh); display: flex; justify-content: center; gap: 12px; height: var(--ec-track); flex: none; }
-/* A rotated horizontal range: writing-mode does not turn a range vertical before Safari 17.4 / Chrome 124. */
-.ec-track { position: relative; width: 44px; height: 100%; }
-.ec-pile-picker input[type="range"] { position: absolute; top: 50%; left: 50%; width: var(--ec-track); height: 44px; margin: 0; translate: -50% -50%; rotate: 90deg; accent-color: var(--ek-primary); touch-action: none; cursor: grab; }
-.ec-pile { position: relative; width: 120px; margin: 8px 0; border: 1px solid var(--ek-strong); border-radius: 8px; background: repeating-linear-gradient(var(--ek-deck) 0 6px, var(--ek-bg) 6px 8px); }
-.ec-pile i { position: absolute; left: -8px; right: -8px; height: 8px; translate: 0 -50%; border: 1px solid var(--ek-text); border-radius: 4px; background: var(--ek-gold); }
+.ec-gap { font-family: var(--ek-display); font-size: 18px; font-weight: 700; text-align: center; }
+/* Reinsert: big buttons for the usual places, a stepper for the exact one. */
+.ec-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ec-presets .ec-chip { min-height: 56px; border-radius: 14px; }
+.ec-stepper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; gap: 8px; }
+.ec-stepper .ec-ghost { min-height: 56px; padding: 0; font-size: 26px; }
 /* "See" and "Alter the Future": one row, card 1 first. */
 .ec-future { display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .ec-future li { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -235,6 +246,63 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 @keyframes ec-rise { from { transform: translateY(30px); opacity: 0; } }
 @keyframes ec-pop { from { transform: scale(1.2); } }
 @keyframes ec-shake { 25% { transform: rotate(-8deg) scale(1.08); } 75% { transform: rotate(8deg) scale(1.08); } }
+
+/* Turn order: the arrow stays put while a long list of names scrolls beside it. */
+.ec-order { display: flex; align-items: center; gap: 2px; }
+.ec-order .ec-players { flex: 1; min-width: 0; }
+.ec-arrow { flex: none; color: var(--ek-accent); }
+/* Face-down cards: a stolen card is picked from a grid, everyone else only looks. */
+.ec-back { display: grid; place-items: center; box-sizing: border-box; width: 100%; height: 100%; border: 1px solid var(--ek-strong); border-radius: 8px; background: var(--ek-deck); box-shadow: inset 0 0 0 3px var(--ek-surface), var(--ek-shadow-sm); }
+.ec-back.is-charm { color: #272126; background: var(--ek-gold); box-shadow: inset 0 0 0 3px #272126, var(--ek-shadow-sm); }
+.ec-backs { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; margin: 0; padding: 2px; list-style: none; }
+.ec-backs li { aspect-ratio: 5 / 7; }
+.ec-theme .ec-backs button { width: 100%; height: 100%; min-width: 44px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.ec-theme .ec-backs button:disabled { cursor: default; opacity: .6; }
+.ec-backs.is-watch { grid-template-columns: repeat(auto-fill, 28px); justify-content: center; gap: 4px; }
+.ec-watch { display: flex; flex-direction: column; gap: 8px; text-align: center; overflow-wrap: anywhere; }
+.ec-mini { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.ec-mini li { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--ek-border); border-radius: 999px; background: var(--ek-control); }
+/* Armageddon: two seats 112px apart, centre to centre; the keyframes below move cards by that distance. */
+.ec-duel { display: flex; justify-content: center; gap: 16px; }
+.ec-duel-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; font-size: 13px; text-align: center; overflow-wrap: anywhere; }
+.ec-duel-card { position: relative; width: 68px; height: 96px; }
+.ec-duel .ec-card { width: 68px; height: 96px; }
+.ec-duel .ec-back { position: absolute; inset: 0; z-index: 1; }
+.ec-duel.is-wait .ec-duel-slot:first-child .ec-duel-card { translate: 48px 0; }
+.ec-duel.is-wait .ec-duel-slot:last-child .ec-duel-card { translate: -48px 0; }
+.ec-duel.is-deal .ec-duel-slot:first-child .ec-duel-card { animation: ec-deal-left .6s ease-out; }
+.ec-duel.is-deal .ec-duel-slot:last-child .ec-duel-card { animation: ec-deal-right .6s ease-out; }
+.ec-duel.is-swap .ec-duel-slot:first-child .ec-duel-card { animation: ec-cross-left 1s ease-in-out .3s backwards; }
+.ec-duel.is-swap .ec-duel-slot:last-child .ec-duel-card { animation: ec-cross-right 1s ease-in-out .3s backwards; }
+/* The back turns away to show the face. It rests turned away, so without motion the faces simply show. */
+.ec-duel .ec-back.is-flipping { transform: scaleX(0); animation: ec-flip .35s ease-in 1.5s backwards; }
+@keyframes ec-deal-left { from { translate: 48px 0; } }
+@keyframes ec-deal-right { from { translate: -48px 0; } }
+@keyframes ec-cross-left { from { translate: 112px 0; } 50% { translate: 56px -12px; } }
+@keyframes ec-cross-right { from { translate: -112px 0; } 50% { translate: -56px 12px; } }
+@keyframes ec-flip { from { transform: scaleX(1); } }
+/* The outcome, click-through at the top. The sheet under it (the Defuse clock) is kept shorter meanwhile. */
+.ec-reveal { position: fixed; z-index: 45; top: 8px; left: 50%; box-sizing: border-box; width: calc(100% - 24px); max-width: 360px; max-height: 214px; overflow: hidden; padding: 10px; border: 1px solid var(--ek-strong); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); translate: -50% 0; pointer-events: none; }
+.ec-reveal p { margin-top: 6px; font-size: 13px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.ec-game.is-revealing .ec-backdrop .ec-sheet { max-height: calc(100dvh - 232px); }
+.ec-game.is-revealing .ec-backdrop.is-center { box-sizing: border-box; padding-top: 232px; }
+/* Attack: bigger and hotter with more draws owed. The number sits on a solid plate so it stays readable. */
+/* A row of its own, only while attacked: flame and number on the left, who owes them on the right. */
+.ec-fire { display: grid; grid-template-columns: auto auto; flex-basis: 100%; justify-content: center; justify-items: center; align-items: center; column-gap: 12px; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.ec-fire svg { grid-area: 1 / 1; align-self: start; }
+.ec-fire span { grid-area: 1 / 2; }
+.ec-fire svg { width: 56px; height: 56px; overflow: visible; }
+.ec-fire.is-l2 svg { width: 68px; height: 66px; }
+.ec-fire.is-l3 svg { width: 80px; height: 74px; }
+.ec-fire svg path { transform-box: fill-box; transform-origin: bottom center; animation: ec-flicker .7s ease-in-out infinite alternate; }
+.ec-fire svg g:nth-of-type(even) path { animation-delay: -.35s; }
+.ec-fire.is-l3 svg path { animation-duration: .45s; }
+.ec-fire { --ec-out: #e9a43b; --ec-in: #ffe08a; }
+.ec-fire.is-l2 { --ec-out: #e94c32; --ec-in: #f7b32b; }
+.ec-fire.is-l3 { --ec-out: #b51f2b; --ec-in: #ff7a29; }
+.ec-fire-number { grid-area: 1 / 1; align-self: end; position: relative; min-width: 40px; padding: 0 8px; border-radius: 999px; font-family: var(--ek-display); font-size: 32px; line-height: 1.25; color: var(--ek-on-band); background: var(--ek-band); box-shadow: 0 0 0 2px var(--ec-out); }
+.ec-fire.is-l3 .ec-fire-number { font-size: 40px; }
+@keyframes ec-flicker { to { transform: scale(.92, 1.1) skewX(3deg); } }
 
 /* Catalog card: a flat deep red banner in both themes (so the lockup for dark grounds) with one cat silhouette;
    the body under it takes the game's surfaces and type. */

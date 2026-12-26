@@ -1,6 +1,6 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { CARDS, type Card } from "../cards";
-import { CardFace } from "./card";
+import { CardFace, CardIcon } from "./card";
 import { moveItem } from "./draft";
 import { Sheet } from "./sheet";
 
@@ -11,13 +11,15 @@ interface Props {
   note: string;
   deadline: ReactNode;
   error?: ReactNode;
+  /** This player's own cards, to compare with; left out while the hand is hidden. */
+  hand?: Card[] | null;
   onClose?: () => void;
   /** "Alter the Future": the cards can be moved, and nothing is sent until saved. Without it they are read-only. */
   save?: { busy: boolean; send: (cardIds: string[]) => void };
 }
 
 /** "See the Future" and "Alter the Future": the top cards in a numbered row. */
-export function FutureSheet({ title, cards, note, deadline, error, onClose, save }: Props) {
+export function FutureSheet({ title, cards, note, deadline, error, hand, onClose, save }: Props) {
   const [moved, setOrder] = useState(cards);
   const order = save ? moved : cards;
   const [drag, setDrag] = useState<{ from: number; dx: number; slot: number } | null>(null);
@@ -59,6 +61,7 @@ export function FutureSheet({ title, cards, note, deadline, error, onClose, save
       return <li key={card.id}>
         <span className="ec-future-num" aria-hidden="true">{index + 1}</span>
         <span className={`ec-future-card${save ? " is-movable" : ""}${dragging ? " is-dragging" : ""}`} style={{ translate: `${shift}px` }} {...handlers(index)}><CardFace type={card.type} /></span>
+        {card.type === "imploding" && <span className="ec-future-state">{card.faceUp ? "terbuka" : "tertutup"}</span>}
         {save && <span className="ec-future-move">
           <button type="button" className="ec-ghost" disabled={index === 0} aria-label={`Majukan ${CARDS[card.type].name} ke nomor ${index}`} onClick={() => move(index, index - 1)}>←</button>
           <button type="button" className="ec-ghost" disabled={index === order.length - 1} aria-label={`Mundurkan ${CARDS[card.type].name} ke nomor ${index + 2}`} onClick={() => move(index, index + 1)}>→</button>
@@ -66,5 +69,9 @@ export function FutureSheet({ title, cards, note, deadline, error, onClose, save
       </li>;
     })}</ol>
     {save && <button type="button" className="ec-button" disabled={save.busy} onClick={() => save.send(order.map((card) => card.id))}>Simpan urutan</button>}
+    {hand && hand.length > 0 && <>
+      <p className="ec-hint">Kartu di tanganmu ({hand.length})</p>
+      <ul className="ec-mini" aria-label="Kartu di tanganmu">{hand.map((card) => <li key={card.id}><CardIcon type={card.type} size={14} />{CARDS[card.type].name}</li>)}</ul>
+    </>}
   </Sheet>;
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CardType } from "../cards";
 import { comboOf, RuleError } from "../rules";
 import {
-  advance, chooseTarget, createGame, currentPlayerId, defuse, drawCard, playCard, playCombo, playNope, reinsertBomb, answerDuel, giveCard, giveUp, placeCharms, placeHeld, reorderTop, type Choice, type GameState,
+  advance, chooseTarget, createGame, currentPlayerId, defuse, drawCard, playCard, pickCard, playCombo, playNope, reinsertBomb, answerDuel, giveCard, giveUp, placeCharms, placeHeld, reorderTop, waitingOn, type Choice, type GameState,
 } from "./engine";
 import { allCards, cardId, rig, seeded } from "./testing";
 
@@ -137,9 +137,11 @@ describe("combo titles", () => {
 
 describe("combos", () => {
   for (const profile of ["original", "party-pack", "good-vs-evil"] as const) {
-    it(`${profile}: pair steals a random card, triple asks by name, five takes from the discard pile`, () => {
+    it(`${profile}: pair steals a face-down card, triple asks by name, five takes from the discard pile`, () => {
       const spark = "cat-taco";
-      const pair = expire(combo(rig(profile, [[spark, spark], ["favor"]], ["shuffle"]), [spark, spark], { targetId: "p2" }));
+      const picking = expire(combo(rig(profile, [[spark, spark], ["favor"]], ["shuffle"]), [spark, spark], { targetId: "p2" }));
+      expect(picking.public.phase).toBe("pick");
+      const pair = pickCard(picking, "p1", 0, 0);
       expect(hand(pair, "p1")).toEqual(["favor"]);
       expect(hand(pair, "p2")).toEqual([]);
 
@@ -160,7 +162,7 @@ describe("combos", () => {
   }
 
   it("sends the gold charm back to the playmat", () => {
-    const next = expire(combo(rig("good-vs-evil", [["gold-charm", "favor"], ["nope"]], ["shuffle"]), ["gold-charm", "favor"], { targetId: "p2" }));
+    const next = pickCard(expire(combo(rig("good-vs-evil", [["gold-charm", "favor"], ["nope"]], ["shuffle"]), ["gold-charm", "favor"], { targetId: "p2" })), "p1", 0, 0);
     expect(types(next.public.playmat)).toContain("gold-charm");
     expect(types(next.public.discardPile)).toEqual(["favor"]);
     expect(hand(next, "p1")).toEqual(["nope"]);
@@ -366,7 +368,7 @@ describe("random choices", () => {
   it("pair steals any of the target's cards", () => {
     const state = rig("original", [["skip", "skip"], ["favor", "nope", "shuffle"]], ["defuse"]);
     const waiting = combo(state, ["skip", "skip"], { targetId: "p2" });
-    expect(over((randomInt) => hand(timeout(waiting, randomInt), "p1").join())).toBe(3);
+    expect(over((randomInt) => hand(timeout(timeout(waiting, randomInt), randomInt), "p1").join())).toBe(3);
   });
 
   it("favor timeout gives any card", () => {
@@ -386,5 +388,46 @@ describe("random choices", () => {
   it("auto-defuse puts the bomb in any gap", () => {
     const state = drawCard(rig("original", [["defuse"], []], ["bomb", "nope", "favor", "skip"]), "p1", 0);
     expect(over((randomInt) => String(types(timeout(state, randomInt).secret.drawPile).indexOf("bomb")))).toBe(4);
+  });
+});
+
+describe("picking a pair's card", () => {
+  const picking = (hand: CardType[] = ["defuse", "skip", "favor", "nope"], seed = 1) =>
+    advance(combo(rig("original", [["cat-taco", "cat-taco"], hand], ["shuffle"]), ["cat-taco", "cat-taco"], { targetId: "p2" }), 5000, seeded(seed));
+
+  it("shuffles the victim's hand, then takes the card at the named position", () => {
+    const orders = new Set([1, 2, 3, 4, 5, 6].map((seed) => types(picking(undefined, seed * 1_000_003).secret.hands.p2!).join()));
+    expect(orders.size).toBeGreaterThan(1);
+    const state = picking();
+    expect(state.public).toMatchObject({ phase: "pick", deadline: 35_000 });
+    expect(waitingOn(state)).toBe("p1");
+    for (const index of [-1, 4, 0.5]) rejects(state, () => pickCard(state, "p1", index, 5000));
+    rejects(state, () => pickCard(state, "p2", 0, 5000));
+    const taken = state.secret.hands.p2![2]!;
+    const next = pickCard(state, "p1", 2, 5000);
+    expect(next.secret.hands.p1).toEqual([taken]);
+    expect(next.secret.hands.p2).toHaveLength(3);
+    expect(next.public.phase).toBe("turn");
+    expect(next.secret.received!.p1).toMatchObject({ card: taken, how: "steal", fromId: "p2" });
+    expect(next.secret.lost!.p2).toMatchObject({ card: taken, how: "steal", byId: "p1", seq: next.secret.received!.p1!.seq });
+    expect(JSON.stringify(next.public.log)).not.toContain(taken.type);
+    expect(allCards(next)).toHaveLength(allCards(state).length);
+  });
+
+  it("takes a random card when the time runs out", () => {
+    const state = picking();
+    const next = advance(state, state.public.deadline!, seeded(4));
+    expect(next.public.phase).toBe("turn");
+    expect(next.secret.hands.p1).toHaveLength(1);
+    expect(next.secret.hands.p2).toHaveLength(3);
+    expect(next.public.log).toContainEqual(expect.objectContaining({ kind: "timeout", phase: "pick", playerId: "p1" }));
+  });
+
+  it("is skipped when the target spent their last card on a Nope chain", () => {
+    let state = combo(rig("original", [["cat-taco", "cat-taco", "nope"], ["nope"]], ["shuffle"]), ["cat-taco", "cat-taco"], { targetId: "p2" });
+    state = nope(nope(state, "p2"), "p1");
+    const next = expire(state);
+    expect(next.public.phase).toBe("turn");
+    expect(kinds(next).at(-1)).toBe("no-card");
   });
 });

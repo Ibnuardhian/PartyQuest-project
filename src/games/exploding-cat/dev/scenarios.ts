@@ -1,6 +1,6 @@
 import { mustAct, skipTime, type AdapterSandbox, type DevScenario } from "@/dev/adapter-sandbox";
 import type { Card, CardType } from "@/games/exploding-cat/cards";
-import type { GameState } from "@/games/exploding-cat/engine/engine";
+import { syncTable, type GameState } from "@/games/exploding-cat/engine/engine";
 
 /**
  * Ready-made situations for `/dev`. Cards are only moved (draw pile, unused box, hands, discard), never made up,
@@ -15,8 +15,7 @@ function rig(sandbox: AdapterSandbox, change: (game: GameState) => void): Adapte
   const secretState = structuredClone(sandbox.secretState) as { game: GameState; names: Record<string, string> };
   const { game } = secretState;
   change(game);
-  game.public.drawPileCount = game.secret.drawPile.length;
-  for (const player of game.public.players) player.handCount = game.secret.hands[player.id]!.length;
+  syncTable(game);
   const publicState = { ...game.public, names: secretState.names };
   return { ...sandbox, secretState, publicState: publicState as unknown as AdapterSandbox["publicState"] };
 }
@@ -41,8 +40,12 @@ function give(game: GameState, playerId: string, fits: (card: Card) => boolean) 
   throw new Error("Kartu yang dibutuhkan tidak ada di edisi ini.");
 }
 
+/** Ends with the player holding these titles (as many of each as listed); a dealt copy counts. */
 const giveTypes = (game: GameState, playerId: string, types: readonly CardType[]) => {
-  for (const type of types) give(game, playerId, (card) => card.type === type);
+  types.forEach((type, index) => {
+    const wanted = types.slice(0, index + 1).filter((other) => other === type).length;
+    if (game.secret.hands[playerId]!.filter((card) => card.type === type).length < wanted) give(game, playerId, (card) => card.type === type);
+  });
 };
 
 /** The first seat is on turn and holds these cards. */
@@ -72,8 +75,33 @@ function answering(fresh: AdapterSandbox, type: CardType, mine: readonly CardTyp
 /** Lets the Nope window close, so the play takes effect. */
 const resolved = (sandbox: AdapterSandbox) => skipTime(sandbox, (sandbox.settings as { nopeSeconds: number }).nopeSeconds + 1);
 
-/** Every edition has a different card list; Party Pack has all the cards these situations use. */
-const scenario = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack" }, build });
+/** Every edition has a different card list; Party Pack has all the cards most of these situations use. */
+const scenario = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: false }, build });
+
+/** Armageddon is in Good vs Evil only, which seats at most five. */
+const armageddon = (name: string, build: DevScenario["build"]): DevScenario => ({ name, players: 4, settings: { profile: "good-vs-evil", imploding: false }, build });
+
+/** With the Imploding pack on; Party Pack, so any table size fits. */
+const imploding = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: true }, build });
+
+/** Moves the Imploding Cat to the top of the draw pile. */
+function implodingToTop(game: GameState, faceUp: boolean) {
+  const [card] = game.secret.drawPile.splice(game.secret.drawPile.findIndex((other) => other.type === "imploding"), 1);
+  game.secret.drawPile.unshift(faceUp ? { ...card!, faceUp } : card!);
+}
+
+/** `actor` (seat 0 or 1) is on turn and has played Armageddon on the other of the two; the viewer is seat 0. */
+function duel(fresh: AdapterSandbox, actor: 0 | 1) {
+  const actorId = seat(fresh, actor);
+  let cardId = "";
+  const ready = rig(fresh, (game) => {
+    giveTypes(game, actorId, ["armageddon"]);
+    game.public.currentPlayerIndex = actor;
+    cardId = game.secret.hands[actorId]!.findLast((card) => card.type === "armageddon")!.id;
+  });
+  const played = mustAct(ready, actorId, { type: "play", actionId: "skenario", cardId, targetId: seat(fresh, 1 - actor) });
+  return { sandbox: patient(resolved(played)), viewerId: seat(fresh, 0) };
+}
 
 export const explodingCatScenarios: DevScenario[] = [
   scenario("See the Future di tangan", (fresh) => holding(fresh, ["see-3"])),
@@ -84,6 +112,11 @@ export const explodingCatScenarios: DevScenario[] = [
     return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "play", actionId: "skenario", cardId }))), viewerId };
   }),
   scenario("Kucing kembar 2 (curi)", (fresh) => holding(fresh, ["cat-taco", "cat-taco"])),
+  scenario("Pilih kartu curian", (fresh) => {
+    const { sandbox, viewerId } = holding(fresh, ["cat-taco", "cat-taco"]);
+    const cardIds = (sandbox.secretState as { game: GameState }).game.secret.hands[viewerId]!.filter((card) => card.type === "cat-taco").slice(-2).map((card) => card.id);
+    return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "combo", actionId: "skenario", cardIds, targetId: seat(fresh, 1) }))), viewerId };
+  }),
   scenario("Kucing kembar 3", (fresh) => holding(fresh, ["cat-melon", "cat-melon", "cat-melon"])),
   scenario("5 kartu berbeda + buangan", (fresh) => holding(fresh, ["cat-taco", "cat-melon", "cat-potato", "cat-beard", "skip"], (game) => {
     for (const type of ["see-3", "attack", "nope"] as const) {
@@ -124,4 +157,32 @@ export const explodingCatScenarios: DevScenario[] = [
     game.secret.drawPile = [...kept, ...bombs];
   })),
   scenario("Targeted Attack di tangan", (fresh) => holding(fresh, ["targeted-attack"])),
+  scenario("Diserang, 6 kali tarik", (fresh) => holding(fresh, [], (game) => {
+    game.public.turnsOwed = 6;
+    game.public.attacked = true;
+  })),
+  scenario("Selipkan Exploding Cat", (fresh) => {
+    const me = seat(fresh, 0);
+    const ready = rig(fresh, (game) => {
+      if (!game.secret.hands[me]!.some((card) => card.type === "defuse")) giveTypes(game, me, ["defuse"]);
+      const [bomb] = game.secret.drawPile.splice(game.secret.drawPile.findIndex((card) => card.type === "bomb"), 1);
+      game.secret.drawPile.unshift(bomb!);
+    });
+    const drawn = mustAct(ready, me, { type: "draw", actionId: "skenario" });
+    const cardId = (drawn.secretState as { game: GameState }).game.secret.hands[me]!.find((card) => card.type === "defuse")!.id;
+    return { sandbox: patient(mustAct(drawn, me, { type: "defuse", actionId: "skenario-2", cardId })), viewerId: me };
+  }),
+  imploding("Imploding: tarikan pertama", (fresh) => {
+    const me = seat(fresh, 0);
+    const ready = rig(fresh, (game) => implodingToTop(game, false));
+    return { sandbox: patient(mustAct(ready, me, { type: "draw", actionId: "skenario" })), viewerId: me };
+  }),
+  imploding("Imploding terbuka di atas", (fresh) => holding(fresh, ["skip", "reverse"], (game) => implodingToTop(game, true))),
+  imploding("Reverse di tangan", (fresh) => holding(fresh, ["reverse"])),
+  armageddon("Armageddon di tangan", (fresh) => holding(fresh, ["armageddon"])),
+  armageddon("Armageddon: atur kartu", (fresh) => duel(fresh, 0)),
+  armageddon("Armageddon: tukar atau tidak", (fresh) => {
+    const built = duel(fresh, 1);
+    return { ...built, sandbox: patient(mustAct(built.sandbox, seat(fresh, 1), { type: "place-charms", actionId: "skenario-2", keep: "burnt-charm" })) };
+  }),
 ];

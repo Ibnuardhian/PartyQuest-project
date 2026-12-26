@@ -49,8 +49,8 @@ export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<
 }
 
 /** Card names a triple may ask for in this edition. */
-export function requestable(profile: ProfileId): CardType[] {
-  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "burnt-charm" && copiesIn(profile, type) > 0);
+export function requestable(profile: ProfileId, imploding = false): CardType[] {
+  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding) > 0);
 }
 
 /** The one open card group: the tapped one, else the first. `null` means the player closed them all. */
@@ -61,7 +61,7 @@ export function shownGroup(names: readonly string[], tapped: string | null | und
 
 const CARD_GROUPS: ReadonlyArray<[string, (type: CardType) => boolean]> = [
   ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm"],
-  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "favor"].includes(type)],
+  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "reverse", "favor"].includes(type)],
   ["Intip dan atur deck", (type) => ["see-3", "reveal-3", "alter-3", "shuffle", "draw-bottom"].includes(type)],
   ["Kucing", (type) => type.startsWith("cat-")],
   ["Lainnya", () => true],

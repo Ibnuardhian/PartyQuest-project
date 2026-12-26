@@ -14,6 +14,14 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 - Banner katalog tetap merah datar `#B51F2B` di kedua tema (lockup terang), badan kartunya mengikuti tema. Lockup di landing bertukar `logo.svg` / `logo-dark.svg` sesuai tema. Lockup dan ikon (`public/icons/exploding-cat/`) masih memakai `#A91D27`.
 - Lobby dan halaman gabung: struktur dan posisi tetap; hanya warna, font, permukaan, border, dan state.
 
+## Meja
+
+- Tumpukan tarik dan buang sama besar (84x118, ukuran kartu).
+- Punggung kartu: `deck` dengan bingkai `surface`; punggung Godcat emas dengan ikon (beda bentuk, bukan hanya warna).
+- Api Attack: SVG + CSS, tiga tingkat (`--ec-out` / `--ec-in`); angka di pelat `band`.
+- Hasil Armageddon adalah lapisan di atas layar yang bisa ditembus ketukan (4,5 detik); sheet di bawahnya dipendekkan supaya timernya tetap terlihat.
+- Reduced motion: api diam, kartu tidak bergerak, muka kartu langsung terbuka; informasinya sama.
+
 ## Token
 
 | Token `--ek-*` | Terang | Gelap | Pakai |
@@ -49,3 +57,5 @@ Kontras (WCAG), terang lalu gelap, urutan latar `bg` / `surface` / `control`:
 | `text` di `soft` | 12,88 | 12,01 |
 
 Keputusan user (2026-12-25): kartu aksi memakai nama acuannya (Defuse, Nope, Attack, dan seterusnya); nama buatan sendiri hanya untuk Exploding Cat. Kartu kucing memakai nama acuannya (Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat, Feral Cat), begitu juga Godcat dan Devilcat; gambarnya tetap buatan sendiri, dan urusan lisensi nama ditangani user sebelum rilis publik. Nama tampil tiap kartu Rilis 1 ada di kolom "Nama tampil" pada [TASKS.md](TASKS.md). Kartu aksi rilis berikutnya juga berbahasa Inggris (Catomic Bomb menjadi Atomic Bomb, Curse of the Cat Butt menjadi Curse). Kartu karakter rilis berikutnya diberi nama saat desain rilis itu.
+
+Paket Imploding: Imploding Kitten tampil sebagai **Imploding Cat** (usul 2026-12-26, mengikuti pola nama Exploding Cat; belum disetujui user). Art sendiri: kepala kucing kecil dengan panah yang runtuh ke dalam dari empat sudut, aksen ungu tua `#3d1d63`. Reverse memakai nama acuannya (dua panah berbalik, `#0f7c8c`). Saat Imploding Cat terbuka di paling atas, tumpukan tarik menampilkan ikon dan namanya dengan garis putus-putus (bukan hanya warna).
