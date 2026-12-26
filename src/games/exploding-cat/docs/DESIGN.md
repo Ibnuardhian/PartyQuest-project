@@ -17,9 +17,9 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 ## Meja
 
 - Tumpukan tarik dan buang sama besar (ukuran kartu, 5:7). Semua ukuran kartu 5:7.
-- Kotak edisi di navbar (`ui/edition-badge.tsx`): satu entri per edisi (kata, nama baca, warna kotak dan teks); sekarang semuanya putih di `primary`.
-- Di desktop meja ada di kolom tengah dari tiga kolom: pemberitahuan serangan di kiri, kartu bertanda di kanan, sehingga posisi meja tidak pernah bergeser. Di HP pemberitahuan serangan ada tepat di atas meja.
-- Tombol dan item nama pemain: kotak bersudut `--ek-radius` (4px) dengan isian penuh (`--ek-fill`), tanpa garis tipis. Satu merah (`--ek-primary`) untuk judul, kotak edisi, tumpukan dan punggung kartu, tombol utama, bar waktu, dan garis terpilih. Ikon tombol berwarna tetap per aksi. Batal selalu paling kanan.
+- Navbar: judul, satu baris teks edisi dan paket ("Party Pack: Imploding + Streaking"), lalu menu hamburger.
+- Di desktop meja ada di kolom tengah dari tiga kolom: pemberitahuan serangan di kiri, Godcat/Devilcat (tegak) dan kartu bertanda di kanan, sehingga posisi meja tidak pernah bergeser. Di HP pemberitahuan serangan ada tepat di atas meja.
+- Tombol dan item nama pemain: kotak bersudut `--ek-radius` (4px) dengan isian penuh (`--ek-fill`), tanpa garis tipis. Satu merah (`--ek-primary`) untuk judul, tumpukan dan punggung kartu, tombol utama, bar waktu, dan garis terpilih. Ikon tombol berwarna tetap per aksi. Batal selalu paling kanan.
 - Desktop (mulai 1024px, kecuali di bingkai HP `/dev`): pemain jadi daftar vertikal di kiri (panah giliran menunjuk turun atau naik), meja di tengah dengan tumpukan lebih besar, dan tangan selebar layar di bawah dengan kartu 120px.
 - Punggung kartu: `deck` dengan bingkai `surface`; punggung Godcat emas dengan ikon (beda bentuk, bukan hanya warna).
 - Meja berasio tetap 3:2 dengan lebar maksimum (360px di HP, 390px di desktop), di tengah; ukuran isinya mengikuti lebar meja (unit `cqw`), jadi tidak melar mengikuti layar.

@@ -193,7 +193,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-card-mark { position: absolute; bottom: -2px; left: 2px; padding: 0 5px; border: 1px solid var(--ek-surface); border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--ek-surface); background: var(--ek-text); pointer-events: none; }
 .ec-marks { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .ec-marks ul { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 2px; list-style: none; }
-.ec-board { display: contents; }
+.ec-board, .ec-aside { display: contents; }
 .ec-marks li { display: flex; flex: none; align-items: center; gap: 6px; }
 .ec-marks .ec-card { width: 40px; }
 .ec-marks li span:last-child { display: flex; flex-direction: column; max-width: 130px; overflow-wrap: anywhere; }
@@ -202,7 +202,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-choose li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
 .ec-choose button.ec-card.is-selected { transform: none; }
 .ec-empty { display: grid; place-items: center; width: 84px; height: 118px; border: 2px dashed var(--ek-strong); border-radius: 12px; font-size: 13px; text-align: center; color: var(--ek-muted); }
-/* Good vs Evil: the two charms under the table, lying head to head: cards meeting in the middle, each name below its card. */
+/* Good vs Evil: the two charms under the table on a phone, lying head to head to save height, each name below its card. */
 .ec-charms { display: flex; justify-content: center; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; max-width: 360px; margin: 0 auto; padding: 0; list-style: none; }
 .ec-charms li { display: flex; flex: none; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; }
 .ec-charm-slot { position: relative; flex: none; width: 112px; height: 80px; border-radius: 8px; }
@@ -283,8 +283,9 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-sheet { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid var(--ek-border); border-radius: 20px 20px 0 0; background: var(--ek-surface); box-shadow: var(--ek-shadow); animation: ec-rise .2s ease-out; }
 /* The title and close button stay while a long sheet scrolls. */
 .ec-sheet-head { position: sticky; top: -16px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; background: var(--ek-surface); }
-.ec-sheet > .ec-card { align-self: center; }
-.ec-sheet > span { display: contents; }
+.ec-sheet > .ec-card { align-self: center; width: min(120px, 32vw); }
+/* By class, never every span: a card face and the countdown bar are spans too and need their boxes. */
+.ec-sheet > .ec-sheet-wrap { display: contents; }
 .ec-boom { display: grid; place-items: center; animation: ec-shake .5s ease-in-out 2; }
 .ec-boom .ec-card { width: min(150px, 40vw); }
 /* The target picker sits in the middle of the screen, unlike the clocked sheets at the bottom. */
@@ -425,8 +426,12 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
   .ec-game:not(.dev-frame *) .ec-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--ec-table-w)) minmax(0, 1fr); align-items: start; column-gap: 16px; }
   .ec-game:not(.dev-frame *) .ec-board > .ec-table { grid-area: 1 / 2; max-width: none; margin: 0; }
   .ec-game:not(.dev-frame *) .ec-board > .ec-attack { grid-area: 1 / 1; justify-self: end; min-width: 0; }
-  .ec-game:not(.dev-frame *) .ec-board > :is(.ec-hint, .ec-charms) { grid-column: 2; }
-  .ec-game:not(.dev-frame *) .ec-board > .ec-marks { grid-area: 1 / 3; min-width: 0; }
+  .ec-game:not(.dev-frame *) .ec-board > .ec-hint { grid-column: 2; }
+  /* Right of the table: the two charms stand upright there, the marked cards under them. */
+  .ec-game:not(.dev-frame *) .ec-aside { display: flex; grid-area: 1 / 3; flex-direction: column; gap: 12px; min-width: 0; }
+  .ec-game:not(.dev-frame *) .ec-charms { justify-content: flex-start; margin: 0; }
+  .ec-game:not(.dev-frame *) .ec-charm-slot { width: 72px; height: 101px; }
+  .ec-game:not(.dev-frame *) .ec-charm-slot .ec-card { position: static; width: 72px; height: 101px; transform: none; }
   .ec-game:not(.dev-frame *) .ec-bottom { grid-area: bottom; }
   .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray { width: 100%; max-width: 720px; margin-inline: auto; box-sizing: border-box; gap: 4px; padding-block: 8px; }
   .ec-game:not(.dev-frame *) .ec-tray .ec-button { display: block; width: 100%; max-width: 320px; margin-inline: auto; }

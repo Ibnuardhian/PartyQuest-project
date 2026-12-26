@@ -617,17 +617,18 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         </div>
       </section>
 
-      {table.profile === "good-vs-evil" && <CharmStrip playmat={table.playmat} />}
-
       {table.implodingFaceUp && <p className="ec-hint">{CARDS.imploding.name} terbuka ada di tumpukan. Yang menariknya gugur.</p>}
       {bombsOnTop > 0 && <p className="ec-hint">Semua tahu: {bombsOnTop} kartu teratas adalah {CARDS.bomb.name}.</p>}
-      {view.marked.length > 0 && <section className="ec-marks" aria-label="Kartu bertanda">
-        <p>Kartu bertanda</p>
-        <ul>{view.marked.map(({ playerId, card }) => <li key={card.id}>
-          <CardFace type={card.type} cardId={card.id} small quiet />
-          <span><b>{who(playerId)}</b>{CARDS[card.type].name}</span>
-        </li>)}</ul>
-      </section>}
+      <div className="ec-aside">
+        {table.profile === "good-vs-evil" && <CharmStrip playmat={table.playmat} />}
+        {view.marked.length > 0 && <section className="ec-marks" aria-label="Kartu bertanda">
+          <p>Kartu bertanda</p>
+          <ul>{view.marked.map(({ playerId, card }) => <li key={card.id}>
+            <CardFace type={card.type} cardId={card.id} small quiet />
+            <span><b>{who(playerId)}</b>{CARDS[card.type].name}</span>
+          </li>)}</ul>
+        </section>}
+      </div>
       </div>
       {stealFrom && !view.pick && <section className="ec-watch" aria-label="Pengambilan kartu">
         <p>{who(pending!.actorId)} sedang memilih kartu dari {who(stealFrom.id)}.</p>
@@ -737,7 +738,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         <p className="ec-hint">Kamu terkutuk: buka kartu satu per satu sampai menemukan Defuse. Kartu lain hangus.</p>
         {blindBacks(setChosenId)}
         {action("Buka kartu ini", withChosen((cardId) => ({ type: "defuse", cardId })))}
-      </> : defuseCards(view.hand).map((card) => <span key={card.id}>{action(`Pakai ${CARDS[card.type].name}`, { type: "defuse", cardId: card.id })}</span>)}
+      </> : defuseCards(view.hand).map((card) => <span key={card.id} className="ec-sheet-wrap">{action(`Pakai ${CARDS[card.type].name}`, { type: "defuse", cardId: card.id })}</span>)}
       {action("Menyerah", { type: "give-up" }, true)}
     </Sheet>}
 

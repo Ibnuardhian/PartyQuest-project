@@ -103,5 +103,5 @@ Gaya "Bold & Modern", terang secara default dengan mode gelap yang mengikuti tem
 
 Kartu yang mengarah ke seorang pemain (Attack, Targeted Attack, Favor, pair, triple, Mark, Curse) memunculkan pop-up "Kamu terkena [kartu]" di layar pemain itu selama jendela Nope, dengan tombol Nope bila bisa. Sesudah Attack, Mark, atau Curse berlaku, muncul notifikasi 6 detik yang tidak menutupi tombol. Pemain lain hanya melihat baris status.
 
-- Good vs Evil: di bawah meja tampil Godcat dan Devilcat berdampingan, kartu utuh yang direbahkan dengan kepala saling berhadapan, dengan namanya. Yang tidak ada di alas jadi kotak abu-abu tanpa nama (pemegangnya tidak disebut).
+- Good vs Evil: di bawah meja tampil Godcat dan Devilcat berdampingan, kartu utuh yang direbahkan dengan kepala saling berhadapan, dengan namanya. Yang tidak ada di alas jadi kotak abu-abu tanpa nama (pemegangnya tidak disebut). Di desktop (mulai 1024px) keduanya tegak di kanan meja.
 - Exploding Cat punya 13 gambar (dipilih dari id kartu). Pemain yang menariknya, atau gugur karenanya, melihat gambar kartunya.

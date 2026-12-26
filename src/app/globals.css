@@ -127,7 +127,6 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .page-shell:not([class*="-theme"]) h1 em { font-style: normal; font-weight: inherit; }
 
 /* In-game top lines: the lobby/setup link and the catalog link sit together on the left. */
-.topline-links { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 18px; }
 
 /* Online Room lobby (platform): compact two-column layout that fits a laptop viewport without scrolling. */
 .lb-wrap { flex: 1; width: min(1152px, 100%); margin: 0 auto; padding: 14px 0 18px; display: flex; flex-direction: column; gap: 12px; }
@@ -281,4 +280,4 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .auto-return-bar { display: block; height: 4px; border-radius: 999px; background: var(--game-accent, var(--green, #3c745d)); transform-origin: left; animation: auto-return-shrink linear forwards; }
 @keyframes auto-return-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .auto-return-bar { animation: none; } }
-.game-topline > span:only-child, .ww-topline > span:only-child { margin-left: auto; }
+.game-topline > span:only-child { margin-left: auto; }
