@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PROFILE_IDS } from "../cards";
-import { PROFILES, RuleError, shuffle, type RandomInt } from "../rules";
+import { implodingProblem, maxPlayersFor, PROFILES, RuleError, shuffle, type RandomInt } from "../rules";
 import {
-  advance, answerDuel, charmChoices, chooseTarget, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, placeCharms, placeHeld, playCard,
+  advance, answerDuel, charmChoices, chooseTarget, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, pickCard, placeCharms, placeHeld, playCard,
   playCombo, playNope, reinsertBomb, reorderTop, type Choice, type GameState,
 } from "./engine";
 import { allCards, seeded } from "./testing";
@@ -41,6 +41,8 @@ function move(state: GameState, random: RandomInt): GameState {
       const { id } = pick(holders);
       return playNope(state, id, state.secret.hands[id]!.find((card) => card.type === "nope")!.id, now);
     }
+    case "pick":
+      return pickCard(state, actor, random(state.secret.hands[pending!.targetId!]!.length), now);
     case "favor":
       return giveCard(state, pending!.targetId!, pick(state.secret.hands[pending!.targetId!]!).id, now);
     case "alter":
@@ -78,12 +80,13 @@ function move(state: GameState, random: RandomInt): GameState {
 describe("random playouts", () => {
   const seen = new Set<string>();
 
-  for (const profile of PROFILE_IDS) {
-    for (let count = PROFILES[profile].minPlayers; count <= PROFILES[profile].maxPlayers; count += 1) {
-      it(`${profile} with ${count} players keeps every card and finishes`, () => {
+  const tables = PROFILE_IDS.flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).map((imploding) => ({ profile, imploding })));
+  for (const { profile, imploding } of tables) {
+    for (let count = PROFILES[profile].minPlayers; count <= maxPlayersFor(profile, imploding); count += 1) {
+      it(`${profile}${imploding ? " + Imploding" : ""} with ${count} players keeps every card and finishes`, () => {
         for (let seed = 1; seed <= 20; seed += 1) {
           const random = seeded(seed * 100 + count);
-          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0);
+          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { imploding });
           const expected = allCards(state).map((card) => card.id).sort();
           for (let moves = 0; state.public.phase !== "game-over"; moves += 1) {
             expect(moves).toBeLessThan(5000);
@@ -101,8 +104,12 @@ describe("random playouts", () => {
     }
   }
 
+  it("reached the Imploding Cat both ways, and Reverse", () => {
+    expect(["imploding", "reinsert-imploding", "imploded"].filter((name) => !seen.has(name))).toEqual([]);
+  });
+
   it("reached every combo, a Nope chain, and every timeout", () => {
-    const phases = ["turn", "target", "pending", "favor", "alter", "heck", "duel-place", "duel-swap", "defuse", "reinsert"];
+    const phases = ["turn", "target", "pending", "pick", "favor", "alter", "heck", "duel-place", "duel-swap", "defuse", "reinsert"];
     const wanted = [...phases, ...phases.filter((phase) => phase !== "pending").map((phase) => `timeout ${phase}`), "pair", "triple", "five", "nope chain", "nope", "cancelled", "no-card", "auto-defuse"];
     expect(wanted.filter((name) => !seen.has(name))).toEqual([]);
   });

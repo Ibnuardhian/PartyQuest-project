@@ -96,6 +96,15 @@ describe("drawing and bombs", () => {
     }
   });
 
+  it("lets Targeted Attack name its own player, except in Good vs Evil", () => {
+    const state = rig("party-pack", [["targeted-attack"], []], ["favor"]);
+    expect(turn(play(state, "p1", "targeted-attack", { targetId: "p1" }))).toEqual(["p1", 2]);
+    for (const [profile, type] of [["good-vs-evil", "targeted-attack"], ["party-pack", "favor"]] as const) {
+      const other = rig(profile, [[type], ["attack"]], ["favor"]);
+      rejects(other, () => playCard(other, "p1", cardId(other, "p1", type), { targetId: "p1" }, 0));
+    }
+  });
+
   it("separates playing a card from resolving it", () => {
     const state = rig("original", [["skip"], []], ["nope"]);
     const played = playCard(state, "p1", cardId(state, "p1", "skip"), {}, 0);
@@ -271,7 +280,7 @@ describe("armageddon", () => {
 
       it(`keep ${keep}, swap ${swap}: ${loser} without a defuse dies`, () => {
         const next = duel(table([], []), keep, swap);
-        expect(next.public.lastDuel).toEqual({ actorId: "p1", targetId: "p2", goldHolderId: winner, burntHolderId: loser });
+        expect(next.public.lastDuel).toEqual({ actorId: "p1", targetId: "p2", goldHolderId: winner, burntHolderId: loser, swapped: swap });
         expect(player(next, loser)).toMatchObject({ alive: false, bomb: null });
         expect(types(next.secret.hands[winner]!)).toContain("gold-charm");
         expect(types(next.public.playmat)).toEqual(["burnt-charm"]);

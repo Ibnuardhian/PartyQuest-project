@@ -14,7 +14,7 @@ export function ExplodingCatCatalogCard() {
     minPlayers={2}
     maxPlayers={10}
     description="Mainkan aksi, lempar Nope, dan selipkan Exploding Cat ke giliran lawan."
-    accentColor="#a91d27"
+    accentColor="#b51f2b"
     accentInk="#ffffff"
     bannerClassName="ec-catalog-banner"
     artwork={<>

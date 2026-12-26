@@ -48,6 +48,8 @@ Daftar kartu gabungan ada di [TASKS.md](TASKS.md).
 
 Kasus tepi yang rulebook tidak atur (tangan kosong saat diminta kartu, intip saat deck tinggal kurang dari 3, sisa giliran serang saat korban gugur, dan lain-lain) dicatat di berkas riset masing-masing dan diputuskan di engine dengan tes.
 
+Targeted Attack (diputuskan 2026-12-26, ikuti aturan resmi per edisi): boleh memilih diri sendiri di Original, Party Pack, dan paket Imploding; di Good vs Evil hanya pemain lain.
+
 ## Batas riset
 
 Halaman produk dan field guide daring penerbit menolak diakses (HTTP 429/403), jadi sumbernya PDF rulebook, sebagian lewat host pihak ketiga yang ditandai di tiap berkas. Jumlah resep Recipes for Disaster berasal dari salinan arsip halaman web resmi, bukan PDF. Jumlah dibaca dari teks dan tampilan PDF oleh subagent; booklet resep cetak tidak dilihat.

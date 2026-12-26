@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { StoredSession } from "@/games/online-game";
-import type { ProfileId } from "@/games/exploding-cat/cards";
+import type { CardType, ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "@/games/exploding-cat/contract";
 import { chooseBotMove } from "@/games/exploding-cat/bot";
-import type { GameState } from "@/games/exploding-cat/engine/engine";
+import { syncTable, type GameState, type LogEvent } from "@/games/exploding-cat/engine/engine";
 import { cardId, rig, seeded } from "@/games/exploding-cat/engine/testing";
 import { createExplodingCatOnline } from "@/games/exploding-cat/server/online";
 
@@ -22,16 +22,17 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
     ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
     ...(secret.peek?.playerId === me ? secret.peek.cards : []),
     ...(secret.held && table.pending?.actorId === me ? [secret.held] : []),
+    ...(secret.lost?.[me] ? [secret.lost[me].card] : []),
   ].map((card) => card.id);
   if (table.pending?.discardId) allowed.push(table.pending.discardId);
   for (const [, id] of JSON.stringify(view).matchAll(/"(c\d+)"/g)) expect(allowed).toContain(id);
 }
 
 /** A room of bots only, driven the way the view route does it: `advance` on every poll. */
-function autoplay(profile: ProfileId, count: number, seed: number) {
+function autoplay(profile: ProfileId, count: number, seed: number, imploding = false) {
   const server = createExplodingCatOnline(seeded(seed));
   const members = Array.from({ length: count }, (_, index) => ({ userId: `bot-${seed}-${index}`, displayName: `Bot ${index}`, isBot: true }));
-  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile });
+  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding });
   let session: StoredSession = { publicState: round.publicState, secretState: round.secretState, settings: null };
   let now = gameOf(session).public.deadline! - 30_000;
   let moves = 0;
@@ -53,6 +54,10 @@ function autoplay(profile: ProfileId, count: number, seed: number) {
 }
 
 describe("bots play whole games", () => {
+  it.each([["original", 2], ["original", 6], ["party-pack", 3], ["party-pack", 10]] as const)("%s + Imploding with %i players, 10 seeds, no stall and no leak", (profile, count) => {
+    for (let seed = 1; seed <= 10; seed += 1) expect(autoplay(profile, count, seed, true)).toBeGreaterThan(0);
+  }, 120_000);
+
   it.each([
     ["original", 2], ["original", 5], ["party-pack", 2], ["party-pack", 5], ["party-pack", 10], ["good-vs-evil", 2], ["good-vs-evil", 5],
   ] as const)("%s with %i players, 25 seeds, no stall and no leak", (profile, count) => {
@@ -88,5 +93,188 @@ describe("bot decisions", () => {
     const choices = new Set(Array.from({ length: 50 }, (_, seed) => JSON.stringify(chooseBotMove(view, `${seed}`))));
     expect(choices.size).toBeGreaterThan(1);
     expect(chooseBotMove(view, "7")).toEqual(chooseBotMove(view, "7"));
+  });
+});
+
+describe("smarter bot", () => {
+  const seat = (game: GameState, id: string) => createExplodingCatOnline(seeded()).view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [], botSeed: "s", done: [], actorId: id, actorSince: 0 } }, { userId: id, isHost: false }) as ExplodingCatView;
+  const safePile: CardType[] = ["shuffle", "favor", "nope", "see-3", "favor", "nope", "attack", "shuffle"];
+  const after = (game: GameState, ...events: Array<Omit<LogEvent, "seq">>) => {
+    game.public.log = events.map((event, index) => ({ seq: index + 1, ...event }));
+    return game;
+  };
+  const reinsert: Omit<LogEvent, "seq"> = { kind: "reinsert", playerId: "p2" };
+  const played = (game: GameState, type: CardType) => ({ type: "play", cardId: cardId(game, "p1", type) });
+  /** The move on p1's turn after these events; stealing is off the table with an empty-handed opponent. */
+  const turn = (hand: CardType[], events: Array<Omit<LogEvent, "seq">>, profile: ProfileId = "original") => {
+    const game = after(rig(profile, [hand, []], safePile.filter((type) => profile === "original" || type !== "see-3")), ...events);
+    return { game, move: chooseBotMove(seat(game, "p1")) };
+  };
+
+  it("does not draw blind after someone else slips a bomb back", () => {
+    expect(turn(["skip"], []).move).toEqual({ type: "draw" });
+    const looked = turn(["see-3", "skip"], [reinsert]);
+    expect(looked.move).toEqual(played(looked.game, "see-3"));
+    for (const type of ["skip", "attack", "shuffle"] as const) {
+      const { game, move } = turn([type], [reinsert], "party-pack");
+      expect(move).toEqual(played(game, type));
+    }
+    const wild = turn(["gold-charm"], [reinsert], "good-vs-evil");
+    expect(wild.move).toEqual({ ...played(wild.game, "gold-charm"), as: "attack" });
+    // Its own reinsert is never where it draws.
+    expect(turn(["skip"], [{ kind: "reinsert", playerId: "p1" }]).move).toEqual({ type: "draw" });
+    // Unless somebody else then played out of their draw and left it there.
+    const own: Omit<LogEvent, "seq"> = { kind: "reinsert", playerId: "p1" };
+    const skipped: Omit<LogEvent, "seq"> = { kind: "play", playerId: "p2", cards: ["skip"] };
+    const left = turn(["skip"], [own, skipped]);
+    expect(left.move).toEqual(played(left.game, "skip"));
+    expect(turn(["skip"], [own, skipped, { kind: "draw", playerId: "p2" }]).move).toEqual({ type: "draw" });
+  });
+
+  it("stops suspecting the top once it has been drawn or shuffled away", () => {
+    expect(turn(["skip"], [reinsert, { kind: "draw", playerId: "p2" }]).move).toEqual({ type: "draw" });
+    expect(turn(["skip"], [reinsert, { kind: "play", playerId: "p2", cards: ["shuffle"] }]).move).toEqual({ type: "draw" });
+    // A cancelled shuffle changes nothing, and a draw from the bottom leaves the top.
+    const cancelled = turn(["skip"], [reinsert, { kind: "play", playerId: "p2", cards: ["shuffle"] }, { kind: "nope", playerId: "p1" }, { kind: "cancelled", playerId: "p2" }]);
+    expect(cancelled.move).toEqual(played(cancelled.game, "skip"));
+    const bottom = turn(["skip"], [reinsert, { kind: "play", playerId: "p2", cards: ["draw-bottom"] }, { kind: "draw", playerId: "p2" }]);
+    expect(bottom.move).toEqual(played(bottom.game, "skip"));
+  });
+
+  it("does not draw from a bottom that may hold the bomb", () => {
+    expect(turn(["draw-bottom"], [reinsert], "party-pack").move).toEqual({ type: "draw" });
+    // Once the slipped-back bomb has come off the top, the bottom is safe again.
+    const found = turn(["draw-bottom"], [reinsert, { kind: "bomb", playerId: "p2" }, { kind: "reinsert", playerId: "p1" }], "party-pack");
+    expect(found.move).toEqual({ type: "draw" });
+    const fresh = turn(["draw-bottom"], [reinsert, { kind: "play", playerId: "p2", cards: ["draw-bottom"] }, { kind: "draw", playerId: "p2" }], "party-pack");
+    expect(fresh.move).toEqual(played(fresh.game, "draw-bottom"));
+  });
+
+  it("puts the bomb back below its own turns: mostly on the next player, sometimes at the bottom or in between", () => {
+    const positions = (turnsOwed: number) => {
+      const game = rig("original", [["defuse"], ["skip"]], safePile);
+      game.public.phase = "reinsert";
+      game.public.turnsOwed = turnsOwed;
+      game.public.danger = { playerId: "p1", source: "bomb", bomb: { id: "x", type: "bomb" } };
+      const view = seat(game, "p1");
+      return Array.from({ length: 300 }, (_, seed) => (chooseBotMove(view, `${seed}`) as { position: number }).position);
+    };
+    for (const turnsOwed of [1, 3]) {
+      const chosen = positions(turnsOwed);
+      expect(Math.min(...chosen)).toBe(turnsOwed - 1);
+      expect(chosen.filter((position) => position === turnsOwed - 1).length).toBeGreaterThan(120);
+      expect(chosen.filter((position) => position === safePile.length).length).toBeGreaterThan(30);
+      expect(new Set(chosen).size).toBeGreaterThan(3);
+    }
+  });
+
+  it("traps with Alter the Future only when it can get out, and keeps the trap", () => {
+    const alter = (hand: CardType[], turnsOwed = 1) => {
+      const game = rig("party-pack", [hand, []], ["skip", "bomb", "favor", "nope"]);
+      game.public.phase = "alter";
+      game.public.turnsOwed = turnsOwed;
+      game.public.pending = { id: 1, actorId: "p1", type: "alter-3", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
+      game.secret.peek = { playerId: "p1", cards: game.secret.drawPile.slice(0, 3) };
+      const bomb = game.secret.drawPile[1]!.id;
+      return (chooseBotMove(seat(game, "p1")) as { cardIds: string[] }).cardIds.indexOf(bomb);
+    };
+    expect(alter(["skip", "defuse"])).toBe(0);
+    expect(alter(["attack", "nope"], 3)).toBe(0);
+    expect(alter(["skip", "defuse"], 2)).toBe(2);
+    expect(alter(["skip"])).toBe(2);
+    expect(alter(["defuse"])).toBe(2);
+  });
+
+  it("Nopes whoever tries to get away from a bomb it knows is on top", () => {
+    const game = rig("original", [["nope"], ["skip"]], ["bomb", "favor"]);
+    game.public.phase = "pending";
+    game.public.currentPlayerIndex = 1;
+    game.public.pending = { id: 1, actorId: "p2", type: "skip", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
+    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toBeNull();
+    game.public.revealed = game.secret.drawPile.slice(0, 1);
+    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toMatchObject({ type: "nope" });
+    // A triple asking for what it does not hold costs nothing.
+    game.public.revealed = [];
+    game.public.pending = { ...game.public.pending, type: null, combo: "triple", targetId: "p1", named: "defuse" };
+    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toBeNull();
+  });
+
+  it("picks the gold charm by its back, and gives away a lone cat before a pair", () => {
+    const game = rig("good-vs-evil", [["cat-taco", "cat-taco"], ["defuse", "gold-charm"]], ["shuffle"]);
+    game.public.phase = "pick";
+    game.public.pending = { id: 1, actorId: "p1", type: null, combo: "pair", targetId: "p2", named: null, discardId: null, nopes: 0, lastNoperId: null };
+    expect(chooseBotMove(seat(game, "p1"))).toEqual({ type: "pick-card", index: 1 });
+
+    const favor = rig("original", [["cat-taco", "cat-taco", "cat-melon", "defuse"], ["favor"]], ["shuffle"]);
+    favor.public.phase = "favor";
+    favor.public.pending = { id: 1, actorId: "p2", type: "favor", combo: null, targetId: "p1", named: null, discardId: null, nopes: 0, lastNoperId: null };
+    const view = { ...seat(favor, "p1"), waitingOnId: "p1" };
+    expect(chooseBotMove(view)).toEqual({ type: "give", cardId: cardId(favor, "p1", "cat-melon") });
+  });
+});
+
+describe("the Imploding Cat", () => {
+  const seen = (hands: CardType[][], drawPile: CardType[], faceUp: number | null, peek = 0) => {
+    const game = rig("original", hands, drawPile, true);
+    if (faceUp !== null) game.secret.drawPile[faceUp]!.faceUp = true;
+    syncTable(game);
+    if (peek) game.secret.peek = { playerId: "p1", cards: game.secret.drawPile.slice(0, peek) };
+    const names = Object.fromEntries(game.public.players.map((player) => [player.id, player.id]));
+    const session: StoredSession = { publicState: {}, secretState: { game, names, bots: ["p1"], done: [] }, settings: null };
+    const view = createExplodingCatOnline(seeded()).view(session, { userId: "p1", isHost: false }) as ExplodingCatView;
+    return { game, move: chooseBotMove(view) };
+  };
+
+  it("uses Reverse instead of drawing it face up", () => {
+    const { game, move } = seen([["reverse"], ["skip"]], ["imploding", "shuffle"], 0);
+    expect(move).toEqual({ type: "play", cardId: cardId(game, "p1", "reverse") });
+  });
+
+  it("draws while it lies face up further down and the risk is low", () => {
+    expect(seen([["reverse", "skip"], ["skip"]], ["shuffle", "imploding", "bomb", "favor", "see-3", "nope", "attack"], 1).move).toEqual({ type: "draw" });
+  });
+
+  it("draws it face down when it has looked and seen it there", () => {
+    expect(seen([["reverse", "skip"], ["skip"]], ["imploding", "shuffle", "favor"], null, 3).move).toEqual({ type: "draw" });
+  });
+});
+
+describe("the face-up Imploding Cat out of sight", () => {
+  /** p1 is a bot; the Imploding Cat lies face up at the bottom of the pile and p1 has seen the top `peek` cards. */
+  const move = (hand: CardType[], drawPile: CardType[], peek: number, log: LogEvent[] = [], alter = false) => {
+    const game = rig("original", [hand, ["skip"]], drawPile, true);
+    game.secret.drawPile.at(-1)!.faceUp = drawPile.at(-1) === "imploding";
+    syncTable(game);
+    game.secret.peek = { playerId: "p1", cards: game.secret.drawPile.slice(0, peek) };
+    game.public.log = log;
+    if (alter) {
+      game.public.phase = "alter";
+      game.public.pending = { id: 1, actorId: "p1", type: "alter-3", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
+    }
+    const session: StoredSession = { publicState: {}, secretState: { game, names: { p1: "p1", p2: "p2" }, bots: ["p1"], done: [] }, settings: null };
+    const view = createExplodingCatOnline(seeded()).view(session, { userId: "p1", isHost: false }) as ExplodingCatView;
+    return { game, move: chooseBotMove(view) };
+  };
+  const placed: LogEvent = { seq: 1, kind: "reinsert-imploding", playerId: "p2" };
+
+  it("does not draw from the bottom when the one unseen card must be it", () => {
+    expect(move(["draw-bottom"], ["bomb", "favor", "nope", "imploding"], 3).move).toEqual({ type: "draw" });
+  });
+
+  it("suspects the bottom after it was put back, until a shuffle", () => {
+    const pile: CardType[] = ["bomb", "favor", "nope", "see-3", "imploding"];
+    expect(move(["draw-bottom"], pile, 1, [placed]).move).toEqual({ type: "draw" });
+    const shuffled = move(["draw-bottom"], pile, 1, [placed, { seq: 2, kind: "play", playerId: "p2", cards: ["shuffle"] }]);
+    expect(shuffled.move).toEqual({ type: "play", cardId: cardId(shuffled.game, "p1", "draw-bottom") });
+  });
+
+  it("sets it as a trap with a Nope only, not with a Defuse", () => {
+    const first = (hand: CardType[]) => {
+      const built = move(hand, ["favor", "nope", "imploding"], 3, [], true);
+      const top = (built.move as { cardIds: string[] }).cardIds[0];
+      return built.game.secret.drawPile.find((card) => card.id === top)!.type;
+    };
+    expect(first(["skip", "defuse"])).not.toBe("imploding");
+    expect(first(["skip", "nope"])).toBe("imploding");
   });
 });

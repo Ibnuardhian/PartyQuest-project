@@ -23,7 +23,7 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 | Draw from the Bottom | Draw from the Bottom | Akhiri giliran dengan tarik kartu terbawah | - | 7 | 4 | - | - | - | - | 3 |
 | Cat Cards | Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat | Tanpa efek; dipakai untuk kombo | 20 | 35 | - | - | - | 16 | 16 | 16 |
 | Feral Cat | Feral Cat | Pengganti kartu kucing saja dalam kombo | - | 6 | 4 | - | - | - | 4 | 6 |
-| Imploding Kitten | belum diberi nama (rilis 2) | Tarikan kedua gugur, tidak bisa diselamatkan | - | - | 1 | - | - | - | - | 4 |
+| Imploding Kitten | Imploding Cat (usul) | Tarikan kedua gugur, tidak bisa diselamatkan | - | - | 1 | - | - | - | - | 4 |
 | Reverse | Reverse | Balik arah dan akhiri giliran | - | - | 4 | - | - | - | - | 5 |
 | Streaking Kitten | belum diberi nama (rilis 2) | Boleh menyimpan 1 Exploding Cat di tangan | - | - | - | 1 | - | - | - | 1 |
 | Super Skip | Super Skip | Akhiri semua giliran terutang | - | - | - | 1 | 1 | 2 | - | 2 |
@@ -112,6 +112,12 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 - [x] 6.2 Perbarui `AGENTS.md`, `README.md`, `STATUS.md`.
 - [ ] 6.3 Review akhir, PR ke `main`. User yang merge.
 
+## Rilis 2a: paket Imploding
+
+- [x] Toggle lobby, setup, Imploding Cat, Reverse, arah giliran, meteran, bot, log, aturan, skenario `/dev`. Bukti: `engine/imploding.test.ts`, `engine/conservation.test.ts`, `server/online.test.ts`, `bot.test.ts`, `dev/scenarios.test.ts`.
+- [ ] Cek di browser (320 px, kedua tema) dan satu ronde di HP.
+- [ ] Review subagent `reviewer`; user menyetujui nama "Imploding Cat".
+
 ## Rilis berikutnya
 
-Rilis 2: Imploding dan Streaking. Rilis 3: Barking dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.
+Rilis 2: Imploding (selesai) dan Streaking (antre, dikerjakan saat diminta). Rilis 3: Barking dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.

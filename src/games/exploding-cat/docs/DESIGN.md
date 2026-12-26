@@ -6,8 +6,56 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 
 - Judul: **Exploding Cat**.
 - Tema: gudang petasan dengan seekor kucing buatan sendiri yang meledak. Yang kena Exploding Cat tersingkir.
-- Palet: merah `#A91D27`, merah tua `#78131D`, api `#E94C32`, emas `#E9A43B`, kertas `#F6EBDD`, tinta `#272126` (dari PRD).
-- Font: Barlow Condensed untuk judul dan tombol, Inter untuk isi (dari PRD), di-host sendiri.
-- Motif: ledakan, garis gerak, halftone. Tanpa meniru karakter kucing atau cap telapak penerbit.
+- Gaya "Bold & Modern" (arahan user 2026-12-26, menggantikan gaya komik): tegas, bersih, percaya diri, playful. Tidak ada panel komik, balon kata, halftone atau pola titik, bayangan offset keras, atau ilustrasi komik. Tanpa gradien atau glow yang tidak berfungsi, tanpa badge eyebrow dekoratif.
+- Aksen dipakai hemat: satu siluet kucing geometris (`clip-path`) di hero landing dan di banner katalog. Tanpa meniru karakter kucing atau cap telapak penerbit.
+- Bentuk: border 1px, radius 10-20px, bayangan lembut (`--ek-shadow-sm`, `--ek-shadow`).
+- Font (self-host, woff2 latin, OFL di `public/fonts/`): Space Grotesk 600/700 untuk judul (`--ek-display`), Inter 500-700 untuk isi, tombol, dan label (`--ek-sans`). Nama family diberi awalan "EC" supaya tidak bocor ke game lain. Angka hitungan, timer, dan statistik tabular.
+- Terang adalah default; gelap punya token sendiri (bukan inversi) dan mengikuti setelan tema situs (`<html data-theme>`, atau setelan sistem bila atribut tidak ada). Blok token gelap ditulis dua kali di `ui/exploding-cat.css`; ubah keduanya bersama.
+- Banner katalog tetap merah datar `#B51F2B` di kedua tema (lockup terang), badan kartunya mengikuti tema. Lockup di landing bertukar `logo.svg` / `logo-dark.svg` sesuai tema. Lockup dan ikon (`public/icons/exploding-cat/`) masih memakai `#A91D27`.
+- Lobby dan halaman gabung: struktur dan posisi tetap; hanya warna, font, permukaan, border, dan state.
+
+## Meja
+
+- Tumpukan tarik dan buang sama besar (84x118, ukuran kartu).
+- Punggung kartu: `deck` dengan bingkai `surface`; punggung Godcat emas dengan ikon (beda bentuk, bukan hanya warna).
+- Api Attack: SVG + CSS, tiga tingkat (`--ec-out` / `--ec-in`); angka di pelat `band`.
+- Hasil Armageddon adalah lapisan di atas layar yang bisa ditembus ketukan (4,5 detik); sheet di bawahnya dipendekkan supaya timernya tetap terlihat.
+- Reduced motion: api diam, kartu tidak bergerak, muka kartu langsung terbuka; informasinya sama.
+
+## Token
+
+| Token `--ek-*` | Terang | Gelap | Pakai |
+| --- | --- | --- | --- |
+| `bg` | `#F7F1E8` | `#171316` | latar halaman |
+| `surface` | `#FFFFFF` | `#221C20` | kartu, sheet, form |
+| `control` | `#F1E9DC` | `#2E262B` | tab, hover, disabled |
+| `text` | `#272126` | `#F6EFE8` | teks, fokus, state terpilih |
+| `muted` | `#6B605D` | `#BCAFAA` | teks sekunder |
+| `primary` / `hover` | `#B51F2B` / `#981A24` | `#C22B37` / `#CC3340` | isian tombol utama, teks putih |
+| `accent` | `#B51F2B` | `#FF8F80` | merah sebagai teks atau garis |
+| `border` | `#E3D9CB` | `#40353B` | border dekoratif |
+| `strong` | `#897C77` | `#8D7E84` | batas kontrol (minimal 3:1) |
+| `soft` | `#FBE3DF` | `#46232A` | error, kartu Exploding Cat |
+| `ok` / `warn` | `#1D6B3F` / `#855200` | `#83D4A4` / `#F0B45C` | status |
+| `deck` | `#78131D` | `#6E1C27` | tumpukan tarik saat tidak bisa diambil |
+| `flame` / `gold` | `#E94C32` / `#E9A43B` | sama | dekorasi dan penanda, tidak pernah teks kecil di atas terang |
+| `stripe-edge` | transparan | `#A8999F` | garis di bawah aksen kartu supaya aksen gelap (hitam) terlihat |
+
+Tombol tutup (X) semua sheet, termasuk "Cara Bermain", merah: putih di `primary`.
+
+Kontras (WCAG), terang lalu gelap, urutan latar `bg` / `surface` / `control`:
+
+| Pasangan | Terang | Gelap |
+| --- | --- | --- |
+| `text` | 14,04 / 15,77 / 13,09 | 16,15 / 14,69 / 12,90 |
+| `muted` | 5,41 / 6,08 / 5,04 | 8,63 / 7,85 / 6,90 |
+| `accent` | 5,85 / 6,57 / 5,45 | 8,32 / 7,56 / 6,65 |
+| `ok` | 5,80 / 6,51 / 5,40 | 10,44 / 9,50 / 8,34 |
+| `warn` | 5,84 / 6,55 / 5,44 | 9,98 / 9,07 / 7,97 |
+| `strong` (non-teks) | 3,59 / 4,03 / 3,34 | 4,78 / 4,34 / 3,82 |
+| putih di `primary` / `hover` | 6,57 / 8,37 | 5,68 / 5,10 |
+| `text` di `soft` | 12,88 | 12,01 |
 
 Keputusan user (2026-12-25): kartu aksi memakai nama acuannya (Defuse, Nope, Attack, dan seterusnya); nama buatan sendiri hanya untuk Exploding Cat. Kartu kucing memakai nama acuannya (Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat, Feral Cat), begitu juga Godcat dan Devilcat; gambarnya tetap buatan sendiri, dan urusan lisensi nama ditangani user sebelum rilis publik. Nama tampil tiap kartu Rilis 1 ada di kolom "Nama tampil" pada [TASKS.md](TASKS.md). Kartu aksi rilis berikutnya juga berbahasa Inggris (Catomic Bomb menjadi Atomic Bomb, Curse of the Cat Butt menjadi Curse). Kartu karakter rilis berikutnya diberi nama saat desain rilis itu.
+
+Paket Imploding: Imploding Kitten tampil sebagai **Imploding Cat** (usul 2026-12-26, mengikuti pola nama Exploding Cat; belum disetujui user). Art sendiri: kepala kucing kecil dengan panah yang runtuh ke dalam dari empat sudut, aksen ungu tua `#3d1d63`. Reverse memakai nama acuannya (dua panah berbalik, `#0f7c8c`). Saat Imploding Cat terbuka di paling atas, tumpukan tarik menampilkan ikon dan namanya dengan garis putus-putus (bukan hanya warna).

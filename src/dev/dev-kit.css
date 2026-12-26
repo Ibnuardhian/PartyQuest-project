@@ -8,6 +8,7 @@
 .dev-grid input[type="number"] { width: 70px; }
 .dev-grid button { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 4px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
 .dev-grid button:hover { background: #334155; }
+.dev-scenarios { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .dev-note { margin: 8px 0 0; color: #fbbf24; font-size: 12px; }
 /* The bench fills the window: bar and log on top, the stage takes the rest, so each frame shows a whole screen. */
 .dev-sandbox { height: 100dvh; display: flex; flex-direction: column; }

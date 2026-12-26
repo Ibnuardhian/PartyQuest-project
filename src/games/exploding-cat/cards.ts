@@ -6,13 +6,15 @@ export type ProfileId = (typeof PROFILE_IDS)[number];
 export const CARD_TYPES = [
   "bomb", "defuse", "nope", "attack", "targeted-attack", "skip", "favor", "shuffle", "see-3", "alter-3", "draw-bottom",
   "cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow", "cat-feral",
-  "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm",
+  "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm", "reverse", "imploding",
 ] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
 export interface Card {
   id: string;
   type: CardType;
+  /** The Imploding Cat once it has been slipped back: drawing it now eliminates. */
+  faceUp?: boolean;
 }
 
 /** `turn`: own turn before drawing. `any`: also outside the turn. `triggered`: answers an event. `combo`: only inside a combo. */
@@ -78,9 +80,21 @@ export const CARDS: Record<CardType, CardDefinition> = {
   "reveal-3": card("Reveal the Future (3x)", "Tiga kartu teratas diperlihatkan ke semua pemain.", [0, 0, 0, 3], "turn"),
   "gold-charm": card("Godcat", "Bisa dipakai sebagai kartu apa saja kecuali Nope, lalu kembali ke alas.", [0, 0, 0, 1], "any", { source: "playmat", destination: "playmat" }),
   "burnt-charm": card("Devilcat", "Pemegangnya harus memakai Defuse atau gugur.", [0, 0, 0, 1], "triggered", { source: "playmat", destination: "playmat" }),
+  // Imploding pack only (IMPLODING_PACK): no edition holds them by itself.
+  reverse: card("Reverse", "Balik arah giliran dan akhiri satu giliran tanpa menarik (paket Imploding).", [0, 0, 0, 0], "turn"),
+  imploding: card("Imploding Cat", "Tarikan pertama: selipkan lagi secara terbuka. Ditarik saat terbuka: gugur, tanpa Defuse atau Nope (paket Imploding).", [0, 0, 0, 0], "triggered", { source: "draw", destination: "out" }),
 };
 
-export function copiesIn(profile: ProfileId, type: CardType): number {
+/** The 20 cards of the Imploding pack, added on top of an edition (docs/research/expansions.md §1). */
+export const IMPLODING_PACK: Partial<Record<CardType, number>> = {
+  imploding: 1, reverse: 4, "draw-bottom": 4, "cat-feral": 4, "alter-3": 4, "targeted-attack": 3,
+};
+
+export function copiesIn(profile: ProfileId, type: CardType, imploding = false): number {
+  return baseCopies(profile, type) + (imploding ? (IMPLODING_PACK[type] ?? 0) : 0);
+}
+
+function baseCopies(profile: ProfileId, type: CardType): number {
   const { counts } = CARDS[type];
   if (profile === "original") return counts.original;
   if (profile === "good-vs-evil") return counts.goodVsEvil;

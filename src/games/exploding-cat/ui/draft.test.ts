@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, CardType } from "../cards";
-import { draftOf, groupCards, moveOf, onePerType, partnersOf, requestable, shownGroup, sortHand } from "./draft";
+import { dragMode, draftOf, dropIndex, fanCardWidth, fanLayout, gestureKey, groupCards, handLayout, isDoubleTap, mergeHand, moveItem, moveOf, nameFits, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand } from "./draft";
 
 const cards = (...types: CardType[]): Card[] => types.map((type, index) => ({ id: `c${index}`, type }));
 
@@ -76,5 +76,124 @@ describe("shownGroup", () => {
     expect(shownGroup(["Aksi", "Kucing"], "Kucing")).toBe("Kucing");
     expect(shownGroup(["Aksi"], "Kucing")).toBe("Aksi");
     expect(shownGroup(["Aksi"], null)).toBeNull();
+  });
+});
+
+describe("hand order", () => {
+  it("keeps places, drops what left, and slips new cards in at a random place", () => {
+    expect(mergeHand(["b", "a", "c"], ["a", "b", "d"], () => 0.5)).toEqual(["b", "d", "a"]);
+    expect(mergeHand(["a", "b"], ["a", "b", "c"], () => 0)).toEqual(["c", "a", "b"]);
+    expect(mergeHand([], ["defuse", "x", "y"], () => 0.99)).toEqual(["defuse", "x", "y"]);
+    expect(mergeHand([], ["defuse", "x", "y"], () => 0)).toEqual(["y", "x", "defuse"]);
+  });
+
+  it("moves one card", () => {
+    expect(moveItem(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    expect(moveItem(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
+  });
+});
+
+describe("gestures", () => {
+  const hand = cards("cat-taco", "cat-taco", "skip", "attack");
+
+  it("adds the card to the picked ones only when they make a play", () => {
+    expect(playSet(hand, ["c0"], "c1")).toEqual(["c0", "c1"]);
+    expect(playSet(hand, ["c0", "c1"], "c1")).toEqual(["c0", "c1"]);
+    expect(playSet(hand, ["c2"], "c3")).toEqual(["c3"]);
+    expect(playSet(hand, [], "c2")).toEqual(["c2"]);
+    expect(playSet(hand, ["gone"], "c2")).toEqual(["c2"]);
+  });
+
+  it("counts a quick second tap on the same card or spot", () => {
+    const moment = "turn:a::";
+    const last = { id: "a", at: 1000, x: 50, y: 50, moment, before: [] };
+    expect(isDoubleTap(last, { id: "a", at: 1300, x: 60, y: 50, moment })).toBe(true);
+    // Far along the same popped card is another pick, not a double tap.
+    expect(isDoubleTap(last, { id: "a", at: 1300, x: 90, y: 50, moment })).toBe(false);
+    expect(isDoubleTap(last, { id: "a", at: 1300, x: 0, y: 0, moment })).toBe(true);
+    expect(isDoubleTap(last, { id: "b", at: 1300, x: 60, y: 50, moment })).toBe(true);
+    expect(isDoubleTap(last, { id: "b", at: 1300, x: 90, y: 50, moment })).toBe(false);
+    expect(isDoubleTap(last, { id: "a", at: 1500, x: 50, y: 50, moment })).toBe(false);
+    expect(isDoubleTap(null, { id: "a", at: 1, x: 0, y: 0, moment })).toBe(false);
+    expect(isDoubleTap(last, { id: "a", at: 1100, x: 50, y: 50, moment: "favor:b:1:0" })).toBe(false);
+  });
+
+  it("splits sideways reorder from upward play", () => {
+    expect(dragMode(3, -3)).toBe("tap");
+    expect(dragMode(60, -30)).toBe("reorder");
+    expect(dragMode(0, -48)).toBe("play");
+    expect(dragMode(80, -60)).toBe("play");
+  });
+});
+
+describe("fanLayout", () => {
+  it("fits 320px with 20 cards, focused or not, and clears the focused card", () => {
+    const width = 296;
+    for (let count = 1; count <= 24; count += 1) {
+      const card = fanCardWidth(count);
+      for (let focus = -1; focus < count; focus += 1) {
+        const lefts = fanLayout(count, width, card, focus < 0 ? null : focus);
+        expect(lefts).toHaveLength(count);
+        lefts.forEach((left, index) => {
+          expect(left).toBeGreaterThanOrEqual(-1e-6);
+          expect(left + card).toBeLessThanOrEqual(width + 1e-6);
+          if (index) expect(left).toBeGreaterThan(lefts[index - 1]!);
+        });
+        if (focus >= 0 && focus < count - 1 && count > 4) expect(lefts[focus + 1]! - lefts[focus]!).toBeCloseTo(card);
+      }
+    }
+  });
+});
+
+describe("gestureKey", () => {
+  const at = (phase: "turn" | "pending" | "favor", waitingOnId: string, pending: { id: number; nopes: number } | null) =>
+    gestureKey({ waitingOnId, public: { phase, pending } } as Parameters<typeof gestureKey>[0]);
+
+  it("changes between two turns owed by the same player", () => {
+    const owed = (turnsOwed: number) => gestureKey({ waitingOnId: "me", public: { phase: "turn", turnsOwed, pending: null } } as Parameters<typeof gestureKey>[0]);
+    expect(owed(1)).not.toBe(owed(2));
+  });
+
+  it("changes when a Favor comes due under a Nope drag, so the card is not given away", () => {
+    expect(at("favor", "me", { id: 1, nopes: 0 })).not.toBe(at("pending", "me", { id: 1, nopes: 0 }));
+  });
+
+  it("changes when someone else Nopes first, or another play starts", () => {
+    const began = at("pending", "a", { id: 1, nopes: 0 });
+    expect(at("pending", "a", { id: 1, nopes: 1 })).not.toBe(began);
+    expect(at("pending", "a", { id: 2, nopes: 0 })).not.toBe(began);
+    expect(at("pending", "a", { id: 1, nopes: 0 })).toBe(began);
+  });
+});
+
+describe("handLayout", () => {
+  it("splits more than 11 cards into two rows with strips wide enough to tap at 320px", () => {
+    expect(handLayout(11, 280).rows).toBe(1);
+    for (let count = 12; count <= 22; count += 1) {
+      const { rows, slots, card } = handLayout(count, 280);
+      expect(rows).toBe(2);
+      expect(slots).toHaveLength(count);
+      expect(slots.filter((slot) => slot.row === 0)).toHaveLength(Math.ceil(count / 2));
+      expect(slots[1]!.left - slots[0]!.left).toBeGreaterThanOrEqual(20);
+      for (const slot of slots) expect(slot.left + card).toBeLessThanOrEqual(280 + 1e-6);
+    }
+  });
+
+  it("shows a name only on an uncovered card of the front row", () => {
+    const few = handLayout(2, 280);
+    expect([0, 1].map((index) => nameFits(few.slots, index, few.card))).toEqual([true, true]);
+    const many = handLayout(14, 280);
+    expect(many.slots.map((_, index) => nameFits(many.slots, index, many.card))).toEqual(many.slots.map((_, index) => index === 13));
+  });
+
+  it("moves a dragged card within its row or to the other one", () => {
+    const { slots } = handLayout(12, 280);
+    const step = slots[1]!.left - slots[0]!.left;
+    expect(dropIndex(slots, 0, step * 2, 0)).toBe(2);
+    expect(dropIndex(slots, 7, 0, -62)).toBe(1);
+    expect(dropIndex(slots, 1, 0, 62)).toBe(7);
+    expect(dropIndex(slots, 5, 999, -999)).toBe(5);
+    expect(dragMode(0, -62, 62)).toBe("reorder");
+    expect(dragMode(0, -110, 62)).toBe("play");
   });
 });

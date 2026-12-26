@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { CARDS, type CardType } from "../cards";
 
 const CAT_HEAD = <path d="M5 11V4l4.500 3h5L19 4v7c1 5-2.500 8-7 8s-8-3-7-8zM9 12h.01M15 12h.01M11 15l1 1 1-1" />;
@@ -16,6 +16,9 @@ const ICONS: Record<CardType, ReactNode> = {
   "see-3": <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
   "alter-3": <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />,
   "draw-bottom": <path d="M5 3h14v7H5zM12 12v8M8 16l4 4 4-4" />,
+  reverse: <path d="M17 3l4 4-4 4M21 7H8a5 5 0 00-5 5M7 21l-4-4 4-4M3 17h13a5 5 0 005-5" />,
+  // Own drawing: a small cat head with everything falling in on it.
+  imploding: <><g transform="translate(6.5 6.5) scale(.46)" strokeWidth="3">{CAT_HEAD}</g><path d="M2 2l4 4M6 2.500V6H2.500M22 2l-4 4M18 2.500V6h3.500M2 22l4-4M2.500 18H6v3.500M22 22l-4-4M21.500 18H18v3.500" /></>,
   // Own drawings: the same cat head, with one mark that tells the kinds apart.
   "cat-taco": <>{CAT_HEAD}<path d="M3 17c2 7 16 7 18 0" /></>,
   "cat-melon": <>{CAT_HEAD}<path d="M12 7v3M8.500 8l1 2.500M15.500 8l-1 2.500" /></>,
@@ -40,19 +43,27 @@ export const CARD_ACCENTS: Record<CardType, string> = {
   attack: "#f28c28", "targeted-attack": "#f28c28", skip: "#1f5fbf", shuffle: "#7a4a24",
   "see-3": "#ec6f9e", "reveal-3": "#ec6f9e", "alter-3": "#6b3fa0", "draw-bottom": "#12645f",
   "cat-taco": "#8d8580", "cat-melon": "#8d8580", "cat-potato": "#8d8580", "cat-beard": "#8d8580", "cat-rainbow": "#8d8580", "cat-feral": "#8d8580",
+  reverse: "#0f7c8c", imploding: "#3d1d63",
   armageddon: "#7b1f3a", "raising-heck": "#43306e", "gold-charm": "#e0a82e", "burnt-charm": "#4a2c2a",
 };
 
-export function CardFace({ type, selected, hint, onClick, small, order, style }: { type: CardType; selected?: boolean; hint?: boolean; onClick?: () => void; small?: boolean; order?: number; style?: CSSProperties }) {
-  const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}`;
-  const colored = { "--ec-tone": CARD_ACCENTS[type], ...(type === "bomb" && { background: "#ffd9d2" }), ...style } as CSSProperties;
+/** With `button` it is a pressable card carrying those attributes; without, a picture. */
+export function CardFace({ type, selected, hint, small, button }: { type: CardType; selected?: boolean; hint?: boolean; small?: boolean; button?: ButtonHTMLAttributes<HTMLButtonElement> }) {
+  const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}${type === "bomb" || type === "imploding" ? " is-bomb" : ""}`;
+  const colored = { "--ec-tone": CARD_ACCENTS[type], ...button?.style } as CSSProperties;
   const body = <>
+    {/* Cards in the hand overlap: the corner icon stays visible when the rest is covered. */}
+    {button && <span className="ec-card-corner"><CardIcon type={type} size={16} /></span>}
     <CardIcon type={type} size={small ? 20 : 28} />
     <span className="ec-card-name">{CARDS[type].name}</span>
     {hint && <span className="ec-card-hint">Cocok</span>}
-    {order !== undefined && <span className="ec-card-order">{order}</span>}
   </>;
-  return onClick
-    ? <button type="button" className={className} style={colored} aria-pressed={selected} onClick={onClick}>{body}</button>
+  return button
+    ? <button type="button" {...button} className={button.className ? `${className} ${button.className}` : className} style={colored} aria-pressed={selected}>{body}</button>
     : <span className={className} style={colored}>{body}</span>;
+}
+
+/** A face-down card. `charm` is the gold charm's own back, shown only where the view says it lies. */
+export function CardBack({ charm }: { charm?: boolean }) {
+  return <span className={charm ? "ec-back is-charm" : "ec-back"} aria-hidden="true">{charm && <CardIcon type="gold-charm" size={24} />}</span>;
 }

@@ -4,7 +4,7 @@
  */
 
 import type { Card, CardType, ProfileId } from "./cards";
-import type { Charm, PublicState } from "./engine/engine";
+import type { Charm, Loss, PublicState, Receipt } from "./engine/engine";
 import type { Combo } from "./rules";
 
 export interface ExplodingCatSettings {
@@ -13,9 +13,11 @@ export interface ExplodingCatSettings {
   nopeSeconds: number;
   /** 10-120. */
   turnSeconds: number;
+  /** The Imploding pack; settings stored before it existed lack it, which means off. */
+  imploding?: boolean;
 }
 
-export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30 };
+export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false };
 
 interface PlayChoice {
   targetId?: string;
@@ -37,6 +39,8 @@ export type ExplodingCatMove =
   | ({ type: "choose-target" } & PlayChoice)
   /** pending: `playId` is `public.pending.id` and `nopes` is `public.pending.nopes`, as seen by the player. */
   | { type: "nope"; cardId: string; playId: number; nopes: number }
+  /** pick: position in the target's shuffled hand, 0 to `view.pick.count - 1`. */
+  | { type: "pick-card"; index: number }
   /** favor */
   | { type: "give"; cardId: string }
   /** alter: the peeked card ids in their new order, top first. */
@@ -73,8 +77,17 @@ export interface ExplodingCatView extends Record<string, unknown> {
   peek: Card[] | null;
   /** This player's play that still needs a target (phase "target"). */
   staged: { cardIds: string[]; type: CardType | null; combo: Combo | null } | null;
+  /**
+   * The thief only, phase "pick": the face-down cards to choose from. `charmAt` is where the gold charm lies (its
+   * back differs), or null; nothing else about the cards is known.
+   */
+  pick: { targetId: string; count: number; charmAt: number | null } | null;
   /** The card this player took with "Raising Heck" (phase "heck"). */
   held: Card | null;
   /** Actor only, phase "duel-swap": the charm they put in front of themselves. */
   duelKeep: Charm | null;
+  /** The latest card this player drew, was given, stole, or took from the discard pile. */
+  received: Receipt | null;
+  /** The latest card another player took from this one (Favor or a steal). */
+  lost: Loss | null;
 }

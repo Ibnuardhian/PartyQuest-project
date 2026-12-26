@@ -77,8 +77,12 @@ export default function ExplodingCatSetup() {
   </LandingPage>;
 }
 
-/** The lockup for light grounds (path-only SVG, so it needs no font). */
+/** Both lockups (path-only SVG, so they need no font); landing.css shows the one that fits the theme. */
 function Logo() {
-  // eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here
-  return <img className="lp-logo" src="/icons/exploding-cat/logo.svg" width={516} height={239} alt="Exploding Cat" />;
+  /* eslint-disable @next/next/no-img-element -- static SVGs; next/image adds nothing here */
+  return <>
+    <img className="lp-logo ec-logo-light" src="/icons/exploding-cat/logo.svg" width={516} height={239} alt="Exploding Cat" />
+    <img className="lp-logo ec-logo-dark" src="/icons/exploding-cat/logo-dark.svg" width={516} height={239} alt="Exploding Cat" />
+  </>;
+  /* eslint-enable @next/next/no-img-element */
 }

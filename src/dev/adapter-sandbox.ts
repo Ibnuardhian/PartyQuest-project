@@ -43,7 +43,7 @@ export function createAdapterSandbox(game: OnlineGameServer, playerCount: number
   }
 }
 
-export const isDevError = (value: AdapterSandbox | DevError): value is DevError => "code" in value;
+export const isDevError = (value: object): value is DevError => "code" in value;
 
 const nowOf = (sandbox: AdapterSandbox) => Date.now() + sandbox.clockOffset;
 const stored = (sandbox: AdapterSandbox): StoredSession => ({ publicState: sandbox.publicState, secretState: sandbox.secretState, settings: sandbox.settings });
@@ -101,6 +101,34 @@ export function tvPayload(sandbox: AdapterSandbox) {
     session: publicView ? { sessionId: "dev", stateVersion: sandbox.version, status, view: publicView(stored(sandbox)) } : null,
     serverNow: nowOf(sandbox),
   };
+}
+
+// ---------- scenarios ----------
+
+/** A game's ready-made situation for testers: it starts from a fresh round and returns it rigged. */
+export interface DevScenario {
+  name: string;
+  /** Player count and settings (merged over the bench's) the situation needs; otherwise the bench's own are used. */
+  players?: number;
+  settings?: Record<string, unknown>;
+  build: (fresh: AdapterSandbox) => { sandbox: AdapterSandbox; viewerId: string };
+}
+
+export function playScenario(game: OnlineGameServer, playerCount: number, settings: unknown, scenario: DevScenario): { sandbox: AdapterSandbox; viewerId: string } | DevError {
+  const fresh = createAdapterSandbox(game, scenario.players ?? playerCount, { ...(settings as object), ...scenario.settings });
+  if (isDevError(fresh)) return fresh;
+  try {
+    return scenario.build(fresh);
+  } catch (cause) {
+    return asError(cause);
+  }
+}
+
+/** `act` for scenario steps: a refused move means the scenario is wrong, so it throws. */
+export function mustAct(sandbox: AdapterSandbox, viewerId: string, intent: Record<string, unknown>): AdapterSandbox {
+  const result = act(sandbox, viewerId, intent);
+  if (result.error) throw new OnlineGameError(result.error.status, result.error.code, result.error.message);
+  return result.sandbox;
 }
 
 // ---------- bots ----------

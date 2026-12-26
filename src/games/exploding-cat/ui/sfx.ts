@@ -1,4 +1,4 @@
-/** Own sounds, synthesized with Web Audio: no files, and silent where the browser has no audio. */
+/** Own sounds, synthesized with Web Audio; drawing plays Flip 7's recorded draw. Silent where the browser has no audio. */
 
 export type Sound = "tap" | "play" | "draw" | "nope" | "bomb" | "safe" | "turn" | "win";
 
@@ -18,6 +18,9 @@ const SOUNDS: Record<Sound, Note[]> = {
 
 const MUTE_KEY = "pq-ec-muted";
 let context: AudioContext | null = null;
+/** The recorded draw; the synthesized one stands in until it has loaded, or if it cannot. */
+let drawFile: AudioBuffer | null = null;
+let drawRequested = false;
 
 export const isMuted = () => typeof window !== "undefined" && window.localStorage.getItem(MUTE_KEY) === "1";
 export const setMuted = (muted: boolean) => window.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
@@ -27,10 +30,25 @@ export function unlockAudio() {
   if (typeof window === "undefined" || !window.AudioContext) return;
   context ??= new window.AudioContext();
   if (context.state === "suspended") void context.resume();
+  if (drawRequested) return;
+  drawRequested = true;
+  const audio = context;
+  void fetch("/audio/exploding-cat/sfx/draw.mp3")
+    .then((response) => (response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status)))))
+    .then((bytes) => audio.decodeAudioData(bytes))
+    .then((buffer) => { drawFile = buffer; })
+    .catch(() => undefined);
 }
 
 export function playSound(sound: Sound) {
   if (!context || context.state !== "running" || isMuted()) return;
+  if (sound === "draw" && drawFile) {
+    const source = context.createBufferSource();
+    source.buffer = drawFile;
+    source.connect(context.destination);
+    source.start();
+    return;
+  }
   for (const [start, length, from, to, wave] of SOUNDS[sound]) {
     const at = context.currentTime + start;
     const oscillator = context.createOscillator();
