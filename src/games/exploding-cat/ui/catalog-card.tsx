@@ -18,8 +18,8 @@ export function ExplodingCatCatalogCard() {
     accentInk="#ffffff"
     bannerClassName="ec-catalog-banner"
     artwork={<>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
-      <img className="ec-catalog-logo" src="/icons/exploding-cat/logo-dark.svg" width={516} height={239} alt="" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static PNG; next/image adds nothing here */}
+      <img className="gcc-art-icon" src="/icons/exploding-cat/icon-192.png" width={192} height={192} alt="" />
     </>}
     action={{ label: "Pilih game", href: EXPLODING_CAT_SETUP_PATH }}
   />;

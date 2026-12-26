@@ -44,7 +44,7 @@ Served files in `public/icons/<game>/`: `icon.svg` (the compact cut), `favicon.i
 - Below 48 px use the compact cut. It drops the mask (Undercover), and the card, ruff and fang (Werewolf).
 - Keep clear space of one fold (the flap's side) around a mark or lockup.
 - Smallest lockup height: 40 px. Below that use the icon.
-- Do not recolour parts, add effects, rotate the mark, or set the names in a font next to it.
+- Do not recolour parts, add effects, rotate the mark, or set the names in a font next to it. The one exception is the catalog banner, where the icon is tilted as art beside the typed game title.
 - The Werewolf white version has no card, so the moon stays light.
 
 ## Build

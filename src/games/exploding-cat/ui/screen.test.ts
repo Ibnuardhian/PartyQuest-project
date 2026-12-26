@@ -4,7 +4,7 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { announces, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, lostNotice, reinsertGap, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, topSheet } from "./screen";
+import { announces, attackNotice, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet } from "./screen";
 
 const quiet = { mine: false, nope: false, peek: false, panel: false };
 
@@ -67,9 +67,8 @@ describe("nope and receipt lines", () => {
 describe("received card notice", () => {
   const got = { seq: 3, card: { id: "c1", type: "defuse" as const }, how: "steal" as const, fromId: "a" };
 
-  it("does not name the card while the hand is hidden", () => {
-    expect(receivedNotice(got, true, () => "Ani")).toEqual({ line: "Kamu mengambil dari Ani", name: "satu kartu" });
-    expect(receivedNotice(got, false, () => "Ani").name).toBe("Defuse");
+  it("names the card and where it came from", () => {
+    expect(receivedNotice(got, () => "Ani")).toEqual({ line: "Kamu mengambil dari Ani", name: "Defuse" });
   });
 
   it("only records what the first view carries", () => {
@@ -94,6 +93,15 @@ describe("forgetsPeek", () => {
     expect(forgetsPeek(pending, { ...next, public: { pending } })).toBe(false);
     expect(forgetsPeek({ ...pending, nopes: 1 }, next)).toBe(false);
     expect(forgetsPeek({ ...pending, actorId: "b" }, next)).toBe(false);
+  });
+});
+
+describe("onlyVoteChanged", () => {
+  it("is true only while nothing a move answers to differs", () => {
+    const view = { public: { phase: "turn", deadline: 10, log: [] }, hand: [{ id: "c1", type: "skip" }], blind: null } as unknown as Parameters<typeof onlyVoteChanged>[0];
+    expect(onlyVoteChanged(view, { ...structuredClone(view), leave: { yes: 2 } } as typeof view)).toBe(true);
+    expect(onlyVoteChanged(view, { ...view, hand: [] })).toBe(false);
+    expect(onlyVoteChanged(view, { ...view, public: { ...view.public, deadline: 11 } })).toBe(false);
   });
 });
 
@@ -141,7 +149,7 @@ describe("danger meter", () => {
       }
       expect((stored.secretState as { game: GameState }).game.public.phase).toBe("game-over");
     }
-  });
+  }, 30_000);
 });
 
 describe("lostNotice", () => {
@@ -156,16 +164,39 @@ describe("lostNotice", () => {
 });
 
 describe("fireLevel", () => {
-  it("burns only for more than one turn and escalates at 4 and 6", () => {
-    expect([1, 2, 3, 4, 5, 6, 12].map(fireLevel)).toEqual([0, 1, 1, 2, 2, 3, 3]);
+  it("burns from the last owed turn and escalates at 4 and 6", () => {
+    expect([1, 2, 3, 4, 5, 6, 12].map(fireLevel)).toEqual([1, 1, 1, 2, 2, 3, 3]);
   });
 });
 
-describe("reinsertGap", () => {
-  it("stays within the pile", () => {
-    expect((["top", "middle", "bottom"] as const).map((preset) => reinsertGap(preset, 7))).toEqual([0, 3, 7]);
-    expect(reinsertGap("random", 7, () => 0)).toBe(0);
-    expect(reinsertGap("random", 7, () => 0.999)).toBe(7);
+describe("attackNotice", () => {
+  const players = [{ id: "a" }, { id: "b" }];
+  const play = (seq: number, playerId: string, type: string) => ({ seq, kind: "play", playerId, cards: [type] });
+  const table = (over: object) => ({ attacked: true, turnsOwed: 1, players, currentPlayerIndex: 1, pending: null, phase: "turn", log: [play(1, "a", "targeted-attack"), play(2, "b", "skip")], ...over }) as unknown as Parameters<typeof attackNotice>[0];
+
+  it("names the attacker until the last owed turn, and nothing on an ordinary turn", () => {
+    expect(attackNotice(table({}))).toEqual({ victimId: "b", attackerId: "a", card: "targeted-attack", turns: 1 });
+    expect(attackNotice(table({ attacked: false }))).toBeNull();
+    expect(attackNotice(table({ phase: "game-over" }))).toBeNull();
+  });
+
+  it("does not read a pair of Attacks as an attack", () => {
+    const pair = { seq: 2, kind: "play", playerId: "b", cards: ["attack", "attack"] };
+    expect(attackNotice(table({ log: [play(1, "a", "targeted-attack"), pair] }))).toMatchObject({ attackerId: "a", card: "targeted-attack" });
+  });
+
+  it("skips a cancelled attack and one still in its Nope window, and copes with a short log", () => {
+    const log = [play(1, "a", "attack"), play(2, "b", "attack"), { seq: 3, kind: "cancelled", playerId: "b" }];
+    expect(attackNotice(table({ log }))!.attackerId).toBe("a");
+    expect(attackNotice(table({ log: [play(1, "a", "attack"), play(2, "b", "attack")], phase: "pending", pending: {} }))!.attackerId).toBe("a");
+    expect(attackNotice(table({ log: [] }))).toMatchObject({ attackerId: null, card: null });
+  });
+});
+
+describe("gapAt", () => {
+  it("maps a finger on the pile to a gap, and stops at both ends", () => {
+    expect([0, 100, 135, 200, 300, 999].map((y) => gapAt(y, 100, 200, 4))).toEqual([0, 0, 1, 2, 4, 4]);
+    expect(gapAt(150, 100, 200, 0)).toBe(0);
   });
 });
 

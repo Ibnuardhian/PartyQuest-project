@@ -31,11 +31,12 @@ describe("Nope window", () => {
     return playCard(state, "p1", cardId(state, "p1", "skip"), {}, 100);
   };
 
-  it("lasts 5 s by default, or the host's 3 or 7", () => {
+  it("lasts 5 s by default, or the host's 2 or 3, and reads a stored 7 as 5", () => {
     const make = (settings: object) => createGame("original", ["a", "b"], seeded(), 0, settings).public.settings;
     expect(make({})).toEqual({ nopeMs: 5000, turnMs: 30000 });
     expect(make({ nopeSeconds: 3, turnSeconds: 60 })).toEqual({ nopeMs: 3000, turnMs: 60000 });
-    expect(make({ nopeSeconds: 7 }).nopeMs).toBe(7000);
+    expect(make({ nopeSeconds: 2 }).nopeMs).toBe(2000);
+    expect(make({ nopeSeconds: 7 }).nopeMs).toBe(5000);
     for (const settings of [{ nopeSeconds: 4 }, { turnSeconds: 9 }, { turnSeconds: 121 }, { turnSeconds: 30.5 }]) expect(() => make(settings)).toThrow(RuleError);
     expect(table().public.deadline).toBe(5100);
     expect(table(7).public.deadline).toBe(7100);
@@ -98,7 +99,7 @@ describe("Nope window", () => {
     for (const [profile, cards, choice] of [
       ["original", ["favor"], {}],
       ["original", ["skip", "skip"], {}],
-      ["original", ["skip", "skip", "skip"], { named: "nope" }],
+      ["original", ["cat-taco", "cat-taco", "cat-taco"], { named: "nope" }],
     ] as const) {
       const state = rig(profile, [[...cards, "nope"], ["nope"]], ["shuffle"]);
       const options = { targetId: "p2", ...choice };
@@ -114,7 +115,10 @@ describe("Nope window", () => {
 describe("combo titles", () => {
   it.each([
     [["skip", "skip"], "pair"],
-    [["defuse", "defuse", "defuse"], "triple"],
+    [["defuse", "defuse", "defuse"], null],
+    [["skip", "skip", "gold-charm"], null],
+    [["cat-taco", "cat-taco", "cat-taco"], "triple"],
+    [["cat-feral", "cat-feral", "gold-charm"], "triple"],
     [["nope", "nope"], "pair"],
     [["cat-taco", "cat-feral"], "pair"],
     [["cat-feral", "cat-feral"], "pair"],
@@ -124,9 +128,12 @@ describe("combo titles", () => {
     [["skip", "gold-charm"], "pair"],
     [["cat-taco", "cat-feral", "gold-charm"], "triple"],
     [["nope", "gold-charm"], null],
-    [["skip", "nope", "favor", "defuse", "attack"], "five"],
-    [["skip", "nope", "favor", "cat-feral", "gold-charm"], "five"],
-    [["cat-taco", "cat-melon", "cat-feral", "cat-feral", "nope"], "five"],
+    [["skip", "nope", "favor", "defuse", "attack"], null],
+    [["skip", "nope", "favor", "cat-feral", "gold-charm"], null],
+    [["cat-taco", "cat-melon", "cat-feral", "cat-feral", "nope"], null],
+    [["cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow"], "five"],
+    [["cat-taco", "cat-melon", "cat-feral", "cat-feral", "gold-charm"], "five"],
+    [["cat-taco", "cat-taco", "cat-melon", "cat-beard", "cat-feral"], null],
     [["skip", "skip", "favor", "defuse", "attack"], null],
     [["skip"], null],
     [["skip", "skip", "skip", "skip"], null],
@@ -151,7 +158,7 @@ describe("combos", () => {
       expect(hand(triple("nope"), "p1")).toEqual([]);
       expect(kinds(triple("nope")).at(-1)).toBe("no-card");
 
-      const five: CardType[] = ["favor", "nope", "defuse", "attack", "shuffle"];
+      const five: CardType[] = ["cat-taco", "cat-melon", "cat-potato", "cat-beard", profile === "good-vs-evil" ? "cat-feral" : "cat-rainbow"];
       const state = rig(profile, [five, []], ["shuffle"]);
       state.public.discardPile = state.secret.removed.splice(state.secret.removed.findIndex((card) => card.type === "defuse"), 1);
       const taken = expire(combo(state, five, { discardId: state.public.discardPile[0]!.id }));
@@ -175,8 +182,8 @@ describe("combos", () => {
   });
 
   it("rejects bad combos and choices", () => {
-    const state = rig("original", [["skip", "skip", "skip", "favor"], ["nope"], []], ["shuffle"]);
-    const [a, b, c, d] = ids(state, "p1", ["skip", "skip", "skip", "favor"]) as [string, string, string, string];
+    const state = rig("original", [["cat-taco", "cat-taco", "cat-taco", "favor"], ["nope"], []], ["shuffle"]);
+    const [a, b, c, d] = ids(state, "p1", ["cat-taco", "cat-taco", "cat-taco", "favor"]) as [string, string, string, string];
     for (const cards of [[a], [a, a], [a, d], [a, "x"]]) rejects(state, () => playCombo(state, "p1", cards, { targetId: "p2" }, 0));
     rejects(state, () => playCombo(state, "p2", [a, b], { targetId: "p1" }, 0));
     for (const choice of [{ targetId: "p1" }, { targetId: "p3" }, { targetId: "p2", named: "nope" as const }, { discardId: a }]) {
@@ -185,11 +192,11 @@ describe("combos", () => {
     for (const choice of [{ targetId: "p2" }, { named: "nope" as const }, { targetId: "p2", named: "bomb" as const }, { targetId: "p2", named: "armageddon" as const }]) {
       rejects(state, () => playCombo(state, "p1", [a, b, c], choice, 0));
     }
-    const gve = rig("good-vs-evil", [["reveal-3", "reveal-3", "reveal-3"], ["favor"]], ["shuffle"]);
+    const gve = rig("good-vs-evil", [["cat-taco", "cat-taco", "cat-taco"], ["favor"]], ["shuffle"]);
     const triple = gve.secret.hands.p1!.map((card) => card.id);
     rejects(gve, () => playCombo(gve, "p1", triple, { targetId: "p2", named: "burnt-charm" }, 0));
     expect(playCombo(gve, "p1", triple, { targetId: "p2", named: "gold-charm" }, 0).public.phase).toBe("pending");
-    const five = rig("original", [["favor", "nope", "defuse", "attack", "shuffle"], []], ["skip"]);
+    const five = rig("original", [["cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow"], []], ["skip"]);
     const cards = five.secret.hands.p1!.map((card) => card.id);
     rejects(five, () => playCombo(five, "p1", cards, {}, 0));
     rejects(five, () => playCombo(five, "p1", cards, { discardId: cards[0]! }, 0));
@@ -292,7 +299,7 @@ describe("timeouts", () => {
 
   it.each([
     ["original", "skip", "pair"],
-    ["original", "skip", "triple"],
+    ["original", "cat-taco", "triple"],
     ["original", "favor", "single"],
     ["party-pack", "targeted-attack", "single"],
     ["good-vs-evil", "armageddon", "single"],
@@ -337,7 +344,7 @@ describe("deadlines", () => {
     ["playCombo", () => rig("original", [["skip", "skip"], ["favor"]], ["shuffle"]), (s, now) => playCombo(s, "p1", ids(s, "p1", ["skip", "skip"]), { targetId: "p2" }, now)],
     ["chooseTarget", () => start("original", "favor"), (s, now) => chooseTarget(s, "p1", { targetId: "p2" }, now)],
     ["playNope", () => start("original", "skip"), (s, now) => nope(s, "p2", now)],
-    ["giveCard", () => close(start("original", "favor", { targetId: "p2" })), (s, now) => giveCard(s, "p2", cardId(s, "p2", "defuse"), now)],
+    ["giveCard", () => close(start("original", "favor", { targetId: "p2" })), (s, now) => giveCard(s, "p2", cardId(s, "p2", "defuse"), now, seeded())],
     ["reorderTop", () => close(start("party-pack", "alter-3")), (s, now) => reorderTop(s, "p1", s.secret.peek!.cards.map((card) => card.id), now)],
     ["placeHeld", () => close(start("good-vs-evil", "raising-heck")), (s, now) => placeHeld(s, "p1", "keep", now)],
     ["placeCharms", placing, (s, now) => placeCharms(s, "p1", "gold-charm", now)],

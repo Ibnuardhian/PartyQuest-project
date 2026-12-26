@@ -14,13 +14,14 @@ function cards({ public: table, secret }: GameState) {
     ...table.discardPile,
     ...table.playmat,
     ...secret.removed,
+    ...(secret.fuse ?? []).map((item) => item.card),
     ...secret.duel,
     ...(secret.held ? [secret.held] : []),
     ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
   ];
 }
 
-const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap" };
+const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage" };
 
 describe("Exploding Cat dev scenarios", () => {
   it.each([2, 5, 10])("every scenario keeps the whole box and gives the viewer a valid view (%i players)", (players) => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, CardType } from "../cards";
-import { dragMode, draftOf, dropIndex, fanCardWidth, fanLayout, gestureKey, groupCards, handLayout, isDoubleTap, mergeHand, moveItem, moveOf, nameFits, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand } from "./draft";
+import { dragMode, draftOf, dropIndex, fanCardWidth, fanLayout, FAN_ROW, gestureKey, groupCards, handLayout, isDoubleTap, mergeHand, moveItem, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, WIDE_CARD, WIDE_HAND } from "./draft";
 
 const cards = (...types: CardType[]): Card[] => types.map((type, index) => ({ id: `c${index}`, type }));
 
@@ -15,8 +15,9 @@ describe("draftOf and moveOf", () => {
 
   it("asks a combo for its target, card name, or discarded card", () => {
     expect(draftOf(cards("cat-taco", "cat-feral"), null)).toMatchObject({ combo: "pair", needs: ["targetId"] });
-    expect(draftOf(cards("skip", "skip", "skip"), null)).toMatchObject({ combo: "triple", needs: ["targetId", "named"] });
-    const five = cards("skip", "attack", "favor", "nope", "shuffle");
+    expect(draftOf(cards("cat-taco", "cat-taco", "cat-feral"), null)).toMatchObject({ combo: "triple", needs: ["targetId", "named"] });
+    expect(draftOf(cards("skip", "skip", "skip"), null)).toBeNull();
+    const five = cards("cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow");
     expect(moveOf(draftOf(five, null)!, five, { discardId: "d", targetId: "p2" })).toEqual({ type: "combo", cardIds: ["c0", "c1", "c2", "c3", "c4"], discardId: "d" });
   });
 
@@ -179,11 +180,21 @@ describe("handLayout", () => {
     }
   });
 
-  it("shows a name only on an uncovered card of the front row", () => {
-    const few = handLayout(2, 280);
-    expect([0, 1].map((index) => nameFits(few.slots, index, few.card))).toEqual([true, true]);
-    const many = handLayout(14, 280);
-    expect(many.slots.map((_, index) => nameFits(many.slots, index, many.card))).toEqual(many.slots.map((_, index) => index === 13));
+  it("keeps every card 5:7 and the hand as tall as its cards", () => {
+    expect(handLayout(2, 280)).toMatchObject({ card: 84, height: 118 });
+    expect(handLayout(10, 280)).toMatchObject({ card: 72, height: 101 });
+    expect(handLayout(14, 280)).toMatchObject({ card: 84, height: 118 + FAN_ROW });
+  });
+
+  it("uses larger cards in one row on a wide hand, two rows only when the strips would get too thin", () => {
+    expect(handLayout(5, WIDE_HAND - 1).card).toBe(84);
+    for (const [count, width] of [[5, WIDE_HAND], [20, 968], [30, 1140]] as const) {
+      const { rows, card, height, slots } = handLayout(count, width);
+      expect({ rows, card, height }).toEqual({ rows: 1, card: WIDE_CARD, height: 168 });
+      expect(slots[1]!.left - slots[0]!.left).toBeGreaterThanOrEqual(30);
+      for (const slot of slots) expect(slot.left + card).toBeLessThanOrEqual(width + 1e-6);
+    }
+    expect(handLayout(30, WIDE_HAND).rows).toBe(2);
   });
 
   it("moves a dragged card within its row or to the other one", () => {

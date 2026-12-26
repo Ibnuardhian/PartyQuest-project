@@ -35,6 +35,25 @@ Toggle `imploding` di lobby (default mati; setelan lama tanpa kunci ini berarti 
 - Reverse: membalik `direction` dan mengakhiri satu giliran; di bawah Attack hanya satu giliran terutang yang selesai; dengan 2 pemain sama seperti Skip; di-Nope berarti arah tidak berubah.
 - Meteran: 100% bila Imploding Cat terbuka di atas; bila terbuka di bawah, Exploding Cat dibagi (kartu - 1); bila tertutup, Exploding Cat dibagi jumlah kartu.
 
+## Paket Streaking
+
+Toggle `streaking` di lobby (default mati), untuk Original dan Party Pack, boleh bersama Imploding; Good vs Evil ditolak server. Aturan: `research/expansions.md` §2 (revisi Oktober 2023).
+
+- Isi 15 kartu; "Streaking Kitten" tampil sebagai **Streaking Cat**, nama lain sesuai cetakan.
+- Setup: 1 Defuse per pemain dan 2 Defuse sisa masuk tumpukan (bila stoknya kurang, seadanya). Exploding + Imploding = jumlah pemain.
+
+Bacaan aturan yang dipilih untuk versi digital:
+
+1. Cat yang ditarik pemegang Streaking Cat disimpan otomatis (pilihan "simpan atau jinakkan" akan membocorkan rahasia). Log dan meja hanya melihat tarikan biasa.
+2. Cat yang meledak dari tangan tidak mengakhiri giliran siapa pun; giliran yang sedang berjalan berlanjut. Kalau korbannya pemain yang sedang giliran dan gugur, giliran pindah.
+3. Penerima Cat dari tangan lain selalu meledak (hanya ada satu Streaking Cat, jadi ia tidak mungkin memegangnya juga).
+4. Hanya Cat yang menggugurkan yang keluar dari permainan. Cat lain milik pemain itu dikocok kembali ke tumpukan, supaya tumpukan tidak pernah habis selagi masih ada pemain. Kombo 5 boleh mengambil Streaking Cat.
+5. Meteran dihitung sama di semua layar dari fakta publik: Cat yang disembunyikan di tangan dianggap masih di tumpukan, juga di HP pemegangnya.
+6. Catomic Bomb mengakhiri satu giliran (seperti Skip). Jumlah Cat yang dipindah diumumkan.
+7. Garbage Collection: semua memilih bersamaan dalam satu timer giliran; habis waktu atau semua yang belum memilih offline = acak.
+8. Terkutuk: hanya kartu tertutup lewat posisi acak (`x0`...), tanpa kombo. Kartu yang tidak bisa dimainkan hangus. Di jendela Nope boleh menebak (salah = hangus). Saat menarik Cat, buka satu per satu; waktu habis = sistem membuka acak sampai Defuse. Sasaran yang tidak dipilih sampai habis waktu = kartunya hangus. Selama terkutuk tidak ada notifikasi kartu yang diterima (hilangnya notifikasi akan membocorkan kartu mana yang pergi), jadi "lihat dulu sebelum dicampur" dari lembar aturan tidak dipakai; tangan benar-benar dikocok. Kartu yang diberikan atau dicuri darinya tidak diberitahukan (kecuali diminta lewat kembar 3, atau setoran Garbage).
+9. Mark hanya memilih kartu yang belum bertanda; pemilik yang terkutuk melihat posisinya saja. Tanda hilang saat kartu keluar dari tangan.
+
 ## Bot
 
 Ditambah host untuk mengisi slot atau tes sendiri. Hanya memakai informasi publik (jumlah kartu, status, riwayat, kartu terlihat); tidak membaca tangan, tumpukan, atau siapa yang memegang Defuse. PRD menyarankan level (Casual, Strategic) dengan probabilitas yang bisa diuji.
@@ -48,13 +67,22 @@ Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log pub
 - Meteran bahaya di dekat tumpukan: hanya persentase (Exploding Cat di tumpukan tarik dibagi jumlah kartu, dari informasi publik) sebagai gauge setengah lingkaran di kiri tumpukan, di atas jumlah kartu. Tumpukan tarik tidak memuat angka, jadi Imploding Cat yang terbuka di atas tampil sebagai kartu biasa.
 - Daftar pemain hanya memuat yang masih hidup, dengan panah arah giliran di kirinya; yang gugur tetap disebut di log dan layar akhir.
 - Curi (kembar 2): pencuri mengetuk satu punggung kartu; yang lain melihatnya memilih. Korban diberi tahu kartu yang diambil dan oleh siapa (nama disembunyikan bila tangan disembunyikan).
-- Utang lebih dari satu giliran tampil sebagai api dengan angka tarikan (tingkat 2-3, 4-5, 6+).
-- Selip Exploding Cat: tombol Paling atas, Tengah, Paling bawah, Acak, stepper minus/plus, lalu "Selipkan".
+- Giliran yang terutang karena serangan tampil sebagai api berangka (tingkat 1-3, 4-5, 6+).
+- Selip Exploding Cat: slider tegak dengan gambar tumpukan (seluruh gambar bisa diseret; halaman dikunci selama sheet terbuka), lalu "Selipkan".
 - Modal intip/susun juga menampilkan tangan sendiri (baca saja).
+- Suara ledakan diputar sekali di setiap HP saat seorang pemain gugur (ikut tombol bisu; tidak diulang setelah muat ulang).
+- "Kembali ke lobi" hanya untuk host, sebagai tombol ikon di navbar.
+- Selama giliran yang terutang berasal dari serangan (termasuk yang terakhir), pemberitahuan dengan api dan angka menyebut siapa diserang, kartunya, sisa giliran, dan penyerangnya. Menggantikan api kecil di sudut meja.
+- Skip atau Reverse yang masih menyisakan giliran dicatat di log (`owes`) dan baris status.
+- Modal intip/susun: kartu bernomor dalam tiga kolom (lima kartu jadi dua baris), sisa waktu di pojok kanan atas. Saat menyusun, kartu bisa diseret, dan tombol di tiap celah menukar dua kartu bersebelahan.
+- Navbar: ekspansi yang dipakai di bawah judul, dan kotak edisi di sampingnya (BASE, PARTY, atau GOD VS EVIL).
 - Armageddon dianimasikan untuk semua: pelaku mengatur dua kartu terbuka, yang lain melihat kartu tertutup berpindah, lalu tukar atau tidak dan keduanya dibuka.
-- Pemain diberi tahu kartu yang baru diterimanya (tarik, Favor, curi, ambil dari buang); hanya dia yang melihat.
+- Pemain diberi tahu kartu yang baru diterimanya (tarik, Favor, curi, ambil dari buang); hanya dia yang melihat, dan namanya disebut juga saat tangan disembunyikan.
+- "Reveal the Future" tampil sekali sebagai notifikasi bernomor (atas dulu) di semua HP, 4 detik ditambah 1 detik per kartu tambahan, bisa ditutup. Sisa kartu yang belum ditarik tetap jadi pengetahuan publik (dipakai bot).
+- Kombo 3 kembar dan 5 berbeda hanya memakai kartu kucing (Feral Cat dan Godcat sebagai pengganti); kembar 2 boleh kartu apa saja.
+- Kembali ke lobi: host mengajukan (konfirmasi dua langkah), pemain manusia menjawab (yang gugur ikut, bot tidak). Lolos bila lebih dari separuh setuju: ronde berakhir tanpa pemenang dan poin. Batal oleh 1 penolakan (sampai 4 pemain manusia) atau 2 penolakan (5 atau lebih), atau lewat 30 detik; host menunggu 20 detik. Host satu-satunya manusia: langsung berakhir setelah konfirmasi.
 - Pemilih target seperti Flip 7, bisa diganti sebelum konfirmasi.
-- Modal hanya untuk pilihan: sasaran atau kartu, selip Defuse, intip/susun (30 detik; draf tidak di-commit saat habis waktu), log permainan ringkas. Nope (3/5/7 detik) adalah satu tombol di halaman, bukan modal.
+- Modal hanya untuk pilihan: sasaran atau kartu, selip Defuse, intip/susun (30 detik; draf tidak di-commit saat habis waktu), log permainan ringkas. Nope (2/3/5 detik, bawaan 5; 7 yang tersimpan di room lama jadi 5) adalah satu tombol di halaman, bukan modal.
 - Log publik tidak memuat tangan, hasil intip privat, atau posisi kartu.
 - Lobby: posisi, urutan, lebar, alignment, dan breakpoint mengikuti lobby Nine Lives, Werewolf, dan Flip 7; hanya skin, font, border, ikon, dan micro-interaction yang berubah. Tanpa sticky footer atau tombol melayang baru.
 

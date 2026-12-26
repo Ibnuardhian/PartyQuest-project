@@ -2,11 +2,13 @@ import { z } from "zod";
 import { OnlineGameError, type ActionContext, type MemberPresence, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
 import { BOT_THINK_MS, chooseBotMove } from "@/games/exploding-cat/bot";
 import { CARD_TYPES, PROFILE_IDS, type CardType } from "@/games/exploding-cat/cards";
-import { DEFAULT_SETTINGS, type ExplodingCatIntent, type ExplodingCatMove, type ExplodingCatSettings, type ExplodingCatView } from "@/games/exploding-cat/contract";
+import { DEFAULT_SETTINGS, type ExplodingCatIntent, type ExplodingCatLeaveMove, type ExplodingCatMove, type ExplodingCatSettings, type ExplodingCatView } from "@/games/exploding-cat/contract";
 import {
   advance as expire,
   answerDuel,
+  blindId,
   chooseTarget,
+  collectGarbage,
   createGame,
   defuse,
   drawCard,
@@ -24,7 +26,7 @@ import {
   type GameState,
   type PublicState,
 } from "@/games/exploding-cat/engine/engine";
-import { implodingProblem, NOPE_SECONDS, PROFILES, RuleError, type RandomInt } from "@/games/exploding-cat/rules";
+import { currentNopeSeconds, implodingProblem, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, type RandomInt } from "@/games/exploding-cat/rules";
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
@@ -33,6 +35,10 @@ import { implodingProblem, NOPE_SECONDS, PROFILES, RuleError, type RandomInt } f
 
 /** A player is timed out early this long after their last heartbeat, on their own decision. */
 export const OFFLINE_MS = 45_000;
+
+/** How long a vote to go back to the lobby stays open, and the wait after one that failed. */
+export const LEAVE_VOTE_MS = 30_000;
+export const LEAVE_COOLDOWN_MS = 20_000;
 
 /** Scientists from A to Z; the lobby gives the next free one. */
 const BOT_NAMES = [
@@ -51,9 +57,10 @@ const cryptoRandomInt: RandomInt = (max) => {
 const settingsSchema = z
   .object({
     profile: z.enum(PROFILE_IDS),
-    nopeSeconds: z.number().refine((value) => (NOPE_SECONDS as readonly number[]).includes(value)),
+    nopeSeconds: z.number().transform(currentNopeSeconds).refine((value) => (NOPE_SECONDS as readonly number[]).includes(value)),
     turnSeconds: z.number().int().min(10).max(120),
     imploding: z.boolean().default(false),
+    streaking: z.boolean().default(false),
   })
   .strict();
 
@@ -80,6 +87,9 @@ const intentSchema = z.discriminatedUnion("type", [
   move("defuse", { cardId: id }),
   move("give-up", {}),
   move("reinsert", { position: z.number().int().nonnegative() }),
+  move("garbage", { cardId: id, playId: z.number().int() }),
+  move("leave-propose", {}),
+  move("leave-vote", { proposal: z.number().int(), agree: z.boolean() }),
 ]);
 
 interface Stored {
@@ -93,10 +103,15 @@ interface Stored {
   /** Who the game is waiting on and since when, for the offline rule. */
   actorId: string | null;
   actorSince: number;
+  /** The open vote to go back to the lobby: answers by user id. Absent in older rounds, like the two below. */
+  leave?: { id: number; deadline: number; votes: Record<string, boolean> } | null;
+  leaveSeq?: number;
+  leaveReadyAt?: number;
 }
 
 const restore = (session: StoredSession) => session.secretState as Stored;
-const actorOf = (game: GameState) => (game.public.phase === "pending" || game.public.phase === "game-over" ? null : waitingOn(game));
+/** Nobody in particular during the Nope window, "Garbage Collection" (everyone at once), and at the end. */
+const actorOf = (game: GameState) => (["pending", "garbage", "game-over"].includes(game.public.phase) ? null : waitingOn(game));
 
 /** The platform ends a session on the phase "finished"; players' `alive` keeps `room_members.is_alive` in step. */
 function toStored(state: Stored) {
@@ -112,8 +127,12 @@ function withGame(state: Stored, game: GameState, now: number): Stored {
   return { ...state, game, actorId, actorSince: actorId === state.actorId ? state.actorSince : now };
 }
 
-function perform(game: GameState, userId: string, intent: ExplodingCatMove, now: number): GameState {
+function perform(game: GameState, userId: string, intent: ExplodingCatMove, now: number, randomInt: RandomInt): GameState {
   switch (intent.type) {
+    case "garbage":
+      // For the Garbage Collection the player saw, not a later one.
+      if (game.public.pending?.id !== intent.playId) throw new RuleError("Sudah terlambat: setoran sudah selesai.");
+      return collectGarbage(game, userId, intent.cardId, randomInt, now);
     case "draw":
       return drawCard(game, userId, now);
     case "play":
@@ -131,7 +150,7 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
     case "pick-card":
       return pickCard(game, userId, intent.index, now);
     case "give":
-      return giveCard(game, userId, intent.cardId, now);
+      return giveCard(game, userId, intent.cardId, now, randomInt);
     case "reorder":
       return reorderTop(game, userId, intent.cardIds, now);
     case "place-held":
@@ -154,7 +173,44 @@ function picked({ targetId, named, discardId }: { targetId?: string; named?: Car
   return { ...(targetId && { targetId }), ...(named && { named }), ...(discardId && { discardId }) };
 }
 
-function viewOf({ game, names, bots }: Stored, viewer: Viewer): ExplodingCatView | null {
+/** Bots have no say; eliminated players still do. */
+const humansOf = ({ game, bots }: Stored) => game.public.players.map((player) => player.id).filter((userId) => !bots.includes(userId));
+
+/**
+ * Proposes or answers the vote to stop the round. More than half of the human players ends it with no winner and no
+ * points; enough refusals (`refusalsToCancel`) close it early, and the host has to wait a moment.
+ */
+function voteLeave(state: Stored, move: ExplodingCatLeaveMove, { userId, isHost, now }: ActionContext): Stored {
+  const table = state.game.public;
+  const humans = humansOf(state);
+  if (table.phase === "game-over") throw new RuleError("Permainan sudah selesai.");
+  if (!humans.includes(userId)) throw new RuleError("Kamu tidak ikut di permainan ini.");
+  const open = state.leave && now < state.leave.deadline ? state.leave : null;
+  let leave: NonNullable<Stored["leave"]>;
+  let leaveSeq = state.leaveSeq ?? 0;
+  if (move.type === "leave-propose") {
+    if (!isHost) throw new OnlineGameError(403, "host_required", "Hanya host yang dapat mengajukan kembali ke lobi.");
+    if (open) throw new RuleError("Ajakan kembali ke lobi masih berjalan.");
+    if (now < (state.leaveReadyAt ?? 0)) throw new RuleError("Tunggu sebentar sebelum mengajukan lagi.");
+    leaveSeq += 1;
+    leave = { id: leaveSeq, deadline: now + LEAVE_VOTE_MS, votes: { [userId]: true } };
+  } else {
+    if (!open || open.id !== move.proposal) throw new RuleError("Ajakan kembali ke lobi sudah ditutup.");
+    if (userId in open.votes) throw new RuleError("Kamu sudah menjawab.");
+    leave = { ...open, votes: { ...open.votes, [userId]: move.agree } };
+  }
+  const answers = humans.flatMap((human) => (human in leave.votes ? [leave.votes[human]!] : []));
+  const yes = answers.filter(Boolean).length;
+  if (yes * 2 > humans.length) {
+    const ended: PublicState = { ...table, phase: "game-over", winnerId: null, pending: null, danger: null, deadline: null };
+    return { ...state, game: { ...state.game, public: ended }, actorId: null, actorSince: now, leave: null, leaveSeq };
+  }
+  const lost = answers.length - yes >= refusalsToCancel(humans.length);
+  return { ...state, leave: lost ? null : leave, leaveSeq, ...(lost && { leaveReadyAt: now + LEAVE_COOLDOWN_MS }) };
+}
+
+function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
+  const { game, names, bots, leave, leaveReadyAt } = state;
   const { public: table, secret } = game;
   const me = viewer.userId;
   if (!table.players.some((player) => player.id === me)) return null;
@@ -162,26 +218,41 @@ function viewOf({ game, names, bots }: Stored, viewer: Viewer): ExplodingCatView
   const got = secret.received?.[me];
   const victim = table.phase === "pick" && actor ? table.pending!.targetId! : null;
   const charmAt = victim === null ? -1 : secret.hands[victim]!.findIndex((card) => card.type === "gold-charm");
+  const cursed = !!table.players.find((player) => player.id === me)!.cursed;
+  // Only while the card is still held: given away or played, it is no longer this view's to carry.
+  const received = (got && secret.hands[me]!.some((card) => card.id === got.card.id) && got) || null;
   return {
     public: table,
     players: table.players.map((player) => ({ id: player.id, name: names[player.id] ?? "Pemain", bot: bots.includes(player.id) })),
     meId: me,
     isHost: viewer.isHost,
     waitingOnId: actorOf(game),
-    hand: secret.hands[me]!,
+    // A cursed player is told how many cards they hold and which is marked, never what they are.
+    hand: cursed ? [] : secret.hands[me]!,
+    blind: cursed ? secret.hands[me]!.map((card, index) => ({ id: blindId(game, me, index), marked: !!card.marked })) : null,
+    marked: table.players.flatMap((player) => (cursed && player.id === me ? [] : secret.hands[player.id]!.filter((card) => card.marked).map((card) => ({ playerId: player.id, card })))),
     peek: secret.peek?.playerId === me ? secret.peek.cards : null,
-    staged: secret.staged?.actorId === me ? { cardIds: secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo } : null,
-    pick: victim === null ? null : { targetId: victim, count: secret.hands[victim]!.length, charmAt: charmAt < 0 ? null : charmAt },
+    staged: secret.staged?.actorId === me ? { cardIds: cursed ? [] : secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo } : null,
+    pick: victim === null ? null : {
+      targetId: victim,
+      count: secret.hands[victim]!.length,
+      charmAt: charmAt < 0 ? null : charmAt,
+      marked: secret.hands[victim]!.flatMap((card, index) => (card.marked ? [{ index, type: card.type }] : [])),
+    },
     held: table.phase === "heck" && actor ? secret.held : null,
     duelKeep: table.phase === "duel-swap" && actor ? (secret.duel[0]!.type as ExplodingCatView["duelKeep"]) : null,
-    // Only while the card is still held: given away or played, it is no longer this view's to carry.
-    received: (got && secret.hands[me]!.some((card) => card.id === got.card.id) && got) || null,
+    // Nothing about received cards while cursed: whether one is still there would tell which card left.
+    received: cursed ? null : received,
     lost: secret.lost?.[me] ?? null,
+    leave: leave && table.phase !== "game-over"
+      ? { id: leave.id, deadline: leave.deadline, yes: Object.values(leave.votes).filter(Boolean).length, total: humansOf(state).length, mine: leave.votes[me] ?? null }
+      : null,
+    leaveReadyAt: leaveReadyAt ?? null,
   };
 }
 
 /** The first bot that is due and has something to do. */
-function playBot(state: Stored, now: number): GameState | null {
+function playBot(state: Stored, now: number, randomInt: RandomInt): GameState | null {
   const table: PublicState = state.game.public;
   const thinkingSince = table.deadline! - (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
   if (now < thinkingSince + BOT_THINK_MS) return null;
@@ -190,7 +261,7 @@ function playBot(state: Stored, now: number): GameState | null {
     const intent = chooseBotMove(viewOf(state, { userId: botId, isHost: false })!, state.botSeed);
     if (!intent) continue;
     try {
-      return perform(state.game, botId, intent, now);
+      return perform(state.game, botId, intent, now, randomInt);
     } catch (cause) {
       // A refused move must not break the view route for the room; the clock takes over.
       if (!(cause instanceof RuleError)) throw cause;
@@ -211,7 +282,7 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
     parseSettings(input: unknown): ExplodingCatSettings {
       const parsed = settingsSchema.safeParse(input ?? DEFAULT_SETTINGS);
       if (!parsed.success) throw new OnlineGameError(400, "invalid_settings", "Pengaturan Exploding Cat tidak valid.");
-      const problem = parsed.data.imploding ? implodingProblem(parsed.data.profile) : null;
+      const problem = (parsed.data.imploding ? implodingProblem(parsed.data.profile) : null) ?? (parsed.data.streaking ? streakingProblem(parsed.data.profile) : null);
       if (problem) throw new OnlineGameError(400, "invalid_settings", problem);
       return parsed.data;
     },
@@ -250,8 +321,10 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       // version, so replaying one old move could keep staling everybody else's. Phones reload on this code.
       if (state.done.includes(key)) throw new OnlineGameError(409, "version_conflict", "Aksi ini sudah diterima.");
       try {
-        const game = perform(state.game, ctx.userId, intent, ctx.now);
-        return toStored({ ...withGame(state, game, ctx.now), done: [...state.done.slice(-99), key] });
+        const next = intent.type === "leave-propose" || intent.type === "leave-vote"
+          ? voteLeave(state, intent, ctx)
+          : withGame(state, perform(state.game, ctx.userId, intent, ctx.now, randomInt), ctx.now);
+        return toStored({ ...next, done: [...state.done.slice(-99), key] });
       } catch (cause) {
         if (cause instanceof RuleError) throw new OnlineGameError(409, "invalid_action", cause.message);
         throw cause;
@@ -259,23 +332,29 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
     },
 
     // Reactions race each other and the window; the intent names the play and the Nope it answers, so re-applying
-    // it on a newer state is safe. Every other move needs the version the player saw.
-    retryOnConflict: (intent) => intentSchema.safeParse(intent).data?.type === "nope",
+    // it on a newer state is safe. Garbage choices and leave votes are commutative and name what they answer. Every
+    // other move needs the version the player saw.
+    retryOnConflict: (intent) => ["nope", "garbage", "leave-propose", "leave-vote"].includes(intentSchema.safeParse(intent).data?.type ?? ""),
 
     advance(session: StoredSession, now: number, presence?: MemberPresence) {
-      const state = restore(session);
+      const stored = restore(session);
+      // An unanswered vote lapses, which counts as a failed one.
+      const lapsed = !!stored.leave && now >= stored.leave.deadline;
+      const state: Stored = lapsed ? { ...stored, leave: null, leaveReadyAt: now + LEAVE_COOLDOWN_MS } : stored;
       const table = state.game.public;
       if (table.deadline === null) return null;
       let game: GameState | null = null;
       if (now >= table.deadline) game = expire(state.game, now, randomInt);
       else {
-        game = playBot(state, now);
-        const { actorId } = state;
-        if (!game && presence && actorId && !state.bots.includes(actorId) && now - Math.max(state.actorSince, presence.lastSeenAt[actorId] ?? 0) >= OFFLINE_MS) {
-          game = expire({ ...state.game, public: { ...table, deadline: now } }, now, randomInt);
-        }
+        game = playBot(state, now, randomInt);
+        const { actorId, actorSince, bots } = state;
+        const gone = (userId: string) => !!presence && !bots.includes(userId) && now - Math.max(actorSince, presence.lastSeenAt[userId] ?? 0) >= OFFLINE_MS;
+        // "Garbage Collection" waits for several players: it is cut short only once all of them are gone.
+        const stalled = table.phase === "garbage" ? table.garbage!.waiting.every(gone) : !!actorId && gone(actorId);
+        if (!game && stalled) game = expire({ ...state.game, public: { ...table, deadline: now } }, now, randomInt);
       }
-      return game ? toStored(withGame(state, game, now)) : null;
+      if (game) return toStored(withGame(state, game, now));
+      return lapsed ? toStored(state) : null;
     },
 
     view: (session, viewer) => viewOf(restore(session), viewer),

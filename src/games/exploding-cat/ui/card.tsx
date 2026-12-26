@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { CARDS, type CardType } from "../cards";
 
 const CAT_HEAD = <path d="M5 11V4l4.500 3h5L19 4v7c1 5-2.500 8-7 8s-8-3-7-8zM9 12h.01M15 12h.01M11 15l1 1 1-1" />;
@@ -31,36 +31,42 @@ const ICONS: Record<CardType, ReactNode> = {
   "reveal-3": <path d="M3 10v4h4l8 5V5l-8 5zM19 8c2 2 2 6 0 8" />,
   "gold-charm": <><circle cx="12" cy="14" r="7" /><path d="M9 7L7 2h10l-2 5M12 11v6M9.500 14h5" /></>,
   "burnt-charm": <><circle cx="12" cy="14" r="7" /><path d="M9 7L7 2h10l-2 5M9.500 11.500l5 5M14.500 11.500l-5 5" /></>,
+  // Streaking pack, own drawings.
+  streaking: <>{CAT_HEAD}<path d="M2 3h6M2 7h3M16 21h6" /></>,
+  "super-skip": <path d="M3 5l6 7-6 7M9 5l6 7-6 7M15 5l6 7-6 7" />,
+  "see-5": <><path d="M2 10s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z" /><circle cx="12" cy="10" r="3" /><path d="M5 21h.01M8.500 21h.01M12 21h.01M15.500 21h.01M19 21h.01" /></>,
+  "alter-5": <><path d="M6 3v14M2 7l4-4 4 4M18 17V3M14 13l4 4 4-4" /><path d="M5 21h.01M8.500 21h.01M12 21h.01M15.500 21h.01M19 21h.01" /></>,
+  "swap-ends": <path d="M5 3h14M5 21h14M8 17V7M5 10l3-3 3 3M16 7v10M13 14l3 3 3-3" />,
+  garbage: <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" />,
+  catomic: <><circle cx="12" cy="12" r="2" /><ellipse cx="12" cy="12" rx="10" ry="4" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" /></>,
+  mark: <path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 7.500v4M12 14h.01" />,
+  curse: <><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z" /><path d="M4 4l16 16" /></>,
 };
 
 export function CardIcon({ type, size = 24 }: { type: CardType; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[type]}</svg>;
 }
 
-/** Accent after the original game's cards, shown as the card's top band; the name and icon carry the meaning. */
-export const CARD_ACCENTS: Record<CardType, string> = {
-  bomb: "#272126", defuse: "#2e7d32", nope: "#c1202b", favor: "#1d1a1d",
-  attack: "#f28c28", "targeted-attack": "#f28c28", skip: "#1f5fbf", shuffle: "#7a4a24",
-  "see-3": "#ec6f9e", "reveal-3": "#ec6f9e", "alter-3": "#6b3fa0", "draw-bottom": "#12645f",
-  "cat-taco": "#8d8580", "cat-melon": "#8d8580", "cat-potato": "#8d8580", "cat-beard": "#8d8580", "cat-rainbow": "#8d8580", "cat-feral": "#8d8580",
-  reverse: "#0f7c8c", imploding: "#3d1d63",
-  armageddon: "#7b1f3a", "raising-heck": "#43306e", "gold-charm": "#e0a82e", "burnt-charm": "#4a2c2a",
-};
+/** The face of each title, in `public/cards/exploding-cat/` (temporary reference art, see its README). */
+const cardArt = (type: CardType) => `/cards/exploding-cat/${type}.webp`;
 
-/** With `button` it is a pressable card carrying those attributes; without, a picture. */
-export function CardFace({ type, selected, hint, small, button }: { type: CardType; selected?: boolean; hint?: boolean; small?: boolean; button?: ButtonHTMLAttributes<HTMLButtonElement> }) {
+/** Every face at once, never by what a hand holds. */
+export function preloadCardArt() {
+  for (const type of Object.keys(CARDS) as CardType[]) new Image().src = cardArt(type);
+}
+
+/** With `button` it is a pressable card carrying those attributes; without, a picture. `quiet`: the name is written beside it. */
+export function CardFace({ type, selected, hint, marked, small, quiet, button }: { type: CardType; selected?: boolean; hint?: boolean; marked?: boolean; small?: boolean; quiet?: boolean; button?: ButtonHTMLAttributes<HTMLButtonElement> }) {
   const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}${type === "bomb" || type === "imploding" ? " is-bomb" : ""}`;
-  const colored = { "--ec-tone": CARD_ACCENTS[type], ...button?.style } as CSSProperties;
   const body = <>
-    {/* Cards in the hand overlap: the corner icon stays visible when the rest is covered. */}
-    {button && <span className="ec-card-corner"><CardIcon type={type} size={16} /></span>}
-    <CardIcon type={type} size={small ? 20 : 28} />
-    <span className="ec-card-name">{CARDS[type].name}</span>
+    {/* eslint-disable-next-line @next/next/no-img-element -- small static art, preloaded by the lobby */}
+    <img className="ec-card-art" src={cardArt(type)} alt={quiet ? "" : CARDS[type].name} width={360} height={504} draggable={false} />
     {hint && <span className="ec-card-hint">Cocok</span>}
+    {marked && <span className="ec-card-mark">Tanda</span>}
   </>;
   return button
-    ? <button type="button" {...button} className={button.className ? `${className} ${button.className}` : className} style={colored} aria-pressed={selected}>{body}</button>
-    : <span className={className} style={colored}>{body}</span>;
+    ? <button type="button" {...button} className={button.className ? `${className} ${button.className}` : className} aria-pressed={selected}>{body}</button>
+    : <span className={className}>{body}</span>;
 }
 
 /** A face-down card. `charm` is the gold charm's own back, shown only where the view says it lies. */

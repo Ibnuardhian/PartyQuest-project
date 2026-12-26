@@ -1,15 +1,16 @@
 /** Armageddon on screen. A charm shows its face only where the view (or the finished duel) names it. */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CARDS } from "../cards";
 import type { Charm, PublicState } from "../engine/engine";
 import { CardBack, CardFace } from "./card";
+import { withNames } from "./player-name";
 import { duelLine } from "./screen";
 
 export type Duel = NonNullable<PublicState["lastDuel"]>;
 
 interface Slot {
-  name: string;
+  name: ReactNode;
   /** Null lies face down. */
   face: Charm | null;
 }
@@ -19,7 +20,7 @@ export function DuelSlots({ slots, motion, flip }: { slots: [Slot, Slot]; motion
   return <div className={motion ? `ec-duel is-${motion}` : "ec-duel"}>
     {slots.map((slot, index) => <div key={index} className="ec-duel-slot">
       <span className="ec-duel-card">
-        {slot.face && <CardFace type={slot.face} small />}
+        {slot.face && <CardFace type={slot.face} small quiet />}
         {flip ? <span className="ec-back is-flipping" aria-hidden="true" /> : !slot.face && <CardBack />}
       </span>
       <b>{slot.name}</b>
@@ -29,14 +30,14 @@ export function DuelSlots({ slots, motion, flip }: { slots: [Slot, Slot]; motion
 }
 
 /** Step 1, the actor only: both charms face up; tapping either one trades their places. */
-export function DuelPlace({ target, busy, onPlace }: { target: string; busy: boolean; onPlace: (keep: Charm) => void }) {
+export function DuelPlace({ target, shown, busy, onPlace }: { target: string; shown: ReactNode; busy: boolean; onPlace: (keep: Charm) => void }) {
   const [keep, setKeep] = useState<Charm>("gold-charm");
   const other: Charm = keep === "gold-charm" ? "burnt-charm" : "gold-charm";
   return <>
     <div className="ec-duel">
-      {([["Di depanmu", keep], [`Untuk ${target}`, other]] as const).map(([label, charm], index) => <div key={index} className="ec-duel-slot">
+      {([["Di depanmu", keep, "Di depanmu"], [`Untuk ${target}`, other, <>Untuk {shown}</>]] as const).map(([label, charm, text], index) => <div key={index} className="ec-duel-slot">
         <CardFace type={charm} button={{ "aria-label": `${label}: ${CARDS[charm].name}. Ketuk untuk menukar tempat.`, onClick: () => setKeep(other) }} />
-        <b>{label}</b>
+        <b>{text}</b>
       </div>)}
     </div>
     <button type="button" className="ec-button" disabled={busy} onClick={() => onPlace(keep)}>Letakkan tertutup</button>
@@ -44,10 +45,10 @@ export function DuelPlace({ target, busy, onPlace }: { target: string; busy: boo
 }
 
 /** Everyone watches the swap (or not), then both charms turn face up. Click-through. */
-export function DuelReveal({ duel, nameOf }: { duel: Duel; nameOf: (id: string) => string }) {
-  const slot = (id: string): Slot => ({ name: nameOf(id), face: id === duel.goldHolderId ? "gold-charm" : "burnt-charm" });
+export function DuelReveal({ duel, who }: { duel: Duel; who: (id: string) => ReactNode }) {
+  const slot = (id: string): Slot => ({ name: who(id), face: id === duel.goldHolderId ? "gold-charm" : "burnt-charm" });
   return <div className="ec-reveal" role="status">
     <DuelSlots slots={[slot(duel.actorId), slot(duel.targetId)]} motion={duel.swapped ? "swap" : null} flip />
-    <p>{duelLine(duel, nameOf)}</p>
+    <p>{withNames((nameOf) => duelLine(duel, nameOf), who)}</p>
   </div>;
 }

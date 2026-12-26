@@ -80,6 +80,8 @@ export default function Flip7VengeanceSetup() {
       </section>
 
       <section className="f7l-band is-teal" id="how-to-play" aria-labelledby="f7l-how-title">
+        {/* The anchor the lobby's "Cara Main" link uses in every game. */}
+        <span id="cara-main" style={{ position: "absolute" }} />
         <h2 id="f7l-how-title">CARA MAIN</h2>
         <ol className="f7l-rules">{QUICK_RULES.map((rule) => <li key={rule}>{rule}</li>)}</ol>
         <p className="f7l-note">Ini ringkasan aturan versi online. Beberapa detailnya bisa berbeda dari buku aturan cetak.</p>

@@ -19,6 +19,7 @@ export function allCards(state: GameState): Card[] {
     ...secret.drawPile,
     ...secret.duel,
     ...secret.removed,
+    ...(secret.fuse ?? []).map((item) => item.card),
     ...(secret.held ? [secret.held] : []),
     ...table.discardPile,
     ...table.playmat,
@@ -29,9 +30,9 @@ export function allCards(state: GameState): Card[] {
 }
 
 /** A game with seats "p1".."pN" (in that order) holding exactly the given cards. */
-export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[], imploding = false): GameState {
+export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[], imploding = false, streaking = false): GameState {
   const ids = hands.map((_, index) => `p${index + 1}`);
-  const state = createGame(profile, ids, seeded(), 0, { imploding });
+  const state = createGame(profile, ids, seeded(), 0, { imploding, streaking });
   const unused = allCards(state);
   const take = (type: CardType) => {
     const index = unused.findIndex((card) => card.type === type);

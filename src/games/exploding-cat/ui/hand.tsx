@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Card } from "../cards";
 import { CardFace } from "./card";
-import { dragMode, dropIndex, FAN_ROW, handLayout, moveItem, nameFits } from "./draft";
+import { dragMode, dropIndex, FAN_ROW, handLayout, moveItem } from "./draft";
 
 interface Props {
   cards: Card[];
@@ -9,6 +9,8 @@ interface Props {
   moment: string;
   selected: readonly string[];
   partners: ReadonlySet<string>;
+  /** Cards "Mark" turned face up to the others. */
+  marked: ReadonlySet<string>;
   /** The last card tapped: it stays popped up while it is selected. */
   tappedId: string | null;
   onTap: (cardId: string, x: number, y: number) => void;
@@ -20,7 +22,7 @@ interface Props {
 interface Drag { id: string; moment: string; dx: number; dy: number; mode: "tap" | "reorder" | "play"; over: boolean }
 
 /** The hand as a fan (two when long) that always fits. Drag within it to reorder, up onto the drop zone to play. */
-export function Hand({ cards, moment, selected, partners, tappedId, onTap, onPlay, onReorder, dropHint }: Props) {
+export function Hand({ cards, moment, selected, partners, marked, tappedId, onTap, onPlay, onReorder, dropHint }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ id: string; moment: string; x: number; y: number; pointerId: number; moved: boolean } | null>(null);
@@ -59,7 +61,7 @@ export function Hand({ cards, moment, selected, partners, tappedId, onTap, onPla
     if (start.current && !cards.some((card) => card.id === start.current!.id)) start.current = null;
   }, [cards]);
 
-  const { card: cardWidth, rows, slots: resting } = handLayout(cards.length, width);
+  const { card: cardWidth, rows, height, slots: resting } = handLayout(cards.length, width);
   const from = drag ? ids.indexOf(drag.id) : -1;
   const to = drag && from >= 0 && drag.mode === "reorder" ? dropIndex(resting, from, drag.dx, drag.dy) : from;
   const focusId = drag ? null : hover ?? keyed ?? (tappedId && selected.includes(tappedId) ? tappedId : null);
@@ -118,7 +120,7 @@ export function Hand({ cards, moment, selected, partners, tappedId, onTap, onPla
 
   return <div className="ec-hand-area">
     {hint && <div ref={zoneRef} className={`ec-drop${drag!.over ? " is-over" : ""}${hint.ok ? "" : " is-no"}`} role="status">{hint.text}</div>}
-    <div ref={rowRef} className="ec-hand" style={{ height: 118 + (rows - 1) * FAN_ROW }} role="group" aria-label={`Kartumu, ${cards.length} kartu`} onPointerLeave={() => setHover(null)}>
+    <div ref={rowRef} className="ec-hand" style={{ height }} role="group" aria-label={`Kartumu, ${cards.length} kartu`} onPointerLeave={() => setHover(null)}>
       {cards.map((card, index) => {
         const dragging = drag?.id === card.id;
         const popped = focusId === card.id;
@@ -130,9 +132,8 @@ export function Hand({ cards, moment, selected, partners, tappedId, onTap, onPla
         const inRow = place - resting.findIndex((slot) => slot.row === row);
         const angle = popped || chosen || dragging ? 0 : (inRow - (size - 1) / 2) * Math.min(2, 10 / Math.max(1, size - 1));
         const slot = dragging ? resting[index]! : from >= 0 ? resting[place]! : slots[index]!;
-        const bare = !popped && !dragging && !nameFits(resting, place, cardWidth);
-        return <CardFace key={card.id} type={card.type} selected={chosen} hint={partners.has(card.id)} button={{
-          className: `${popped ? "is-popped" : ""}${dragging ? " is-dragging" : ""}${bare ? " is-bare" : ""}`,
+        return <CardFace key={card.id} type={card.type} selected={chosen} hint={partners.has(card.id)} marked={marked.has(card.id)} button={{
+          className: `${popped ? "is-popped" : ""}${dragging ? " is-dragging" : ""}`,
           style: { left: slot.left, bottom: (rows - 1 - slot.row) * FAN_ROW, width: cardWidth, zIndex: dragging || popped ? undefined : place, transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${lift}px) rotate(${angle}deg)` },
           ...handlers(card.id),
           onClick: (event) => {

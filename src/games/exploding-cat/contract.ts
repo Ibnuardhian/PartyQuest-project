@@ -9,15 +9,17 @@ import type { Combo } from "./rules";
 
 export interface ExplodingCatSettings {
   profile: ProfileId;
-  /** 3, 5, or 7. */
+  /** 2, 3, or 5. */
   nopeSeconds: number;
   /** 10-120. */
   turnSeconds: number;
   /** The Imploding pack; settings stored before it existed lack it, which means off. */
   imploding?: boolean;
+  /** The Streaking pack; absent means off. */
+  streaking?: boolean;
 }
 
-export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false };
+export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false, streaking: false };
 
 interface PlayChoice {
   targetId?: string;
@@ -55,13 +57,29 @@ export type ExplodingCatMove =
   | { type: "defuse"; cardId: string }
   | { type: "give-up" }
   /** reinsert: gap 0 is the top, `public.drawPileCount` the bottom. */
-  | { type: "reinsert"; position: number };
+  | { type: "reinsert"; position: number }
+  /** garbage: every player with cards, at once. `playId` is `public.pending.id`. */
+  | { type: "garbage"; cardId: string; playId: number };
+// A cursed player names a face-down card by its `view.blind` id wherever a move takes a `cardId`.
+
+/**
+ * The majority vote to stop a running round and go back to the lobby. Not a game move: it never touches the table
+ * unless it passes. The host proposes; `proposal` is `view.leave.id`.
+ */
+export type ExplodingCatLeaveMove = { type: "leave-propose" } | { type: "leave-vote"; proposal: number; agree: boolean };
 
 /**
  * A move plus its `actionId`: the same id from the same player is applied once, then refused as "version_conflict". The request also carries the
- * `expectedVersion` the player saw (platform rule); only `nope` is re-applied on a newer version.
+ * `expectedVersion` the player saw (platform rule); only `nope`, `garbage`, and the leave vote are re-applied on a newer
+ * version. A move refused only because a vote changed the version is sent once more by the screen (`onlyVoteChanged`).
  */
-export type ExplodingCatIntent = ExplodingCatMove & { actionId: string };
+export type ExplodingCatIntent = (ExplodingCatMove | ExplodingCatLeaveMove) & { actionId: string };
+
+/** A card "Mark" turned face up. Everyone sees it, except a cursed owner, who only sees which of theirs it is. */
+export interface MarkedCard {
+  playerId: string;
+  card: Card;
+}
 
 /** Everything one player may see. The draw pile order, other hands, and other players' peeks are never in it. */
 export interface ExplodingCatView extends Record<string, unknown> {
@@ -72,7 +90,12 @@ export interface ExplodingCatView extends Record<string, unknown> {
   isHost: boolean;
   /** Whose decision the phase waits for; null during the Nope window and at the end. */
   waitingOnId: string | null;
+  /** Empty while cursed: then only `blind` is sent. */
   hand: Card[];
+  /** Cursed only: this player's cards face down, in an order nobody can predict. */
+  blind: Array<{ id: string; marked: boolean }> | null;
+  /** Marked cards in hands (a cursed player's own are left out). */
+  marked: MarkedCard[];
   /** Top cards this player alone has looked at (also the cards to reorder in phase "alter"), top first. */
   peek: Card[] | null;
   /** This player's play that still needs a target (phase "target"). */
@@ -81,7 +104,7 @@ export interface ExplodingCatView extends Record<string, unknown> {
    * The thief only, phase "pick": the face-down cards to choose from. `charmAt` is where the gold charm lies (its
    * back differs), or null; nothing else about the cards is known.
    */
-  pick: { targetId: string; count: number; charmAt: number | null } | null;
+  pick: { targetId: string; count: number; charmAt: number | null; marked: Array<{ index: number; type: CardType }> } | null;
   /** The card this player took with "Raising Heck" (phase "heck"). */
   held: Card | null;
   /** Actor only, phase "duel-swap": the charm they put in front of themselves. */
@@ -90,4 +113,8 @@ export interface ExplodingCatView extends Record<string, unknown> {
   received: Receipt | null;
   /** The latest card another player took from this one (Favor or a steal). */
   lost: Loss | null;
+  /** The open vote to go back to the lobby; `mine` is this player's answer, `total` the human players. */
+  leave: { id: number; deadline: number; yes: number; total: number; mine: boolean | null } | null;
+  /** After a failed vote the host has to wait until this server time. */
+  leaveReadyAt: number | null;
 }

@@ -49,8 +49,8 @@ export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<
 }
 
 /** Card names a triple may ask for in this edition. */
-export function requestable(profile: ProfileId, imploding = false): CardType[] {
-  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding) > 0);
+export function requestable(profile: ProfileId, imploding = false, streaking = false): CardType[] {
+  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding, streaking) > 0);
 }
 
 /** The one open card group: the tapped one, else the first. `null` means the player closed them all. */
@@ -60,9 +60,9 @@ export function shownGroup(names: readonly string[], tapped: string | null | und
 }
 
 const CARD_GROUPS: ReadonlyArray<[string, (type: CardType) => boolean]> = [
-  ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm"],
-  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "reverse", "favor"].includes(type)],
-  ["Intip dan atur deck", (type) => ["see-3", "reveal-3", "alter-3", "shuffle", "draw-bottom"].includes(type)],
+  ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm" || type === "streaking"],
+  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "super-skip", "reverse", "favor", "mark", "curse"].includes(type)],
+  ["Intip dan atur deck", (type) => ["see-3", "see-5", "reveal-3", "alter-3", "alter-5", "shuffle", "swap-ends", "catomic", "garbage", "draw-bottom"].includes(type)],
   ["Kucing", (type) => type.startsWith("cat-")],
   ["Lainnya", () => true],
 ];
@@ -170,6 +170,10 @@ export function fanLayout(count: number, width: number, card: number, focus: num
 /** How far the front row of a two-row hand sits below the back one; what stays visible of the back row. */
 export const FAN_ROW = 62;
 const ONE_ROW_MAX = 11;
+/** From this hand width (a desktop) the cards are larger and share one row while each keeps `WIDE_STRIP` showing. */
+export const WIDE_HAND = 700;
+export const WIDE_CARD = 120;
+const WIDE_STRIP = 30;
 
 /** A card's place in the hand: row 0 is the top (back) row. */
 export interface Slot {
@@ -177,25 +181,19 @@ export interface Slot {
   left: number;
 }
 
-/** A long hand takes two overlapping fans, so each card keeps a strip wide enough to tap. */
-export function handLayout(count: number, width: number, focus: number | null = null): { card: number; rows: number; slots: Slot[] } {
-  const rows = count > ONE_ROW_MAX ? 2 : 1;
+/** A long hand takes two overlapping fans, so each card keeps a strip wide enough to tap. `height` is the whole hand's. */
+export function handLayout(count: number, width: number, focus: number | null = null): { card: number; rows: number; height: number; slots: Slot[] } {
+  const wide = width >= WIDE_HAND;
+  const rows = count > (wide ? Math.floor((width - WIDE_CARD) / WIDE_STRIP) + 1 : ONE_ROW_MAX) ? 2 : 1;
   const first = Math.ceil(count / rows);
-  const card = fanCardWidth(first);
+  const card = wide ? WIDE_CARD : fanCardWidth(first);
   const slots = [first, count - first].slice(0, rows).flatMap((size, row) => {
     const offset = row * first;
     const within = focus !== null && focus >= offset && focus < offset + size ? focus - offset : null;
     return fanLayout(size, width, card, within).map((left) => ({ row, left }));
   });
-  return { card, rows, slots };
-}
-
-/** Whether a resting card shows enough of itself for its name: nothing of the next row or card lies over it. */
-export function nameFits(slots: readonly Slot[], index: number, card: number): boolean {
-  const { row, left } = slots[index]!;
-  if (row !== slots.at(-1)!.row) return false;
-  const next = slots[index + 1];
-  return !next || next.left - left >= card - 4;
+  // Every card is 5:7, like its art.
+  return { card, rows, height: Math.ceil((card * 7) / 5) + (rows - 1) * FAN_ROW, slots };
 }
 
 /** The place a card dragged by (dx, dy) from `from` would take: the nearest one in the row it was moved to. */

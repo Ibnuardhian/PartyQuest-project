@@ -7,7 +7,8 @@ import { explodingCatBots } from "@/games/exploding-cat/dev/bots";
 import { describeStep } from "@/games/exploding-cat/dev/describe";
 import type { GameState } from "@/games/exploding-cat/engine/engine";
 import { cardId, rig } from "@/games/exploding-cat/engine/testing";
-import { explodingCatOnline as server, OFFLINE_MS } from "@/games/exploding-cat/server/online";
+import { refusalsToCancel } from "@/games/exploding-cat/rules";
+import { explodingCatOnline as server, LEAVE_COOLDOWN_MS, LEAVE_VOTE_MS, OFFLINE_MS } from "@/games/exploding-cat/server/online";
 
 /** A hand-picked table as the platform would store it; seats are "p1".."pN" and the clock starts at 0. */
 function table(hands: CardType[][], drawPile: CardType[], profile: ProfileId = "original") {
@@ -32,6 +33,8 @@ describe("settings and seats", () => {
   it("accepts the three editions and the Nope and turn lengths", () => {
     for (const profile of ["original", "party-pack", "good-vs-evil"]) expect(server.parseSettings({ profile, nopeSeconds: 3, turnSeconds: 60 })).toMatchObject({ profile });
     expect(server.parseSettings(undefined)).toEqual(DEFAULT_SETTINGS);
+    expect(server.parseSettings({ ...DEFAULT_SETTINGS, nopeSeconds: 7 })).toMatchObject({ nopeSeconds: 5 });
+    expect(server.parseSettings({ ...DEFAULT_SETTINGS, nopeSeconds: 2 })).toMatchObject({ nopeSeconds: 2 });
     for (const bad of [{ ...DEFAULT_SETTINGS, profile: "zombie" }, { ...DEFAULT_SETTINGS, nopeSeconds: 4 }, { ...DEFAULT_SETTINGS, turnSeconds: 5 }, { ...DEFAULT_SETTINGS, extra: 1 }]) refused(() => server.parseSettings(bad));
   });
 
@@ -73,6 +76,96 @@ describe("Imploding pack", () => {
   });
 });
 
+describe("Streaking views", () => {
+  const streaking = (hands: CardType[][], drawPile: CardType[]) => {
+    const game = rig("party-pack", hands, drawPile, false, true);
+    const names = { p1: "P1", p2: "P2" };
+    const session: StoredSession = { publicState: {}, secretState: { game, names, bots: [], done: [], actorId: "p1", actorSince: 0 }, settings: DEFAULT_SETTINGS };
+    return { game, session };
+  };
+
+  it("never sends a cursed player the identity of their own cards, the marked one included", () => {
+    const { game, session } = streaking([["skip", "defuse", "favor"], ["nope"]], ["shuffle", "see-3"]);
+    game.public.players[0]!.cursed = true;
+    game.secret.hands.p1![0]!.marked = true;
+    game.secret.received = {};
+    const mine = view(session, "p1")!;
+    expect(mine.hand).toEqual([]);
+    expect(mine.blind!.map((card) => card.id)).toEqual(["x0-0", "x0-1", "x0-2"]);
+    expect(mine.blind!.filter((card) => card.marked)).toHaveLength(1);
+    expect(mine.marked).toEqual([]);
+    for (const card of game.secret.hands.p1!) expect(JSON.stringify(mine)).not.toContain(`"${card.id}"`);
+    // The others see the marked card face up.
+    expect(view(session, "p2")!.marked).toEqual([{ playerId: "p1", card: game.secret.hands.p1![0] }]);
+    // An id learnt before the curse is refused; a face-down position is taken.
+    refused(() => apply(session, "p1", { type: "play", actionId: "a", cardId: game.secret.hands.p1![0]!.id }));
+    expect(gameOf(apply(session, "p1", { type: "play", actionId: "b", cardId: "x0-0" })).secret.hands.p1!.length).toBeLessThanOrEqual(3);
+  });
+
+  it("tells nobody else about a held Cat", () => {
+    const { game, session } = streaking([["streaking"], ["skip"]], ["bomb", "skip"]);
+    const after = apply(session, "p1", { type: "draw", actionId: "a" });
+    const held = gameOf(after).secret.hands.p1!.find((card) => card.type === "bomb")!;
+    expect(view(after, "p1")!.hand).toContainEqual(held);
+    expect(JSON.stringify(view(after, "p2"))).not.toContain(`"${held.id}"`);
+    expect(view(after, "p2")!.public.log.at(-1)).toMatchObject({ kind: "draw" });
+    expect(game.public.streaking).toBe(true);
+  });
+
+  it("accepts Garbage choices from the same version and refuses one for another Garbage", () => {
+    const { session } = streaking([["garbage", "skip"], ["favor", "nope"]], ["see-3", "shuffle"]);
+    let next = apply(session, "p1", { type: "play", actionId: "a", cardId: cardId(gameOf(session), "p1", "garbage") });
+    next = { ...next, ...server.advance(next, 100 + 6000)! };
+    const playId = gameOf(next).public.pending!.id;
+    expect(view(next, "p1")!.waitingOnId).toBeNull();
+    const intent = { type: "garbage", actionId: "b", cardId: cardId(gameOf(next), "p2", "favor"), playId };
+    expect(server.retryOnConflict!(intent)).toBe(true);
+    refused(() => apply(next, "p2", { ...intent, playId: playId + 1 }, 6200));
+    next = apply(next, "p2", intent, 6200);
+    expect(view(next, "p1")!.public.garbage!.waiting).toEqual(["p1"]);
+    expect(JSON.stringify(view(next, "p1"))).not.toContain(`"${intent.cardId}"`);
+  });
+
+  it("cuts Garbage short only when everyone still choosing is offline", () => {
+    const { session } = streaking([["garbage", "skip"], ["favor", "nope"]], ["see-3", "shuffle"]);
+    let next = apply(session, "p1", { type: "play", actionId: "a", cardId: cardId(gameOf(session), "p1", "garbage") });
+    // Room for the offline rule to bite before the turn clock does.
+    gameOf(next).public.settings.turnMs = 120_000;
+    next = { ...next, ...server.advance(next, 100 + 6000)! };
+    const later = 100 + 6000 + OFFLINE_MS;
+    expect(server.advance(next, later, { lastSeenAt: { p1: later, p2: 0 } })).toBeNull();
+    const done = { ...next, ...server.advance(next, later, { lastSeenAt: { p1: 0, p2: 0 } })! };
+    expect(gameOf(done).public).toMatchObject({ phase: "turn", drawPileCount: 4 });
+  });
+
+  it("cancels the vote after one refusal up to four humans, two from five", () => {
+    expect([1, 2, 3, 4, 5, 10].map(refusalsToCancel)).toEqual([1, 1, 1, 1, 2, 2]);
+    for (const [players, refusals] of [[3, 1], [4, 1], [5, 2], [7, 2]] as const) {
+      let next = table(Array.from({ length: players }, () => ["skip"] as CardType[]), ["see-3"], "party-pack").session;
+      const host = { userId: "p1", isHost: true, now: 100, onlineUserIds: [] };
+      next = { ...next, ...server.applyIntent(next, { type: "leave-propose", actionId: "a" }, host) } as StoredSession;
+      for (let no = 1; no <= refusals; no += 1) {
+        expect(view(next, "p1")!.leave).not.toBeNull();
+        next = apply(next, `p${no + 1}`, { type: "leave-vote", actionId: `n${no}`, proposal: 1, agree: false });
+      }
+      expect(view(next, "p1")).toMatchObject({ leave: null, leaveReadyAt: 100 + LEAVE_COOLDOWN_MS });
+    }
+  });
+
+  it("sends a cursed player no receipt, so a card given away is not told apart", () => {
+    const { game, session } = streaking([["skip", "favor"], ["nope"]], ["see-3", "shuffle"]);
+    game.public.players[0]!.cursed = true;
+    game.secret.received = { p1: { seq: 1, card: game.secret.hands.p1![0]!, how: "favor", fromId: "p2" } };
+    expect(view(session, "p1")!.received).toBeNull();
+  });
+
+  it("allows the pack with Original and Party Pack only", () => {
+    expect(server.parseSettings({ ...DEFAULT_SETTINGS, streaking: true })).toMatchObject({ streaking: true });
+    expect(server.parseSettings({ profile: "original", nopeSeconds: 5, turnSeconds: 30 })).toMatchObject({ streaking: false });
+    refused(() => server.parseSettings({ ...DEFAULT_SETTINGS, profile: "good-vs-evil", streaking: true }));
+  });
+});
+
 describe("view", () => {
   it("shows a player their own hand and nothing else hidden", () => {
     const { session, game } = table([["skip", "defuse"], ["nope", "attack"]], ["bomb", "shuffle", "favor", "see-3"]);
@@ -80,7 +173,7 @@ describe("view", () => {
     expect(mine.hand).toEqual(game.secret.hands.p1);
     const json = JSON.stringify(mine);
     for (const card of [...game.secret.hands.p2!, ...game.secret.drawPile, ...game.secret.removed]) expect(json).not.toContain(`"${card.id}"`);
-    expect(Object.keys(mine).sort()).toEqual(["duelKeep", "hand", "held", "isHost", "lost", "meId", "peek", "pick", "players", "public", "received", "staged", "waitingOnId"]);
+    expect(Object.keys(mine).sort()).toEqual(["blind", "duelKeep", "hand", "held", "isHost", "leave", "leaveReadyAt", "lost", "marked", "meId", "peek", "pick", "players", "public", "received", "staged", "waitingOnId"]);
     expect(view(session, "stranger")).toBeNull();
     expect(server.publicView).toBeUndefined();
   });
@@ -352,11 +445,11 @@ describe("face-down pick", () => {
   it("shows the thief a count and the gold charm's place, and nobody else anything", () => {
     const session = picking(["gold-charm", "defuse", "favor"], "good-vs-evil");
     const theirs = gameOf(session).secret.hands.p2!;
-    expect(view(session, "p1")!.pick).toEqual({ targetId: "p2", count: 3, charmAt: theirs.findIndex((card) => card.type === "gold-charm") });
+    expect(view(session, "p1")!.pick).toEqual({ targetId: "p2", count: 3, charmAt: theirs.findIndex((card) => card.type === "gold-charm"), marked: [] });
     expect(view(session, "p2")!.pick).toBeNull();
     expect(view(session, "p3")!.pick).toBeNull();
     for (const id of ["p1", "p3"]) for (const card of theirs) expect(JSON.stringify(view(session, id))).not.toContain(`"${card.id}"`);
-    expect(view(picking(["defuse"]), "p1")!.pick).toEqual({ targetId: "p2", count: 1, charmAt: null });
+    expect(view(picking(["defuse"]), "p1")!.pick).toEqual({ targetId: "p2", count: 1, charmAt: null, marked: [] });
   });
 
   it("picks for an offline thief, and refuses anyone else", () => {
@@ -407,7 +500,7 @@ describe("received card", () => {
   });
 
   it("tells a five-card combo which card came off the discard pile", () => {
-    const base = table([["skip", "attack", "favor", "nope", "shuffle"], ["skip"]], ["see-3", "see-3"]);
+    const base = table([["cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow"], ["skip"]], ["see-3", "see-3"]);
     const taken = base.game.secret.removed.find((card) => card.type === "defuse")!;
     base.game.public.discardPile = [taken];
     const cardIds = base.game.secret.hands.p1!.map((card) => card.id);
@@ -435,5 +528,77 @@ describe("received card", () => {
     expect(view(session, "p1")!.received).toBeNull();
     const after = apply(session, "p1", { type: "draw", actionId: "a" });
     expect(view(after, "p1")!.received).toMatchObject({ how: "draw" });
+  });
+});
+
+describe("leaving to the lobby by majority", () => {
+  const humans = (bots: string[] = []) => {
+    const base = table([["skip"], ["skip"], ["skip"], ["skip"]], ["shuffle", "favor"]);
+    return { ...base.session, secretState: { ...(base.session.secretState as object), bots } } as StoredSession;
+  };
+  let next = 0;
+  const send = (session: StoredSession, userId: string, move: object, now = 100, isHost = userId === "p1") =>
+    ({ ...session, ...server.applyIntent(session, { actionId: `v${next += 1}`, ...move }, { ...ctx(userId, now), isHost }) }) as StoredSession;
+  const propose = (session: StoredSession, now?: number) => send(session, "p1", { type: "leave-propose" }, now);
+  const answer = (session: StoredSession, userId: string, agree: boolean, proposal = 1, now?: number) => send(session, userId, { type: "leave-vote", proposal, agree }, now);
+
+  it("passes with more than half of the humans, with no winner and no points", () => {
+    let session = propose(humans());
+    expect(view(session, "p2")!.leave).toEqual({ id: 1, deadline: 100 + LEAVE_VOTE_MS, yes: 1, total: 4, mine: null });
+    session = answer(session, "p2", true);
+    // Two of four is not more than half.
+    expect(gameOf(session).public.phase).toBe("turn");
+    session = answer(session, "p3", true);
+    expect(gameOf(session).public).toMatchObject({ phase: "game-over", winnerId: null, deadline: null });
+    expect((session.publicState as { phase: string }).phase).toBe("finished");
+    expect(server.roundPoints!(session)).toBeNull();
+    expect(view(session, "p4")!.leave).toBeNull();
+    refused(() => answer(session, "p4", true));
+  });
+
+  it("is cancelled by one refusal among four, then makes the host wait", () => {
+    const session = answer(propose(humans()), "p2", false);
+    expect(view(session, "p1")).toMatchObject({ leave: null, leaveReadyAt: 100 + LEAVE_COOLDOWN_MS });
+    refused(() => propose(session, 100 + LEAVE_COOLDOWN_MS - 1));
+    expect(view(propose(session, 100 + LEAVE_COOLDOWN_MS), "p1")!.leave!.id).toBe(2);
+  });
+
+  it("takes one answer per human, for the open proposal only, and only the host proposes", () => {
+    const start = humans(["p4"]);
+    refused(() => send(start, "p2", { type: "leave-propose" }));
+    refused(() => answer(start, "p2", true));
+    const session = propose(start);
+    expect(view(session, "p2")!.leave!.total).toBe(3);
+    refused(() => propose(session));
+    refused(() => answer(session, "p1", true));
+    refused(() => answer(session, "p4", true));
+    refused(() => answer(session, "stranger", true));
+    refused(() => answer(session, "p2", true, 2));
+    refused(() => answer(session, "p2", true, 1, 100 + LEAVE_VOTE_MS));
+    expect(gameOf(answer(session, "p2", true)).public.phase).toBe("game-over");
+  });
+
+  it("lets eliminated players vote, and passes at once for a lone human", () => {
+    const start = humans();
+    gameOf(start).public.players[1]!.alive = false;
+    expect(answer(propose(start), "p2", true).secretState).toBeDefined();
+    expect(gameOf(propose(humans(["p2", "p3", "p4"]))).public).toMatchObject({ phase: "game-over", winnerId: null });
+  });
+
+  it("lapses after 30 seconds, and votes may be re-applied on a newer version", () => {
+    const session = propose(humans());
+    const later = { ...session, ...server.advance!(session, 100 + LEAVE_VOTE_MS)! } as StoredSession;
+    expect(view(later, "p2")).toMatchObject({ leave: null, leaveReadyAt: 100 + LEAVE_VOTE_MS + LEAVE_COOLDOWN_MS });
+    expect(server.retryOnConflict!({ type: "leave-vote", actionId: "a", proposal: 1, agree: true })).toBe(true);
+    expect(server.retryOnConflict!({ type: "draw", actionId: "a" })).toBe(false);
+  });
+
+  it("counts two answers that were sent from the same version", () => {
+    const built = table([["skip"], ["skip"], ["skip"], ["skip"]], ["shuffle"]);
+    const sandbox = sandboxOf(built);
+    const opened = act({ ...sandbox, secretState: propose(built.session).secretState }, "p2", { type: "leave-vote", actionId: "x", proposal: 1, agree: true }, sandbox.version);
+    const second = act(opened.sandbox, "p3", { type: "leave-vote", actionId: "y", proposal: 1, agree: true }, sandbox.version);
+    expect([opened.error, second.error]).toEqual([undefined, undefined]);
+    expect(isFinished(second.sandbox)).toBe(true);
   });
 });

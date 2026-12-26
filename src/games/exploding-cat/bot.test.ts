@@ -3,8 +3,9 @@ import type { StoredSession } from "@/games/online-game";
 import type { CardType, ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "@/games/exploding-cat/contract";
 import { chooseBotMove } from "@/games/exploding-cat/bot";
-import { syncTable, type GameState, type LogEvent } from "@/games/exploding-cat/engine/engine";
+import { advance, drawCard, placeCharms, playCard, syncTable, type GameState, type LogEvent } from "@/games/exploding-cat/engine/engine";
 import { cardId, rig, seeded } from "@/games/exploding-cat/engine/testing";
+import { explodingInGame } from "@/games/exploding-cat/rules";
 import { createExplodingCatOnline } from "@/games/exploding-cat/server/online";
 
 const gameOf = (session: StoredSession) => (session.secretState as { game: GameState }).game;
@@ -21,18 +22,25 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
     ...table.players.flatMap((player) => (player.bomb ? [player.bomb] : [])),
     ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
     ...(secret.peek?.playerId === me ? secret.peek.cards : []),
+    // "Mark" turns a card face up.
+    ...Object.values(secret.hands).flat().filter((card) => card.marked),
     ...(secret.held && table.pending?.actorId === me ? [secret.held] : []),
     ...(secret.lost?.[me] ? [secret.lost[me].card] : []),
   ].map((card) => card.id);
   if (table.pending?.discardId) allowed.push(table.pending.discardId);
   for (const [, id] of JSON.stringify(view).matchAll(/"(c\d+)"/g)) expect(allowed).toContain(id);
+  // A cursed player is sent no card of their own at all.
+  if (table.players.find((player) => player.id === me)!.cursed) {
+    expect(view.hand).toEqual([]);
+    for (const card of secret.hands[me]!) if (!table.revealed.includes(card)) expect(JSON.stringify(view)).not.toContain(`"${card.id}"`);
+  }
 }
 
 /** A room of bots only, driven the way the view route does it: `advance` on every poll. */
-function autoplay(profile: ProfileId, count: number, seed: number, imploding = false) {
+function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>) {
   const server = createExplodingCatOnline(seeded(seed));
   const members = Array.from({ length: count }, (_, index) => ({ userId: `bot-${seed}-${index}`, displayName: `Bot ${index}`, isBot: true }));
-  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding });
+  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking });
   let session: StoredSession = { publicState: round.publicState, secretState: round.secretState, settings: null };
   let now = gameOf(session).public.deadline! - 30_000;
   let moves = 0;
@@ -46,12 +54,32 @@ function autoplay(profile: ProfileId, count: number, seed: number, imploding = f
     const game = gameOf(session);
     // A bot that stalls would be moved by the clock instead.
     expect(game.public.log.filter((event) => event.kind === "timeout")).toEqual([]);
+    for (const event of game.public.log) seen?.add(event.kind);
+    const { public: table, secret } = game;
+    if (table.phase !== "game-over") {
+      const inPlay = [...secret.drawPile, ...Object.values(secret.hands).flat(), ...(secret.fuse ?? []).map((item) => item.card), ...(table.danger?.source === "bomb" ? [table.danger.bomb] : [])];
+      expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - table.players.filter((player) => player.bomb?.type === "bomb").length);
+      if (table.phase === "turn") expect(secret.drawPile.length).toBeGreaterThan(0);
+    }
     for (const member of members) expectNoLeak(game, server.view(session, { userId: member.userId, isHost: false }) as ExplodingCatView);
   }
   const { players, winnerId } = gameOf(session).public;
   expect(players.filter((player) => player.alive).map((player) => player.id)).toEqual([winnerId]);
   return moves;
 }
+
+describe("bots play whole games with the Streaking pack", () => {
+  const seen = new Set<string>();
+
+  it.each([["original", 2, false], ["original", 5, false], ["party-pack", 3, false], ["party-pack", 10, false], ["original", 6, true], ["party-pack", 2, true], ["party-pack", 10, true]] as const)(
+    "%s with %i players (Imploding: %s), 20 seeds, always ends, no stall and no leak", (profile, count, imploding) => {
+      for (let seed = 1; seed <= 20; seed += 1) expect(autoplay(profile, count, seed, imploding, true, seen)).toBeGreaterThan(0);
+    }, 120_000);
+
+  it("used the new cards along the way", () => {
+    expect(["explode", "flip", "mark", "curse", "lift", "garbage", "catomic"].filter((kind) => !seen.has(kind))).toEqual([]);
+  });
+});
 
 describe("bots play whole games", () => {
   it.each([["original", 2], ["original", 6], ["party-pack", 3], ["party-pack", 10]] as const)("%s + Imploding with %i players, 10 seeds, no stall and no leak", (profile, count) => {
@@ -66,6 +94,30 @@ describe("bots play whole games", () => {
 });
 
 describe("bot decisions", () => {
+  it("does not trust the top after putting back a Cat that blew up on its own turn", () => {
+    // Twelve cards and two Cats, so the meter alone (under 25%) does not make it get out of the draw.
+    const game = rig("party-pack", [["skip"], []], ["favor", "see-3", "nope", "attack", "shuffle", "see-5", "mark", "curse", "favor", "see-3", "nope", "attack"], false, true);
+    game.public.log = [{ seq: 1, kind: "reinsert", playerId: "p1" }];
+    const seatView = () => createExplodingCatOnline(seeded()).view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [], botSeed: "s", done: [], actorId: "p1", actorSince: 0 } }, { userId: "p1", isHost: false }) as ExplodingCatView;
+    // Its own ordinary reinsert leaves the top safe.
+    expect(chooseBotMove(seatView())).toEqual({ type: "draw" });
+    game.public.log = [{ seq: 1, kind: "explode", playerId: "p1" }, { seq: 2, kind: "reinsert", playerId: "p1" }];
+
+    expect(chooseBotMove(seatView())).toMatchObject({ type: "play" });
+  });
+
+  it("never puts a Cat that blew up from its hand where its own owed draw is", () => {
+    const game = rig("party-pack", [["defuse"], []], ["skip", "favor", "nope", "see-3"], false, true);
+    const bomb = game.secret.removed.find((card) => card.type === "bomb")!;
+    game.public.phase = "reinsert";
+    game.public.danger = { playerId: "p1", source: "bomb", bomb, fromHand: true };
+    const view = createExplodingCatOnline(seeded()).view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [], botSeed: "s", done: [], actorId: "p1", actorSince: 0 } }, { userId: "p1", isHost: false }) as ExplodingCatView;
+    for (let seed = 0; seed < 50; seed += 1) {
+      const move = chooseBotMove(view, `${seed}`)!;
+      expect(move.type === "reinsert" && move.position).toBeGreaterThanOrEqual(1);
+    }
+  });
+
   const seat = (game: GameState, id: string) => createExplodingCatOnline(seeded()).view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [], botSeed: "s", done: [], actorId: id, actorSince: 0 } }, { userId: id, isHost: false }) as ExplodingCatView;
 
   it("cannot be swayed by what it cannot see", () => {
@@ -276,5 +328,50 @@ describe("the face-up Imploding Cat out of sight", () => {
     };
     expect(first(["skip", "defuse"])).not.toBe("imploding");
     expect(first(["skip", "nope"])).toBe("imploding");
+  });
+});
+
+describe("Reveal the Future is public knowledge to bots", () => {
+  const server = createExplodingCatOnline(seeded());
+  const seat = (game: GameState, id: string) => server.view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [id], done: [], actorId: id, actorSince: 0 } }, { userId: id, isHost: false }) as ExplodingCatView;
+
+  it("draws a known safe top, also on a later turn, and still knows the card below it", () => {
+    let game = rig("good-vs-evil", [["reveal-3", "favor"], ["favor"]], ["shuffle", "nope", "bomb", "bomb", "bomb"]);
+    game = playCard(game, "p1", cardId(game, "p1", "reveal-3"), {}, 0);
+    game = advance(game, game.public.deadline!, seeded());
+    expect(game.public.lastReveal).toMatchObject({ cards: ["shuffle", "nope", "bomb"] });
+    // The risk is high, but the top is known.
+    for (let salt = 0; salt < 20; salt += 1) expect(chooseBotMove(seat(game, "p1"), `${salt}`)).toEqual({ type: "draw" });
+    game = drawCard(game, "p1", game.public.deadline! - 1);
+    expect(game.public.revealed.map((card) => card.type)).toEqual(["nope", "bomb"]);
+    for (let salt = 0; salt < 20; salt += 1) expect(chooseBotMove(seat(game, "p2"), `${salt}`)).toEqual({ type: "draw" });
+    game = drawCard(game, "p2", game.public.deadline! - 1);
+    // Now the known bomb is on top.
+    expect(chooseBotMove(seat(game, "p1"))).not.toEqual({ type: "draw" });
+  });
+});
+
+describe("a bot does not know where Godcat and Devilcat are", () => {
+  const server = createExplodingCatOnline(seeded());
+  const view = (game: GameState, id: string) => server.view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: ["p1", "p2"], done: [], actorId: id, actorSince: 0 } }, { userId: id, isHost: false }) as ExplodingCatView;
+
+  it("answers Armageddon the same way whichever charm lies in front of it", () => {
+    let game = rig("good-vs-evil", [["armageddon", "defuse"], ["defuse"]], ["shuffle", "favor"]);
+    game = playCard(game, "p1", cardId(game, "p1", "armageddon"), { targetId: "p2" }, 0);
+    game = advance(game, game.public.deadline!, seeded());
+    for (const keep of ["gold-charm", "burnt-charm"] as const) {
+      const placed = placeCharms(game, "p1", keep, game.public.deadline! - 1);
+      const swapped = structuredClone(placed);
+      swapped.secret.duel.reverse();
+      expect(view(swapped, "p2")).toEqual(view(placed, "p2"));
+      for (let salt = 0; salt < 20; salt += 1) expect(chooseBotMove(view(swapped, "p2"), `${salt}`)).toEqual(chooseBotMove(view(placed, "p2"), `${salt}`));
+    }
+  });
+
+  it("cannot tell that an opponent holds Godcat", () => {
+    const game = rig("good-vs-evil", [["favor", "nope"], ["gold-charm", "defuse"]], ["shuffle", "favor"]);
+    const other = structuredClone(game);
+    other.secret.hands.p2![0] = { id: other.secret.hands.p2![0]!.id, type: "skip" };
+    expect(view(other, "p1")).toEqual(view(game, "p1"));
   });
 });

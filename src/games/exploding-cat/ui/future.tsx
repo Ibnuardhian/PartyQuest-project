@@ -8,7 +8,8 @@ interface Props {
   title: string;
   /** Top of the pile first. */
   cards: Card[];
-  note: string;
+  /** Seconds left on this player's clock; null when the clock is not theirs. */
+  seconds: number | null;
   deadline: ReactNode;
   error?: ReactNode;
   /** This player's own cards, to compare with; left out while the hand is hidden. */
@@ -18,60 +19,69 @@ interface Props {
   save?: { busy: boolean; send: (cardIds: string[]) => void };
 }
 
-/** "See the Future" and "Alter the Future": the top cards in a numbered row. */
-export function FutureSheet({ title, cards, note, deadline, error, hand, onClose, save }: Props) {
+/** Cards per row; five cards wrap to a second row. */
+const COLUMNS = 3;
+
+/** "See the Future" and "Alter the Future": the top cards in a numbered grid. */
+export function FutureSheet({ title, cards, seconds, deadline, error, hand, onClose, save }: Props) {
   const [moved, setOrder] = useState(cards);
   const order = save ? moved : cards;
-  const [drag, setDrag] = useState<{ from: number; dx: number; slot: number } | null>(null);
-  const start = useRef<{ x: number; pointerId: number; slot: number } | null>(null);
-  const target = (from: number, dx: number, slot: number) => Math.max(0, Math.min(order.length - 1, from + Math.round(dx / slot)));
-  const drop = drag ? target(drag.from, drag.dx, drag.slot) : null;
-  const preview = drag ? moveItem(order, drag.from, drop!) : order;
+  const [drag, setDrag] = useState<{ from: number; dx: number; dy: number; width: number; height: number } | null>(null);
+  const start = useRef<{ x: number; y: number; pointerId: number; width: number; height: number } | null>(null);
+  const target = (from: number, dx: number, dy: number, width: number, height: number) =>
+    Math.max(0, Math.min(order.length - 1, from + Math.round(dx / width) + COLUMNS * Math.round(dy / height)));
+  const preview = drag ? moveItem(order, drag.from, target(drag.from, drag.dx, drag.dy, drag.width, drag.height)) : order;
   const move = (from: number, to: number) => setOrder((list) => moveItem(list, from, to));
   const handlers = (index: number) => save && {
     onPointerDown: (event: PointerEvent<HTMLSpanElement>) => {
       if (event.pointerType === "mouse" && event.button !== 0) return;
       const item = event.currentTarget.closest("li")!;
-      start.current = { x: event.clientX, pointerId: event.pointerId, slot: item.offsetWidth + 6 };
+      // One slot is a card's column or row plus the grid gap (the swap button's width across).
+      start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, width: item.offsetWidth + 24, height: item.offsetHeight + 12 };
       event.currentTarget.setPointerCapture(event.pointerId);
-      setDrag({ from: index, dx: 0, slot: start.current.slot });
+      setDrag({ from: index, dx: 0, dy: 0, width: start.current.width, height: start.current.height });
     },
     onPointerMove: (event: PointerEvent<HTMLSpanElement>) => {
       const from = start.current;
-      if (from?.pointerId === event.pointerId) setDrag({ from: index, dx: event.clientX - from.x, slot: from.slot });
+      if (from?.pointerId === event.pointerId) setDrag({ from: index, dx: event.clientX - from.x, dy: event.clientY - from.y, width: from.width, height: from.height });
     },
     onPointerUp: (event: PointerEvent<HTMLSpanElement>) => {
       const from = start.current;
       if (from?.pointerId !== event.pointerId) return;
       start.current = null;
       setDrag(null);
-      move(index, target(index, event.clientX - from.x, from.slot));
+      move(index, target(index, event.clientX - from.x, event.clientY - from.y, from.width, from.height));
     },
     onPointerCancel: () => { start.current = null; setDrag(null); },
   };
 
-  return <Sheet title={title} deadline={deadline} onClose={onClose}>
+  const pill = seconds === null ? null : <span className={seconds <= 5 ? "ec-pill is-low" : "ec-pill"}>{seconds} dtk</span>;
+
+  return <Sheet title={title} aside={pill} deadline={deadline} onClose={onClose}>
     {error}
-    <p><b>Nomor 1 ditarik pertama.</b> {note}</p>
+    <p>{save && "Geser kartu atau ketuk < untuk menukar. "}<b>Nomor 1 ditarik pertama.</b></p>
     {/* The items keep their DOM order while dragged (moving the node would drop the pointer); only their picture shifts. */}
-    <ol className="ec-future">{order.map((card, index) => {
+    <ol className={order.length > COLUMNS ? "ec-future ec-future-grid is-wrapped" : "ec-future ec-future-grid"}>{order.map((card, index) => {
       const place = preview.indexOf(card);
       const dragging = drag?.from === index;
-      const shift = drag ? (dragging ? drag.dx : (place - index) * drag.slot) : 0;
-      return <li key={card.id}>
+      const shift = !drag ? undefined : dragging ? `${drag.dx}px ${drag.dy}px`
+        : `${((place % COLUMNS) - (index % COLUMNS)) * drag.width}px ${(Math.floor(place / COLUMNS) - Math.floor(index / COLUMNS)) * drag.height}px`;
+      return <li key={index}>
         <span className="ec-future-num" aria-hidden="true">{index + 1}</span>
-        <span className={`ec-future-card${save ? " is-movable" : ""}${dragging ? " is-dragging" : ""}`} style={{ translate: `${shift}px` }} {...handlers(index)}><CardFace type={card.type} /></span>
+        <span className={`ec-future-card${save ? " is-movable" : ""}${dragging ? " is-dragging" : ""}`} style={{ translate: shift }} {...handlers(index)}>
+          <CardFace type={card.type} quiet />
+          <span className="ec-future-name">{CARDS[card.type].name}</span>
+        </span>
         {card.type === "imploding" && <span className="ec-future-state">{card.faceUp ? "terbuka" : "tertutup"}</span>}
-        {save && <span className="ec-future-move">
-          <button type="button" className="ec-ghost" disabled={index === 0} aria-label={`Majukan ${CARDS[card.type].name} ke nomor ${index}`} onClick={() => move(index, index - 1)}>←</button>
-          <button type="button" className="ec-ghost" disabled={index === order.length - 1} aria-label={`Mundurkan ${CARDS[card.type].name} ke nomor ${index + 2}`} onClick={() => move(index, index + 1)}>→</button>
-        </span>}
+        {save && index > 0 && <button type="button" className="ec-swap" aria-label={`Tukar kartu ${index} dan ${index + 1}`} onClick={() => move(index, index - 1)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>}
       </li>;
     })}</ol>
-    {save && <button type="button" className="ec-button" disabled={save.busy} onClick={() => save.send(order.map((card) => card.id))}>Simpan urutan</button>}
-    {hand && hand.length > 0 && <>
-      <p className="ec-hint">Kartu di tanganmu ({hand.length})</p>
+    {save && <button type="button" className="ec-button ec-future-save" disabled={save.busy} onClick={() => save.send(order.map((card) => card.id))}>Simpan urutan</button>}
+    {hand && hand.length > 0 && <div className="ec-future-hand">
+      <p>Kartu di tanganmu ({hand.length})</p>
       <ul className="ec-mini" aria-label="Kartu di tanganmu">{hand.map((card) => <li key={card.id}><CardIcon type={card.type} size={14} />{CARDS[card.type].name}</li>)}</ul>
-    </>}
+    </div>}
   </Sheet>;
 }

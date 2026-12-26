@@ -14,16 +14,21 @@ import { bombsInPile, dangerPercent } from "./rules";
 /** A bot "thinks" this long before it moves, so people can follow what it does (and answer it). */
 export const BOT_THINK_MS = 1500;
 
-/** What the bot gives away first; anything not listed is an action card in between. */
-const KEEP_VALUE: Partial<Record<CardType, number>> = { "gold-charm": 9, defuse: 8, nope: 7, skip: 5, reverse: 5, attack: 5, "targeted-attack": 5 };
+/**
+ * What the bot gives away first; anything not listed is an action card in between. A held Exploding Cat goes first of
+ * all (whoever receives it blows up), and the Streaking Cat that hides it last.
+ */
+const KEEP_VALUE: Partial<Record<CardType, number>> = { bomb: -1, streaking: 10, "gold-charm": 9, defuse: 8, nope: 7, skip: 5, "super-skip": 5, reverse: 5, attack: 5, "targeted-attack": 5 };
 /** A cat with a twin in the hand is half a steal, so a lone cat goes first. */
 const keepValue = (card: Card, hand: readonly Card[]) =>
   CARDS[card.type].timing === "combo" ? (hand.some((other) => other !== card && other.type === card.type) ? 2 : 1) : (KEEP_VALUE[card.type] ?? 3);
+/** The card to part with. */
+const spare = (hand: readonly Card[]) => [...hand].sort((a, b) => keepValue(a, hand) - keepValue(b, hand))[0]!;
 
 /** A repeatable die: the same view and seed always gives the same answer, so polling again never re-rolls a decision. */
 function die(view: ExplodingCatView, seed: string, salt: string, sides: number): number {
   let hash = 2166136261;
-  for (const char of `${seed}|${view.meId}|${view.public.log.at(-1)?.seq ?? 0}|${view.public.drawPileCount}|${salt}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  for (const char of `${seed}|${view.meId}|${view.public.log.at(-1)?.seq ?? 0}|${view.public.drawPileCount}|${view.blind?.length ?? 0}|${salt}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return (hash >>> 0) % sides;
 }
 
@@ -35,7 +40,7 @@ function nextAliveAfter(view: ExplodingCatView, id: string): string | undefined 
 /** Whether drawing this known card takes the drawer out (or costs a Defuse). A face-down Imploding Cat does neither. */
 const lethal = (card: Card | undefined) => card?.type === "bomb" || card?.faceUp === true;
 
-/** The top cards this seat knows, top first: its own look, or what "Reveal the Future" showed everyone. */
+/** The top cards this seat knows, top first: its own look, or what everyone was shown. */
 const knownTop = (view: ExplodingCatView): Card[] => view.peek ?? view.public.revealed;
 
 /**
@@ -53,11 +58,17 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
   let ownOnTop = false;
   /** Bombs slipped back and not seen since. */
   let hidden = 0;
+  /** Its own Cat went off from the hand, so the turn's draw was still owed when it put it back. */
+  let blown = false;
   log.forEach((event, index) => {
     switch (event.kind) {
+      case "explode":
+        blown ||= event.playerId === meId;
+        break;
       case "reinsert":
-        top ||= event.playerId !== meId;
+        top ||= event.playerId !== meId || blown;
         ownOnTop = event.playerId === meId;
+        if (event.playerId === meId) blown = false;
         bottom = true;
         hidden += 1;
         break;
@@ -71,10 +82,12 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
         const next = after.findIndex((other) => other.kind === "play");
         if (event.cards!.length > 1 || after.slice(0, next < 0 ? after.length : next).some((other) => other.kind === "cancelled")) break;
         const type = event.as ?? event.cards![0]!;
-        if (type === "shuffle") {
+        // "Catomic Bomb" shows what it put on top, so nothing is left to suspect elsewhere.
+        if (type === "shuffle" || type === "garbage" || type === "catomic") {
           top = bottom = ownOnTop = implodingBelow = false;
           hidden = 0;
         }
+        if (type === "swap-ends") [top, bottom, implodingBelow] = [bottom, top, true];
         if (type === "draw-bottom" || type === "raising-heck") {
           bottom = false;
           fromBottom = true;
@@ -113,8 +126,8 @@ function answer(view: ExplodingCatView, seed: string): ExplodingCatMove | null {
   // A triple asking for a card it does not hold costs it nothing.
   const hurtsMe = (pending.targetId === view.meId && (pending.combo !== "triple" || holds(pending.named)))
     || (pending.type === "attack" && nextAliveAfter(view, pending.actorId) === view.meId);
-  // It knows a bomb is on top: whoever tries to get out of drawing it, or to shuffle it away, is stopped.
-  const trap = (view.public.implodingOnTop || lethal(knownTop(view)[0])) && (["skip", "reverse", "attack", "targeted-attack", "draw-bottom", "shuffle"] as (CardType | null)[]).includes(pending.type);
+  // It knows a bomb is on top: whoever tries to get out of drawing it, or to move it away, is stopped.
+  const trap = (view.public.implodingOnTop || lethal(knownTop(view)[0])) && (["skip", "super-skip", "reverse", "attack", "targeted-attack", "draw-bottom", "shuffle", "swap-ends", "garbage"] as (CardType | null)[]).includes(pending.type);
   const wanted = pending.actorId === view.meId ? cancelled : !cancelled && (hurtsMe || trap);
   const must = trap || (hurtsMe && pending.named === "defuse");
   if (!wanted || (!must && die(view, seed, `nope${pending.id}.${pending.nopes}`, 10) >= 6)) return null;
@@ -124,6 +137,8 @@ function answer(view: ExplodingCatView, seed: string): ExplodingCatMove | null {
 function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   const table = view.public;
   const opponents = table.players.filter((player) => player.alive && player.id !== view.meId);
+  // Turning a card over blind mostly wastes it, and drawing is what ends the curse.
+  if (view.blind) return { type: "draw" };
   const withCards = [...opponents].filter((player) => player.handCount > 0).sort((a, b) => b.handCount - a.handCount);
   const victim = withCards[0]?.id;
   const find = (type: CardType) => view.hand.find((card) => card.type === type);
@@ -134,10 +149,16 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
 
   const known = knownTop(view);
   const top = known[0];
+  const held = view.hand.filter((card) => card.type === "bomb").length;
+  // With a free Streaking Cat the next Exploding Cat is simply kept.
+  const hides = held === 0 && !!find("streaking");
+  // The next card is known to be harmless: take it before anything changes the pile.
+  if (top && !table.implodingOnTop && (!lethal(top) || (hides && top.type === "bomb"))) return { type: "draw" };
   const suspect = suspects(view);
   // A face-up Imploding Cat on top is plain to see; one further down is not the next draw.
-  const bombOnTop = table.implodingOnTop || (top ? lethal(top) : suspect.top);
-  const risk = dangerPercent(bombsInPile(table), table.drawPileCount - (table.implodingFaceUp ? 1 : 0));
+  const bombOnTop = table.implodingOnTop || (top ? lethal(top) : suspect.top && !hides);
+  const bombsSeen = held + view.marked.filter((item) => item.playerId !== view.meId && item.card.type === "bomb").length;
+  const risk = hides ? 0 : dangerPercent(bombsInPile(table, bombsSeen), table.drawPileCount - (table.implodingFaceUp ? 1 : 0));
   if (bombOnTop || (!top && risk >= 25)) {
     // The one card not seen is the Imploding Cat when it is still in the game and not among the others.
     const unseenImploding = table.imploding && known.length === table.drawPileCount - 1 && !known.some((card) => card.type === "imploding")
@@ -145,13 +166,30 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
     // The last known card is the bottom one only when the whole pile is known.
     const bombBelow = known.length >= table.drawPileCount ? lethal(known.at(-1)) : unseenImploding ? table.implodingFaceUp : suspect.bottom;
     const wild = bombOnTop ? find("gold-charm") : undefined;
-    const escape = (top || table.implodingOnTop ? null : (play("see-3") ?? play("alter-3") ?? play("reveal-3")))
-      ?? play("skip") ?? play("reverse") ?? play("attack") ?? play("targeted-attack", { targetId: opponents[0]!.id })
-      ?? (bombOnTop ? (play("shuffle") ?? (bombBelow ? null : (play("draw-bottom") ?? play("raising-heck")))) : null)
+    const escape = (top || table.implodingOnTop ? null : (play("see-3") ?? play("see-5") ?? play("alter-3") ?? play("alter-5") ?? play("reveal-3")))
+      ?? (table.turnsOwed > 1 ? play("super-skip") : null) ?? play("skip") ?? play("reverse") ?? play("attack") ?? play("targeted-attack", { targetId: opponents[0]!.id }) ?? play("super-skip")
+      ?? (bombOnTop ? (play("shuffle") ?? (bombBelow ? null : (play("swap-ends") ?? play("draw-bottom") ?? play("raising-heck")))) : null)
       ?? (wild ? ({ type: "play", cardId: wild.id, as: "attack" } as const) : null);
     if (escape) return escape;
   }
 
+  // "Catomic Bomb" with one turn left hands every Cat to the next player.
+  if (table.turnsOwed === 1 && bombsInPile(table, bombsSeen) > 0 && die(view, seed, "catomic", 2) === 0) {
+    const catomic = play("catomic");
+    if (catomic) return catomic;
+  }
+  if (die(view, seed, "curse", 3) === 0) {
+    const foe = opponents[die(view, seed, "cursed", opponents.length)]!;
+    const curse = foe.cursed ? null : play("curse", { targetId: foe.id });
+    if (curse) return curse;
+    const unmarked = withCards.find((player) => player.handCount > view.marked.filter((item) => item.playerId === player.id).length);
+    const mark = unmarked ? play("mark", { targetId: unmarked.id }) : null;
+    if (mark) return mark;
+  }
+  if (die(view, seed, "garbage", 4) === 0) {
+    const garbage = play("garbage");
+    if (garbage) return garbage;
+  }
   if (victim && die(view, seed, "steal", 3) === 0) {
     const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
     const wild = cats.filter((card) => card.type === "cat-feral");
@@ -166,8 +204,10 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
 
   const lost = table.discardPile.find((card) => card.type === "defuse");
   if (lost && !find("defuse")) {
-    const titles = new Map(view.hand.filter((card) => !["defuse", "gold-charm", "cat-feral"].includes(card.type)).map((card) => [card.type, card.id]));
-    if (titles.size >= 5) return { type: "combo", cardIds: [...titles.values()].slice(0, 5), discardId: lost.id };
+    // One of each cat title, then Feral Cats to fill the gaps. The gold charm is worth more in the hand.
+    const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
+    const five = [...new Map(cats.filter((card) => card.type !== "cat-feral").map((card) => [card.type, card])).values(), ...cats.filter((card) => card.type === "cat-feral")];
+    if (five.length >= 5) return { type: "combo", cardIds: five.slice(0, 5).map((card) => card.id), discardId: lost.id };
   }
   if (die(view, seed, "duel", 4) === 0 && table.playmat.length === 2) {
     const armageddon = play("armageddon", { targetId: opponents[die(view, seed, "foe", opponents.length)]!.id });
@@ -193,8 +233,10 @@ function arrangeTop(view: ExplodingCatView): string[] {
  * player's first draw, sometimes the very bottom (for whoever draws from there), sometimes anywhere in between.
  */
 function hideBomb(view: ExplodingCatView, seed: string): number {
-  const { drawPileCount: count, turnsOwed } = view.public;
-  const first = Math.min(turnsOwed - 1, count);
+  const { drawPileCount: count, turnsOwed, danger, players, currentPlayerIndex } = view.public;
+  // A Cat that went off from the hand ended no turn: on its own turn every owed draw is still to come.
+  const stillOwed = danger?.source === "bomb" && danger.fromHand && players[currentPlayerIndex]!.id === view.meId;
+  const first = Math.min(turnsOwed - (stillOwed ? 0 : 1), count);
   const roll = die(view, seed, "gap", 10);
   return roll < 6 ? first : roll < 8 ? count : first + die(view, seed, "where", count - first + 1);
 }
@@ -203,15 +245,26 @@ function hideBomb(view: ExplodingCatView, seed: string): number {
 export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMove | null {
   const table = view.public;
   if (table.phase === "pending") return answer(view, seed);
+  /** A face-down card while cursed, else the one it can best do without. */
+  const giveAway = () => (view.blind ? view.blind[die(view, seed, "blind", view.blind.length)]!.id : spare(view.hand).id);
+  if (table.phase === "garbage") {
+    return table.garbage!.waiting.includes(view.meId) ? { type: "garbage", cardId: giveAway(), playId: table.pending!.id } : null;
+  }
   if (view.waitingOnId !== view.meId) return null;
   switch (table.phase) {
     case "turn":
       return takeTurn(view, seed);
     case "pick":
       // The gold charm shows by its back.
-      return { type: "pick-card", index: view.pick!.charmAt ?? die(view, seed, "pick", view.pick!.count) };
+      // A marked card is chosen on its face: a Defuse or the Streaking Cat for preference, never an Exploding Cat.
+      {
+        const { charmAt, count, marked } = view.pick!;
+        const wanted = marked.find((item) => item.type === "defuse" || item.type === "streaking");
+        const safe = Array.from({ length: count }, (_, index) => index).filter((index) => !marked.some((item) => item.index === index && item.type === "bomb"));
+        return { type: "pick-card", index: charmAt ?? wanted?.index ?? safe[die(view, seed, "pick", safe.length)] ?? 0 };
+      }
     case "favor":
-      return { type: "give", cardId: [...view.hand].sort((a, b) => keepValue(a, view.hand) - keepValue(b, view.hand))[0]!.id };
+      return { type: "give", cardId: giveAway() };
     case "alter":
       return { type: "reorder", cardIds: arrangeTop(view) };
     case "heck":
@@ -221,6 +274,7 @@ export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMo
     case "duel-swap":
       return { type: "answer-duel", swap: die(view, seed, "swap", 2) === 0 };
     case "defuse": {
+      if (view.blind) return { type: "defuse", cardId: giveAway() };
       const card = view.hand.find((other) => other.type === "defuse") ?? view.hand.find((other) => other.type === "gold-charm");
       return card ? { type: "defuse", cardId: card.id } : { type: "give-up" };
     }

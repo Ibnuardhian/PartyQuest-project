@@ -118,6 +118,12 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 - [ ] Cek di browser (320 px, kedua tema) dan satu ronde di HP.
 - [ ] Review subagent `reviewer`; user menyetujui nama "Imploding Cat".
 
+## Rilis 2b: paket Streaking
+
+- [x] Toggle lobby, setup, sembilan kartu, Cat tersimpan, kutukan, Garbage Collection, bot, log, aturan, skenario `/dev`. Bukti: `engine/streaking.test.ts`, `engine/conservation.test.ts`, `server/online.test.ts`, `bot.test.ts`, `dev/scenarios.test.ts`.
+- [ ] Cek di browser (320 px, desktop, kedua tema) dan satu ronde di HP.
+- [ ] Review subagent `reviewer`.
+
 ## Rilis berikutnya
 
-Rilis 2: Imploding (selesai) dan Streaking (antre, dikerjakan saat diminta). Rilis 3: Barking dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.
+Rilis 2: Imploding dan Streaking (selesai). Rilis 3: Barking dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.

@@ -1,6 +1,6 @@
 /* Flip 7: Vengeance catalog card: navy arcade poster with a yellow burst and halftone, distinct from the other banners. */
 .f7v-catalog-banner { background: radial-gradient(#ffffff1f 1.6px, transparent 2px) 0 0 / 12px 12px, #172B50; }
-.f7v-catalog-art { position: absolute; top: 14px; right: 18px; display: flex; isolation: isolate; }
+.f7v-catalog-art { position: relative; display: flex; isolation: isolate; }
 .f7v-catalog-art::before { content: ""; position: absolute; z-index: -1; inset: -40px -36px; background: repeating-conic-gradient(#FFD447 0 8deg, transparent 8deg 20deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent); }
 .f7v-catalog-art > * { margin-left: -8px; transition: transform .2s ease; }
 .f7v-catalog-art > :nth-child(1) { transform: rotate(-12deg) translateY(4px); }

@@ -328,17 +328,13 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   return <main className={`page-shell${game?.themeClass ? ` ${game.themeClass}` : ""}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
     <section className="lb-wrap">
       <div className="lb-bar"><span className="section-kicker">ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span>{room && <span className="lb-state">{status === "finished" ? "Ronde selesai" : status === "in_progress" ? "Permainan berjalan" : "Menunggu pemain"}</span>}</div>
-      {!room || status !== "lobby" ? null : <details className="setup-card lb-card">
-        <summary>Baru di sini? Lihat cara mulai</summary>
-        <ol className="lb-note">
-          <li>Bagikan kode room ini, atau tautannya, ke teman-temanmu supaya mereka bisa bergabung.</li>
-          <li>Setiap pemain yang sudah bergabung menekan Tandai Siap.</li>
-          {room.isHost
-            ? <li>Pilih mode permainan di Pengaturan Ronde, lalu tekan Mulai Permainan setelah semua siap.</li>
-            : <li>Host memilih mode permainan lalu menekan Mulai Permainan setelah semua siap.</li>}
-        </ol>
-        <p className="lb-note">Aturan lengkap permainan ini ada di {game ? <a href={game.setupHref} target="_blank" rel="noreferrer">halaman {game.title}</a> : "halaman game ini"}.</p>
-      </details>}
+      {!room || status !== "lobby" ? null : <section className="setup-card lb-card lb-guide" aria-labelledby="lb-guide-title">
+        <div>
+          <h2 id="lb-guide-title">Baru di sini?</h2>
+          <p className="lb-note">Bagikan kode atau tautan room, lalu setiap teman bergabung dari HP masing-masing dan menekan Tandai Siap. {room.isHost ? "Setelah semua siap, tekan Mulai Permainan." : "Host memulai permainan setelah semua siap."}</p>
+        </div>
+        {game && <a href={`${game.setupHref}#cara-main`} target="_blank" rel="noreferrer" aria-label={`Cara Main ${game.title} (tab baru)`}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" /><path d="M12 17h.01" /></svg>Cara Main</a>}
+      </section>}
       {!room ? null
         : <div className="lb-grid">
           <section className="setup-card lb-card lb-settings" aria-label="Pengaturan ronde">
