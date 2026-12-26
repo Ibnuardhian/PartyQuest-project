@@ -44,6 +44,18 @@ export function RiskGauge({ percent, label }: { percent: number; label: string }
   </div>;
 }
 
+const CHARMS = ["gold-charm", "burnt-charm"] as const;
+
+/**
+ * Good vs Evil: the charms lying on the playmat, whole cards on their sides with the heads facing each other. A missing
+ * one leaves a grey, nameless slot; who holds it is not said.
+ */
+export function CharmStrip({ playmat }: { playmat: ReadonlyArray<{ type: CardType }> }) {
+  return <ul className="ec-charms" aria-label="Godcat dan Devilcat">{CHARMS.map((type) => playmat.some((card) => card.type === type)
+    ? <li key={type}><span className="ec-charm-slot"><CardFace type={type} quiet /></span><b>{CARDS[type].name}</b></li>
+    : <li key={type}><span className="ec-charm-slot is-away" aria-hidden="true" /><span className="ec-sr">{CARDS[type].name} tidak ada di alas</span></li>)}</ul>;
+}
+
 const FLAME = "M50 4C58 26 84 40 84 66a34 30 0 01-68 0c0-14 7-24 15-32 1 10 5 15 11 17C38 33 42 16 50 4z";
 
 /** Who was attacked and how many turns are still owed, on a flame with the count. Shown until the last one. */
@@ -60,7 +72,7 @@ export function AttackBanner({ notice, mine, who }: { notice: AttackNotice; mine
       <b className="ec-fire-number">{notice.turns}</b>
     </span>
     <p>
-      <b>{who(notice.victimId)} {notice.card ? `kena ${CARDS[notice.card].name.replace(/ \(.*\)$/, "")}` : "diserang"}</b>
+      <b>{who(notice.victimId)} {notice.card ? `terkena ${CARDS[notice.card].name.replace(/ \(.*\)$/, "")}` : "diserang"}</b>
       <span>{notice.turns > 1 ? `Ambil ${notice.turns} giliran lagi` : "Tinggal 1 giliran lagi"}</span>
       {notice.attackerId && notice.attackerId !== notice.victimId && <span>Dari {who(notice.attackerId)}</span>}
     </p>

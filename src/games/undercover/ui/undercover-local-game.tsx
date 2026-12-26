@@ -1,5 +1,6 @@
 "use client";
 
+import { NavMenu } from "@/components/ui/nav-menu";
 import "./undercover.css";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -125,6 +126,9 @@ export default function UndercoverLocalGame() {
           <span className="topbar-note">
             <span className="live-dot" /> Pass-and-Play · satu perangkat
           </span>
+          <NavMenu>
+            <button type="button" onClick={() => leave("/")}>← Kembali ke katalog</button>
+          </NavMenu>
         </div>
       </SiteHeader>
       {!game ? (
@@ -139,9 +143,6 @@ export default function UndercoverLocalGame() {
       ) : (
         <section className="game-wrap">
           <div className="game-topline">
-            <button className="text-button" onClick={() => leave("/")}>
-              ← Kembali ke katalog
-            </button>
             <span>RONDE {game.public.round}</span>
           </div>
           <div className="game-card">

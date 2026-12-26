@@ -132,7 +132,7 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
         const inRow = place - resting.findIndex((slot) => slot.row === row);
         const angle = popped || chosen || dragging ? 0 : (inRow - (size - 1) / 2) * Math.min(2, 10 / Math.max(1, size - 1));
         const slot = dragging ? resting[index]! : from >= 0 ? resting[place]! : slots[index]!;
-        return <CardFace key={card.id} type={card.type} selected={chosen} hint={partners.has(card.id)} marked={marked.has(card.id)} button={{
+        return <CardFace key={card.id} type={card.type} cardId={card.id} selected={chosen} hint={partners.has(card.id)} marked={marked.has(card.id)} button={{
           className: `${popped ? "is-popped" : ""}${dragging ? " is-dragging" : ""}`,
           style: { left: slot.left, bottom: (rows - 1 - slot.row) * FAN_ROW, width: cardWidth, zIndex: dragging || popped ? undefined : place, transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${lift}px) rotate(${angle}deg)` },
           ...handlers(card.id),

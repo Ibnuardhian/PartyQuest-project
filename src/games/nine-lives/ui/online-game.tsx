@@ -1,5 +1,6 @@
 "use client";
 
+import { NavMenu } from "@/components/ui/nav-menu";
 import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
@@ -237,10 +238,14 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
       <Link className="brand" href="/"><BrandMark icon="nine-lives" />partyquest</Link>
       <span className="nl-nav-right">
         <span className={`nl-conn${connection === "Terhubung" ? " is-ok" : ""}`}><i aria-hidden="true" />{connection}</span>
-        {snapshot?.isHost && <button type="button" className="nl-host-button" onClick={() => setPanel("host")}><GearIcon /> Host</button>}
+        <NavMenu>
+          <button type="button" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button>
+          <CatalogLink className="" />
+          {snapshot?.isHost && <button type="button" onClick={() => setPanel("host")}><GearIcon /> Menu host</button>}
+        </NavMenu>
       </span>
     </header>
-    <div className="nl-sub"><span className="nl-sub-links"><button type="button" className="nl-link" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><CatalogLink /></span><span>NINE LIVES · ROOM {roomCode}</span></div>
+    <div className="nl-sub"><span>NINE LIVES · ROOM {roomCode}</span></div>
 
     {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
       {!tvMode && <EffectBurst pub={pub} viewerId={snapshot.playerId} />}

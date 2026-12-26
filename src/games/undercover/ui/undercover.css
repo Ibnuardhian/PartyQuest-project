@@ -176,3 +176,4 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-starter-line { margin: 0 0 12px; font-size: 15px; }
 .uc-intro-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 1px solid rgba(20, 25, 35, .3); background: transparent; color: #141923; font-size: 14px; line-height: 1; cursor: pointer; }
 .uc-intro-close:hover { background: rgba(20, 25, 35, .1); }
+.undercover-theme { --nm-bg: #121110; --nm-text: #e5e0d8; --nm-border: #4a4640; --nm-focus: #e11d48; --nm-radius: 0px; }

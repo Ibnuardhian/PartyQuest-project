@@ -1,5 +1,6 @@
 "use client";
 
+import { NavMenu } from "@/components/ui/nav-menu";
 import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import "./werewolf.css";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -143,10 +144,15 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
   const nameOf = (id: string | null | undefined) => view?.public.players.find((player) => player.id === id)?.name ?? "—";
 
   return <main className={`page-shell werewolf-theme${night && view?.you.alive ? " ww-is-night" : ""}`}>
-    <SiteHeader icon="werewolf"><ConnectionNote label={connection} /></SiteHeader>
+    <SiteHeader icon="werewolf"><div className="topbar-actions">
+      <ConnectionNote label={connection} />
+      <NavMenu>
+        <button type="button" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button>
+        <CatalogLink className="" />
+      </NavMenu>
+    </div></SiteHeader>
     <section className="ww-game">
       <div className="ww-topline">
-        <span className="topline-links"><button type="button" className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Lobi</button><span aria-hidden="true">{"\u00b7"}</span><CatalogLink /></span>
         <span>ROOM {roomCode}{view ? ` · ${view.public.dayNumber > 0 ? `HARI ${view.public.dayNumber}` : `MALAM ${Math.max(1, view.public.nightNumber)}`}` : ""}</span>
       </div>
 

@@ -134,6 +134,10 @@ export const explodingCatScenarios: DevScenario[] = [
     const { sandbox, viewerId } = answering(fresh, "favor", [], { targetId: seat(fresh, 0) });
     return { sandbox: patient(resolved(sandbox)), viewerId };
   }),
+  scenario("Diserang, bisa Nope", (fresh) => {
+    const { sandbox, viewerId } = answering(fresh, "targeted-attack", ["nope"], { targetId: seat(fresh, 0) });
+    return { sandbox: patient(sandbox), viewerId };
+  }),
   scenario("Jendela Nope (bisa Nope)", (fresh) => {
     const { sandbox, viewerId } = answering(fresh, "skip", ["nope"]);
     return { sandbox: patient(sandbox), viewerId };
