@@ -6,6 +6,6 @@ const labels = (profile: string) => describeExplodingCatSettings({ profile, nope
 describe("describeExplodingCatSettings", () => {
   it("leaves out the packs Good vs Evil cannot use", () => {
     expect(labels("good-vs-evil").filter((label) => label.startsWith("Paket"))).toEqual([]);
-    expect(labels("original").filter((label) => label.startsWith("Paket"))).toEqual(["Paket Imploding", "Paket Streaking"]);
+    expect(labels("original").filter((label) => label.startsWith("Paket"))).toEqual(["Paket Imploding", "Paket Streaking", "Paket Barking"]);
   });
 });

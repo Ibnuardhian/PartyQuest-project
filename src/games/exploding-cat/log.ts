@@ -5,7 +5,7 @@ import type { LogEvent, Phase } from "./engine/engine";
 
 const PHASE_LABEL: Record<Phase, string> = {
   turn: "giliran", target: "memilih sasaran", pending: "reaksi", pick: "mengambil kartu", favor: "memberi kartu", alter: "menyusun kartu", heck: "menaruh kartu",
-  "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", garbage: "menyetor kartu", "game-over": "selesai",
+  "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", garbage: "menyetor kartu", bury: "menyelipkan kartu", "game-over": "selesai",
 };
 
 export function describeEvent(event: LogEvent, nameOf: (id: string) => string): string {
@@ -68,6 +68,22 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
       return `Exploding Cat yang masih disimpan ${who} dikocok kembali ke tumpukan.`;
     case "owes":
       return `${cards}: ${event.cards![0] === "reverse" ? "arah berbalik, " : ""}${who} masih berutang ${event.count} giliran.`;
+    case "bark":
+      return `Barking Kitten ${who} menunggu pasangannya.`;
+    case "barked":
+      return `Barking Kitten ${who} menemukan pasangannya: ${target} harus Defuse atau gugur!`;
+    case "bury":
+      return `${who} menyelipkan kartu kembali ke tumpukan.`;
+    case "share":
+      return `${who} memperlihatkan susunan kartu teratas ke ${target}.`;
+    case "crown":
+      return `${who} memakai mahkota Tower of Power.`;
+    case "stash":
+      return `${who} mengambil satu kartu dari Stash ${target}.`;
+    case "take-that":
+      return `I'll Take That: kartu yang ditarik ${target} menjadi milik ${who}.`;
+    case "potluck":
+      return "Semua setoran Potluck ditaruh di atas tumpukan.";
     case "out":
       return `${who} gugur.`;
     case "win":

@@ -17,11 +17,12 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
   const allowed = [
     ...secret.hands[me]!,
     ...table.discardPile,
+    ...table.players.flatMap((player) => [...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
     ...table.playmat,
     ...table.revealed,
     ...table.players.flatMap((player) => (player.bomb ? [player.bomb] : [])),
     ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
-    ...(secret.peek?.playerId === me ? secret.peek.cards : []),
+    ...(secret.peek?.playerId === me || secret.peek?.sharedWith === me ? secret.peek!.cards : []),
     // "Mark" turns a card face up.
     ...Object.values(secret.hands).flat().filter((card) => card.marked),
     ...(secret.held && table.pending?.actorId === me ? [secret.held] : []),
@@ -37,10 +38,10 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
 }
 
 /** A room of bots only, driven the way the view route does it: `advance` on every poll. */
-function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>) {
+function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>, barking = false) {
   const server = createExplodingCatOnline(seeded(seed));
   const members = Array.from({ length: count }, (_, index) => ({ userId: `bot-${seed}-${index}`, displayName: `Bot ${index}`, isBot: true }));
-  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking });
+  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking, barking });
   let session: StoredSession = { publicState: round.publicState, secretState: round.secretState, settings: null };
   let now = gameOf(session).public.deadline! - 30_000;
   let moves = 0;
@@ -57,7 +58,7 @@ function autoplay(profile: ProfileId, count: number, seed: number, imploding = f
     for (const event of game.public.log) seen?.add(event.kind);
     const { public: table, secret } = game;
     if (table.phase !== "game-over") {
-      const inPlay = [...secret.drawPile, ...Object.values(secret.hands).flat(), ...(secret.fuse ?? []).map((item) => item.card), ...(table.danger?.source === "bomb" ? [table.danger.bomb] : [])];
+      const inPlay = [...secret.drawPile, ...Object.values(secret.hands).flat(), ...(secret.fuse ?? []).map((item) => item.card), ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []), ...(secret.held ? [secret.held] : [])];
       expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - table.players.filter((player) => player.bomb?.type === "bomb").length);
       if (table.phase === "turn") expect(secret.drawPile.length).toBeGreaterThan(0);
     }
@@ -78,6 +79,19 @@ describe("bots play whole games with the Streaking pack", () => {
 
   it("used the new cards along the way", () => {
     expect(["explode", "flip", "mark", "curse", "lift", "garbage", "catomic"].filter((kind) => !seen.has(kind))).toEqual([]);
+  });
+});
+
+describe("bots play whole games with the Barking pack", () => {
+  const seen = new Set<string>();
+
+  it.each([["original", 2, false, false], ["original", 5, false, false], ["party-pack", 3, false, true], ["party-pack", 10, false, false], ["party-pack", 10, true, true]] as const)(
+    "%s with %i players (Imploding: %s, Streaking: %s), 20 seeds, always ends, no stall and no leak", (profile, count, imploding, streaking) => {
+      for (let seed = 1; seed <= 20; seed += 1) expect(autoplay(profile, count, seed, imploding, streaking, seen, true)).toBeGreaterThan(0);
+    }, 180_000);
+
+  it("used the new cards along the way", () => {
+    expect(["bark", "barked", "bury", "share", "crown", "stash", "take-that", "potluck"].filter((kind) => !seen.has(kind))).toEqual([]);
   });
 });
 
@@ -242,13 +256,13 @@ describe("smarter bot", () => {
     game.public.phase = "pending";
     game.public.currentPlayerIndex = 1;
     game.public.pending = { id: 1, actorId: "p2", type: "skip", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
-    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toBeNull();
+    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toMatchObject({ type: "nope-pass" });
     game.public.revealed = game.secret.drawPile.slice(0, 1);
     for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toMatchObject({ type: "nope" });
     // A triple asking for what it does not hold costs nothing.
     game.public.revealed = [];
     game.public.pending = { ...game.public.pending, type: null, combo: "triple", targetId: "p1", named: "defuse" };
-    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toBeNull();
+    for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toMatchObject({ type: "nope-pass" });
   });
 
   it("picks the gold charm by its back, and gives away a lone cat before a pair", () => {

@@ -23,6 +23,8 @@ export function allCards(state: GameState): Card[] {
     ...(secret.held ? [secret.held] : []),
     ...table.discardPile,
     ...table.playmat,
+    ...(secret.stash ?? []),
+    ...table.players.flatMap((player) => [...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
     ...table.players.flatMap((player) => (player.bomb ? [player.bomb] : [])),
     // A drawn bomb is on the table until it is put back or its holder is out.
     ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
@@ -30,9 +32,9 @@ export function allCards(state: GameState): Card[] {
 }
 
 /** A game with seats "p1".."pN" (in that order) holding exactly the given cards. */
-export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[], imploding = false, streaking = false): GameState {
+export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[], imploding = false, streaking = false, barking = false): GameState {
   const ids = hands.map((_, index) => `p${index + 1}`);
-  const state = createGame(profile, ids, seeded(), 0, { imploding, streaking });
+  const state = createGame(profile, ids, seeded(), 0, { imploding, streaking, barking });
   const unused = allCards(state);
   const take = (type: CardType) => {
     const index = unused.findIndex((card) => card.type === type);
@@ -42,6 +44,8 @@ export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[
   state.public.players = ids.map((id, index) => ({ id, alive: true, handCount: hands[index]!.length, bomb: null }));
   state.secret.hands = Object.fromEntries(ids.map((id, index) => [id, hands[index]!.map(take)]));
   state.secret.drawPile = drawPile.map(take);
+  // A rigged table starts without a Stash; a test that wants one fills it from the box.
+  state.secret.stash = [];
   state.public.drawPileCount = drawPile.length;
   state.public.playmat = unused.filter((card) => card.type === "gold-charm" || card.type === "burnt-charm");
   state.secret.removed = unused.filter((card) => !state.public.playmat.includes(card));

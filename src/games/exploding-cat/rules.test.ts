@@ -25,6 +25,9 @@ describe("registry", () => {
       // Streaking pack only: see STREAKING_PACK.
       streaking: [0, 0, 0, 0], "super-skip": [0, 0, 0, 0], "see-5": [0, 0, 0, 0], "alter-5": [0, 0, 0, 0], "swap-ends": [0, 0, 0, 0],
       garbage: [0, 0, 0, 0], catomic: [0, 0, 0, 0], mark: [0, 0, 0, 0], curse: [0, 0, 0, 0],
+      // Barking pack only: see BARKING_PACK.
+      barking: [0, 0, 0, 0], "alter-now": [0, 0, 0, 0], bury: [0, 0, 0, 0], "personal-attack": [0, 0, 0, 0], "share-future": [0, 0, 0, 0],
+      tower: [0, 0, 0, 0], "take-that": [0, 0, 0, 0], potluck: [0, 0, 0, 0],
     };
     expect(Object.keys(table).sort()).toEqual([...CARD_TYPES].sort());
     for (const type of CARD_TYPES) {
@@ -41,12 +44,13 @@ describe("registry", () => {
       "Beard Cat", "Rainbow-Ralphing Cat", "Feral Cat", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
       "Godcat", "Devilcat", "Reverse", "Imploding Cat",
       "Streaking Cat", "Super Skip", "See the Future (5x)", "Alter the Future (5x)", "Swap Top and Bottom", "Garbage Collection", "Catomic Bomb", "Mark", "Curse of the Cat Butt",
+      "Barking Kitten", "Alter the Future (3x) Now", "Bury", "Personal Attack (3x)", "Share the Future (3x)", "Tower of Power", "I'll Take That", "Potluck",
     ]);
     expect(CARD_TYPES.filter((type) => /siram|nyiram|eits/i.test(CARDS[type].description))).toEqual([]);
   });
 
   it("lets Nope cancel everything but the bomb, the defuse, and the burnt charm", () => {
-    expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm", "imploding", "streaking"]);
+    expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm", "imploding", "streaking", "barking"]);
   });
 
   it("splits the party pack into pools of 44, 67, and 111 cards without bombs", () => {

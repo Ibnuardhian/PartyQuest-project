@@ -63,9 +63,10 @@ Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log pub
 ## UI HP
 
 - Tangan kipas yang selalu muat di layar (tanpa gulir samping), dua baris mulai 12 kartu, tiap kartu punya ikon di pojok dan nama hanya tampil bila tidak tertutup; bisa disembunyikan: terangkat penuh saat dipilih, disorot, atau difokus; deskripsi saat diketuk; tidak menutupi tombol, timer, atau info giliran.
-- Kartu dimainkan dengan menyeretnya ke zona lepas di atas tangan atau ketuk dua kali (gerakan batal bila keadaan meja berubah di tengahnya); seret di dalam tangan mengubah urutan (hanya tampilan). Kartu baru masuk di posisi acak.
+- Kartu dimainkan dengan menyeretnya ke zona lepas di atas tangan atau ketuk dua kali (gerakan batal bila keadaan meja berubah di tengahnya); kartu di tangan tidak bisa digeser atau diurutkan sendiri: tangan selalu tersusun otomatis, termasuk kartu yang baru masuk.
 - Meteran bahaya di dekat tumpukan: hanya persentase (Exploding Cat di tumpukan tarik dibagi jumlah kartu, dari informasi publik) sebagai gauge setengah lingkaran di kiri tumpukan, di atas jumlah kartu. Tumpukan tarik tidak memuat angka, jadi Imploding Cat yang terbuka di atas tampil sebagai kartu biasa.
 - Daftar pemain hanya memuat yang masih hidup, dengan panah arah giliran di kirinya; yang gugur tetap disebut di log dan layar akhir.
+- Punggung kartu dan tumpukan tarik memakai logo Exploding Cat; punggung Godcat berbingkai emas. Barisan kartu tertutup rata tengah.
 - Curi (kembar 2): pencuri mengetuk satu punggung kartu; yang lain melihatnya memilih. Korban diberi tahu kartu yang diambil dan oleh siapa (nama disembunyikan bila tangan disembunyikan).
 - Giliran yang terutang karena serangan tampil sebagai api berangka (tingkat 1-3, 4-5, 6+).
 - Selip Exploding Cat: slider tegak dengan gambar tumpukan (seluruh gambar bisa diseret; halaman dikunci selama sheet terbuka), lalu "Selipkan".
@@ -82,7 +83,7 @@ Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log pub
 - Kombo 3 kembar dan 5 berbeda hanya memakai kartu kucing (Feral Cat dan Godcat sebagai pengganti); kembar 2 boleh kartu apa saja.
 - Kembali ke lobi: host mengajukan (konfirmasi dua langkah), pemain manusia menjawab (yang gugur ikut, bot tidak). Lolos bila lebih dari separuh setuju: ronde berakhir tanpa pemenang dan poin. Batal oleh 1 penolakan (sampai 4 pemain manusia) atau 2 penolakan (5 atau lebih), atau lewat 30 detik; host menunggu 20 detik. Host satu-satunya manusia: langsung berakhir setelah konfirmasi.
 - Pemilih target seperti Flip 7, bisa diganti sebelum konfirmasi.
-- Modal hanya untuk pilihan: sasaran atau kartu, selip Defuse, intip/susun (30 detik; draf tidak di-commit saat habis waktu), log permainan ringkas. Nope (2/3/5 detik, bawaan 5; 7 yang tersimpan di room lama jadi 5) adalah satu tombol di halaman, bukan modal.
+- Modal hanya untuk pilihan: sasaran atau kartu, selip Defuse, intip/susun (30 detik; draf tidak di-commit saat habis waktu), log permainan ringkas. Nope (2/3/5 detik, bawaan 5; 7 yang tersimpan di room lama jadi 5) ada di halaman, bukan modal: tombol "Nope!" (bila punya) dan "Tidak". Semua pemain hidup selain pemilik aksi atau Nope terakhir mendapat "Tidak", punya Nope atau tidak, supaya cepat lambatnya jendela tidak membocorkan isi tangan. Bila semua sudah menjawab "Tidak", aksi langsung berjalan; Nope baru membuat semua ditanya lagi. Jawaban yang terlambat sampai di server masih diterima 1,5 detik setelah jendela habis.
 - Log publik tidak memuat tangan, hasil intip privat, atau posisi kartu.
 - Lobby: posisi, urutan, lebar, alignment, dan breakpoint mengikuti lobby Nine Lives, Werewolf, dan Flip 7; hanya skin, font, border, ikon, dan micro-interaction yang berubah. Tanpa sticky footer atau tombol melayang baru.
 
@@ -105,3 +106,21 @@ Kartu yang mengarah ke seorang pemain (Attack, Targeted Attack, Favor, pair, tri
 
 - Good vs Evil: di bawah meja tampil Godcat dan Devilcat berdampingan, kartu utuh yang direbahkan dengan kepala saling berhadapan, dengan namanya. Yang tidak ada di alas jadi kotak abu-abu tanpa nama (pemegangnya tidak disebut). Di desktop (mulai 1024px) keduanya tegak di kanan meja.
 - Exploding Cat punya 13 gambar (dipilih dari id kartu). Pemain yang menariknya, atau gugur karenanya, melihat gambar kartunya.
+
+## Paket Barking
+
+Toggle lobi `barking` (default mati), untuk Original atau Party Pack, boleh digabung Imploding dan Streaking. Isi 20 kartu (`BARKING_PACK`). Sumber: `research/expansions.md` §3.
+
+- Setup: 6 kartu Stash disisihkan sebelum Tower of Power dikocok masuk. Semua Defuse sisa masuk tumpukan (dengan Streaking tetap dua). Jumlah Cat tidak berubah.
+- Barking Kitten tidak bisa di-Nope dan tidak mengakhiri giliran. Pasangan di tangan atau di depan pemain lain: pemain itu harus Defuse atau gugur, dua kartu dibuang. Pasangan masih di tumpukan atau Stash: kartu menunggu terbuka. Punya keduanya: pilih sasaran.
+- Personal Attack: tiga giliran termasuk yang berjalan; di bawah Attack ditambahkan.
+- Bury: kartu teratas dilihat lalu diselipkan; Exploding Cat tidak meledak, Imploding Cat mempertahankan sisi terbuka/tertutup.
+- I'll Take That: berlaku untuk tarikan apa pun berikutnya. Exploding Cat harus dijinakkan pemasang (kecuali Streaking Cat menyimpannya).
+- Potluck: semua memilih sekaligus (satu jendela waktu), lalu ditumpuk mengikuti arah giliran dari pemainnya; giliran berlanjut.
+- Tower of Power: Stash melindungi dari Favor, kembar 2, dan kembar 3 (ambil acak dari Stash); Mark tidak terhalang. Mahkota hanya sekali dipakai.
+- Keputusan untuk kasus yang tidak diatur aturan resmi (26 Des 2026):
+  - Pemilik Barking Kitten terbuka gugur: kartunya dibuang, pasangannya kemudian tidak berefek.
+  - I'll Take That dan Imploding Cat: tidak diserahkan; penarik yang menanganinya dan I'll Take That dibuang.
+  - Pemakai mahkota gugur: Stash keluar dari ronde.
+  - Pemasang I'll Take That gugur: kartunya dibuang.
+  - Tower of Power yang di-Nope hangus; Stash tetap tersimpan tanpa pemakai.

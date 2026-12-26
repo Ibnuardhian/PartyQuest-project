@@ -8,7 +8,7 @@
 
 import { CARDS, type Card, type CardType } from "./cards";
 import type { ExplodingCatMove, ExplodingCatView } from "./contract";
-import { seatAfter } from "./engine/engine";
+import { mayPass, seatAfter } from "./engine/engine";
 import { bombsInPile, dangerPercent } from "./rules";
 
 /** A bot "thinks" this long before it moves, so people can follow what it does (and answer it). */
@@ -18,7 +18,7 @@ export const BOT_THINK_MS = 1500;
  * What the bot gives away first; anything not listed is an action card in between. A held Exploding Cat goes first of
  * all (whoever receives it blows up), and the Streaking Cat that hides it last.
  */
-const KEEP_VALUE: Partial<Record<CardType, number>> = { bomb: -1, streaking: 10, "gold-charm": 9, defuse: 8, nope: 7, skip: 5, "super-skip": 5, reverse: 5, attack: 5, "targeted-attack": 5 };
+const KEEP_VALUE: Partial<Record<CardType, number>> = { bomb: -1, streaking: 10, "gold-charm": 9, defuse: 8, nope: 7, skip: 5, "super-skip": 5, reverse: 5, attack: 5, "targeted-attack": 5, barking: 6 };
 /** A cat with a twin in the hand is half a steal, so a lone cat goes first. */
 const keepValue = (card: Card, hand: readonly Card[]) =>
   CARDS[card.type].timing === "combo" ? (hand.some((other) => other !== card && other.type === card.type) ? 2 : 1) : (KEEP_VALUE[card.type] ?? 3);
@@ -94,7 +94,16 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
         }
         break;
       }
+      // Potluck covers whatever was on top; Bury moves the top card somewhere unknown.
+      case "potluck":
+        top = ownOnTop = false;
+        break;
+      case "bury":
+        top = ownOnTop = false;
+        implodingBelow = true;
+        break;
       case "draw":
+      case "take-that":
       case "imploding":
       case "imploded":
       case "bomb":
@@ -127,7 +136,7 @@ function answer(view: ExplodingCatView, seed: string): ExplodingCatMove | null {
   const hurtsMe = (pending.targetId === view.meId && (pending.combo !== "triple" || holds(pending.named)))
     || (pending.type === "attack" && nextAliveAfter(view, pending.actorId) === view.meId);
   // It knows a bomb is on top: whoever tries to get out of drawing it, or to move it away, is stopped.
-  const trap = (view.public.implodingOnTop || lethal(knownTop(view)[0])) && (["skip", "super-skip", "reverse", "attack", "targeted-attack", "draw-bottom", "shuffle", "swap-ends", "garbage"] as (CardType | null)[]).includes(pending.type);
+  const trap = (view.public.implodingOnTop || lethal(knownTop(view)[0])) && (["skip", "super-skip", "reverse", "attack", "targeted-attack", "draw-bottom", "shuffle", "swap-ends", "garbage", "bury", "potluck"] as (CardType | null)[]).includes(pending.type);
   const wanted = pending.actorId === view.meId ? cancelled : !cancelled && (hurtsMe || trap);
   const must = trap || (hurtsMe && pending.named === "defuse");
   if (!wanted || (!must && die(view, seed, `nope${pending.id}.${pending.nopes}`, 10) >= 6)) return null;
@@ -142,6 +151,7 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   const withCards = [...opponents].filter((player) => player.handCount > 0).sort((a, b) => b.handCount - a.handCount);
   const victim = withCards[0]?.id;
   const find = (type: CardType) => view.hand.find((card) => card.type === type);
+  const me = table.players.find((player) => player.id === view.meId)!;
   const play = (type: CardType, choice: { targetId?: string } = {}): ExplodingCatMove | null => {
     const card = find(type);
     return card ? { type: "play", cardId: card.id, ...choice } : null;
@@ -154,6 +164,8 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   const hides = held === 0 && !!find("streaking");
   // The next card is known to be harmless: take it before anything changes the pile.
   if (top && !table.implodingOnTop && (!lethal(top) || (hides && top.type === "bomb"))) return { type: "draw" };
+  // Under "I'll Take That" whatever it draws goes to somebody else, an Exploding Cat included.
+  if (me.takeThat && !table.implodingOnTop && top?.type !== "imploding") return { type: "draw" };
   const suspect = suspects(view);
   // A face-up Imploding Cat on top is plain to see; one further down is not the next draw.
   const bombOnTop = table.implodingOnTop || (top ? lethal(top) : suspect.top && !hides);
@@ -166,8 +178,8 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
     // The last known card is the bottom one only when the whole pile is known.
     const bombBelow = known.length >= table.drawPileCount ? lethal(known.at(-1)) : unseenImploding ? table.implodingFaceUp : suspect.bottom;
     const wild = bombOnTop ? find("gold-charm") : undefined;
-    const escape = (top || table.implodingOnTop ? null : (play("see-3") ?? play("see-5") ?? play("alter-3") ?? play("alter-5") ?? play("reveal-3")))
-      ?? (table.turnsOwed > 1 ? play("super-skip") : null) ?? play("skip") ?? play("reverse") ?? play("attack") ?? play("targeted-attack", { targetId: opponents[0]!.id }) ?? play("super-skip")
+    const escape = (top || table.implodingOnTop ? null : (play("see-3") ?? play("see-5") ?? play("alter-3") ?? play("alter-5") ?? play("alter-now") ?? play("share-future") ?? play("reveal-3")))
+      ?? (table.turnsOwed > 1 ? play("super-skip") : null) ?? play("skip") ?? play("reverse") ?? play("attack") ?? play("targeted-attack", { targetId: opponents[0]!.id }) ?? play("super-skip") ?? (me.takeThat ? null : play("bury"))
       ?? (bombOnTop ? (play("shuffle") ?? (bombBelow ? null : (play("swap-ends") ?? play("draw-bottom") ?? play("raising-heck")))) : null)
       ?? (wild ? ({ type: "play", cardId: wild.id, as: "attack" } as const) : null);
     if (escape) return escape;
@@ -189,6 +201,30 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   if (die(view, seed, "garbage", 4) === 0) {
     const garbage = play("garbage");
     if (garbage) return garbage;
+  }
+  // Barking pack. A Kitten is aimed when it can be, and otherwise set down to wait for its partner.
+  const kitten = find("barking");
+  if (kitten && die(view, seed, "bark", 2) === 0) {
+    const pair = !!me.barking || view.hand.filter((card) => card.type === "barking").length > 1;
+    return { type: "play", cardId: kitten.id, ...(pair && { targetId: opponents[die(view, seed, "barked", opponents.length)]!.id }) };
+  }
+  if (!table.stash?.ownerId && table.stash?.count) {
+    const tower = play("tower");
+    if (tower) return tower;
+  }
+  const open = opponents.filter((player) => !player.takeThat);
+  if (open.length > 0 && die(view, seed, "take", 3) === 0) {
+    const trap = play("take-that", { targetId: open[die(view, seed, "trapped", open.length)]!.id });
+    if (trap) return trap;
+  }
+  if (die(view, seed, "potluck", 5) === 0) {
+    const potluck = play("potluck");
+    if (potluck) return potluck;
+  }
+  // Three own draws are only worth it while the pile is fairly safe.
+  if (risk < 10 && die(view, seed, "personal", 8) === 0) {
+    const personal = play("personal-attack");
+    if (personal) return personal;
   }
   if (victim && die(view, seed, "steal", 3) === 0) {
     const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
@@ -244,7 +280,10 @@ function hideBomb(view: ExplodingCatView, seed: string): number {
 /** The bot's move for the seat in `view`, or null when it has nothing to do (the window or the clock then runs out). */
 export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMove | null {
   const table = view.public;
-  if (table.phase === "pending") return answer(view, seed);
+  if (table.phase === "pending") {
+    const { id, nopes } = table.pending!;
+    return answer(view, seed) ?? (mayPass(table, view.meId) ? { type: "nope-pass", playId: id, nopes } : null);
+  }
   /** A face-down card while cursed, else the one it can best do without. */
   const giveAway = () => (view.blind ? view.blind[die(view, seed, "blind", view.blind.length)]!.id : spare(view.hand).id);
   if (table.phase === "garbage") {
@@ -280,6 +319,12 @@ export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMo
     }
     case "reinsert":
       return { type: "reinsert", position: hideBomb(view, seed) };
+    case "bury": {
+      // A Cat goes under the turns this seat still owes, so it is the next player's first draw.
+      const count = table.drawPileCount;
+      const owed = Math.min(table.turnsOwed - 1, count);
+      return { type: "bury", position: lethal(view.held ?? undefined) ? owed : die(view, seed, "bury", count + 1) };
+    }
     default:
       // "target": a bot always names its target with the play, so there is nothing of its own to finish.
       return null;

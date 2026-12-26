@@ -14,8 +14,14 @@ export interface Draft {
   needs: (keyof Choice)[];
 }
 
-/** Null when the selection is not a play (nothing, a lone cat card, Nope, or an invalid set). */
-export function draftOf(cards: readonly Card[], mimic: CardType | null): Draft | null {
+/**
+ * Null when the selection is not a play (nothing, a lone cat card, Nope, or an invalid set). `aim`: this player holds
+ * both Barking Kittens, or has one lying face up, so playing one names its victim.
+ */
+export function draftOf(cards: readonly Card[], mimic: CardType | null, aim = false): Draft | null {
+  if ((cards.length === 1 || cards.length === 2) && cards.every((card) => card.type === "barking")) {
+    return { combo: null, type: "barking", needsMimic: false, needs: aim || cards.length === 2 ? ["targetId"] : [] };
+  }
   const combo = comboOf(cards.map((card) => card.type));
   if (combo) return { combo, type: null, needsMimic: false, needs: choicesNeeded({ type: null, combo }) };
   if (cards.length !== 1) return null;
@@ -23,7 +29,7 @@ export function draftOf(cards: readonly Card[], mimic: CardType | null): Draft |
   const needsMimic = card.type === "gold-charm";
   const type = needsMimic ? mimic : card.type;
   if (needsMimic && !type) return { combo: null, type: null, needsMimic, needs: [] };
-  if (CARDS[type!].timing !== "turn") return null;
+  if (CARDS[type!].timing !== "turn" && type !== "alter-now") return null;
   return { combo: null, type, needsMimic, needs: choicesNeeded({ type, combo: null }) };
 }
 
@@ -49,8 +55,8 @@ export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<
 }
 
 /** Card names a triple may ask for in this edition. */
-export function requestable(profile: ProfileId, imploding = false, streaking = false): CardType[] {
-  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding, streaking) > 0);
+export function requestable(profile: ProfileId, imploding = false, streaking = false, barking = false): CardType[] {
+  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding, streaking, barking) > 0);
 }
 
 /** The one open card group: the tapped one, else the first. `null` means the player closed them all. */
@@ -61,8 +67,8 @@ export function shownGroup(names: readonly string[], tapped: string | null | und
 
 const CARD_GROUPS: ReadonlyArray<[string, (type: CardType) => boolean]> = [
   ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm" || type === "streaking"],
-  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "super-skip", "reverse", "favor", "mark", "curse"].includes(type)],
-  ["Intip dan atur deck", (type) => ["see-3", "see-5", "reveal-3", "alter-3", "alter-5", "shuffle", "swap-ends", "catomic", "garbage", "draw-bottom"].includes(type)],
+  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "super-skip", "reverse", "favor", "mark", "curse", "barking", "personal-attack", "take-that", "tower"].includes(type)],
+  ["Intip dan atur deck", (type) => ["see-3", "see-5", "reveal-3", "alter-3", "alter-5", "shuffle", "swap-ends", "catomic", "garbage", "draw-bottom", "alter-now", "share-future", "bury", "potluck"].includes(type)],
   ["Kucing", (type) => type.startsWith("cat-")],
   ["Lainnya", () => true],
 ];
@@ -81,29 +87,12 @@ export function onePerType(pile: readonly Card[]): Card[] {
   return [...new Map(pile.map((card) => [card.type, card])).values()];
 }
 
-/** `list` with the item at `from` moved to `to`. */
-export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
-  const next = [...list];
-  next.splice(to, 0, ...next.splice(from, 1));
-  return next;
-}
-
-/**
- * The display order of the hand: cards that stayed keep their places, gone ones drop out, and new ones slip in at a
- * random place (so a fresh hand comes out shuffled, the Defuse with it). `random` returns a number in [0, 1).
- */
-export function mergeHand(order: readonly string[], handIds: readonly string[], random: () => number): string[] {
-  const next = order.filter((id) => handIds.includes(id));
-  for (const id of handIds) if (!next.includes(id)) next.splice(Math.floor(random() * (next.length + 1)), 0, id);
-  return next;
-}
-
 /** What dragging or double tapping `cardId` plays: it joins the picked cards when together they are a play, else it goes alone. */
-export function playSet(hand: readonly Card[], selected: readonly string[], cardId: string): string[] {
+export function playSet(hand: readonly Card[], selected: readonly string[], cardId: string, aim = false): string[] {
   const ids = selected.includes(cardId) ? [...selected] : [...selected, cardId];
   const cards = ids.flatMap((id) => hand.filter((card) => card.id === id));
   // A picked card can have left the hand since (stolen), so only the ids still held are sent on.
-  return draftOf(cards, null) ? cards.map((card) => card.id) : [cardId];
+  return draftOf(cards, null, aim) ? cards.map((card) => card.id) : [cardId];
 }
 
 export interface Tap {
@@ -141,10 +130,10 @@ export function isDoubleTap(last: Tap | null, next: Omit<Tap, "before">): boolea
 const DRAG_SLOP = 10;
 const PLAY_LIFT = 48;
 
-/** A drag inside the hand reorders it; lifting the card out of the hand (upward, past `above`) plays it. */
-export function dragMode(dx: number, dy: number, above = 0): "tap" | "reorder" | "play" {
+/** A drag inside the hand moves nothing (but is no tap); lifting the card out of the hand (upward, past `above`) plays it. */
+export function dragMode(dx: number, dy: number, above = 0): "tap" | "move" | "play" {
   if (dy <= -PLAY_LIFT - above) return "play";
-  return Math.hypot(dx, dy) < DRAG_SLOP ? "tap" : "reorder";
+  return Math.hypot(dx, dy) < DRAG_SLOP ? "tap" : "move";
 }
 
 /** Narrower cards for a longer hand. */
@@ -196,9 +185,9 @@ export function handLayout(count: number, width: number, focus: number | null = 
   return { card, rows, height: Math.ceil((card * 7) / 5) + (rows - 1) * FAN_ROW, slots };
 }
 
-/** The place a card dragged by (dx, dy) from `from` would take: the nearest one in the row it was moved to. */
-export function dropIndex(slots: readonly Slot[], from: number, dx: number, dy: number): number {
-  const row = Math.max(0, Math.min(slots.at(-1)!.row, slots[from]!.row + Math.round(dy / FAN_ROW)));
-  const x = slots[from]!.left + dx;
-  return slots.reduce((best, slot, index) => (slot.row === row && (slots[best]!.row !== row || Math.abs(slot.left - x) < Math.abs(slots[best]!.left - x)) ? index : best), from);
+/** `list` with the item at `from` moved to `to`. */
+export function moveItem<T>(list: readonly T[], from: number, to: number): T[] {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
 }

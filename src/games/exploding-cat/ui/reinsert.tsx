@@ -12,11 +12,13 @@ interface Props {
   error?: ReactNode;
   /** The Imploding Cat goes back face up; otherwise it is a defused Exploding Cat. */
   imploding?: boolean;
+  /** "Bury": the card just looked at goes back instead, under these words. */
+  bury?: ReactNode;
   onSend: (position: number) => void;
 }
 
 /** Where the defused Exploding Cat (or the Imploding Cat) goes back. Nothing is sent until "Selipkan". */
-export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding, onSend }: Props) {
+export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding, bury, onSend }: Props) {
   const [picked, setGap] = useState(0);
   const gap = Math.min(picked, count);
   const label = positionLabel(gap, count);
@@ -35,8 +37,9 @@ export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding
     setGap(gapAt(event.clientY, top, height, count));
   };
 
-  return <Sheet title={`Selipkan ${CARDS[imploding ? "imploding" : "bomb"].name}`} deadline={deadline}>
+  return <Sheet title={bury ? CARDS.bury.name : `Selipkan ${CARDS[imploding ? "imploding" : "bomb"].name}`} deadline={deadline}>
     {error}
+    {bury}
     {imploding && <p>Kartu ini masuk lagi secara terbuka: semua melihatnya saat sampai di paling atas, dan yang menariknya gugur.</p>}
     <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
     <p className="ec-gap" aria-live="polite">{label}</p>

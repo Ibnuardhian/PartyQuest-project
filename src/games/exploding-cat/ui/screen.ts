@@ -6,7 +6,7 @@ import { seatAfter } from "../engine/engine";
 import type { Loss, Phase, PublicState, Receipt } from "../engine/engine";
 
 /** Decisions that open their own sheet for the player they wait on. */
-const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap", "garbage"];
+const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap", "garbage", "bury"];
 
 export type TopSheet = "decision" | "peek" | "panel" | null;
 
@@ -45,7 +45,7 @@ export function announces(known: string | null | undefined, key: string | null):
 /** The notice for a received card. It names the card also while the hand is hidden: it is the news itself. */
 export function receivedNotice(got: Receipt, nameOf: (id: string) => string): { line: string; name: string } {
   // A drawn Exploding Cat that did not go off is the Streaking Cat's secret.
-  const hidden = got.how === "draw" && got.card.type === "bomb";
+  const hidden = (got.how === "draw" || got.how === "take-that") && got.card.type === "bomb";
   return { line: hidden ? "Diam-diam kamu menyimpan" : receivedLine(got, nameOf), name: CARDS[got.card.type].name };
 }
 
@@ -78,6 +78,7 @@ export function nopeLine(pending: NonNullable<PublicState["pending"]>, meId: str
 export function receivedLine({ how, fromId }: Pick<Receipt, "how" | "fromId">, nameOf: (id: string) => string): string {
   if (how === "draw") return "Kamu menarik";
   if (how === "discard") return "Diambil dari tumpukan buang";
+  if (how === "take-that") return `I'll Take That: kartu yang ditarik ${nameOf(fromId!)}`;
   return how === "favor" ? `${nameOf(fromId!)} memberimu` : `Kamu mengambil dari ${nameOf(fromId!)}`;
 }
 
@@ -126,7 +127,7 @@ export function attackNotice({ attacked, turnsOwed, players, currentPlayerIndex,
     if (event.kind !== "play") continue;
     // A combo plays its cards for the steal, not for what they say: a pair of Attacks attacks nobody.
     const type = (event.cards?.length ?? 1) > 1 ? null : event.as ?? event.cards?.[0];
-    if (!cancelled && !unresolved && (type === "attack" || type === "targeted-attack")) return { victimId: players[currentPlayerIndex]!.id, attackerId: event.playerId, card: type, turns: turnsOwed };
+    if (!cancelled && !unresolved && (type === "attack" || type === "targeted-attack" || type === "personal-attack")) return { victimId: players[currentPlayerIndex]!.id, attackerId: event.playerId, card: type, turns: turnsOwed };
     cancelled = unresolved = false;
   }
   return { victimId: players[currentPlayerIndex]!.id, attackerId: null, card: null, turns: turnsOwed };
@@ -148,13 +149,14 @@ export function duelLine(duel: NonNullable<PublicState["lastDuel"]>, nameOf: (id
 }
 
 /** A play aimed at this player, from public facts. It gets a pop-up; plays aimed at others only reach the status line. */
-export interface Hit { playId: number; actorId: string; type: CardType | null; combo: "pair" | "triple" | "five" | null; named: CardType | null }
+/** `stash`: this player wears the crown, so a steal takes from the Stash. */
+export interface Hit { playId: number; actorId: string; type: CardType | null; combo: "pair" | "triple" | "five" | null; named: CardType | null; stash?: boolean }
 
-export function incomingHit({ pending, phase, players, currentPlayerIndex, direction }: PublicState, meId: string): Hit | null {
+export function incomingHit({ pending, phase, players, currentPlayerIndex, direction, stash }: PublicState, meId: string): Hit | null {
   if (phase !== "pending" || !pending || pending.actorId === meId || pending.nopes % 2 === 1) return null;
   // A plain Attack names nobody: it goes to the next player still in.
   const aimed = pending.type === "attack" ? players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id : pending.targetId;
-  return aimed === meId ? { playId: pending.id, actorId: pending.actorId, type: pending.type, combo: pending.combo, named: pending.named } : null;
+  return aimed === meId ? { playId: pending.id, actorId: pending.actorId, type: pending.type, combo: pending.combo, named: pending.named, ...(stash?.ownerId === meId && stash.count > 0 && { stash: true }) } : null;
 }
 
 /** "pending": it can still be Noped. "off": cancelled or came to nothing. "landed": it took effect. */
@@ -171,11 +173,13 @@ export function hitStage(hit: Hit, { pending, phase, log }: Pick<PublicState, "p
 }
 
 /** What the hit means, or null when something else on screen already says so (a Favor, a card taken). */
-export function hitLine({ type, combo, named }: Hit, stage: "pending" | "landed", actor: string, turns: number): string | null {
+export function hitLine({ type, combo, named, stash }: Hit, stage: "pending" | "landed", actor: string, turns: number): string | null {
   if (type === "attack" || type === "targeted-attack") return stage === "pending" ? `${actor} menyerangmu. Kalau tidak dibatalkan, kamu harus jalan ${turns} giliran.` : `${actor} menyerangmu. Kamu harus jalan ${turns} giliran.`;
   if (type === "mark") return stage === "pending" ? `${actor} mau menandai satu kartumu, sehingga semua pemain bisa melihatnya.` : "Satu kartumu sekarang terlihat oleh semua pemain.";
+  if (type === "take-that") return stage === "pending" ? `${actor} mau memasang I'll Take That di depanmu.` : `Kartu yang kamu tarik berikutnya menjadi milik ${actor}.`;
   if (type === "curse") return stage === "pending" ? `${actor} mau mengutukmu. Kartumu akan tertutup, juga untukmu, sampai kamu berhasil menarik kartu.` : "Kartumu sekarang tertutup sampai kamu berhasil menarik kartu.";
   if (stage === "landed") return null;
+  if (stash && (type === "favor" || combo === "pair" || combo === "triple")) return `${actor} mau mencuri darimu. Yang diambil kartu acak dari Stash; tanganmu aman.`;
   if (type === "favor") return `${actor} meminta satu kartu darimu. Kamu yang memilih kartunya.`;
   if (combo === "pair") return `${actor} mau mengambil satu kartumu tanpa melihatnya.`;
   if (combo === "triple" && named) return `${actor} meminta ${CARDS[named].name} darimu.`;

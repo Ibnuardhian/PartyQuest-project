@@ -8,6 +8,7 @@ export const CARD_TYPES = [
   "cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow", "cat-feral",
   "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm", "reverse", "imploding",
   "streaking", "super-skip", "see-5", "alter-5", "swap-ends", "garbage", "catomic", "mark", "curse",
+  "barking", "alter-now", "bury", "personal-attack", "share-future", "tower", "take-that", "potluck",
 ] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
@@ -96,6 +97,15 @@ export const CARDS: Record<CardType, CardDefinition> = {
   catomic: card("Catomic Bomb", "Semua Exploding Cat di tumpukan diperlihatkan lalu ditaruh tertutup di atas. Satu giliranmu selesai tanpa menarik (paket Streaking).", [0, 0, 0, 0], "turn"),
   mark: card("Mark", "Satu kartu acak milik lawan jadi terlihat oleh semua sampai lepas dari tangannya (paket Streaking).", [0, 0, 0, 0], "turn", { needsTarget: true }),
   curse: card("Curse of the Cat Butt", "Lawan bermain tanpa melihat tangannya sampai berhasil menarik kartu tanpa meledak (paket Streaking).", [0, 0, 0, 0], "turn", { needsTarget: true }),
+  // Barking pack only (BARKING_PACK).
+  barking: card("Barking Kitten", "Cari pasangannya: pemegang yang lain harus Defuse atau gugur. Punya dua: pilih sasaran. Tidak bisa di-Nope (paket Barking).", [0, 0, 0, 0], "turn", { cancellable: false }),
+  "alter-now": card("Alter the Future (3x) Now", "Lihat dan atur tiga kartu teratas, kapan saja di luar aksi lain (paket Barking).", [0, 0, 0, 0], "any"),
+  bury: card("Bury", "Tarik kartu teratas, lihat, selipkan lagi diam-diam. Giliranmu selesai (paket Barking).", [0, 0, 0, 0], "turn"),
+  "personal-attack": card("Personal Attack (3x)", "Kamu sendiri main tiga giliran (paket Barking).", [0, 0, 0, 0], "turn"),
+  "share-future": card("Share the Future (3x)", "Atur tiga kartu teratas, lalu pemain berikutnya ikut melihatnya (paket Barking).", [0, 0, 0, 0], "turn"),
+  tower: card("Tower of Power", "Pakai mahkota: selama Stash tersisa, pencurian terhadapmu mengambil dari Stash (paket Barking).", [0, 0, 0, 0], "turn"),
+  "take-that": card("I'll Take That", "Kartu berikutnya yang ditarik lawan menjadi milikmu (paket Barking).", [0, 0, 0, 0], "turn", { needsTarget: true }),
+  potluck: card("Potluck", "Setiap pemain yang punya kartu menaruh satu kartu pilihannya di atas tumpukan (paket Barking).", [0, 0, 0, 0], "turn"),
 };
 
 /** The 20 cards of the Imploding pack, added on top of an edition (docs/research/expansions.md §1). */
@@ -108,8 +118,17 @@ export const STREAKING_PACK: Partial<Record<CardType, number>> = {
   streaking: 1, bomb: 1, "super-skip": 1, "see-5": 1, "alter-5": 1, "swap-ends": 3, garbage: 1, catomic: 1, mark: 3, curse: 2,
 };
 
-export function copiesIn(profile: ProfileId, type: CardType, imploding = false, streaking = false): number {
-  return baseCopies(profile, type) + (imploding ? (IMPLODING_PACK[type] ?? 0) : 0) + (streaking ? (STREAKING_PACK[type] ?? 0) : 0);
+/** The 20 cards of the Barking pack (§3). */
+export const BARKING_PACK: Partial<Record<CardType, number>> = {
+  barking: 2, "alter-now": 2, bury: 2, "personal-attack": 4, "share-future": 2, tower: 1, "take-that": 4, "super-skip": 1, potluck: 2,
+};
+
+export function packCopies(type: CardType, imploding = false, streaking = false, barking = false): number {
+  return (imploding ? (IMPLODING_PACK[type] ?? 0) : 0) + (streaking ? (STREAKING_PACK[type] ?? 0) : 0) + (barking ? (BARKING_PACK[type] ?? 0) : 0);
+}
+
+export function copiesIn(profile: ProfileId, type: CardType, imploding = false, streaking = false, barking = false): number {
+  return baseCopies(profile, type) + packCopies(type, imploding, streaking, barking);
 }
 
 function baseCopies(profile: ProfileId, type: CardType): number {

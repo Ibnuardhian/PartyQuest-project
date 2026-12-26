@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Card } from "../cards";
 import { CardFace } from "./card";
-import { dragMode, dropIndex, FAN_ROW, handLayout, moveItem } from "./draft";
+import { dragMode, FAN_ROW, handLayout } from "./draft";
 
 interface Props {
   cards: Card[];
@@ -15,14 +15,13 @@ interface Props {
   tappedId: string | null;
   onTap: (cardId: string, x: number, y: number) => void;
   onPlay: (cardId: string) => void;
-  onReorder: (from: number, to: number) => void;
   dropHint: (cardId: string) => { ok: boolean; text: string };
 }
 
-interface Drag { id: string; moment: string; dx: number; dy: number; mode: "tap" | "reorder" | "play"; over: boolean }
+interface Drag { id: string; moment: string; dx: number; dy: number; mode: "play"; over: boolean }
 
-/** The hand as a fan (two when long) that always fits. Drag within it to reorder, up onto the drop zone to play. */
-export function Hand({ cards, moment, selected, partners, marked, tappedId, onTap, onPlay, onReorder, dropHint }: Props) {
+/** The hand as a fan (two when long) that always fits, in a fixed order. Only a lift onto the drop zone moves a card. */
+export function Hand({ cards, moment, selected, partners, marked, tappedId, onTap, onPlay, dropHint }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
   const zoneRef = useRef<HTMLDivElement>(null);
   const start = useRef<{ id: string; moment: string; x: number; y: number; pointerId: number; moved: boolean } | null>(null);
@@ -39,7 +38,7 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
     return () => observer.disconnect();
   }, []);
 
-  // Moving a card's button (sort, a second finger) can drop pointer capture, and its release then misses the hand.
+  // Moving a card's button (a new card, a second finger) can drop pointer capture, and its release then misses the hand.
   useEffect(() => {
     const release = (event: globalThis.PointerEvent) => {
       if (start.current?.pointerId !== event.pointerId) return;
@@ -63,9 +62,7 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
 
   const { card: cardWidth, rows, height, slots: resting } = handLayout(cards.length, width);
   const from = drag ? ids.indexOf(drag.id) : -1;
-  const to = drag && from >= 0 && drag.mode === "reorder" ? dropIndex(resting, from, drag.dx, drag.dy) : from;
   const focusId = drag ? null : hover ?? keyed ?? (tappedId && selected.includes(tappedId) ? tappedId : null);
-  const places = from >= 0 ? moveItem(ids, from, to) : ids;
   const { slots } = handLayout(cards.length, width, focusId ? ids.indexOf(focusId) : null);
   /** How far the hand reaches above this card: a lift within it is a move to the back row. */
   const above = (cardId: string) => (resting[ids.indexOf(cardId)]?.row ?? 0) * FAN_ROW;
@@ -92,7 +89,8 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
       const mode = dragMode(dx, dy, above(down.id));
       if (mode === "tap" && !down.moved) return;
       down.moved = true;
-      setDrag({ id: down.id, moment: down.moment, dx, dy, mode: mode === "tap" ? "reorder" : mode, over: mode === "play" && overZone(event.clientX, event.clientY) });
+      // A move that is no lift leaves the card where it lies.
+      setDrag(mode === "play" ? { id: down.id, moment: down.moment, dx, dy, mode, over: overZone(event.clientX, event.clientY) } : null);
     },
     onPointerUp: (event: PointerEvent<HTMLButtonElement>) => {
       const down = start.current;
@@ -102,20 +100,13 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
       skipClick.current = true;
       const dx = event.clientX - down.x;
       const dy = event.clientY - down.y;
-      if (dragMode(dx, dy, above(down.id)) === "play") {
-        // Only the zone on screen plays, and only what it was showing when the drag began.
-        if (down.moment === moment && overZone(event.clientX, event.clientY)) onPlay(down.id);
-        return;
-      }
-      const at = ids.indexOf(down.id);
-      if (at < 0) return;
-      const next = dropIndex(resting, at, dx, dy);
-      if (next !== at) onReorder(at, next);
+      // Only the zone on screen plays, and only what it was showing when the drag began.
+      if (dragMode(dx, dy, above(down.id)) === "play" && down.moment === moment && overZone(event.clientX, event.clientY)) onPlay(down.id);
     },
     onPointerCancel: stop,
   });
 
-  const hint = drag?.mode !== "play" || from < 0 ? null
+  const hint = !drag || from < 0 ? null
     : drag.moment === moment ? dropHint(drag.id) : { ok: false, text: "Keadaan meja berubah. Lepas, lalu ulangi." };
 
   return <div className="ec-hand-area">
@@ -124,17 +115,16 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
       {cards.map((card, index) => {
         const dragging = drag?.id === card.id;
         const popped = focusId === card.id;
-        const place = places.indexOf(card.id);
         const chosen = selected.includes(card.id);
         const lift = popped ? -26 : chosen ? -18 : partners.has(card.id) ? -8 : 0;
-        const { row } = resting[place]!;
+        const { row } = resting[index]!;
         const size = resting.filter((slot) => slot.row === row).length;
-        const inRow = place - resting.findIndex((slot) => slot.row === row);
+        const inRow = index - resting.findIndex((slot) => slot.row === row);
         const angle = popped || chosen || dragging ? 0 : (inRow - (size - 1) / 2) * Math.min(2, 10 / Math.max(1, size - 1));
-        const slot = dragging ? resting[index]! : from >= 0 ? resting[place]! : slots[index]!;
+        const slot = from >= 0 ? resting[index]! : slots[index]!;
         return <CardFace key={card.id} type={card.type} cardId={card.id} selected={chosen} hint={partners.has(card.id)} marked={marked.has(card.id)} button={{
           className: `${popped ? "is-popped" : ""}${dragging ? " is-dragging" : ""}`,
-          style: { left: slot.left, bottom: (rows - 1 - slot.row) * FAN_ROW, width: cardWidth, zIndex: dragging || popped ? undefined : place, transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${lift}px) rotate(${angle}deg)` },
+          style: { left: slot.left, bottom: (rows - 1 - slot.row) * FAN_ROW, width: cardWidth, zIndex: dragging || popped ? undefined : index, transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${lift}px) rotate(${angle}deg)` },
           ...handlers(card.id),
           onClick: (event) => {
             if (skipClick.current) return void (skipClick.current = false);
