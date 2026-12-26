@@ -8,8 +8,8 @@ export const explodingCatBots: DevBots = (sandbox, { exceptId }) => {
   return sandbox.members.flatMap(({ userId }) => {
     if (userId === exceptId) return [];
     const view = sandbox.game.view(stored, { userId, isHost: false }) as ExplodingCatView | null;
-    const alive = view?.public.players.find((player) => player.id === userId)?.alive;
-    const move = view && alive ? chooseBotMove(view) : null;
+    const plays = view?.public.zombie || view?.public.players.find((player) => player.id === userId)?.alive;
+    const move = view && plays ? chooseBotMove(view) : null;
     return move ? [{ userId, intent: { ...move, actionId: `dev-${sandbox.version}` } }] : [];
   });
 };

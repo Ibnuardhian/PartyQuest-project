@@ -2,7 +2,7 @@
 
 import { CARDS, CARD_TYPES, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
 import type { ExplodingCatMove, ExplodingCatView } from "../contract";
-import { choicesNeeded, type Choice } from "../engine/engine";
+import { choicesNeeded, clonedType, isNow, type Choice } from "../engine/engine";
 import { comboOf, type Combo } from "../rules";
 
 export interface Draft {
@@ -12,13 +12,16 @@ export interface Draft {
   /** The gold charm alone: the player has to say which card it is. */
   needsMimic: boolean;
   needs: (keyof Choice)[];
+  /** A NOW card: playable between any two actions, also off turn and while the turn is held. */
+  anytime?: true;
 }
 
 /**
  * Null when the selection is not a play (nothing, a lone cat card, Nope, or an invalid set). `aim`: this player holds
- * both Barking Kittens, or has one lying face up, so playing one names its victim.
+ * both Barking Kittens, or has one lying face up, so playing one names its victim. `under`: the top of the discard
+ * pile, which a Clone copies.
  */
-export function draftOf(cards: readonly Card[], mimic: CardType | null, aim = false): Draft | null {
+export function draftOf(cards: readonly Card[], mimic: CardType | null, aim = false, under?: CardType): Draft | null {
   if ((cards.length === 1 || cards.length === 2) && cards.every((card) => card.type === "barking")) {
     return { combo: null, type: "barking", needsMimic: false, needs: aim || cards.length === 2 ? ["targetId"] : [] };
   }
@@ -27,10 +30,10 @@ export function draftOf(cards: readonly Card[], mimic: CardType | null, aim = fa
   if (cards.length !== 1) return null;
   const card = cards[0]!;
   const needsMimic = card.type === "gold-charm";
-  const type = needsMimic ? mimic : card.type;
+  const type = needsMimic ? mimic : card.type === "clone" ? clonedType(under) : card.type;
   if (needsMimic && !type) return { combo: null, type: null, needsMimic, needs: [] };
-  if (CARDS[type!].timing !== "turn" && type !== "alter-now") return null;
-  return { combo: null, type, needsMimic, needs: choicesNeeded({ type, combo: null }) };
+  if (!type || (CARDS[type].timing !== "turn" && !isNow(type))) return null;
+  return { combo: null, type, needsMimic, needs: choicesNeeded({ type, combo: null }), ...(isNow(card.type) && { anytime: true as const }) };
 }
 
 /** The request for this draft, or null while something is still missing. Choices the play does not take are dropped. */
@@ -55,8 +58,8 @@ export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<
 }
 
 /** Card names a triple may ask for in this edition. */
-export function requestable(profile: ProfileId, imploding = false, streaking = false, barking = false): CardType[] {
-  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding, streaking, barking) > 0);
+export function requestable(profile: ProfileId, imploding = false, streaking = false, barking = false, zombie = false): CardType[] {
+  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding, streaking, barking, zombie) > 0);
 }
 
 /** The one open card group: the tapped one, else the first. `null` means the player closed them all. */
@@ -66,9 +69,9 @@ export function shownGroup(names: readonly string[], tapped: string | null | und
 }
 
 const CARD_GROUPS: ReadonlyArray<[string, (type: CardType) => boolean]> = [
-  ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm" || type === "streaking"],
-  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "super-skip", "reverse", "favor", "mark", "curse", "barking", "personal-attack", "take-that", "tower"].includes(type)],
-  ["Intip dan atur deck", (type) => ["see-3", "see-5", "reveal-3", "alter-3", "alter-5", "shuffle", "swap-ends", "catomic", "garbage", "draw-bottom", "alter-now", "share-future", "bury", "potluck"].includes(type)],
+  ["Penyelamat", (type) => type === "defuse" || type === "nope" || type === "gold-charm" || type === "streaking" || type === "zombie"],
+  ["Serang dan hindari", (type) => ["attack", "targeted-attack", "skip", "super-skip", "reverse", "favor", "mark", "curse", "barking", "personal-attack", "take-that", "tower", "attack-dead"].includes(type)],
+  ["Intip dan atur deck", (type) => ["see-3", "see-5", "reveal-3", "alter-3", "alter-5", "shuffle", "swap-ends", "catomic", "garbage", "draw-bottom", "alter-now", "share-future", "bury", "potluck", "shuffle-now", "dig-deeper", "clairvoyance", "grave-robber"].includes(type)],
   ["Kucing", (type) => type.startsWith("cat-")],
   ["Lainnya", () => true],
 ];
@@ -88,11 +91,11 @@ export function onePerType(pile: readonly Card[]): Card[] {
 }
 
 /** What dragging or double tapping `cardId` plays: it joins the picked cards when together they are a play, else it goes alone. */
-export function playSet(hand: readonly Card[], selected: readonly string[], cardId: string, aim = false): string[] {
+export function playSet(hand: readonly Card[], selected: readonly string[], cardId: string, aim = false, under?: CardType): string[] {
   const ids = selected.includes(cardId) ? [...selected] : [...selected, cardId];
   const cards = ids.flatMap((id) => hand.filter((card) => card.id === id));
   // A picked card can have left the hand since (stolen), so only the ids still held are sent on.
-  return draftOf(cards, null, aim) ? cards.map((card) => card.id) : [cardId];
+  return draftOf(cards, null, aim, under) ? cards.map((card) => card.id) : [cardId];
 }
 
 export interface Tap {
@@ -109,11 +112,11 @@ export interface Tap {
 export const DOUBLE_TAP_MS = 350;
 
 /**
- * What a drag or a double tap was aimed at: phase, whose decision, and the play with its Nope count. A gesture that
+ * What a drag or a double tap was aimed at: phase, whose decision, the play with its Nope count, and the top discard (it decides a Clone). A gesture that
  * ends under another key than it began with is ignored, or a card would do something the player never saw.
  */
 export function gestureKey({ public: table, waitingOnId }: Pick<ExplodingCatView, "public" | "waitingOnId">): string {
-  return `${table.phase}:${waitingOnId}:${table.turnsOwed}:${table.pending?.id ?? ""}:${table.pending?.nopes ?? ""}`;
+  return `${table.phase}:${waitingOnId}:${table.turnsOwed}:${table.pending?.id ?? ""}:${table.pending?.nopes ?? ""}:${table.discardPile.at(-1)?.id ?? ""}`;
 }
 
 /**

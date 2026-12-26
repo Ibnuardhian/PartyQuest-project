@@ -127,3 +127,18 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 ## Rilis berikutnya
 
 Rilis 2: Imploding dan Streaking (selesai). Rilis 3: Barking (selesai, lihat REQUIREMENTS) dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.
+
+## Rencana rilis 3b: Zombie Kittens (menunggu cek visual dan review)
+
+Keputusan user (27 Des 2026):
+- Zombie **hanya** toggle ekspansi `zombie` (22 kartu, 9 jenis) untuk game dasar (Original dan Party Pack), 2-5 pemain. Tidak ada edisi tersendiri.
+- Boleh digabung dengan Imploding, Streaking, dan Barking; tidak pernah dengan Good vs Evil.
+- Pemain gugur tetap tampil di daftar pemain, berwarna abu-abu.
+- Aggro Kittens dan Creepy Kittens ditunda sampai ada lembar aturan resmi.
+
+Jumlah kartu dan setup: `research/zombie-expansions.md` §2-3. Aturan per kartu juga dicek ke lembar resmi
+(lembar mandiri, jumlah kartunya tidak dipakai): https://ek-instructions.s3.amazonaws.com/ek-zombie-kittens/zombie-kittens-rules.pdf
+
+- [x] 1. Aturan: kartu, setup, status gugur, hidup lagi (`cards.ts`, `rules.ts`, `engine/`). Bukti: tes aturan dan jumlah kartu tetap untuk 2-5 pemain.
+- [x] 2. Server dan bot: yang boleh dilihat dan dilakukan pemain gugur (`contract.ts`, `server/online.ts`, `bot.ts`). Bukti: tes kebocoran informasi, game bot selesai tanpa macet.
+- [x] 3. Tampilan (cek ukuran HP dan review belum): layar pemain gugur, pilih pemain yang dihidupkan, toggle di lobi, teks aturan, skenario `/dev`. Bukti: typecheck, lint, build, cek ukuran HP, review.

@@ -1,7 +1,7 @@
 import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
-import { CARDS } from "../cards";
+import { CARDS, type CardType } from "../cards";
 import { gapAt, positionLabel } from "./screen";
-import { Sheet } from "./sheet";
+import { Armed, Sheet } from "./sheet";
 
 interface Props {
   /** Cards in the draw pile: there are `count` + 1 places. */
@@ -11,15 +11,17 @@ interface Props {
   busy: boolean;
   deadline: ReactNode;
   error?: ReactNode;
-  /** The Imploding Cat goes back face up; otherwise it is a defused Exploding Cat. */
-  imploding?: boolean;
+  /** What goes back: a defused Exploding Cat, the Imploding Cat (face up), or a revived player's Barking Kitten. */
+  card?: CardType;
+  /** Zombie Kittens: cards still to be put back after this one. */
+  more?: number;
   /** "Bury": the card just looked at goes back instead, under these words. */
   bury?: ReactNode;
   onSend: (position: number) => void;
 }
 
 /** Where the defused Exploding Cat (or the Imploding Cat) goes back. Nothing is sent until "Selipkan". */
-export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding, bury, onSend }: Props) {
+export function ReinsertSheet({ count, seconds, busy, deadline, error, card = "bomb", more = 0, bury, onSend }: Props) {
   const [picked, setGap] = useState(0);
   const gap = Math.min(picked, count);
   const label = positionLabel(gap, count);
@@ -38,10 +40,11 @@ export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding
     setGap(gapAt(event.clientY, top, height, count));
   };
 
-  return <Sheet title={bury ? CARDS.bury.name : `Selipkan ${CARDS[imploding ? "imploding" : "bomb"].name}`} deadline={deadline}>
+  return <Sheet title={bury ? CARDS.bury.name : `Selipkan ${CARDS[card].name}`} deadline={deadline}>
     {error}
     {bury}
-    {imploding && <p>Kartu ini masuk lagi secara terbuka: semua melihatnya saat sampai di paling atas, dan yang menariknya gugur.</p>}
+    {more > 0 && <p>Setelah ini masih {more} kartu lagi yang harus kamu selipkan.</p>}
+    {card === "imploding" && <p>Kartu ini masuk lagi secara terbuka: semua melihatnya saat sampai di paling atas, dan yang menariknya gugur.</p>}
     <p>Hanya kamu yang tahu posisinya.{seconds === null ? "" : ` ${seconds} dtk`}</p>
     <p className="ec-gap" aria-live="polite">{label}</p>
     <div className="ec-pile-picker"
@@ -61,6 +64,7 @@ export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding
       }} /></span>
       <div className="ec-pile" aria-hidden="true"><i style={{ top: `${(gap / Math.max(1, count)) * 100}%` }} /></div>
     </div>
-    <button type="button" className="ec-button" disabled={busy} onClick={() => onSend(gap)}>Selipkan</button>
+    {/* The sheet opens unasked, often after the tap before it: a double tap must not put the card on top. */}
+    <Armed><button type="button" className="ec-button" disabled={busy} onClick={() => onSend(gap)}>Selipkan</button></Armed>
   </Sheet>;
 }

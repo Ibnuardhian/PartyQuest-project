@@ -19,9 +19,11 @@ export interface ExplodingCatSettings {
   streaking?: boolean;
   /** The Barking pack; absent means off. */
   barking?: boolean;
+  /** The Zombie Kittens expansion (2-5 players); absent means off. */
+  zombie?: boolean;
 }
 
-export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false, streaking: false, barking: false };
+export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false, streaking: false, barking: false, zombie: false };
 
 interface PlayChoice {
   targetId?: string;
@@ -60,11 +62,15 @@ export type ExplodingCatMove =
   /** defuse */
   | { type: "defuse"; cardId: string }
   | { type: "give-up" }
+  /** revive (Zombie Kittens): the dead player who comes back, chosen by `public.danger.playerId`. */
+  | { type: "revive"; targetId: string }
+  /** dig ("Dig Deeper", the card is in `view.peek`): draw it, or leave it and draw the one below. */
+  | { type: "dig"; choice: "keep" | "deeper" }
   /** bury: where the card just looked at goes, counted like `reinsert`. */
   | { type: "bury"; position: number }
   /** reinsert: gap 0 is the top, `public.drawPileCount` the bottom. */
   | { type: "reinsert"; position: number }
-  /** garbage (also "Potluck"): every player with cards, at once. `playId` is `public.pending.id`. */
+  /** garbage (also "Potluck", "Feed the Dead", "Grave Robber"): everyone in `public.garbage.waiting`, at once. `playId` is `public.pending.id`. */
   | { type: "garbage"; cardId: string; playId: number };
 // A cursed player names a face-down card by its `view.blind` id wherever a move takes a `cardId`.
 
@@ -125,4 +131,11 @@ export interface ExplodingCatView extends Record<string, unknown> {
   leave: { id: number; deadline: number; yes: number; total: number; mine: boolean | null } | null;
   /** After a failed vote the host has to wait until this server time. */
   leaveReadyAt: number | null;
+  /**
+   * Zombie games only. What this player's latest "Clairvoyance" showed: where the hidden Cats lay (0 is the top) in a
+   * pile of `count` cards at that moment; it is not updated afterwards, so show it once per `seq`.
+   */
+  sight?: { seq: number; positions: number[]; count: number } | null;
+  /** Zombie games only: "Clairvoyance" can be played by this player now (public facts only). */
+  foreseeable?: boolean;
 }

@@ -25,16 +25,16 @@ export function allCards(state: GameState): Card[] {
     ...table.playmat,
     ...(secret.stash ?? []),
     ...table.players.flatMap((player) => [...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
-    ...table.players.flatMap((player) => (player.bomb ? [player.bomb] : [])),
+    ...table.players.flatMap((player) => [...(player.bomb ? [player.bomb] : []), ...(player.kittens ?? [])]),
     // A drawn bomb is on the table until it is put back or its holder is out.
-    ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
+    ...(table.danger?.source === "bomb" ? [table.danger.bomb, ...(table.danger.also ?? [])] : []),
   ];
 }
 
 /** A game with seats "p1".."pN" (in that order) holding exactly the given cards. */
-export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[], imploding = false, streaking = false, barking = false): GameState {
+export function rig(profile: ProfileId, hands: CardType[][], drawPile: CardType[], imploding = false, streaking = false, barking = false, zombie = false): GameState {
   const ids = hands.map((_, index) => `p${index + 1}`);
-  const state = createGame(profile, ids, seeded(), 0, { imploding, streaking, barking });
+  const state = createGame(profile, ids, seeded(), 0, { imploding, streaking, barking, zombie });
   const unused = allCards(state);
   const take = (type: CardType) => {
     const index = unused.findIndex((card) => card.type === type);

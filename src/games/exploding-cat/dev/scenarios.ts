@@ -90,6 +90,29 @@ const streaking = (name: string, build: DevScenario["build"]): DevScenario => ({
 /** With the Barking pack on. */
 const barking = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: false, streaking: false, barking: true }, build });
 
+/** Zombie Kittens seats five at most; four leaves every expansion card in. */
+const zombie = (name: string, build: DevScenario["build"]): DevScenario => ({ name, players: 4, settings: { profile: "party-pack", imploding: false, streaking: false, barking: false, zombie: true }, build });
+
+/** The player at `index` draws a Cat with nothing to save them, through the adapter; the turn moves on. */
+function killed(fresh: AdapterSandbox, index: number): AdapterSandbox {
+  const id = seat(fresh, index);
+  const ready = rig(fresh, (game) => {
+    const hand = game.secret.hands[id]!;
+    game.secret.removed.push(...hand.filter((card) => card.type === "zombie"));
+    game.secret.hands[id] = hand.filter((card) => card.type !== "zombie");
+    const [bomb] = game.secret.drawPile.splice(game.secret.drawPile.findIndex((card) => card.type === "bomb"), 1);
+    game.secret.drawPile.unshift(bomb!);
+    game.public.currentPlayerIndex = index;
+  });
+  return mustAct(ready, id, { type: "draw", actionId: `skenario-gugur-${index}` });
+}
+
+/** The second seat is out, and the viewer is on turn holding these cards. */
+function withDead(fresh: AdapterSandbox, types: readonly CardType[]) {
+  const dead = killed(fresh, 1);
+  return holding(rig(dead, (game) => { game.public.currentPlayerIndex = 0; }), types);
+}
+
 /** Moves the Imploding Cat to the top of the draw pile. */
 function implodingToTop(game: GameState, faceUp: boolean) {
   const [card] = game.secret.drawPile.splice(game.secret.drawPile.findIndex((other) => other.type === "imploding"), 1);
@@ -226,6 +249,29 @@ export const explodingCatScenarios: DevScenario[] = [
       cardId = game.secret.hands[actor]!.findLast((card) => card.type === "barking")!.id;
     });
     return { sandbox: patient(mustAct(ready, actor, { type: "play", actionId: "skenario", cardId })), viewerId: me };
+  }),
+  zombie("Zombie: pilih yang dihidupkan", (fresh) => {
+    const { sandbox, viewerId } = withDead(fresh, ["zombie"]);
+    const ready = rig(sandbox, (game) => {
+      const [bomb] = game.secret.drawPile.splice(game.secret.drawPile.findIndex((card) => card.type === "bomb"), 1);
+      game.secret.drawPile.unshift(bomb!);
+    });
+    const drawn = mustAct(ready, viewerId, { type: "draw", actionId: "skenario" });
+    const cardId = (drawn.secretState as { game: GameState }).game.secret.hands[viewerId]!.find((card) => card.type === "zombie")!.id;
+    return { sandbox: patient(mustAct(drawn, viewerId, { type: "defuse", actionId: "skenario-2", cardId })), viewerId };
+  }),
+  zombie("Zombie: kamu gugur, punya kartu NOW", (fresh) => {
+    const me = seat(fresh, 0);
+    const sandbox = rig(killed(fresh, 0), (game) => giveTypes(game, me, ["shuffle-now", "feed-dead", "clairvoyance", "nope"]));
+    return { sandbox: patient(sandbox), viewerId: me };
+  }),
+  zombie("Zombie: Feed the Dead di tangan", (fresh) => withDead(fresh, ["feed-dead"])),
+  zombie("Zombie: Grave Robber di tangan", (fresh) => withDead(fresh, ["grave-robber"])),
+  zombie("Zombie: Attack of the Dead di tangan", (fresh) => withDead(fresh, ["attack-dead", "clone"])),
+  zombie("Zombie: Dig Deeper", (fresh) => {
+    const { sandbox, viewerId } = holding(fresh, ["dig-deeper"]);
+    const cardId = (sandbox.secretState as { game: GameState }).game.secret.hands[viewerId]!.findLast((card) => card.type === "dig-deeper")!.id;
+    return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "play", actionId: "skenario", cardId }))), viewerId };
   }),
   armageddon("Reveal the Future di tangan", (fresh) => holding(fresh, ["reveal-3"])),
   armageddon("Armageddon di tangan", (fresh) => holding(fresh, ["armageddon"])),

@@ -3,9 +3,10 @@
 Living handoff memory. Every agent updates this file after each subtask, before ending a session, and before Synara's Hand off (see AGENTS.md). Keep it under 50 lines.
 
 ## Last Updated
-2026-12-26 (UTC+7) by Claude Code
+2026-12-27 (UTC+7) by Claude Code
 
 ## Current Focus
+Zombie Kittens (27 Des, branch `exploding-cat-zombie`, belum di-commit): tahap 1 (aturan) dan 2 (server, bot, 8 temuan review) selesai; belum direview ulang. Tahap 3 (layar HP, toggle lobi, teks aturan, 6 skenario `/dev`) selesai; 8 temuan review lanjutan diperbaiki (27 Des). Belum: cek visual di browser (390 px dan desktop, terang/gelap), review subagent `reviewer`, HP asli.
 Penyederhanaan Exploding Cat (26 Des, branch `exploding-cat-barking-kittens`, satu commit bersama Barking; PR ke `main`, user yang merge): tangan otomatis urut tanpa geser, tombol "Tidak" di jendela Nope hanya untuk pemegang Nope (jalan langsung bila semua pemegang menjawab; juga opsi waktu giliran tanpa batas dan Nope 7/10 detik; juga sisa Defuse masuk tumpukan di paket Imploding; PR susulan sesudah #54, sudah direview, user yang merge), tenggang 1,5 detik untuk Nope di detik akhir, logo di punggung kartu dan tumpukan (Godcat berbingkai emas). Sudah direview dan diperbaiki. Belum dicek: HP asli, ronde multiplayer nyata.
 Paket Barking Kittens di branch yang sama: engine, server, bot, layar HP, skenario `/dev`, dan gambar sudah jadi. Belum: cek di browser, HP asli. PR #53 (perbaikan UI) menunggu merge.
 Menu hamburger di semua game (commit `90955df`), lalu (belum di-commit) kartu "Kartu dari dasar" dikecilkan, Godcat/Devilcat tegak di kanan meja di desktop, dan 6 temuan review diperbaiki. Typecheck, lint, tes, production build lolos; perbaikan ini belum dicek di browser.

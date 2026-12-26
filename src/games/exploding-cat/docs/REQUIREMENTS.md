@@ -126,3 +126,27 @@ Toggle lobi `barking` (default mati), untuk Original atau Party Pack, boleh diga
   - Pemakai mahkota gugur: Stash keluar dari ronde.
   - Pemasang I'll Take That gugur: kartunya dibuang.
   - Tower of Power yang di-Nope hangus; Stash tetap tersimpan tanpa pemakai.
+
+## Paket Zombie
+
+Toggle `zombie` (default dan absen = mati), Original atau Party Pack, 2-5 pemain, boleh bersama paket lain. Lobi menawarkannya bersama toggle paket lain (maksimal 5 pemain). Sumber: `research/zombie-expansions.md` §2-3 (jumlah kartu dan setup) dan lembar resmi mandiri (aturan kartu).
+
+- Setup: semua Defuse keluar, 1 Zombie Kitten per pemain, tidak ada cadangan (juga dengan Streaking atau Barking). 2 pemain: Attack of the Dead, Grave Robber, Feed the Dead, dan Super Skip milik paket ini keluar. Exploding Cat mengikuti hitungan yang sudah ada (Streaking tetap menambah satu). Varian pangkas dek tidak dipakai.
+- Gugur: tangan disimpan, Cat terbuka di depan. Hidup lagi: perevive menyelipkan Cat-nya sendiri lalu kartu milik yang dihidupkan, satu per satu.
+- Engine: `public.zombie`, fase `revive` (`revivePlayer`) dan `dig` (`digDeeper`), `danger.also` (antrean selip), `player.kittens`, `secret.buried`, `secret.sight` (hasil Clairvoyance per pemain).
+
+Tafsiran (tidak diatur jelas di sumber):
+
+- Kartu NOW (termasuk Alter the Future Now) hanya di antara aksi (fase `turn`), di luar giliran harus langsung menyebut sasaran.
+- Clairvoyance berlaku dari penyelipan sampai tumpukan berubah (tarikan atau kocokan berikutnya).
+- Clone tidak meniru Barking Kitten atau kartu yang tidak bisa dimainkan sendiri; meniru Nope hanya pada giliran sendiri. Clone + satu kartu kucing = pasangan.
+- Zombie Kitten melawan Barking Kitten juga wajib menghidupkan; Barking dan Cat di tangan tetap tidak mengakhiri giliran.
+- Hidup lagi sambil memegang Exploding Cat tanpa Streaking Cat (hilang selagi gugur): langsung gugur lagi, tanpa Zombie Kitten; Cat itu yang terbuka di depannya (aturan resmi).
+- Bila Grave Robber membuat tumpukan bisa habis Cat-nya, Cat tak terlindung di tangan pemain gugur dikocok kembali.
+- Gugur karena Barking: dua Barking Kitten di depannya. Barking Kitten terbuka milik pemain gugur menunggu; bila setelah hidup keduanya terbuka di dua pemain hidup, masing-masing boleh memainkan miliknya pada yang lain di gilirannya sendiri (aturan resmi; tidak bisa di-Nope).
+- I'll Take That yang dipasang pemain gugur dibuang. Share the Future dibagikan ke kursi berikutnya walau gugur.
+- Feed the Dead: pemilik Streaking Cat tidak boleh memberikan Exploding Cat; yang tidak punya kartu selain Cat tidak diminta. Pemain terkutuk yang menebak Cat-nya: kartu lain yang diambil acak, dan ia tidak diberi tahu kartu mana.
+- Pemain gugur yang terkutuk: Feed the Dead yang dibuka buta memilih pemain gugur secara acak; tebakan salahnya tidak mengulang waktu giliran atau jendela Nope.
+- Setelah Cat diselipkan, giliran berikutnya ditahan 5 detik (ada atau tidak pemegang Clairvoyance): tidak bisa menarik atau main kartu giliran; kartu NOW dan Nope tetap bisa. Daftar Cat untuk Clairvoyance mulai baru di tiap Defuse.
+- Layar: pemain gugur tetap di daftar pemain (abu-abu, Cat di depannya, jumlah kartu) dan tidak bisa jadi sasaran selain Feed the Dead. Lembar berwaktu: pilih yang dihidupkan, Dig Deeper, setoran Feed the Dead / Grave Robber, selipkan berulang. Hasil Clairvoyance muncul sekali per penggunaan, tidak setelah muat ulang. Selama jeda 5 detik tarik dan kartu giliran mati di layar; kartu NOW dan Nope tetap aktif.
+- Waktu habis: Zombie Kitten dipakai otomatis, pemain yang dihidupkan acak, Dig Deeper menyimpan kartu teratas.

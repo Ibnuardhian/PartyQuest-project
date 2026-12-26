@@ -9,6 +9,7 @@ export const CARD_TYPES = [
   "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm", "reverse", "imploding",
   "streaking", "super-skip", "see-5", "alter-5", "swap-ends", "garbage", "catomic", "mark", "curse",
   "barking", "alter-now", "bury", "personal-attack", "share-future", "tower", "take-that", "potluck",
+  "zombie", "attack-dead", "shuffle-now", "feed-dead", "clone", "grave-robber", "dig-deeper", "clairvoyance",
 ] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
@@ -106,6 +107,15 @@ export const CARDS: Record<CardType, CardDefinition> = {
   tower: card("Tower of Power", "Pakai mahkota: selama Stash tersisa, pencurian terhadapmu mengambil dari Stash (paket Barking).", [0, 0, 0, 0], "turn"),
   "take-that": card("I'll Take That", "Kartu berikutnya yang ditarik lawan menjadi milikmu (paket Barking).", [0, 0, 0, 0], "turn", { needsTarget: true }),
   potluck: card("Potluck", "Setiap pemain yang punya kartu menaruh satu kartu pilihannya di atas tumpukan (paket Barking).", [0, 0, 0, 0], "turn"),
+  // Zombie Kittens expansion only (ZOMBIE_PACK).
+  zombie: card("Zombie Kitten", "Jinakkan Exploding Cat dan hidupkan satu pemain yang gugur, lalu selipkan lagi diam-diam semua Cat-nya.", [0, 0, 0, 0], "triggered"),
+  "attack-dead": card("Attack of the Dead", "Selesai tanpa menarik. Pemain berikutnya main tiga giliran untuk tiap pemain yang gugur.", [0, 0, 0, 0], "turn"),
+  "shuffle-now": card("Shuffle Now", "Acak tumpukan tarik, kapan saja di luar aksi lain. Boleh dimainkan pemain gugur.", [0, 0, 0, 0], "any"),
+  "feed-dead": card("Feed the Dead Now", "Setiap pemain hidup selain kamu memberi satu kartu pilihannya ke satu pemain gugur. Boleh dimainkan pemain gugur.", [0, 0, 0, 0], "any", { needsTarget: true }),
+  clone: card("Clone", "Menjadi salinan kartu teratas tumpukan buang. Hanya di giliranmu.", [0, 0, 0, 0], "turn"),
+  "grave-robber": card("Grave Robber", "Setiap pemain gugur yang punya kartu memasukkan satu kartu pilihannya ke tumpukan, lalu dikocok.", [0, 0, 0, 0], "turn"),
+  "dig-deeper": card("Dig Deeper", "Lihat kartu teratas: simpan, atau kembalikan dan ambil kartu di bawahnya.", [0, 0, 0, 0], "turn"),
+  clairvoyance: card("Clairvoyance Now", "Lihat di mana Exploding Cat diselipkan setelah Zombie Kitten. Boleh dimainkan pemain gugur.", [0, 0, 0, 0], "any"),
 };
 
 /** The 20 cards of the Imploding pack, added on top of an edition (docs/research/expansions.md §1). */
@@ -123,12 +133,20 @@ export const BARKING_PACK: Partial<Record<CardType, number>> = {
   barking: 2, "alter-now": 2, bury: 2, "personal-attack": 4, "share-future": 2, tower: 1, "take-that": 4, "super-skip": 1, potluck: 2,
 };
 
-export function packCopies(type: CardType, imploding = false, streaking = false, barking = false): number {
-  return (imploding ? (IMPLODING_PACK[type] ?? 0) : 0) + (streaking ? (STREAKING_PACK[type] ?? 0) : 0) + (barking ? (BARKING_PACK[type] ?? 0) : 0);
+/** The 22 cards of the Zombie Kittens expansion (docs/research/zombie-expansions.md §2); it takes the Defuses' place. */
+export const ZOMBIE_PACK: Partial<Record<CardType, number>> = {
+  zombie: 5, clone: 2, clairvoyance: 2, "super-skip": 2, "dig-deeper": 4, "feed-dead": 2, "grave-robber": 1, "attack-dead": 3, "shuffle-now": 1,
+};
+
+export function packCopies(type: CardType, imploding = false, streaking = false, barking = false, zombie = false): number {
+  return (imploding ? (IMPLODING_PACK[type] ?? 0) : 0) + (streaking ? (STREAKING_PACK[type] ?? 0) : 0) + (barking ? (BARKING_PACK[type] ?? 0) : 0)
+    + (zombie ? (ZOMBIE_PACK[type] ?? 0) : 0);
 }
 
-export function copiesIn(profile: ProfileId, type: CardType, imploding = false, streaking = false, barking = false): number {
-  return baseCopies(profile, type) + packCopies(type, imploding, streaking, barking);
+export function copiesIn(profile: ProfileId, type: CardType, imploding = false, streaking = false, barking = false, zombie = false): number {
+  // With the Zombie expansion every Defuse stays in the box.
+  if (zombie && type === "defuse") return 0;
+  return baseCopies(profile, type) + packCopies(type, imploding, streaking, barking, zombie);
 }
 
 function baseCopies(profile: ProfileId, type: CardType): number {

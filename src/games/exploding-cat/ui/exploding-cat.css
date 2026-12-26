@@ -146,6 +146,10 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-player.is-pickable { background: var(--ek-control); cursor: pointer; }
 .ec-player.is-pickable:hover:not(:disabled, .is-target) { background: var(--ek-fill); }
 .ec-player.is-target { border-color: var(--ek-text); color: var(--ek-surface); background: var(--ek-text); }
+/* Zombie Kittens: the eliminated keep their seat, greyed and said in words. */
+.ec-player.is-dead:not(.is-target) { border: 2px dashed var(--ek-strong); color: var(--ek-muted); background: var(--ek-control); }
+.ec-player.is-dead .ec-swatch { filter: grayscale(1); }
+.ec-dead-cat { display: flex; align-items: center; gap: 4px; }
 
 .ec-status p { display: flex; justify-content: space-between; gap: 8px; }
 .ec-status b, .ec-seconds { font-family: var(--ek-display); font-size: 20px; font-weight: 700; }

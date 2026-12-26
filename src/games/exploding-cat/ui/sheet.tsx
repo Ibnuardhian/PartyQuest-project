@@ -41,6 +41,16 @@ export function Sheet({ title, aside, onClose, deadline, center, children }: { a
   </div>;
 }
 
+/** Ignores taps for a moment: for a button that appears unasked, right where a finger may be. */
+export function Armed({ children }: { children: ReactNode }) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setArmed(true), 500);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <div style={{ pointerEvents: armed ? "auto" : "none" }}>{children}</div>;
+}
+
 export function CloseIcon() {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
 }

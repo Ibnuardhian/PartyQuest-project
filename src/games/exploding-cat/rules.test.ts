@@ -28,6 +28,9 @@ describe("registry", () => {
       // Barking pack only: see BARKING_PACK.
       barking: [0, 0, 0, 0], "alter-now": [0, 0, 0, 0], bury: [0, 0, 0, 0], "personal-attack": [0, 0, 0, 0], "share-future": [0, 0, 0, 0],
       tower: [0, 0, 0, 0], "take-that": [0, 0, 0, 0], potluck: [0, 0, 0, 0],
+      // Zombie pack only: see ZOMBIE_PACK.
+      zombie: [0, 0, 0, 0], "attack-dead": [0, 0, 0, 0], "shuffle-now": [0, 0, 0, 0], "feed-dead": [0, 0, 0, 0], clone: [0, 0, 0, 0],
+      "grave-robber": [0, 0, 0, 0], "dig-deeper": [0, 0, 0, 0], clairvoyance: [0, 0, 0, 0],
     };
     expect(Object.keys(table).sort()).toEqual([...CARD_TYPES].sort());
     for (const type of CARD_TYPES) {
@@ -45,12 +48,13 @@ describe("registry", () => {
       "Godcat", "Devilcat", "Reverse", "Imploding Cat",
       "Streaking Cat", "Super Skip", "See the Future (5x)", "Alter the Future (5x)", "Swap Top and Bottom", "Garbage Collection", "Catomic Bomb", "Mark", "Curse of the Cat Butt",
       "Barking Kitten", "Alter the Future (3x) Now", "Bury", "Personal Attack (3x)", "Share the Future (3x)", "Tower of Power", "I'll Take That", "Potluck",
+      "Zombie Kitten", "Attack of the Dead", "Shuffle Now", "Feed the Dead Now", "Clone", "Grave Robber", "Dig Deeper", "Clairvoyance Now",
     ]);
     expect(CARD_TYPES.filter((type) => /siram|nyiram|eits/i.test(CARDS[type].description))).toEqual([]);
   });
 
   it("lets Nope cancel everything but the bomb, the defuse, and the burnt charm", () => {
-    expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm", "imploding", "streaking", "barking"]);
+    expect(CARD_TYPES.filter((type) => !CARDS[type].cancellable)).toEqual(["bomb", "defuse", "burnt-charm", "imploding", "streaking", "barking", "zombie"]);
   });
 
   it("splits the party pack into pools of 44, 67, and 111 cards without bombs", () => {

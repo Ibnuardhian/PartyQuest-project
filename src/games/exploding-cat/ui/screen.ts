@@ -2,11 +2,12 @@
 
 import { CARDS, type Card, type CardType } from "../cards";
 import type { ExplodingCatView } from "../contract";
-import { seatAfter } from "../engine/engine";
+import { cardActsAsNope, cardSaves, seatAfter } from "../engine/engine";
 import type { Loss, Phase, PublicState, Receipt } from "../engine/engine";
+import type { Draft } from "./draft";
 
 /** Decisions that open their own sheet for the player they wait on. */
-const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap", "garbage", "bury"];
+const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap", "garbage", "bury", "dig", "revive"];
 
 export type TopSheet = "decision" | "peek" | "panel" | null;
 
@@ -20,9 +21,51 @@ export function topSheet({ phase, mine, nope, peek, panel }: { phase: Phase; min
   return peek ? "peek" : panel ? "panel" : null;
 }
 
-/** One card per title that can answer a bomb: two Defuses are one choice, the gold charm is another. */
-export function defuseCards(hand: readonly Card[]): Card[] {
-  return ["defuse", "gold-charm"].flatMap((type) => hand.find((card) => card.type === type) ?? []);
+/** The "you are out" pop-up: it waits for any other sheet, a leave vote, and the Nope button of a dead player. */
+export function outOpen({ boom, over, out, leave, sheet, nope }: { boom: boolean; over: boolean; out: boolean; leave: boolean; sheet: TopSheet; nope: boolean }): boolean {
+  return boom && !over && out && !leave && !nope && sheet === null;
+}
+
+/** One card per title that can answer a bomb: two Defuses are one choice, the gold charm is another. `under` and `ownTurn` decide a Clone. */
+export function defuseCards(hand: readonly Card[], under?: CardType, ownTurn = false): Card[] {
+  return (["defuse", "zombie", "gold-charm", "clone"] as const).flatMap((type) => (cardSaves(type, under, ownTurn) ? hand.find((card) => card.type === type) ?? [] : []));
+}
+
+/** The card that answers a Nope window: a Nope, else a Clone lying over one on its holder's own turn. */
+export function nopeCard(hand: readonly Card[], under: CardType | undefined, ownTurn: boolean): Card | undefined {
+  return hand.find((card) => card.type === "nope") ?? hand.find((card) => cardActsAsNope(card.type, under, ownTurn));
+}
+
+/** Milliseconds the turn is still held after a Zombie Kitten put the Cats back. */
+export function holdLeft({ phase, holdUntil }: Pick<PublicState, "phase" | "holdUntil">, serverNow: number): number {
+  return phase === "turn" ? Math.max(0, (holdUntil ?? 0) - serverNow) : 0;
+}
+
+/** Why this play cannot be made now, from what the player may see; null when it can. The server decides for real. */
+export function playBlocked(next: Draft | null, { public: table, meId, foreseeable }: Pick<ExplodingCatView, "public" | "meId" | "foreseeable">, held = false): string | null {
+  if (!next) return null;
+  if (held && !next.anytime) return "Giliran ditahan sebentar setelah Zombie Kitten.";
+  if (next.type === "armageddon" && table.playmat.length < 2) return "Armageddon butuh Godcat dan Devilcat di alas.";
+  if (next.combo === "five" && table.discardPile.length === 0) return "Tumpukan buang masih kosong.";
+  if (next.type === "bury" && table.players.find((player) => player.id === meId)?.takeThat) return "Ada I'll Take That di depanmu.";
+  if (next.type === "tower" && (table.stash?.ownerId || !table.stash?.count)) return "Mahkota sudah dipakai.";
+  if ((next.type === "attack-dead" || next.type === "grave-robber" || next.type === "feed-dead") && table.players.every((player) => player.alive)) return "Belum ada pemain yang gugur.";
+  if (next.type === "clairvoyance" && !foreseeable) return "Belum ada Zombie Kitten yang bisa diintip.";
+  return null;
+}
+
+/** Turns an attack still in its Nope window would leave its victim with. */
+export function attackTurns({ attacked, turnsOwed, players }: Pick<PublicState, "attacked" | "turnsOwed" | "players">, type: CardType | null): number {
+  const added = type === "attack-dead" ? 3 * players.filter((player) => !player.alive).length : 2;
+  return (attacked ? turnsOwed : 0) + added;
+}
+
+/** What "Clairvoyance" showed, counted from the top (1). */
+export function sightLine({ positions, count }: NonNullable<ExplodingCatView["sight"]>): string {
+  const places = [...positions].sort((a, b) => a - b).map((position) => position + 1);
+  if (places.length === 0) return "Tidak ada Cat selipan yang tersisa di tumpukan.";
+  const list = places.length === 1 ? `${places[0]}` : `${places.slice(0, -1).join(", ")} dan ${places.at(-1)}`;
+  return `Cat yang diselipkan ada di posisi ${list} dari ${count} kartu (1 = teratas).`;
 }
 
 const COMBO_LABEL = { pair: "Kombo kembar 2", triple: "Kombo kembar 3", five: "Kombo 5 berbeda" } as const;
@@ -127,7 +170,7 @@ export function attackNotice({ attacked, turnsOwed, players, currentPlayerIndex,
     if (event.kind !== "play") continue;
     // A combo plays its cards for the steal, not for what they say: a pair of Attacks attacks nobody.
     const type = (event.cards?.length ?? 1) > 1 ? null : event.as ?? event.cards?.[0];
-    if (!cancelled && !unresolved && (type === "attack" || type === "targeted-attack" || type === "personal-attack")) return { victimId: players[currentPlayerIndex]!.id, attackerId: event.playerId, card: type, turns: turnsOwed };
+    if (!cancelled && !unresolved && (type === "attack" || type === "targeted-attack" || type === "personal-attack" || type === "attack-dead")) return { victimId: players[currentPlayerIndex]!.id, attackerId: event.playerId, card: type, turns: turnsOwed };
     cancelled = unresolved = false;
   }
   return { victimId: players[currentPlayerIndex]!.id, attackerId: null, card: null, turns: turnsOwed };
@@ -153,9 +196,10 @@ export function duelLine(duel: NonNullable<PublicState["lastDuel"]>, nameOf: (id
 export interface Hit { playId: number; actorId: string; type: CardType | null; combo: "pair" | "triple" | "five" | null; named: CardType | null; stash?: boolean }
 
 export function incomingHit({ pending, phase, players, currentPlayerIndex, direction, stash }: PublicState, meId: string): Hit | null {
-  if (phase !== "pending" || !pending || pending.actorId === meId || pending.nopes % 2 === 1) return null;
+  // "Feed the Dead" is aimed at a dead player, to their gain.
+  if (phase !== "pending" || !pending || pending.actorId === meId || pending.nopes % 2 === 1 || pending.type === "feed-dead") return null;
   // A plain Attack names nobody: it goes to the next player still in.
-  const aimed = pending.type === "attack" ? players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id : pending.targetId;
+  const aimed = pending.type === "attack" || pending.type === "attack-dead" ? players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id : pending.targetId;
   return aimed === meId ? { playId: pending.id, actorId: pending.actorId, type: pending.type, combo: pending.combo, named: pending.named, ...(stash?.ownerId === meId && stash.count > 0 && { stash: true }) } : null;
 }
 
@@ -174,7 +218,7 @@ export function hitStage(hit: Hit, { pending, phase, log }: Pick<PublicState, "p
 
 /** What the hit means, or null when something else on screen already says so (a Favor, a card taken). */
 export function hitLine({ type, combo, named, stash }: Hit, stage: "pending" | "landed", actor: string, turns: number): string | null {
-  if (type === "attack" || type === "targeted-attack") return stage === "pending" ? `${actor} menyerangmu. Kalau tidak dibatalkan, kamu harus jalan ${turns} giliran.` : `${actor} menyerangmu. Kamu harus jalan ${turns} giliran.`;
+  if (type === "attack" || type === "targeted-attack" || type === "attack-dead") return stage === "pending" ? `${actor} menyerangmu. Kalau tidak dibatalkan, kamu harus jalan ${turns} giliran.` : `${actor} menyerangmu. Kamu harus jalan ${turns} giliran.`;
   if (type === "mark") return stage === "pending" ? `${actor} mau menandai satu kartumu, sehingga semua pemain bisa melihatnya.` : "Satu kartumu sekarang terlihat oleh semua pemain.";
   if (type === "take-that") return stage === "pending" ? `${actor} mau memasang I'll Take That di depanmu.` : `Kartu yang kamu tarik berikutnya menjadi milik ${actor}.`;
   if (type === "curse") return stage === "pending" ? `${actor} mau mengutukmu. Kartumu akan tertutup, juga untukmu, sampai kamu berhasil menarik kartu.` : "Kartumu sekarang tertutup sampai kamu berhasil menarik kartu.";
