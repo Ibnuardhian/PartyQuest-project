@@ -14,7 +14,7 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     title: "Giliran dan reaksi",
     items: [
       "Kartu aksi dimainkan sebelum menarik. Menarik kartu mengakhiri giliran.",
-      "Setiap kartu aksi atau kombo yang dimainkan membuka jendela Nope (Defuse tidak bisa di-Nope). Siapa pun boleh membatalkannya, dan Nope bisa dibalas Nope. Lama jendela 2, 3, atau 5 detik (diatur host, bawaan 5). Tekan Tidak bila tidak membalas; kalau semua sudah Tidak, aksinya langsung berjalan.",
+      "Setiap kartu aksi atau kombo yang dimainkan membuka jendela Nope (Defuse tidak bisa di-Nope). Siapa pun boleh membatalkannya, dan Nope bisa dibalas Nope. Lama jendela 2, 3, 5, 7, atau 10 detik (diatur host, bawaan 5). Pemegang Nope bisa menekan Tidak; kalau semua pemegang sudah Tidak, aksinya langsung berjalan.",
       "Kalau waktu giliran habis, kartu ditarik otomatis. Kartu di tanganmu tidak pernah dibuang otomatis.",
       "Host bisa mengajak kembali ke lobi. Kalau lebih dari separuh pemain manusia setuju dalam 30 detik, ronde berakhir tanpa pemenang dan poin. Ajakan batal lebih awal oleh 1 penolakan (sampai 4 pemain manusia) atau 2 penolakan (5 atau lebih).",
     ],
@@ -33,7 +33,7 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     id: "imploding",
     title: "Paket Imploding",
     items: [
-      "Paket tambahan yang dinyalakan host, untuk edisi Original (jadi 2-6 pemain) atau Party Pack. Tiap pemain hanya dapat satu Defuse dan tidak ada Defuse di tumpukan.",
+      "Paket tambahan yang dinyalakan host, untuk edisi Original (jadi 2-6 pemain) atau Party Pack. Tiap pemain dapat satu Defuse, dan sisanya ada di tumpukan seperti biasa (Original paling banyak dua; dengan 6 pemain tidak tersisa).",
       "Satu Imploding Cat menggantikan satu Exploding Cat (dengan 2 pemain: keduanya dipakai).",
       "Tarikan pertama Imploding Cat tidak menggugurkan: kamu menyelipkannya lagi secara terbuka di posisi rahasia. Saat terbuka di paling atas tumpukan, semua melihatnya.",
       "Menarik Imploding Cat yang terbuka berarti gugur, tanpa Defuse dan tanpa Nope.",

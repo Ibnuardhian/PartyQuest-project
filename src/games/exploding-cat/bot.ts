@@ -8,7 +8,7 @@
 
 import { CARDS, type Card, type CardType } from "./cards";
 import type { ExplodingCatMove, ExplodingCatView } from "./contract";
-import { mayPass, seatAfter } from "./engine/engine";
+import { seatAfter } from "./engine/engine";
 import { bombsInPile, dangerPercent } from "./rules";
 
 /** A bot "thinks" this long before it moves, so people can follow what it does (and answer it). */
@@ -281,8 +281,10 @@ function hideBomb(view: ExplodingCatView, seed: string): number {
 export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMove | null {
   const table = view.public;
   if (table.phase === "pending") {
-    const { id, nopes } = table.pending!;
-    return answer(view, seed) ?? (mayPass(table, view.meId) ? { type: "nope-pass", playId: id, nopes } : null);
+    const { id, nopes, actorId, lastNoperId } = table.pending!;
+    const asked = !view.passed && (lastNoperId ?? actorId) !== view.meId && table.players.some((player) => player.id === view.meId && player.alive)
+      && (view.blind ? view.blind.length > 0 : view.hand.some((card) => card.type === "nope"));
+    return answer(view, seed) ?? (asked ? { type: "nope-pass", playId: id, nopes } : null);
   }
   /** A face-down card while cursed, else the one it can best do without. */
   const giveAway = () => (view.blind ? view.blind[die(view, seed, "blind", view.blind.length)]!.id : spare(view.hand).id);

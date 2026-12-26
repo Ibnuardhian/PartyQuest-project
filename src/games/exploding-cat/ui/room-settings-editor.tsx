@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { PROFILE_IDS, type ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatSettings } from "@/games/exploding-cat/contract";
-import { barkingProblem, currentNopeSeconds, implodingProblem, maxPlayersFor, NOPE_SECONDS, PROFILES, streakingProblem } from "@/games/exploding-cat/rules";
+import { barkingProblem, implodingProblem, maxPlayersFor, NOPE_SECONDS, PROFILES, streakingProblem } from "@/games/exploding-cat/rules";
 import type { RoomSettingsEditorProps } from "@/games/types";
 
 const PROFILE_LABEL: Record<ProfileId, string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil" };
-const TURN_SECONDS = [20, 30, 45, 60, 90];
+const TURN_SECONDS = [20, 30, 45, 60, 90, 0];
+const turnLabel = (seconds: number) => (seconds === 0 ? "Tanpa batas (pemula)" : `${seconds} detik`);
 /** What sets each edition apart from the basic deck (card counts: docs/TASKS.md). */
 export const PROFILE_NOTE: Record<ProfileId, string> = {
   original: "Dek dasar 56 kartu. Dua edisi lain dibandingkan dengan dek ini.",
@@ -33,8 +34,8 @@ export function describeExplodingCatSettings(raw: unknown) {
     ...(streakingProblem(profile) ? [] : [{ label: "Paket Streaking", value: streaking ? STREAKING_NOTE : "Mati" }]),
     ...(barkingProblem(profile) ? [] : [{ label: "Paket Barking", value: barking ? BARKING_NOTE : "Mati" }]),
     { label: "Isi edisi", value: PROFILE_NOTE[profile] },
-    { label: "Jendela Nope", value: `${currentNopeSeconds(nopeSeconds)} detik` },
-    { label: "Waktu giliran", value: `${turnSeconds} detik` },
+    { label: "Jendela Nope", value: `${nopeSeconds} detik` },
+    { label: "Waktu giliran", value: turnLabel(turnSeconds) },
   ];
 }
 
@@ -42,7 +43,7 @@ export function describeExplodingCatSettings(raw: unknown) {
 export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled, onSave, onPendingChange }: RoomSettingsEditorProps) {
   const saved = (settings as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
   const [saving, setSaving] = useState<ExplodingCatSettings | null>(null);
-  const value = saving ?? { ...saved, nopeSeconds: currentNopeSeconds(saved.nopeSeconds) };
+  const value = saving ?? saved;
   async function save(next: ExplodingCatSettings) {
     setSaving(next);
     onPendingChange?.(true);
@@ -72,7 +73,7 @@ export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled
     <div className="lb-set-grid">
       {field("Edisi", "profile", PROFILE_IDS.map((id) => [id, `${PROFILE_LABEL[id]} (${seats(id, value.imploding && !implodingProblem(id))})`]))}
       {field("Jendela Nope", "nopeSeconds", NOPE_SECONDS.map((seconds) => [seconds, `${seconds} detik`]))}
-      {field("Waktu giliran", "turnSeconds", TURN_SECONDS.map((seconds) => [seconds, `${seconds} detik`]))}
+      {field("Waktu giliran", "turnSeconds", TURN_SECONDS.map((seconds) => [seconds, turnLabel(seconds)]))}
     </div>
     <p className="lb-hint">{PROFILE_NOTE[value.profile]}</p>
     {pack("Paket Imploding", "imploding", IMPLODING_NOTE, implodingProblem(value.profile))}

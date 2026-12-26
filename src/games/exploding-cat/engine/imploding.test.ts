@@ -18,12 +18,19 @@ const play = (state: GameState, playerId: string, type: CardType) => playCard(st
 const draw = (state: GameState) => drawCard(state, currentPlayerId(state), state.public.deadline! - 1);
 
 describe("Imploding setup", () => {
-  it.each([[2, 1], [3, 1], [6, 4]] as const)("%i players: %i Exploding Cats, one Imploding Cat, one Defuse each", (players, bombs) => {
+  // Original has six Defuses: at most two spares go back, and none are left with six players.
+  it.each([[2, 1, 2], [3, 1, 2], [6, 4, 0]] as const)("%i players: %i Exploding Cats, one Imploding Cat, one Defuse each and %i in the pile", (players, bombs, spares) => {
     const state = start(players);
-    expect([count(state, "bomb"), count(state, "imploding"), count(state, "defuse")]).toEqual([bombs, 1, 0]);
+    expect([count(state, "bomb"), count(state, "imploding"), count(state, "defuse")]).toEqual([bombs, 1, spares]);
     for (const hand of Object.values(state.secret.hands)) expect([hand.length, hand.filter((card) => card.type === "defuse").length]).toEqual([8, 1]);
     expect(bombsInPile(state.public)).toBe(bombs);
     expect(state.public).toMatchObject({ imploding: true, direction: 1, implodingFaceUp: false, implodingOnTop: false });
+  });
+
+  it("shuffles every spare Defuse into a Party Pack pile, as without the pack", () => {
+    const state = start(4, "party-pack");
+    // Four players use the half of Party Pack with seven Defuses; the other half stays in the box.
+    expect(count(state, "defuse")).toBe(3);
   });
 
   it("adds the other nineteen cards of the pack to the box", () => {

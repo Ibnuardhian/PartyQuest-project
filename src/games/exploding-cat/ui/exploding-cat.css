@@ -63,7 +63,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-button { width: 100%; font-size: 16px; color: var(--ek-on-primary); background: var(--ek-primary); box-shadow: var(--ek-shadow-sm); }
 .ec-button:hover:not(:disabled) { background: var(--ek-hover); }
 .ec-ghost { padding: 0 12px; }
-.ec-tray.is-nope .ec-ghost { width: 100%; font-size: 16px; }
+.ec-tray.is-nope .ec-ghost { font-size: 16px; }
 .ec-ghost:hover:not(:disabled), .ec-chip:hover:not([aria-pressed="true"]) { background: var(--ek-fill-hover); }
 :is(.ec-button, .ec-ghost, .ec-chip):active:not(:disabled) { transform: scale(.98); }
 .ec-chip { padding: 0 14px; }
@@ -183,6 +183,11 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-gauge span { font-size: 12px; color: var(--ek-muted); }
 .ec-discard { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
 .ec-discard .ec-card { animation: ec-pop .25s ease-out; }
+/* Tapping the discard pile explains the card; the badge says so. */
+.ec-discard button.ec-card { position: relative; cursor: pointer; }
+.ec-discard button.ec-card::after { content: "i"; position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: var(--ek-on-primary); background: var(--ek-primary); font: 700 13px/1 serif; }
+.ec-discard { position: relative; }
+.ec-tip { position: absolute; z-index: 5; bottom: 100%; left: 50%; width: 148px; margin-bottom: 4px; translate: -50% 0; padding: 8px 10px; border: 1px solid var(--ek-strong); border-radius: 8px; color: var(--ek-text); background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; }
 /* The name under each pile keeps two lines, so both piles stay level whatever is on top; it may be wider than the
    card without pushing the columns apart. */
 .ec-table :is(.ec-draw, .ec-discard) { width: 25cqw; }
