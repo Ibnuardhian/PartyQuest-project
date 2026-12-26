@@ -1,5 +1,6 @@
 "use client";
 
+import { NavMenu } from "@/components/ui/nav-menu";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import "./flip-7-vengeance.css";
@@ -213,13 +214,11 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
         <div className="f7v-header-name"><h1>Flip 7</h1>{pub.brutalMode && <span className="f7v-brutal-tag">Brutal</span>}</div>
         <p className="f7v-sub">Room {roomCode} &middot; <span className="f7v-nowrap">Target <b>{pub.targetScore}</b></span></p>
       </div>
-      <div className="f7v-utility">
-        <button type="button" className="f7v-chip-button" aria-pressed={!sound.muted} onClick={() => { sfx().setMuted(!sound.muted); if (sound.muted) void sfx().unlock(); }}>
-          <SoundIcon off={sound.muted} /><span className="f7v-chip-label">Suara</span>
-        </button>
-        <button type="button" className="f7v-chip-button" onClick={() => unlockAndPlay(() => setShowRules(true))}>Aturan</button>
-        {isHost && <button type="button" className="f7v-chip-button" onClick={() => setShowHostMenu(true)}>Host</button>}
-      </div>
+      <NavMenu>
+        <button type="button" onClick={() => { sfx().setMuted(!sound.muted); if (sound.muted) void sfx().unlock(); }}><SoundIcon off={sound.muted} />{sound.muted ? "Nyalakan suara" : "Matikan suara"}</button>
+        <button type="button" onClick={() => unlockAndPlay(() => setShowRules(true))}>Aturan</button>
+        {isHost && <button type="button" onClick={() => setShowHostMenu(true)}>Kontrol host</button>}
+      </NavMenu>
     </header>
 
     {error && <p className="f7v-state f7v-state-error" role="alert">{error}</p>}

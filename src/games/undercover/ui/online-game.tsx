@@ -1,5 +1,6 @@
 "use client";
 
+import { NavMenu } from "@/components/ui/nav-menu";
 import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import "./undercover.css";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -131,7 +132,7 @@ export default function OnlineGame({ roomCode, sessionId }: { roomCode: string; 
   const starter = state?.public.players.find((player) => player.id === state.public.opener?.firstPlayerId);
   const whiteTurn = phase === "mr-white-guess" && viewerId === state?.public.eliminatedPlayerId;
 
-  return <main className="page-shell undercover-theme"><header className="topbar"><Link className="brand" href="/"><BrandMark icon="undercover" />partyquest</Link><span className="topbar-note"><span className="live-dot" />{connection}</span></header><section className="game-wrap"><div className="game-topline"><span className="topline-links"><button className="text-button" onClick={() => router.push(`/room/${roomCode}`)}>← Kembali ke lobi</button><CatalogLink /></span><span>ROOM {roomCode} · RONDE {snapshot?.round ?? "—"}</span></div><div className="game-card">
+  return <main className="page-shell undercover-theme"><header className="topbar"><Link className="brand" href="/"><BrandMark icon="undercover" />partyquest</Link><div className="topbar-actions"><span className="topbar-note"><span className="live-dot" />{connection}</span><NavMenu><button type="button" onClick={() => router.push(`/room/${roomCode}`)}>← Kembali ke lobi</button><CatalogLink className="" /></NavMenu></div></header><section className="game-wrap"><div className="game-topline"><span>ROOM {roomCode} · RONDE {snapshot?.round ?? "—"}</span></div><div className="game-card">
     {!snapshot ? <><span className="section-kicker">MEMUAT PERMAINAN</span><h2>Menyiapkan <em>meja…</em></h2><p className="muted-copy">{connection}</p></> : <>
       {showOutcome && outPlayer && <p className="white-callout" role="status"><b>{outPlayer.name}</b> dikeluarkan dari permainan lewat voting.{viewerId === outPlayer.id ? " Kamu sudah keluar; ikuti jalannya game sebagai penonton." : ""}</p>}
       {showOutcome && !outPlayer && state?.public.lastRoundTied && <p className="white-callout" role="status">Suara seri lagi, jadi tidak ada yang dikeluarkan. Ronde berlanjut.</p>}

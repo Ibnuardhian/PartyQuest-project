@@ -445,3 +445,6 @@ body:has(.ww-is-night) { background: #000; }
 .werewolf-theme .lb-confirm h2 { font-family: var(--ww-display); font-weight: 400; font-size: 28px; }
 /* Room codes are read out and typed: always the plain sans. */
 .werewolf-theme :is(.lb-code, .lb-bar-code, .lj-code) { font-family: var(--ww-sans); font-weight: 700; }
+.werewolf-theme { --nm-bg: #020617; --nm-text: #cbd5e1; --nm-border: var(--ww-line); --nm-focus: var(--ww-accent-solid); --nm-font: var(--ww-sans); --nm-radius: 4px; }
+/* The night header is faded; an open menu must stay readable. */
+.ww-is-night .topbar:has(.nm-panel) { opacity: 1; }

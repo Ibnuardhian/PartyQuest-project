@@ -116,28 +116,13 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-theme :is(.text-button, .lj-back) { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; }
 
 .ec-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.ec-brand { display: flex; flex: 1; align-items: stretch; gap: 6px; min-width: 0; }
-.ec-title { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-/* The base edition: a solid box as tall as the title block; its colours come from the edition's own entry. */
-.ec-edition { display: flex; flex: none; flex-direction: column; justify-content: center; align-items: center; min-width: 30px; padding: 2px 5px; border-radius: var(--ek-radius); font-size: 11px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; text-transform: uppercase; color: var(--ec-edition-ink); background: var(--ec-edition); }
+.ec-title { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; }
 .ec-title p { font-size: 11px; font-weight: 600; line-height: 1.2; color: var(--ek-muted); }
 .ec-theme .ec-nav h1 { font-size: 19px; line-height: 1.15; color: var(--ek-primary); }
-.ec-nav .ec-ghost { padding: 0 8px; font-size: 13px; }
-.ec-nav .ec-icon { display: inline-grid; place-items: center; padding: 0; }
-/* A narrow phone: the title keeps its large size on its own row rather than the buttons giving up their 44px. */
-@media (max-width: 360px) {
-  .ec-nav { justify-content: flex-end; gap: 6px; }
-  .ec-brand { flex: 1 0 100%; }
-}
-/* Each action's icon keeps its colour. */
-.ec-nav .ec-lobby svg { color: var(--ek-warn); }
-.ec-nav .ec-mute svg { color: var(--ek-ok); }
-.ec-nav .ec-mute.is-off svg { color: var(--ek-muted); }
 .ec-hand-bar .ec-toggle svg { color: var(--ek-p3); }
 .ec-hand-bar .ec-sort svg, .ec-swap svg { color: var(--ek-p1); }
 .ec-hand-bar .ec-sort[aria-pressed="true"] { background: var(--ek-primary); }
 .ec-hand-bar .ec-sort[aria-pressed="true"] svg { color: var(--ek-on-primary); }
-.ec-nav button:disabled svg { color: var(--ek-muted); }
 
 /* Names: bold, in the seat's colour, everywhere a player is mentioned. */
 .ec-name { font-weight: 700; color: var(--ec-seat); }
@@ -217,14 +202,14 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-choose li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
 .ec-choose button.ec-card.is-selected { transform: none; }
 .ec-empty { display: grid; place-items: center; width: 84px; height: 118px; border: 2px dashed var(--ek-strong); border-radius: 12px; font-size: 13px; text-align: center; color: var(--ek-muted); }
-/* Good vs Evil: the two charms under the table, side by side. A missing one is said in words, not only faded. */
-.ec-charms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; box-sizing: border-box; width: 100%; max-width: 360px; margin: 0 auto; padding: 0; list-style: none; }
-.ec-charms li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--ek-border); border-radius: 12px; background: var(--ek-surface); font-size: 12px; line-height: 1.3; }
-.ec-charms li > div { display: flex; flex-direction: column; }
-.ec-charms b { font-size: 14px; }
-.ec-charms .ec-card { width: 40px; border-radius: 6px; }
-.ec-charms li.is-away { border-style: dashed; color: var(--ek-muted); }
-.ec-charms li.is-away .ec-card { filter: grayscale(1); opacity: .45; }
+/* Good vs Evil: the two charms under the table, lying head to head: cards meeting in the middle, each name below its card. */
+.ec-charms { display: flex; justify-content: center; align-items: center; gap: 8px; box-sizing: border-box; width: 100%; max-width: 360px; margin: 0 auto; padding: 0; list-style: none; }
+.ec-charms li { display: flex; flex: none; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; }
+.ec-charm-slot { position: relative; flex: none; width: 112px; height: 80px; border-radius: 8px; }
+.ec-charm-slot.is-away { background: var(--ek-border); }
+/* A 5:7 card turned a quarter fills the 7:5 slot: Godcat clockwise, Devilcat the other way. */
+.ec-charm-slot .ec-card { position: absolute; top: -16px; left: 16px; width: 80px; height: 112px; transform: rotate(90deg); }
+.ec-charms li:last-child .ec-card { transform: rotate(-90deg); }
 
 /* The art carries the icon and name; every size is 5:7 like the art itself. */
 .ec-card { position: relative; display: inline-flex; flex: none; box-sizing: border-box; width: 84px; aspect-ratio: 5 / 7; padding: 0; border: 1px solid var(--ek-strong); border-radius: 10px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); font: inherit; }
@@ -507,3 +492,4 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-theme .ec-editor .toggle-row small, .ec-theme .ec-editor .lb-hint { color: var(--ek-muted); font-size: 13px; line-height: 1.5; }
 .ec-theme .ec-editor .lb-hint { margin: 0; }
 @media (max-width: 520px) { .ec-theme .ec-editor .lb-set-grid { grid-template-columns: minmax(0, 1fr); } }
+.ec-theme { --nm-bg: var(--ek-surface); --nm-text: var(--ek-text); --nm-border: var(--ek-border); --nm-focus: var(--ek-primary); --nm-radius: var(--ek-radius); }

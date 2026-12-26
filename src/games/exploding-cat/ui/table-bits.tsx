@@ -46,15 +46,14 @@ export function RiskGauge({ percent, label }: { percent: number; label: string }
 
 const CHARMS = ["gold-charm", "burnt-charm"] as const;
 
-/** Good vs Evil: whether Godcat and Devilcat lie on the playmat. Who holds a missing one is not said. */
-export function CharmStrip({ playmat, duel }: { playmat: ReadonlyArray<{ type: CardType }>; duel: boolean }) {
-  return <ul className="ec-charms" aria-label="Godcat dan Devilcat">{CHARMS.map((type) => {
-    const here = playmat.some((card) => card.type === type);
-    return <li key={type} className={here ? undefined : "is-away"}>
-      <CardFace type={type} quiet />
-      <div><b>{CARDS[type].name}</b><span>{here ? "Ada di alas" : duel ? "Sedang diadu" : "Tidak di alas"}</span></div>
-    </li>;
-  })}</ul>;
+/**
+ * Good vs Evil: the charms lying on the playmat, whole cards on their sides with the heads facing each other. A missing
+ * one leaves a grey, nameless slot; who holds it is not said.
+ */
+export function CharmStrip({ playmat }: { playmat: ReadonlyArray<{ type: CardType }> }) {
+  return <ul className="ec-charms" aria-label="Godcat dan Devilcat">{CHARMS.map((type) => playmat.some((card) => card.type === type)
+    ? <li key={type}><span className="ec-charm-slot"><CardFace type={type} quiet /></span><b>{CARDS[type].name}</b></li>
+    : <li key={type}><span className="ec-charm-slot is-away" aria-hidden="true" /><span className="ec-sr">{CARDS[type].name} tidak ada di alas</span></li>)}</ul>;
 }
 
 const FLAME = "M50 4C58 26 84 40 84 66a34 30 0 01-68 0c0-14 7-24 15-32 1 10 5 15 11 17C38 33 42 16 50 4z";

@@ -1,12 +1,13 @@
 "use client";
 
+import { NavMenu } from "@/components/ui/nav-menu";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./exploding-cat.css";
 import { useRouter } from "next/navigation";
 import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import { RulesSheet } from "@/components/ui/rules-sheet";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
-import { CARDS, type Card, type CardType } from "../cards";
+import { CARDS, type Card, type CardType, type ProfileId } from "../cards";
 import { mayTargetSelf, refusalsToCancel } from "../rules";
 import type { ExplodingCatLeaveMove, ExplodingCatMove, ExplodingCatView } from "../contract";
 import { charmChoices, type Choice } from "../engine/engine";
@@ -14,7 +15,6 @@ import { describeEvent } from "../log";
 import { CardFace } from "./card";
 import { DuelPlace, DuelSlots, DuelReveal, type Duel } from "./duel";
 import { draftOf, gestureKey, groupCards, isDoubleTap, mergeHand, moveItem, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, type Draft, type Tap } from "./draft";
-import { EditionBadge } from "./edition-badge";
 import { FutureSheet } from "./future";
 import { Hand } from "./hand";
 import { announces, attackNotice, hitLine, hitStage, incomingHit, type Hit, onlyVoteChanged, comboLabel, defuseCards, drawRisk, describePending, forgetsPeek, lostNotice, nopeLine, receivedNotice, topSheet } from "./screen";
@@ -29,6 +29,7 @@ type Payload = ExplodingCatView & { stateVersion: number; serverNow?: number };
 interface ApiPayload { data?: Payload; error?: { message?: string; code?: string } }
 
 const POLL_MS = 1500;
+const EDITION_NAMES: Record<ProfileId, string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil" };
 const RECEIVED_MS = 4000;
 /** A sentence to read, so it stays a little longer than a card notice. */
 const HIT_NOTE_MS = 6000;
@@ -556,24 +557,20 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const handLabel = hidden ? `Tampilkan kartu (${view.hand.length})` : "Sembunyikan kartu";
 
   const packs = [table.imploding && "Imploding", table.streaking && "Streaking"].filter((name): name is string => !!name);
+  const edition = EDITION_NAMES[table.profile] + (packs.length > 0 ? `: ${packs.join(" + ")}` : "");
 
   return <main className={reveal ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
     <header className="ec-nav">
-      <div className="ec-brand">
-        <div className="ec-title">
-          <h1>Exploding Cat</h1>
-          {packs.length > 0 && <p><span className="ec-sr">Ekspansi: </span>{packs.join(" + ")}</p>}
-        </div>
-        <EditionBadge profile={table.profile} />
+      <div className="ec-title">
+        <h1>Exploding Cat</h1>
+        <p><span className="ec-sr">Edisi: </span>{edition}</p>
       </div>
-      <button type="button" className="ec-ghost" onClick={() => setPanel("log")}>Log</button>
-      <button type="button" className="ec-ghost" onClick={() => setPanel("rules")}>Aturan</button>
-      {view.isHost && !over && <button type="button" className="ec-ghost ec-icon ec-lobby" aria-label="Kembali ke lobi" title="Kembali ke lobi" disabled={busy || !!leave || cooldown > 0 || !lobbyFits} onClick={() => setAsking(true)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9" /></svg>
-      </button>}
-      <button type="button" className={muted ? "ec-ghost ec-icon ec-mute is-off" : "ec-ghost ec-icon ec-mute"} aria-label={muted ? "Suara mati" : "Suara menyala"} title={muted ? "Suara mati" : "Suara menyala"} onClick={() => { setMuted(!muted); setMutedState(!muted); }}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={muted ? "M4 9v6h4l5 4V5L8 9zM16 9l5 6M21 9l-5 6" : "M4 9v6h4l5 4V5L8 9zM16 9c1.5 1.5 1.5 4.5 0 6M19 6c3 3 3 9 0 12"} /></svg>
-      </button>
+      <NavMenu>
+        <button type="button" onClick={() => setPanel("log")}>Log permainan</button>
+        <button type="button" onClick={() => setPanel("rules")}>Aturan</button>
+        <button type="button" onClick={() => { setMuted(!muted); setMutedState(!muted); }}>{muted ? "Nyalakan suara" : "Matikan suara"}</button>
+        {view.isHost && !over && <button type="button" disabled={busy || !!leave || cooldown > 0 || !lobbyFits} onClick={() => setAsking(true)}>Kembali ke lobi</button>}
+      </NavMenu>
     </header>
 
     <div className="ec-order">
@@ -620,7 +617,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         </div>
       </section>
 
-      {table.profile === "good-vs-evil" && <CharmStrip playmat={table.playmat} duel={!!duelists} />}
+      {table.profile === "good-vs-evil" && <CharmStrip playmat={table.playmat} />}
 
       {table.implodingFaceUp && <p className="ec-hint">{CARDS.imploding.name} terbuka ada di tumpukan. Yang menariknya gugur.</p>}
       {bombsOnTop > 0 && <p className="ec-hint">Semua tahu: {bombsOnTop} kartu teratas adalah {CARDS.bomb.name}.</p>}

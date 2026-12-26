@@ -71,11 +71,11 @@ Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log pub
 - Selip Exploding Cat: slider tegak dengan gambar tumpukan (seluruh gambar bisa diseret; halaman dikunci selama sheet terbuka), lalu "Selipkan".
 - Modal intip/susun juga menampilkan tangan sendiri (baca saja).
 - Suara ledakan diputar sekali di setiap HP saat seorang pemain gugur (ikut tombol bisu; tidak diulang setelah muat ulang).
-- "Kembali ke lobi" hanya untuk host, sebagai tombol ikon di navbar.
+- "Kembali ke lobi" hanya untuk host, di dalam menu navbar.
 - Selama giliran yang terutang berasal dari serangan (termasuk yang terakhir), pemberitahuan dengan api dan angka menyebut siapa diserang, kartunya, sisa giliran, dan penyerangnya. Menggantikan api kecil di sudut meja.
 - Skip atau Reverse yang masih menyisakan giliran dicatat di log (`owes`) dan baris status.
 - Modal intip/susun: kartu bernomor dalam tiga kolom (lima kartu jadi dua baris), sisa waktu di pojok kanan atas. Saat menyusun, kartu bisa diseret, dan tombol di tiap celah menukar dua kartu bersebelahan.
-- Navbar: ekspansi yang dipakai di bawah judul, dan kotak edisi di sampingnya (BASE, PARTY, atau GOD VS EVIL).
+- Navbar: satu baris teks di bawah judul berisi edisi dan ekspansi, misalnya "Party Pack: Imploding + Streaking".
 - Armageddon dianimasikan untuk semua: pelaku mengatur dua kartu terbuka, yang lain melihat kartu tertutup berpindah, lalu tukar atau tidak dan keduanya dibuka.
 - Pemain diberi tahu kartu yang baru diterimanya (tarik, Favor, curi, ambil dari buang); hanya dia yang melihat, dan namanya disebut juga saat tangan disembunyikan.
 - "Reveal the Future" tampil sekali sebagai notifikasi bernomor (atas dulu) di semua HP, 4 detik ditambah 1 detik per kartu tambahan, bisa ditutup. Sisa kartu yang belum ditarik tetap jadi pengetahuan publik (dipakai bot).
@@ -103,5 +103,5 @@ Gaya "Bold & Modern", terang secara default dengan mode gelap yang mengikuti tem
 
 Kartu yang mengarah ke seorang pemain (Attack, Targeted Attack, Favor, pair, triple, Mark, Curse) memunculkan pop-up "Kamu terkena [kartu]" di layar pemain itu selama jendela Nope, dengan tombol Nope bila bisa. Sesudah Attack, Mark, atau Curse berlaku, muncul notifikasi 6 detik yang tidak menutupi tombol. Pemain lain hanya melihat baris status.
 
-- Good vs Evil: di bawah meja tampil Godcat dan Devilcat berdampingan, dengan status "Ada di alas", "Sedang diadu", atau "Tidak di alas" (pemegangnya tidak disebut).
+- Good vs Evil: di bawah meja tampil Godcat dan Devilcat berdampingan, kartu utuh yang direbahkan dengan kepala saling berhadapan, dengan namanya. Yang tidak ada di alas jadi kotak abu-abu tanpa nama (pemegangnya tidak disebut).
 - Exploding Cat punya 13 gambar (dipilih dari id kartu). Pemain yang menariknya, atau gugur karenanya, melihat gambar kartunya.

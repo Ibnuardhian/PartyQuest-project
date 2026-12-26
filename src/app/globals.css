@@ -281,3 +281,4 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .auto-return-bar { display: block; height: 4px; border-radius: 999px; background: var(--game-accent, var(--green, #3c745d)); transform-origin: left; animation: auto-return-shrink linear forwards; }
 @keyframes auto-return-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .auto-return-bar { animation: none; } }
+.game-topline > span:only-child, .ww-topline > span:only-child { margin-left: auto; }
