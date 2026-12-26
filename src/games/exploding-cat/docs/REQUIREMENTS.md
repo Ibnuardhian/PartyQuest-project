@@ -67,6 +67,7 @@ Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log pub
 - Kartu dimainkan dengan menyeretnya ke zona lepas di atas tangan atau ketuk dua kali (gerakan batal bila keadaan meja berubah di tengahnya); kartu di tangan tidak bisa digeser atau diurutkan sendiri: tangan selalu tersusun otomatis, termasuk kartu yang baru masuk.
 - Meteran bahaya di dekat tumpukan: hanya persentase (Exploding Cat di tumpukan tarik dibagi jumlah kartu, dari informasi publik) sebagai gauge setengah lingkaran di kiri tumpukan, di atas jumlah kartu. Tumpukan tarik tidak memuat angka, jadi Imploding Cat yang terbuka di atas tampil sebagai kartu biasa.
 - Daftar pemain hanya memuat yang masih hidup, dengan panah arah giliran di kirinya; yang gugur tetap disebut di log dan layar akhir.
+- Kartu teratas tumpukan buang (yang barusan dimainkan) bisa diketuk semua pemain: muncul tooltip kecil berisi penjelasan singkat; ketuk lagi atau ketuk tempat lain untuk menutup.
 - Punggung kartu dan tumpukan tarik memakai logo Exploding Cat; punggung Godcat berbingkai emas. Barisan kartu tertutup rata tengah.
 - Curi (kembar 2): pencuri mengetuk satu punggung kartu; yang lain melihatnya memilih. Korban diberi tahu kartu yang diambil dan oleh siapa (nama disembunyikan bila tangan disembunyikan).
 - Giliran yang terutang karena serangan tampil sebagai api berangka (tingkat 1-3, 4-5, 6+).

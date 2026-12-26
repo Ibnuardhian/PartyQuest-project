@@ -79,6 +79,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const lastTap = useRef<Tap | null>(null);
   const [seenPeek, setSeenPeek] = useState("");
   const [panel, setPanel] = useState<"log" | "rules" | null>(null);
+  /** The discard pile card whose tooltip is open. */
+  const [about, setAbout] = useState<string | null>(null);
   const [muted, setMutedState] = useState(isMuted);
   const versionRef = useRef(0);
   const viewRef = useRef<Payload | null>(null);
@@ -615,8 +617,9 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
           <span>{table.implodingOnTop ? (myTurn ? "Tarik kartu" : "Di atas!") : "Tarik"}</span>
         </div>
         <div className="ec-discard">
-          {top ? <CardFace key={top.id} type={top.type} cardId={top.id} quiet /> : <span className="ec-empty">Belum ada</span>}
+          {top ? <CardFace key={top.id} type={top.type} cardId={top.id} quiet button={{ type: "button", "aria-label": `Penjelasan ${CARDS[top.type].name}`, "aria-expanded": about === top.id, onClick: (event) => { event.currentTarget.focus(); setAbout(about === top.id ? null : top.id); }, onBlur: () => setAbout(null), onKeyDown: (event) => { if (event.key === "Escape") setAbout(null); } }} /> : <span className="ec-empty">Belum ada</span>}
           <span className="ec-pile-name"><span className="ec-sr">Buang: </span>{top ? CARDS[top.type].name : "Buang"}</span>
+          {top && about === top.id && <span role="status" className="ec-tip">{CARDS[top.type].description}</span>}
         </div>
       </section>
 
