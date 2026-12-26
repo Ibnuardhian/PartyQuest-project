@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PROFILE_IDS } from "../cards";
+import { barkingProblem } from "../rules";
 import { explodingInGame, implodingProblem, maxPlayersFor, PROFILES, RuleError, shuffle, streakingProblem, type RandomInt } from "../rules";
 import {
-  advance, answerDuel, blindId, charmChoices, chooseTarget, collectGarbage, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, pickCard, placeCharms, placeHeld, playCard,
+  advance, answerDuel, blindId, buryCard, charmChoices, chooseTarget, collectGarbage, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, pickCard, placeCharms, placeHeld, playCard,
   playCombo, playNope, reinsertBomb, reorderTop, type Choice, type GameState,
 } from "./engine";
 import { allCards, seeded } from "./testing";
@@ -55,7 +56,9 @@ function move(state: GameState, random: RandomInt): GameState {
     case "favor":
       return giveCard(state, pending!.targetId!, anyOf(pending!.targetId!), now, random);
     case "alter":
-      return reorderTop(state, actor, shuffle(state.secret.peek!.cards.map((card) => card.id), random), now);
+      return reorderTop(state, pending!.actorId, shuffle(state.secret.peek!.cards.map((card) => card.id), random), now);
+    case "bury":
+      return buryCard(state, pending!.actorId, random(state.public.drawPileCount + 1), now);
     case "heck":
       return placeHeld(state, actor, pick(["keep", "top"] as const), now);
     case "duel-place":
@@ -70,6 +73,9 @@ function move(state: GameState, random: RandomInt): GameState {
     case "reinsert":
       return reinsertBomb(state, danger!.playerId, random(state.public.drawPileCount + 1), now);
     default: {
+      // "Alter the Future Now" from another seat.
+      const eager = state.public.players.find((player) => player.alive && player.id !== actor && !player.cursed && state.secret.hands[player.id]!.some((card) => card.type === "alter-now"));
+      if (eager && random(6) === 0) return playCard(state, eager.id, state.secret.hands[eager.id]!.find((card) => card.type === "alter-now")!.id, {}, now);
       if (cursed(actor) && state.secret.hands[actor]!.length > 0 && random(2) === 0) return playCard(state, actor, anyOf(actor), {}, now);
       for (let i = 0; i < 40 && !cursed(actor) && random(8) !== 0; i += 1) {
         const hand = shuffle(state.secret.hands[actor]!, random);
@@ -94,13 +100,13 @@ function move(state: GameState, random: RandomInt): GameState {
 describe("random playouts", () => {
   const seen = new Set<string>();
 
-  const tables = PROFILE_IDS.flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).flatMap((imploding) => (streakingProblem(profile) ? [false] : [false, true]).map((streaking) => ({ profile, imploding, streaking }))));
-  for (const { profile, imploding, streaking } of tables) {
+  const tables = PROFILE_IDS.flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).flatMap((imploding) => (streakingProblem(profile) ? [false] : [false, true]).flatMap((streaking) => (barkingProblem(profile) ? [false] : [false, true]).map((barking) => ({ profile, imploding, streaking, barking })))));
+  for (const { profile, imploding, streaking, barking } of tables) {
     for (let count = PROFILES[profile].minPlayers; count <= maxPlayersFor(profile, imploding); count += 1) {
-      it(`${profile}${imploding ? " + Imploding" : ""}${streaking ? " + Streaking" : ""} with ${count} players keeps every card and finishes`, () => {
+      it(`${profile}${imploding ? " + Imploding" : ""}${streaking ? " + Streaking" : ""}${barking ? " + Barking" : ""} with ${count} players keeps every card and finishes`, () => {
         for (let seed = 1; seed <= 20; seed += 1) {
           const random = seeded(seed * 100 + count);
-          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { imploding, streaking });
+          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { imploding, streaking, barking });
           const expected = allCards(state).map((card) => card.id).sort();
           for (let moves = 0; state.public.phase !== "game-over"; moves += 1) {
             expect(moves).toBeLessThan(5000);
@@ -114,7 +120,7 @@ describe("random playouts", () => {
             if (phase !== "game-over") {
               // Only the Cat that eliminated somebody has left the game.
               const { danger, players } = state.public;
-              const inPlay = [...state.secret.drawPile, ...Object.values(state.secret.hands).flat(), ...(state.secret.fuse ?? []).map((item) => item.card), ...(danger?.source === "bomb" ? [danger.bomb] : [])];
+              const inPlay = [...state.secret.drawPile, ...Object.values(state.secret.hands).flat(), ...(state.secret.fuse ?? []).map((item) => item.card), ...(danger?.source === "bomb" ? [danger.bomb] : []), ...(state.secret.held ? [state.secret.held] : [])];
               expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - players.filter((player) => player.bomb?.type === "bomb").length);
             }
             // Outside a running play, only the Streaking Cat lets one Exploding Cat stay in a hand.
@@ -133,6 +139,10 @@ describe("random playouts", () => {
 
   it("reached the Streaking pack's paths", () => {
     expect(["explode", "flip", "mark", "curse", "lift", "garbage", "catomic", "timeout garbage"].filter((name) => !seen.has(name))).toEqual([]);
+  });
+
+  it("reached the Barking pack's paths", () => {
+    expect(["bark", "barked", "bury", "share", "crown", "stash", "take-that", "potluck", "timeout bury"].filter((name) => !seen.has(name))).toEqual([]);
   });
 
   it("reached the Imploding Cat both ways, and Reverse", () => {

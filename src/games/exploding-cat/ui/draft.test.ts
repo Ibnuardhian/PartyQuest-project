@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Card, CardType } from "../cards";
-import { dragMode, draftOf, dropIndex, fanCardWidth, fanLayout, FAN_ROW, gestureKey, groupCards, handLayout, isDoubleTap, mergeHand, moveItem, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, WIDE_CARD, WIDE_HAND } from "./draft";
+import { dragMode, draftOf, fanCardWidth, fanLayout, FAN_ROW, gestureKey, groupCards, handLayout, isDoubleTap, moveItem, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, WIDE_CARD, WIDE_HAND } from "./draft";
 
 const cards = (...types: CardType[]): Card[] => types.map((type, index) => ({ id: `c${index}`, type }));
 
@@ -80,20 +80,6 @@ describe("shownGroup", () => {
   });
 });
 
-describe("hand order", () => {
-  it("keeps places, drops what left, and slips new cards in at a random place", () => {
-    expect(mergeHand(["b", "a", "c"], ["a", "b", "d"], () => 0.5)).toEqual(["b", "d", "a"]);
-    expect(mergeHand(["a", "b"], ["a", "b", "c"], () => 0)).toEqual(["c", "a", "b"]);
-    expect(mergeHand([], ["defuse", "x", "y"], () => 0.99)).toEqual(["defuse", "x", "y"]);
-    expect(mergeHand([], ["defuse", "x", "y"], () => 0)).toEqual(["y", "x", "defuse"]);
-  });
-
-  it("moves one card", () => {
-    expect(moveItem(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
-    expect(moveItem(["a", "b", "c"], 2, 0)).toEqual(["c", "a", "b"]);
-  });
-});
-
 describe("gestures", () => {
   const hand = cards("cat-taco", "cat-taco", "skip", "attack");
 
@@ -121,9 +107,18 @@ describe("gestures", () => {
 
   it("splits sideways reorder from upward play", () => {
     expect(dragMode(3, -3)).toBe("tap");
-    expect(dragMode(60, -30)).toBe("reorder");
+    expect(dragMode(60, -30)).toBe("move");
     expect(dragMode(0, -48)).toBe("play");
     expect(dragMode(80, -60)).toBe("play");
+    // From a lower row, the lift has to clear the rows above first.
+    expect(dragMode(0, -48, 60)).toBe("move");
+    expect(dragMode(0, -120, 60)).toBe("play");
+  });
+});
+
+describe("moveItem", () => {
+  it("moves one item and keeps the rest in order", () => {
+    expect(moveItem(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
   });
 });
 
@@ -197,14 +192,4 @@ describe("handLayout", () => {
     expect(handLayout(30, WIDE_HAND).rows).toBe(2);
   });
 
-  it("moves a dragged card within its row or to the other one", () => {
-    const { slots } = handLayout(12, 280);
-    const step = slots[1]!.left - slots[0]!.left;
-    expect(dropIndex(slots, 0, step * 2, 0)).toBe(2);
-    expect(dropIndex(slots, 7, 0, -62)).toBe(1);
-    expect(dropIndex(slots, 1, 0, 62)).toBe(7);
-    expect(dropIndex(slots, 5, 999, -999)).toBe(5);
-    expect(dragMode(0, -62, 62)).toBe("reorder");
-    expect(dragMode(0, -110, 62)).toBe("play");
-  });
 });

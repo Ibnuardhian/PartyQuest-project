@@ -17,9 +17,11 @@ export interface ExplodingCatSettings {
   imploding?: boolean;
   /** The Streaking pack; absent means off. */
   streaking?: boolean;
+  /** The Barking pack; absent means off. */
+  barking?: boolean;
 }
 
-export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false, streaking: false };
+export const DEFAULT_SETTINGS: ExplodingCatSettings = { profile: "party-pack", nopeSeconds: 5, turnSeconds: 30, imploding: false, streaking: false, barking: false };
 
 interface PlayChoice {
   targetId?: string;
@@ -41,6 +43,8 @@ export type ExplodingCatMove =
   | ({ type: "choose-target" } & PlayChoice)
   /** pending: `playId` is `public.pending.id` and `nopes` is `public.pending.nopes`, as seen by the player. */
   | { type: "nope"; cardId: string; playId: number; nopes: number }
+  /** pending: "Tidak", with the same `playId` and `nopes` as a Nope. */
+  | { type: "nope-pass"; playId: number; nopes: number }
   /** pick: position in the target's shuffled hand, 0 to `view.pick.count - 1`. */
   | { type: "pick-card"; index: number }
   /** favor */
@@ -56,9 +60,11 @@ export type ExplodingCatMove =
   /** defuse */
   | { type: "defuse"; cardId: string }
   | { type: "give-up" }
+  /** bury: where the card just looked at goes, counted like `reinsert`. */
+  | { type: "bury"; position: number }
   /** reinsert: gap 0 is the top, `public.drawPileCount` the bottom. */
   | { type: "reinsert"; position: number }
-  /** garbage: every player with cards, at once. `playId` is `public.pending.id`. */
+  /** garbage (also "Potluck"): every player with cards, at once. `playId` is `public.pending.id`. */
   | { type: "garbage"; cardId: string; playId: number };
 // A cursed player names a face-down card by its `view.blind` id wherever a move takes a `cardId`.
 
@@ -96,16 +102,16 @@ export interface ExplodingCatView extends Record<string, unknown> {
   blind: Array<{ id: string; marked: boolean }> | null;
   /** Marked cards in hands (a cursed player's own are left out). */
   marked: MarkedCard[];
-  /** Top cards this player alone has looked at (also the cards to reorder in phase "alter"), top first. */
+  /** Top cards this player has looked at or was shown by "Share the Future" (also the cards to reorder in phase "alter"), top first. */
   peek: Card[] | null;
   /** This player's play that still needs a target (phase "target"). */
-  staged: { cardIds: string[]; type: CardType | null; combo: Combo | null } | null;
+  staged: { cardIds: string[]; type: CardType | null; combo: Combo | null; aim?: boolean } | null;
   /**
    * The thief only, phase "pick": the face-down cards to choose from. `charmAt` is where the gold charm lies (its
    * back differs), or null; nothing else about the cards is known.
    */
   pick: { targetId: string; count: number; charmAt: number | null; marked: Array<{ index: number; type: CardType }> } | null;
-  /** The card this player took with "Raising Heck" (phase "heck"). */
+  /** The card this player took with "Raising Heck" (phase "heck") or "Bury" (phase "bury"). */
   held: Card | null;
   /** Actor only, phase "duel-swap": the charm they put in front of themselves. */
   duelKeep: Charm | null;

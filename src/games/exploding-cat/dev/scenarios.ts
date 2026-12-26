@@ -28,9 +28,9 @@ const seat = (sandbox: AdapterSandbox, index: number) => (sandbox.secretState as
 
 /** Moves one card that fits into the player's hand: from the draw pile, else the unused box, else another hand. */
 function give(game: GameState, playerId: string, fits: (card: Card) => boolean) {
-  const { drawPile, removed, hands } = game.secret;
+  const { drawPile, removed, hands, stash = [] } = game.secret;
   const others = Object.entries(hands).filter(([id]) => id !== playerId).map(([, hand]) => hand);
-  for (const pile of [drawPile, removed, ...others]) {
+  for (const pile of [drawPile, removed, stash, ...others]) {
     const index = pile.findIndex(fits);
     if (index >= 0) {
       hands[playerId]!.push(...pile.splice(index, 1));
@@ -73,7 +73,7 @@ function answering(fresh: AdapterSandbox, type: CardType, mine: readonly CardTyp
 }
 
 /** Lets the Nope window close, so the play takes effect. */
-const resolved = (sandbox: AdapterSandbox) => skipTime(sandbox, (sandbox.settings as { nopeSeconds: number }).nopeSeconds + 1);
+const resolved = (sandbox: AdapterSandbox) => skipTime(sandbox, (sandbox.settings as { nopeSeconds: number }).nopeSeconds + 2);
 
 /** Every edition has a different card list; Party Pack has all the cards most of these situations use. */
 const scenario = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: false }, build });
@@ -86,6 +86,9 @@ const imploding = (name: string, build: DevScenario["build"]): DevScenario => ({
 
 /** With the Streaking pack on. */
 const streaking = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: false, streaking: true }, build });
+
+/** With the Barking pack on. */
+const barking = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: false, streaking: false, barking: true }, build });
 
 /** Moves the Imploding Cat to the top of the draw pile. */
 function implodingToTop(game: GameState, faceUp: boolean) {
@@ -203,6 +206,27 @@ export const explodingCatScenarios: DevScenario[] = [
     return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "play", actionId: "skenario", cardId }))), viewerId };
   }),
   streaking("Streaking: Alter 5 di tangan", (fresh) => holding(fresh, ["alter-5", "see-5", "catomic", "curse", "swap-ends", "super-skip"])),
+  barking("Barking: kartu baru di tangan", (fresh) => holding(fresh, ["bury", "personal-attack", "share-future", "tower", "take-that", "potluck", "alter-now"])),
+  barking("Barking: dua Kitten di tangan", (fresh) => holding(fresh, ["barking", "barking"])),
+  barking("Barking: diserang Kitten", (fresh) => {
+    const me = seat(fresh, 0);
+    const actor = seat(fresh, 1);
+    let cardId = "";
+    const ready = rig(fresh, (game) => {
+      // Both Kittens are placed by hand: `give` could take the second one back out of the first hand.
+      const { drawPile, removed, hands, stash = [] } = game.secret;
+      const kittens = [drawPile, removed, stash, ...Object.values(hands)].flatMap((pile) => {
+        const found = pile.filter((card) => card.type === "barking");
+        for (const card of found) pile.splice(pile.indexOf(card), 1);
+        return found;
+      });
+      hands[me]!.push(kittens[0]!);
+      hands[actor]!.push(kittens[1]!);
+      game.public.currentPlayerIndex = 1;
+      cardId = game.secret.hands[actor]!.findLast((card) => card.type === "barking")!.id;
+    });
+    return { sandbox: patient(mustAct(ready, actor, { type: "play", actionId: "skenario", cardId })), viewerId: me };
+  }),
   armageddon("Reveal the Future di tangan", (fresh) => holding(fresh, ["reveal-3"])),
   armageddon("Armageddon di tangan", (fresh) => holding(fresh, ["armageddon"])),
   armageddon("Armageddon: atur kartu", (fresh) => duel(fresh, 0)),

@@ -1,6 +1,6 @@
 /** Profiles, player limits, and setup (docs/research A.2, B.2, goodevil 1.2). Randomness is always injected. */
 
-import { CARDS, CARD_TYPES, copiesIn, IMPLODING_PACK, STREAKING_PACK, type Card, type CardType, type ProfileId } from "./cards";
+import { CARDS, CARD_TYPES, copiesIn, packCopies, type Card, type CardType, type ProfileId } from "./cards";
 
 /** Uniform integer in [0, maxExclusive). The server passes `crypto.randomInt`. */
 export type RandomInt = (maxExclusive: number) => number;
@@ -11,6 +11,8 @@ export const PEEK_SIZE = 3;
 export const peekSize = (type: CardType) => (type === "see-5" || type === "alter-5" ? 5 : PEEK_SIZE);
 /** Spare Defuses shuffled back in with the Streaking pack. */
 export const STREAKING_SPARE_DEFUSES = 2;
+/** Cards set aside under the crown of "Tower of Power". */
+export const STASH_SIZE = 6;
 
 /** Refusals that close a vote to go back to the lobby early (it still needs a strict majority to pass). */
 export const refusalsToCancel = (humans: number) => (humans <= 4 ? 1 : 2);
@@ -32,6 +34,10 @@ export function streakingProblem(profile: ProfileId): string | null {
   return profile === "good-vs-evil" ? "Paket Streaking belum bisa dipakai dengan edisi Good vs Evil. Matikan Streaking atau pilih Original atau Party Pack." : null;
 }
 
+export function barkingProblem(profile: ProfileId): string | null {
+  return profile === "good-vs-evil" ? "Paket Barking belum bisa dipakai dengan edisi Good vs Evil. Matikan Barking atau pilih Original atau Party Pack." : null;
+}
+
 /** The pack lets the basic deck seat a sixth player. */
 export function maxPlayersFor(profile: ProfileId, imploding = false): number {
   return imploding && profile === "original" ? 6 : PROFILES[profile].maxPlayers;
@@ -50,7 +56,7 @@ interface BombFacts {
   imploding?: boolean;
   streaking?: boolean;
   players: ReadonlyArray<{ bomb: Card | null }>;
-  danger: { source: "bomb"; bomb: Card } | { source: "burnt-charm" } | null;
+  danger: { source: "bomb"; bomb: Card } | { source: "burnt-charm" } | { source: "barking" } | null;
 }
 
 /**
@@ -81,6 +87,9 @@ export function drawRisk(table: BombFacts & { drawPileCount: number; implodingFa
   return dangerPercent(bombsInPile(table, seen), table.drawPileCount - (table.implodingFaceUp ? 1 : 0));
 }
 
+/** A Nope sent in the last moment still counts when it reaches the server this much after the window's end. */
+export const NOPE_GRACE_MS = 1500;
+
 export const NOPE_SECONDS = [2, 3, 5] as const;
 
 /** Rooms saved before the options changed may hold 7, which now plays as the default 5. */
@@ -93,6 +102,8 @@ export interface Settings {
   imploding?: boolean;
   /** The Streaking pack; absent means off. */
   streaking?: boolean;
+  /** The Barking pack; absent means off. */
+  barking?: boolean;
 }
 
 export function timers({ nopeSeconds: stored = 5, turnSeconds = 30 }: Settings): { nopeMs: number; turnMs: number } {
@@ -120,6 +131,8 @@ export function comboOf(types: readonly CardType[]): Combo | null {
   if ((types.length !== 2 && types.length !== 3) || titles.size > 1) return null;
   if (!cats && (types.length === 3 || types.includes("cat-feral"))) return null;
   if (types.includes("gold-charm") && real.includes("nope")) return null;
+  // Two Barking Kittens are one play of their own, never a pair steal.
+  if (real.includes("barking") && types.length === 2) return null;
   return types.length === 2 ? "pair" : "triple";
 }
 
@@ -133,13 +146,13 @@ export function shuffle<T>(items: readonly T[], randomInt: RandomInt): T[] {
 }
 
 /** Copies of each type that are in play for this table size, bombs and charms included. */
-export function poolCounts(profile: ProfileId, playerCount: number, imploding = false, streaking = false): Record<CardType, number> {
+export function poolCounts(profile: ProfileId, playerCount: number, imploding = false, streaking = false, barking = false): Record<CardType, number> {
   return Object.fromEntries(
     CARD_TYPES.map((type) => {
-      if (profile !== "party-pack" || type === "bomb") return [type, copiesIn(profile, type, imploding, streaking)];
+      if (profile !== "party-pack" || type === "bomb") return [type, copiesIn(profile, type, imploding, streaking, barking)];
       const { partyPaw, partyPlain } = CARDS[type].counts;
       // The packs' cards all go in, whatever half of Party Pack is used.
-      const added = (imploding ? (IMPLODING_PACK[type] ?? 0) : 0) + (streaking ? (STREAKING_PACK[type] ?? 0) : 0);
+      const added = packCopies(type, imploding, streaking, barking);
       return [type, added + (playerCount <= 3 ? partyPaw : playerCount <= 7 ? partyPlain : partyPaw + partyPlain)];
     }),
   ) as Record<CardType, number>;
@@ -151,22 +164,24 @@ export interface Deal {
   playmat: Card[];
   /** Cards of the box that take no part in this game. */
   removed: Card[];
+  /** Barking pack: the cards under the crown. */
+  stash: Card[];
 }
 
-export function deal(profile: ProfileId, playerCount: number, randomInt: RandomInt, imploding = false, streaking = false): Deal {
+export function deal(profile: ProfileId, playerCount: number, randomInt: RandomInt, imploding = false, streaking = false, barking = false): Deal {
   const limits = PROFILES[profile];
   if (!limits) throw new RuleError("Profil tidak dikenal.");
-  const problem = (imploding ? implodingProblem(profile) : null) ?? (streaking ? streakingProblem(profile) : null);
+  const problem = (imploding ? implodingProblem(profile) : null) ?? (streaking ? streakingProblem(profile) : null) ?? (barking ? barkingProblem(profile) : null);
   if (problem) throw new RuleError(problem);
   const maxPlayers = maxPlayersFor(profile, imploding);
   if (!Number.isInteger(playerCount) || playerCount < limits.minPlayers || playerCount > maxPlayers) {
     throw new RuleError(`Jumlah pemain harus ${limits.minPlayers}-${maxPlayers}.`);
   }
-  const types = CARD_TYPES.flatMap((type) => Array<CardType>(copiesIn(profile, type, imploding, streaking)).fill(type));
+  const types = CARD_TYPES.flatMap((type) => Array<CardType>(copiesIn(profile, type, imploding, streaking, barking)).fill(type));
   // Ids are random so that an id never tells which card it is.
   const numbers = shuffle(types.map((_, index) => index), randomInt);
   const unused: Card[] = types.map((type, index) => ({ id: `c${numbers[index]}`, type }));
-  const pool = poolCounts(profile, playerCount, imploding, streaking);
+  const pool = poolCounts(profile, playerCount, imploding, streaking, barking);
   const take = (type: CardType, count: number) => {
     const taken: Card[] = [];
     for (let i = unused.length - 1; i >= 0 && taken.length < count; i -= 1) if (unused[i]!.type === type) taken.push(...unused.splice(i, 1));
@@ -176,12 +191,16 @@ export function deal(profile: ProfileId, playerCount: number, randomInt: RandomI
   const playmat = [...take("gold-charm", pool["gold-charm"]), ...take("burnt-charm", pool["burnt-charm"])];
   const bombs = [...take("bomb", explodingInGame(playerCount, imploding, streaking)), ...take("imploding", pool.imploding)];
   const defuses = take("defuse", pool.defuse);
-  const deck = shuffle(
-    CARD_TYPES.filter((type) => !["bomb", "imploding", "defuse", "gold-charm", "burnt-charm"].includes(type)).flatMap((type) => take(type, pool[type])),
+  let deck = shuffle(
+    CARD_TYPES.filter((type) => !["bomb", "imploding", "defuse", "gold-charm", "burnt-charm", "tower"].includes(type)).flatMap((type) => take(type, pool[type])),
     randomInt,
   );
+  // The Stash is set aside before "Tower of Power" goes into the deck, so it never lies in it.
+  const stash = barking ? deck.splice(0, STASH_SIZE) : [];
+  if (barking) deck = shuffle([...deck, ...take("tower", pool.tower)], randomInt);
   const hands = Array.from({ length: playerCount }, () => [defuses.pop()!, ...deck.splice(0, HAND_SIZE)]);
   // The Streaking sheet shuffles two spare Defuses back in; with Imploding alone they stay in the box (decision K6).
-  const returned = defuses.splice(0, streaking ? STREAKING_SPARE_DEFUSES : imploding ? 0 : limits.maxSpareDefuses);
-  return { hands, drawPile: shuffle([...deck, ...returned, ...bombs], randomInt), playmat, removed: [...unused, ...defuses] };
+  // The Barking sheet shuffles every spare back; the Streaking limit wins when both are in.
+  const returned = defuses.splice(0, streaking ? STREAKING_SPARE_DEFUSES : barking ? defuses.length : imploding ? 0 : limits.maxSpareDefuses);
+  return { hands, drawPile: shuffle([...deck, ...returned, ...bombs], randomInt), playmat, removed: [...unused, ...defuses], stash };
 }

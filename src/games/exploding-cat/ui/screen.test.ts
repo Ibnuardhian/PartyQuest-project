@@ -120,10 +120,10 @@ describe("danger meter", () => {
     };
     const check = () => expect(bombsInPile(game.public)).toBe(game.secret.drawPile.filter((card) => card.type === "bomb").length);
     run("p1", { type: "play", actionId: "a", cardId: cardId(game, "p1", "armageddon"), targetId: "p2" }, 100);
-    game = (server.advance!(session(), 6000)!.secretState as { game: GameState }).game;
-    run("p1", { type: "place-charms", actionId: "b", keep: "burnt-charm" }, 6100);
+    game = (server.advance!(session(), 7000)!.secretState as { game: GameState }).game;
+    run("p1", { type: "place-charms", actionId: "b", keep: "burnt-charm" }, 7100);
     check();
-    run("p2", { type: "answer-duel", actionId: "c", swap: false }, 6200);
+    run("p2", { type: "answer-duel", actionId: "c", swap: false }, 7200);
     expect(game.public.players.find((player) => player.id === "p1")).toMatchObject({ alive: false, bomb: null });
     check();
   });

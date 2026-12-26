@@ -126,4 +126,4 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 
 ## Rilis berikutnya
 
-Rilis 2: Imploding dan Streaking (selesai). Rilis 3: Barking dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.
+Rilis 2: Imploding dan Streaking (selesai). Rilis 3: Barking (selesai, lihat REQUIREMENTS) dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.

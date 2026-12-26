@@ -13,6 +13,8 @@ function cards({ public: table, secret }: GameState) {
     ...Object.values(secret.hands).flat(),
     ...table.discardPile,
     ...table.playmat,
+    ...(secret.stash ?? []),
+    ...table.players.flatMap((player) => [...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
     ...secret.removed,
     ...(secret.fuse ?? []).map((item) => item.card),
     ...secret.duel,
@@ -22,7 +24,7 @@ function cards({ public: table, secret }: GameState) {
 }
 
 const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Diserang, bisa Nope": "pending",
- "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage" };
+ "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage", "Barking: diserang Kitten": "defuse" };
 
 describe("Exploding Cat dev scenarios", () => {
   it.each([2, 5, 10])("every scenario keeps the whole box and gives the viewer a valid view (%i players)", (players) => {
@@ -38,10 +40,11 @@ describe("Exploding Cat dev scenarios", () => {
         const game = gameOf(built.sandbox.secretState);
         expect(cards(game).length, scenario.name).toBe(total);
         expect(new Set(cards(game).map((card) => card.id)).size, scenario.name).toBe(total);
+        if (scenario.name === "Barking: diserang Kitten") expect(game.public.danger).toMatchObject({ playerId: built.viewerId, source: "barking" });
         expect("data" in sessionView(built.sandbox, built.viewerId), scenario.name).toBe(true);
         expect(game.public.phase, scenario.name).toBe(PHASES[scenario.name] ?? "turn");
         expect(built.sandbox.publicState.phase, scenario.name).toBe(game.public.phase);
       }
     }
-  });
+  }, 30_000); // every scenario 25 times; can pass the 5 s default when the whole suite runs in parallel
 });

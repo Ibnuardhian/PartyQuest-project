@@ -7,6 +7,7 @@ import {
   advance as expire,
   answerDuel,
   blindId,
+  buryCard,
   chooseTarget,
   collectGarbage,
   createGame,
@@ -14,6 +15,7 @@ import {
   drawCard,
   giveCard,
   giveUp,
+  passNope,
   pickCard,
   placeCharms,
   placeHeld,
@@ -26,7 +28,7 @@ import {
   type GameState,
   type PublicState,
 } from "@/games/exploding-cat/engine/engine";
-import { currentNopeSeconds, implodingProblem, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, type RandomInt } from "@/games/exploding-cat/rules";
+import { barkingProblem, currentNopeSeconds, implodingProblem, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, type RandomInt } from "@/games/exploding-cat/rules";
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
@@ -61,6 +63,7 @@ const settingsSchema = z
     turnSeconds: z.number().int().min(10).max(120),
     imploding: z.boolean().default(false),
     streaking: z.boolean().default(false),
+    barking: z.boolean().default(false),
   })
   .strict();
 
@@ -78,6 +81,7 @@ const intentSchema = z.discriminatedUnion("type", [
   move("combo", { cardIds: z.array(id).min(2).max(5), ...choice }),
   move("choose-target", choice),
   move("nope", { cardId: id, playId: z.number().int(), nopes: z.number().int().nonnegative() }),
+  move("nope-pass", { playId: z.number().int(), nopes: z.number().int().nonnegative() }),
   move("pick-card", { index: z.number().int().nonnegative() }),
   move("give", { cardId: id }),
   move("reorder", { cardIds: z.array(id).min(1).max(5) }),
@@ -86,6 +90,7 @@ const intentSchema = z.discriminatedUnion("type", [
   move("answer-duel", { swap: z.boolean() }),
   move("defuse", { cardId: id }),
   move("give-up", {}),
+  move("bury", { position: z.number().int().nonnegative() }),
   move("reinsert", { position: z.number().int().nonnegative() }),
   move("garbage", { cardId: id, playId: z.number().int() }),
   move("leave-propose", {}),
@@ -141,11 +146,17 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
       return playCombo(game, userId, intent.cardIds, picked(intent), now);
     case "choose-target":
       return chooseTarget(game, userId, picked(intent), now);
-    case "nope": {
-      const pending = game.public.pending;
+    case "nope":
+    case "nope-pass": {
+      const { phase, pending, deadline } = game.public;
       // An answer is for what the player saw: after someone else's Nope it would undo the opposite thing.
-      if (game.public.phase !== "pending" || pending?.id !== intent.playId || pending.nopes !== intent.nopes) throw new RuleError("Sudah terlambat: sudah ada yang membalas atau aksinya selesai.");
-      return playNope(game, userId, intent.cardId, now);
+      if (phase !== "pending" || pending?.id !== intent.playId || pending.nopes !== intent.nopes) throw new RuleError("Sudah terlambat: sudah ada yang membalas atau aksinya selesai.");
+      // Sent in time but a little late on arrival: the window has not run yet, so it still counts.
+      const open = now >= deadline! && now < deadline! + NOPE_GRACE_MS ? { ...game, public: { ...game.public, deadline: now + 1 } } : game;
+      if (intent.type === "nope") return playNope(open, userId, intent.cardId, now);
+      const passed = passNope(open, userId, now, randomInt);
+      // Still waiting on somebody: the grace must not be counted again from a later deadline.
+      return passed.public.phase === "pending" ? { ...passed, public: { ...passed.public, deadline } } : passed;
     }
     case "pick-card":
       return pickCard(game, userId, intent.index, now);
@@ -163,6 +174,8 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
       return defuse(game, userId, intent.cardId, now);
     case "give-up":
       return giveUp(game, userId, now);
+    case "bury":
+      return buryCard(game, userId, intent.position, now);
     case "reinsert":
       return reinsertBomb(game, userId, intent.position, now);
   }
@@ -231,15 +244,15 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
     hand: cursed ? [] : secret.hands[me]!,
     blind: cursed ? secret.hands[me]!.map((card, index) => ({ id: blindId(game, me, index), marked: !!card.marked })) : null,
     marked: table.players.flatMap((player) => (cursed && player.id === me ? [] : secret.hands[player.id]!.filter((card) => card.marked).map((card) => ({ playerId: player.id, card })))),
-    peek: secret.peek?.playerId === me ? secret.peek.cards : null,
-    staged: secret.staged?.actorId === me ? { cardIds: cursed ? [] : secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo } : null,
+    peek: secret.peek && (secret.peek.playerId === me || secret.peek.sharedWith === me) ? secret.peek.cards : null,
+    staged: secret.staged?.actorId === me ? { cardIds: cursed ? [] : secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo, ...(secret.staged.aim && { aim: true }) } : null,
     pick: victim === null ? null : {
       targetId: victim,
       count: secret.hands[victim]!.length,
       charmAt: charmAt < 0 ? null : charmAt,
       marked: secret.hands[victim]!.flatMap((card, index) => (card.marked ? [{ index, type: card.type }] : [])),
     },
-    held: table.phase === "heck" && actor ? secret.held : null,
+    held: (table.phase === "heck" || table.phase === "bury") && actor ? secret.held : null,
     duelKeep: table.phase === "duel-swap" && actor ? (secret.duel[0]!.type as ExplodingCatView["duelKeep"]) : null,
     // Nothing about received cards while cursed: whether one is still there would tell which card left.
     received: cursed ? null : received,
@@ -253,21 +266,26 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
 
 /** The first bot that is due and has something to do. */
 function playBot(state: Stored, now: number, randomInt: RandomInt): GameState | null {
+  let passed: GameState | null = null;
   const table: PublicState = state.game.public;
   const thinkingSince = table.deadline! - (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
   if (now < thinkingSince + BOT_THINK_MS) return null;
   for (const botId of state.bots) {
     if (!table.players.some((player) => player.id === botId && player.alive)) continue;
-    const intent = chooseBotMove(viewOf(state, { userId: botId, isHost: false })!, state.botSeed);
+    const game: GameState = passed ?? state.game;
+    const intent = chooseBotMove(viewOf({ ...state, game }, { userId: botId, isHost: false })!, state.botSeed);
     if (!intent) continue;
     try {
-      return perform(state.game, botId, intent, now, randomInt);
+      const next = perform(game, botId, intent, now, randomInt);
+      // Every bot says "Tidak" in one go; the window may close with the last of them.
+      if (intent.type !== "nope-pass" || next.public.phase !== "pending") return next;
+      passed = next;
     } catch (cause) {
       // A refused move must not break the view route for the room; the clock takes over.
       if (!(cause instanceof RuleError)) throw cause;
     }
   }
-  return null;
+  return passed;
 }
 
 export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer {
@@ -282,7 +300,8 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
     parseSettings(input: unknown): ExplodingCatSettings {
       const parsed = settingsSchema.safeParse(input ?? DEFAULT_SETTINGS);
       if (!parsed.success) throw new OnlineGameError(400, "invalid_settings", "Pengaturan Exploding Cat tidak valid.");
-      const problem = (parsed.data.imploding ? implodingProblem(parsed.data.profile) : null) ?? (parsed.data.streaking ? streakingProblem(parsed.data.profile) : null);
+      const problem = (parsed.data.imploding ? implodingProblem(parsed.data.profile) : null) ?? (parsed.data.streaking ? streakingProblem(parsed.data.profile) : null)
+        ?? (parsed.data.barking ? barkingProblem(parsed.data.profile) : null);
       if (problem) throw new OnlineGameError(400, "invalid_settings", problem);
       return parsed.data;
     },
@@ -334,7 +353,7 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
     // Reactions race each other and the window; the intent names the play and the Nope it answers, so re-applying
     // it on a newer state is safe. Garbage choices and leave votes are commutative and name what they answer. Every
     // other move needs the version the player saw.
-    retryOnConflict: (intent) => ["nope", "garbage", "leave-propose", "leave-vote"].includes(intentSchema.safeParse(intent).data?.type ?? ""),
+    retryOnConflict: (intent) => ["nope", "nope-pass", "garbage", "leave-propose", "leave-vote"].includes(intentSchema.safeParse(intent).data?.type ?? ""),
 
     advance(session: StoredSession, now: number, presence?: MemberPresence) {
       const stored = restore(session);
@@ -344,7 +363,8 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       const table = state.game.public;
       if (table.deadline === null) return null;
       let game: GameState | null = null;
-      if (now >= table.deadline) game = expire(state.game, now, randomInt);
+      // The window waits a moment past its end for an answer already on the way.
+      if (now >= table.deadline + (table.phase === "pending" ? NOPE_GRACE_MS : 0)) game = expire(state.game, now, randomInt);
       else {
         game = playBot(state, now, randomInt);
         const { actorId, actorSince, bots } = state;

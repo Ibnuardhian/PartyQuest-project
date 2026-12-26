@@ -6,6 +6,8 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-26 (UTC+7) by Claude Code
 
 ## Current Focus
+Penyederhanaan Exploding Cat (26 Des, branch `exploding-cat-barking-kittens`, satu commit bersama Barking; PR ke `main`, user yang merge): tangan otomatis urut tanpa geser, tombol "Tidak" di jendela Nope (jalan langsung bila semua menjawab), tenggang 1,5 detik untuk Nope di detik akhir, logo di punggung kartu dan tumpukan (Godcat berbingkai emas). Sudah direview dan diperbaiki. Belum dicek: HP asli, ronde multiplayer nyata.
+Paket Barking Kittens di branch yang sama: engine, server, bot, layar HP, skenario `/dev`, dan gambar sudah jadi. Belum: cek di browser, HP asli. PR #53 (perbaikan UI) menunggu merge.
 Menu hamburger di semua game (commit `90955df`), lalu (belum di-commit) kartu "Kartu dari dasar" dikecilkan, Godcat/Devilcat tegak di kanan meja di desktop, dan 6 temuan review diperbaiki. Typecheck, lint, tes, production build lolos; perbaikan ini belum dicek di browser.
 PR #51 di-merge. Branch `exploding-cat-barking`: daftar ekspansi yang tidak bisa dipakai (Good vs Evil) disembunyikan; pop-up "Kamu terkena [kartu]" dengan tombol Nope (sudah direview dan diperbaiki; juga strip Godcat/Devilcat dan 13 gambar Exploding Cat). Berikutnya Barking Kittens, menunggu keputusan user soal kasus tepi. Urutan: Barking, Zombie (tanpa gabungan Good vs Evil), Recipes for Disaster.
 3 perbaikan UI (kartu katalog tanpa lockup dengan seni di kanan atas, pengaturan pack Exploding Cat, kartu "Baru di sini?" di lobi): selesai dan direview, belum di-commit.

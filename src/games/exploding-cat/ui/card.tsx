@@ -41,6 +41,15 @@ const ICONS: Record<CardType, ReactNode> = {
   catomic: <><circle cx="12" cy="12" r="2" /><ellipse cx="12" cy="12" rx="10" ry="4" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" /></>,
   mark: <path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11zM12 7.500v4M12 14h.01" />,
   curse: <><path d="M3 12s3-6 9-6 9 6 9 6-3 6-9 6-9-6-9-6z" /><path d="M4 4l16 16" /></>,
+  // Barking pack, own drawings.
+  barking: <>{CAT_HEAD}<path d="M2 9l-1 3 1 3M22 9l1 3-1 3" /></>,
+  "alter-now": <path d="M6 4v12M3 7l3-3 3 3M14 2l-3 9h4l-2 11 8-13h-5l2-7z" />,
+  bury: <path d="M12 3v11M8 10l4 4 4-4M3 19c3-4 15-4 18 0zM3 21h18" />,
+  "personal-attack": <path d="M8 2L3 11h4l-1 7M15 2l-5 9h4l-1 7M22 6l-4 7h3l-1 7" />,
+  "share-future": <><path d="M2 10s4-6 8-6 8 6 8 6-4 6-8 6-8-6-8-6z" /><circle cx="10" cy="10" r="2" /><path d="M14 20h8M19 17l3 3-3 3" /></>,
+  tower: <path d="M4 8l4 4 4-7 4 7 4-4-2 11H6zM6 22h12" />,
+  "take-that": <path d="M9 3h11v13H9zM4 8v13h11M2 12l3-4 3 4" />,
+  potluck: <path d="M3 11h18c0 6-4 9-9 9s-9-3-9-9zM8 7V3M12 7V2M16 7V3" />,
 };
 
 export function CardIcon({ type, size = 24 }: { type: CardType; size?: number }) {
@@ -76,5 +85,5 @@ export function CardFace({ type, cardId, selected, hint, marked, small, quiet, b
 
 /** A face-down card. `charm` is the gold charm's own back, shown only where the view says it lies. */
 export function CardBack({ charm }: { charm?: boolean }) {
-  return <span className={charm ? "ec-back is-charm" : "ec-back"} aria-hidden="true">{charm && <CardIcon type="gold-charm" size={24} />}</span>;
+  return <span className={charm ? "ec-back is-charm" : "ec-back"} aria-hidden="true" />;
 }
