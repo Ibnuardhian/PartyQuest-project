@@ -4,7 +4,7 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { announces, attackNotice, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet } from "./screen";
+import { announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet } from "./screen";
 
 const quiet = { mine: false, nope: false, peek: false, panel: false };
 
@@ -204,5 +204,34 @@ describe("duelLine", () => {
   it("says whether they swapped and who holds what", () => {
     const duel = { actorId: "a", targetId: "b", goldHolderId: "b", burntHolderId: "a", swapped: true };
     expect(duelLine(duel, (id) => id.toUpperCase())).toBe("Ditukar. B mendapat Godcat, A mendapat Devilcat.");
+  });
+});
+
+describe("a play aimed at this player", () => {
+  const players = [{ id: "a", alive: true }, { id: "b", alive: true }, { id: "c", alive: true }];
+  const table = (pending: object, over: object = {}) => ({ phase: "pending", players, currentPlayerIndex: 0, direction: 1, log: [], pending: { id: 5, actorId: "a", type: "curse", combo: null, targetId: "b", named: null, nopes: 0, ...pending }, ...over }) as unknown as Parameters<typeof incomingHit>[0];
+
+  it("flags only the player it is aimed at, a plain Attack meaning the next one", () => {
+    expect(incomingHit(table({}), "b")?.playId).toBe(5);
+    expect(incomingHit(table({}), "c")).toBeNull();
+    expect(incomingHit(table({ type: "attack", targetId: null }), "b")).not.toBeNull();
+    expect(incomingHit(table({ type: "attack", targetId: null }, { direction: -1 }), "c")).not.toBeNull();
+    expect(incomingHit(table({ nopes: 1 }), "b")).toBeNull();
+    expect(incomingHit(table({ actorId: "b" }), "b")).toBeNull();
+  });
+
+  it("knows whether it landed or was called off", () => {
+    const hit = incomingHit(table({}), "b")!;
+    expect(hitStage(hit, table({}))).toBe("pending");
+    expect(hitStage(hit, table({}, { phase: "turn", pending: null, log: [{ seq: 5, kind: "play" }, { seq: 6, kind: "curse" }] }))).toBe("landed");
+    expect(hitStage(hit, table({}, { phase: "turn", pending: null, log: [{ seq: 5, kind: "play" }, { seq: 7, kind: "cancelled" }] }))).toBe("off");
+    // Trimmed from the capped log: nothing says how it ended, so nothing is said.
+    expect(hitStage(hit, table({}, { phase: "turn", pending: null, log: [{ seq: 60, kind: "draw" }] }))).toBe("off");
+  });
+
+  it("says nothing after landing when the screen already shows it", () => {
+    const hit = incomingHit(table({ type: "favor" }), "b")!;
+    expect(hitLine(hit, "pending", "Ayu", 2)).toContain("meminta satu kartu");
+    expect(hitLine(hit, "landed", "Ayu", 2)).toBeNull();
   });
 });

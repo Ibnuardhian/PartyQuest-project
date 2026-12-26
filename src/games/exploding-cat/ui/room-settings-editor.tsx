@@ -26,8 +26,9 @@ export function describeExplodingCatSettings(raw: unknown) {
   const { profile, nopeSeconds, turnSeconds, imploding, streaking } = (raw as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
   return [
     { label: "Edisi", value: `${PROFILE_LABEL[profile]} (${seats(profile, imploding)})` },
-    { label: "Paket Imploding", value: imploding ? IMPLODING_NOTE : "Mati" },
-    { label: "Paket Streaking", value: streaking ? STREAKING_NOTE : "Mati" },
+    // A pack the edition cannot use is left out, not shown as off.
+    ...(implodingProblem(profile) ? [] : [{ label: "Paket Imploding", value: imploding ? IMPLODING_NOTE : "Mati" }]),
+    ...(streakingProblem(profile) ? [] : [{ label: "Paket Streaking", value: streaking ? STREAKING_NOTE : "Mati" }]),
     { label: "Isi edisi", value: PROFILE_NOTE[profile] },
     { label: "Jendela Nope", value: `${currentNopeSeconds(nopeSeconds)} detik` },
     { label: "Waktu giliran", value: `${turnSeconds} detik` },
@@ -55,14 +56,14 @@ export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled
     <label className="field-label" htmlFor={`ec-${key}`}>{label}</label>
     <select id={`ec-${key}`} value={value[key]} disabled={disabled || saving !== null} onChange={(event) => {
       const next = { ...value, [key]: key === "profile" ? event.target.value : Number(event.target.value) } as ExplodingCatSettings;
-      // An edition the packs do not go with switches them off; the line under each toggle says why.
+      // An edition the packs do not go with switches them off, and their toggles leave the list.
       void save({ ...next, ...(implodingProblem(next.profile) && { imploding: false }), ...(streakingProblem(next.profile) && { streaking: false }) });
     }}>
       {options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
     </select>
   </div>;
   const maxPlayers = maxPlayersFor(value.profile, value.imploding);
-  const pack = (name: string, key: "imploding" | "streaking", note: string, problem: string | null) => <label className="toggle-row lb-toggle"><span><strong>{name}</strong><small>{problem ?? note}</small></span><input type="checkbox" checked={value[key] === true} disabled={disabled || saving !== null || problem !== null} onChange={(event) => void save({ ...value, [key]: event.target.checked })} /><span className="toggle-ui" aria-hidden="true" /></label>;
+  const pack = (name: string, key: "imploding" | "streaking", note: string, problem: string | null) => problem === null && <label className="toggle-row lb-toggle"><span><strong>{name}</strong><small>{note}</small></span><input type="checkbox" checked={value[key] === true} disabled={disabled || saving !== null} onChange={(event) => void save({ ...value, [key]: event.target.checked })} /><span className="toggle-ui" aria-hidden="true" /></label>;
 
   return <div className="lb-editor ec-editor">
     <div className="lb-set-grid">

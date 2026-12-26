@@ -2,6 +2,7 @@
 
 These images are third-party reference art, used only while developing. Replace them with your own drawings before release.
 
+- `bomb-1.webp` to `bomb-13.webp` are extra Exploding Cat pictures (chosen by card id in `ui/card.tsx`).
 - One file per card; the file name is the card type in `src/games/exploding-cat/cards.ts` (for example `see-3.webp`).
 - Streaking pack ids: `streaking`, `super-skip`, `see-5`, `alter-5`, `swap-ends`, `garbage`, `catomic`, `mark`, `curse`.
 - WebP, 5:7 (the current files are 360x504).

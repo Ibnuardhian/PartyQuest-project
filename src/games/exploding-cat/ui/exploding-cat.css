@@ -178,7 +178,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 /* One shape everywhere, sized by its width; what comes and goes (fire, charms) is placed, so nothing jumps. */
 .ec-table { position: relative; container-type: inline-size; display: flex; justify-content: center; align-items: center; gap: 4%; box-sizing: border-box; width: 100%; max-width: 360px; aspect-ratio: 3 / 2; margin-inline: auto; padding: 24px 10px 20px; border: 1px solid var(--ek-border); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); }
 .ec-table :is(.ec-deck, .ec-empty, .ec-discard .ec-card) { width: 25cqw; height: auto; aspect-ratio: 5 / 7; }
-.ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 4px; border: 0; border-radius: 12px; font: inherit; color: var(--ek-on-primary); background: var(--ek-deck); box-shadow: var(--ek-shadow); }
+.ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 4px; border: 0; border-radius: 12px; font: inherit; color: var(--ek-on-primary); background: var(--ek-deck); box-shadow: var(--ek-shadow-sm); }
 .ec-deck span { font-size: 13px; font-weight: 600; }
 /* The face-up Imploding Cat on top: its picture and name on the pile, so colour is not the only sign. */
 .ec-future-state { font-size: 12px; font-weight: 700; }
@@ -217,8 +217,14 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-choose li { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
 .ec-choose button.ec-card.is-selected { transform: none; }
 .ec-empty { display: grid; place-items: center; width: 84px; height: 118px; border: 2px dashed var(--ek-strong); border-radius: 12px; font-size: 13px; text-align: center; color: var(--ek-muted); }
-.ec-playmat { position: absolute; right: 0; bottom: 3px; left: 0; display: flex; justify-content: center; gap: 12px; font-size: 12px; }
-.ec-playmat span { display: inline-flex; align-items: center; gap: 4px; }
+/* Good vs Evil: the two charms under the table, side by side. A missing one is said in words, not only faded. */
+.ec-charms { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; box-sizing: border-box; width: 100%; max-width: 360px; margin: 0 auto; padding: 0; list-style: none; }
+.ec-charms li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid var(--ek-border); border-radius: 12px; background: var(--ek-surface); font-size: 12px; line-height: 1.3; }
+.ec-charms li > div { display: flex; flex-direction: column; }
+.ec-charms b { font-size: 14px; }
+.ec-charms .ec-card { width: 40px; border-radius: 6px; }
+.ec-charms li.is-away { border-style: dashed; color: var(--ek-muted); }
+.ec-charms li.is-away .ec-card { filter: grayscale(1); opacity: .45; }
 
 /* The art carries the icon and name; every size is 5:7 like the art itself. */
 .ec-card { position: relative; display: inline-flex; flex: none; box-sizing: border-box; width: 84px; aspect-ratio: 5 / 7; padding: 0; border: 1px solid var(--ek-strong); border-radius: 10px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); font: inherit; }
@@ -274,6 +280,8 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 /* News at the top of the screen, also over a sheet, and click-through except for a close button. */
 .ec-toasts { position: fixed; z-index: 42; top: 8px; right: 12px; left: 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
 .ec-got { display: flex; align-items: center; gap: 10px; box-sizing: border-box; max-width: 100%; padding: 8px 14px 8px 8px; border: 1px solid var(--ek-strong); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); animation: ec-pop .25s ease-out; }
+.ec-got.is-hit { padding-left: 14px; border-color: var(--ek-primary); background: var(--ek-soft); }
+.ec-got.is-hit b { font-size: 17px; }
 .ec-got.is-shown { align-items: flex-start; padding: 10px; }
 .ec-got.is-shown > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ec-got.is-shown b { font-size: 16px; }
@@ -292,7 +300,8 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-sheet-head { position: sticky; top: -16px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; background: var(--ek-surface); }
 .ec-sheet > .ec-card { align-self: center; }
 .ec-sheet > span { display: contents; }
-.ec-boom { display: grid; place-items: center; color: var(--ek-accent); animation: ec-shake .5s ease-in-out 2; }
+.ec-boom { display: grid; place-items: center; animation: ec-shake .5s ease-in-out 2; }
+.ec-boom .ec-card { width: min(150px, 40vw); }
 /* The target picker sits in the middle of the screen, unlike the clocked sheets at the bottom. */
 .ec-backdrop.is-center { align-items: center; padding: 12px; }
 .is-center .ec-sheet { border-radius: 20px; }
@@ -401,6 +410,12 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-fire svg g:nth-of-type(even) path { animation-delay: -.35s; }
 .ec-attack.is-l3 .ec-fire svg path { animation-duration: .45s; }
 .ec-fire-number { grid-area: 1 / 1; align-self: end; position: relative; min-width: 24px; padding: 0 5px; border-radius: var(--ek-radius); font-family: var(--ek-display); font-size: 18px; line-height: 1.25; text-align: center; color: var(--ek-on-band); background: var(--ek-band); box-shadow: 0 0 0 2px var(--ec-out); }
+/* A play aimed at this player: the card jolts once. */
+.ec-hit { display: flex; align-items: center; gap: 12px; }
+.ec-hit .ec-card { flex: none; width: 88px; height: auto; animation: ec-jolt .45s ease-out; }
+.ec-hit-actions { display: flex; flex-direction: column; gap: 8px; text-align: center; }
+@keyframes ec-jolt { 20% { transform: translateX(-8px) rotate(-6deg); } 45% { transform: translateX(7px) rotate(5deg); } 70% { transform: translateX(-4px) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .ec-hit .ec-card { animation: none; } }
 .ec-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes ec-flicker { to { transform: scale(.92, 1.1) skewX(3deg); } }
 
@@ -425,7 +440,7 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
   .ec-game:not(.dev-frame *) .ec-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--ec-table-w)) minmax(0, 1fr); align-items: start; column-gap: 16px; }
   .ec-game:not(.dev-frame *) .ec-board > .ec-table { grid-area: 1 / 2; max-width: none; margin: 0; }
   .ec-game:not(.dev-frame *) .ec-board > .ec-attack { grid-area: 1 / 1; justify-self: end; min-width: 0; }
-  .ec-game:not(.dev-frame *) .ec-board > .ec-hint { grid-column: 2; }
+  .ec-game:not(.dev-frame *) .ec-board > :is(.ec-hint, .ec-charms) { grid-column: 2; }
   .ec-game:not(.dev-frame *) .ec-board > .ec-marks { grid-area: 1 / 3; min-width: 0; }
   .ec-game:not(.dev-frame *) .ec-bottom { grid-area: bottom; }
   .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray { width: 100%; max-width: 720px; margin-inline: auto; box-sizing: border-box; gap: 4px; padding-block: 8px; }

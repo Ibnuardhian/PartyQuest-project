@@ -28,7 +28,7 @@ Sumber: PRD, TASKS, REVIEW_FINDINGS, RESEARCH_FIRST, dan CHANGELOG v1.2 (25 Dese
 
 Toggle `imploding` di lobby (default mati; setelan lama tanpa kunci ini berarti mati), bukan edisi baru. Aturan dan sumber: `research/expansions.md` §1.
 
-- Edisi: Original (maksimum naik dari 5 ke 6) dan Party Pack (tetap 10; dukungan resminya PRELIMINARY). Good vs Evil ditolak server dan toggle-nya terkunci.
+- Edisi: Original (maksimum naik dari 5 ke 6) dan Party Pack (tetap 10; dukungan resminya PRELIMINARY). Good vs Evil ditolak server dan toggle-nya tidak ditampilkan.
 - Setup: 1 Defuse per pemain, tidak ada Defuse lain di tumpukan (K6). 19 kartu aksi dan kucing masuk seluruhnya, juga di pool Party Pack mana pun. Exploding Cat + Imploding Cat = pemain - 1; 2 pemain memakai satu dari masing-masing.
 - Imploding Cat: tarikan tertutup masuk fase `reinsert` (tanpa Defuse, tanpa Nope), diselipkan terbuka di posisi rahasia, mengakhiri satu giliran; waktu habis = posisi acak. Tarikan terbuka (dari atas atau bawah) langsung gugur, giliran terutangnya hangus, dan kartunya berada di depan pemain yang gugur (konflik C2: versi Inggris).
 - Publik hanya tahu `implodingFaceUp` (ada di tumpukan dalam keadaan terbuka) dan `implodingOnTop`. Shuffle dapat membawanya ke atas; saat itu terlihat lagi.
@@ -98,3 +98,10 @@ Gaya "Bold & Modern", terang secara default dengan mode gelap yang mengikuti tem
 - Edge case rilis berikutnya ada di `research/` (Dig Deeper, Share the Future, Stash, Barking pair, Catomic Bomb, Raising Heck, Godcat, Devilcat, Zombie revive).
 - Parity lobby dibuktikan dengan perbandingan nyata, bukan klaim.
 - Integrasi katalog/landing dikerjakan paling akhir.
+
+## Pemberitahuan kartu yang mengarah ke pemain
+
+Kartu yang mengarah ke seorang pemain (Attack, Targeted Attack, Favor, pair, triple, Mark, Curse) memunculkan pop-up "Kamu terkena [kartu]" di layar pemain itu selama jendela Nope, dengan tombol Nope bila bisa. Sesudah Attack, Mark, atau Curse berlaku, muncul notifikasi 6 detik yang tidak menutupi tombol. Pemain lain hanya melihat baris status.
+
+- Good vs Evil: di bawah meja tampil Godcat dan Devilcat berdampingan, dengan status "Ada di alas", "Sedang diadu", atau "Tidak di alas" (pemegangnya tidak disebut).
+- Exploding Cat punya 13 gambar (dipilih dari id kartu). Pemain yang menariknya, atau gugur karenanya, melihat gambar kartunya.

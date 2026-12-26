@@ -50,17 +50,22 @@ export function CardIcon({ type, size = 24 }: { type: CardType; size?: number })
 /** The face of each title, in `public/cards/exploding-cat/` (temporary reference art, see its README). */
 const cardArt = (type: CardType) => `/cards/exploding-cat/${type}.webp`;
 
+/** The Exploding Cat has several pictures; a card keeps the same one on every screen. Ids are "c<number>". */
+const BOMB_ARTS = 13;
+export const bombArt = (cardId: string) => `/cards/exploding-cat/bomb-${(Number(cardId.slice(1)) % BOMB_ARTS) + 1}.webp`;
+
 /** Every face at once, never by what a hand holds. */
 export function preloadCardArt() {
   for (const type of Object.keys(CARDS) as CardType[]) new Image().src = cardArt(type);
+  for (let index = 0; index < BOMB_ARTS; index++) new Image().src = bombArt(`c${index}`);
 }
 
 /** With `button` it is a pressable card carrying those attributes; without, a picture. `quiet`: the name is written beside it. */
-export function CardFace({ type, selected, hint, marked, small, quiet, button }: { type: CardType; selected?: boolean; hint?: boolean; marked?: boolean; small?: boolean; quiet?: boolean; button?: ButtonHTMLAttributes<HTMLButtonElement> }) {
+export function CardFace({ type, cardId, selected, hint, marked, small, quiet, button }: { type: CardType; cardId?: string; selected?: boolean; hint?: boolean; marked?: boolean; small?: boolean; quiet?: boolean; button?: ButtonHTMLAttributes<HTMLButtonElement> }) {
   const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}${type === "bomb" || type === "imploding" ? " is-bomb" : ""}`;
   const body = <>
     {/* eslint-disable-next-line @next/next/no-img-element -- small static art, preloaded by the lobby */}
-    <img className="ec-card-art" src={cardArt(type)} alt={quiet ? "" : CARDS[type].name} width={360} height={504} draggable={false} />
+    <img className="ec-card-art" src={type === "bomb" && cardId ? bombArt(cardId) : cardArt(type)} alt={quiet ? "" : CARDS[type].name} width={360} height={504} draggable={false} />
     {hint && <span className="ec-card-hint">Cocok</span>}
     {marked && <span className="ec-card-mark">Tanda</span>}
   </>;

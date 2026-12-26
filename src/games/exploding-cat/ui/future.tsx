@@ -69,7 +69,7 @@ export function FutureSheet({ title, cards, seconds, deadline, error, hand, onCl
       return <li key={index}>
         <span className="ec-future-num" aria-hidden="true">{index + 1}</span>
         <span className={`ec-future-card${save ? " is-movable" : ""}${dragging ? " is-dragging" : ""}`} style={{ translate: shift }} {...handlers(index)}>
-          <CardFace type={card.type} quiet />
+          <CardFace type={card.type} cardId={card.id} quiet />
           <span className="ec-future-name">{CARDS[card.type].name}</span>
         </span>
         {card.type === "imploding" && <span className="ec-future-state">{card.faceUp ? "terbuka" : "tertutup"}</span>}

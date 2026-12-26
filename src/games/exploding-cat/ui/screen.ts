@@ -2,6 +2,7 @@
 
 import { CARDS, type Card, type CardType } from "../cards";
 import type { ExplodingCatView } from "../contract";
+import { seatAfter } from "../engine/engine";
 import type { Loss, Phase, PublicState, Receipt } from "../engine/engine";
 
 /** Decisions that open their own sheet for the player they wait on. */
@@ -144,4 +145,39 @@ export function gapAt(y: number, top: number, height: number, count: number): nu
 /** Who got what once both Armageddon charms are face up. */
 export function duelLine(duel: NonNullable<PublicState["lastDuel"]>, nameOf: (id: string) => string): string {
   return `${duel.swapped ? "Ditukar" : "Tidak ditukar"}. ${nameOf(duel.goldHolderId)} mendapat Godcat, ${nameOf(duel.burntHolderId)} mendapat Devilcat.`;
+}
+
+/** A play aimed at this player, from public facts. It gets a pop-up; plays aimed at others only reach the status line. */
+export interface Hit { playId: number; actorId: string; type: CardType | null; combo: "pair" | "triple" | "five" | null; named: CardType | null }
+
+export function incomingHit({ pending, phase, players, currentPlayerIndex, direction }: PublicState, meId: string): Hit | null {
+  if (phase !== "pending" || !pending || pending.actorId === meId || pending.nopes % 2 === 1) return null;
+  // A plain Attack names nobody: it goes to the next player still in.
+  const aimed = pending.type === "attack" ? players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id : pending.targetId;
+  return aimed === meId ? { playId: pending.id, actorId: pending.actorId, type: pending.type, combo: pending.combo, named: pending.named } : null;
+}
+
+/** "pending": it can still be Noped. "off": cancelled or came to nothing. "landed": it took effect. */
+export function hitStage(hit: Hit, { pending, phase, log }: Pick<PublicState, "pending" | "phase" | "log">): "pending" | "off" | "landed" {
+  if (phase === "pending" && pending?.id === hit.playId) return pending.nopes % 2 === 1 ? "off" : "pending";
+  // The log is capped: once the play has left it, nothing says how it ended.
+  if (!log.some((event) => event.seq === hit.playId)) return "off";
+  for (const event of log) {
+    if (event.seq <= hit.playId) continue;
+    if (event.kind === "play") break;
+    if (event.kind === "cancelled" || event.kind === "no-card") return "off";
+  }
+  return "landed";
+}
+
+/** What the hit means, or null when something else on screen already says so (a Favor, a card taken). */
+export function hitLine({ type, combo, named }: Hit, stage: "pending" | "landed", actor: string, turns: number): string | null {
+  if (type === "attack" || type === "targeted-attack") return stage === "pending" ? `${actor} menyerangmu. Kalau tidak dibatalkan, kamu harus jalan ${turns} giliran.` : `${actor} menyerangmu. Kamu harus jalan ${turns} giliran.`;
+  if (type === "mark") return stage === "pending" ? `${actor} mau menandai satu kartumu, sehingga semua pemain bisa melihatnya.` : "Satu kartumu sekarang terlihat oleh semua pemain.";
+  if (type === "curse") return stage === "pending" ? `${actor} mau mengutukmu. Kartumu akan tertutup, juga untukmu, sampai kamu berhasil menarik kartu.` : "Kartumu sekarang tertutup sampai kamu berhasil menarik kartu.";
+  if (stage === "landed") return null;
+  if (type === "favor") return `${actor} meminta satu kartu darimu. Kamu yang memilih kartunya.`;
+  if (combo === "pair") return `${actor} mau mengambil satu kartumu tanpa melihatnya.`;
+  if (combo === "triple" && named) return `${actor} meminta ${CARDS[named].name} darimu.`;
+  return `${actor} mengarahkan kartu ini kepadamu.`;
 }

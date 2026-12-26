@@ -21,7 +21,8 @@ function cards({ public: table, secret }: GameState) {
   ];
 }
 
-const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage" };
+const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Diserang, bisa Nope": "pending",
+ "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage" };
 
 describe("Exploding Cat dev scenarios", () => {
   it.each([2, 5, 10])("every scenario keeps the whole box and gives the viewer a valid view (%i players)", (players) => {
