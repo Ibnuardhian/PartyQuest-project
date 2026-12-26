@@ -3,15 +3,11 @@
 /* Nine Lives "Putih Cerah & Penuh Warna" theme (docs/03): catalog card, setup, phone controller, table board, TV. */
 .gcc-coming .gcc-banner.nl-catalog-banner,
 .nl-catalog-banner { background: radial-gradient(circle at 12% 18%, #c4b5fd55 0, transparent 22%), radial-gradient(circle at 88% 78%, #fcd34d66 0, transparent 20%), radial-gradient(circle at 70% 12%, #6ee7b755 0, transparent 18%), linear-gradient(160deg, #ffffff, #f1f5f9 80%); border-bottom: 1px solid #e2e8f0; }
-/* The lockup names the game, so the banner drops its set title (the card's h3 stays). */
-.nl-catalog-banner .gcc-banner-title { display: none; }
-.nl-catalog-logo { position: absolute; left: 20px; top: 50px; width: auto; height: 64px; }
-/* Narrow two- and three-column cards: the fan makes room for the lockup. */
-@media (min-width: 720px) and (max-width: 1240px) { .nl-fan { right: 8px; transform: scale(.72); transform-origin: top right; } }
+.nl-catalog-banner .gcc-banner-title { color: #581c87; text-shadow: none; }
 .nl-catalog-banner .gcc-tagline { color: #475569; }
 .nl-catalog-banner .gcc-eyebrow { border-color: #c4b5fd; background: #ede9fe; color: #6d28d9; }
 
-.nl-fan { position: absolute; right: 22px; top: 18px; width: 150px; height: 112px; }
+.nl-fan { position: absolute; right: 0; top: -2px; width: 150px; height: 112px; transform: scale(.74); transform-origin: top right; }
 .nl-card { position: absolute; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 58px; height: 84px; border: 3px solid #ffffff; border-radius: 10px; box-shadow: 0 6px 16px #0f172a26; color: #ffffff; transition: transform .25s ease, box-shadow .25s ease; }
 .nl-card b { font: 700 26px/1 Georgia, serif; }
 .nl-card i { margin-top: 4px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
@@ -22,7 +18,6 @@
 .gcc:hover .nl-card-front, .gcc:focus-within .nl-card-front { transform: rotate(18deg) translateX(6px); }
 .nl-limit { position: absolute; right: -4px; top: -2px; padding: 3px 9px; border-radius: 999px; background: #ef4444; color: #ffffff; font-size: 10px; font-weight: 800; letter-spacing: .08em; box-shadow: 0 4px 10px #ef444455; }
 @media (prefers-reduced-motion: reduce) { .nl-card { transition: none; } }
-@media (max-width: 480px) { .nl-fan { right: 12px; transform: scale(.72); transform-origin: top right; } .nl-catalog-logo { top: 46px; height: 56px; } }
 
 /* ---------- theme root ---------- */
 .nine-lives-theme { --nl-sans: 'Nunito', ui-rounded, 'Segoe UI Variable Display', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-family: var(--nl-sans); --game-accent: #7c3aed; --game-accent-ink: #ffffff; --nl-canvas: #f8fafc; --nl-surface: #ffffff; --nl-border: #e2e8f0; --nl-border-strong: #cbd5e1; --nl-text: #0f172a; --nl-text-muted: #475569; --nl-shadow: 0 8px 24px rgba(15, 23, 42, .08); color: var(--nl-text); }

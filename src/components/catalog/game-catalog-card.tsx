@@ -19,7 +19,7 @@ export interface GameCatalogCardProps {
   /** The game's accent; text on a solid accent fill uses `accentInk`. */
   accentColor: string;
   accentInk?: string;
-  /** Decorative motif drawn inside the banner (the game's own identity). */
+  /** The game's own art, shown in the banner's top-right slot (140x84). */
   artwork?: ReactNode;
   /** Class on the banner for the game's background treatment. */
   bannerClassName?: string;
@@ -50,8 +50,7 @@ export function GameCatalogCard(props: GameCatalogCardProps) {
   const players = minPlayers && maxPlayers ? `${minPlayers}–${maxPlayers} Pemain` : null;
   return <article className={`gcc${comingSoon ? " gcc-coming" : ""}`} style={style} aria-labelledby={`gcc-${id}-title`}>
     <div className={`gcc-banner${bannerClassName ? ` ${bannerClassName}` : ""}`} aria-hidden="true">
-      <div className="gcc-art">{artwork}</div>
-      <span className="gcc-eyebrow">{indexLabel}</span>
+      <div className="gcc-banner-top"><span className="gcc-eyebrow">{indexLabel}</span><div className="gcc-art">{artwork}</div></div>
       <div className="gcc-banner-text"><span className="gcc-banner-title">{title}</span><span className="gcc-tagline">{tagline}</span></div>
     </div>
     <div className="gcc-body">

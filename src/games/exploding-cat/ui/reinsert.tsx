@@ -1,9 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
 import { CARDS } from "../cards";
-import { positionLabel, reinsertGap, type GapPreset } from "./screen";
+import { gapAt, positionLabel } from "./screen";
 import { Sheet } from "./sheet";
-
-const PRESETS: ReadonlyArray<[GapPreset, string]> = [["top", "Paling atas"], ["middle", "Tengah"], ["bottom", "Paling bawah"], ["random", "Acak"]];
 
 interface Props {
   /** Cards in the draw pile: there are `count` + 1 places. */
@@ -21,17 +19,43 @@ interface Props {
 export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding, onSend }: Props) {
   const [picked, setGap] = useState(0);
   const gap = Math.min(picked, count);
+  const label = positionLabel(gap, count);
+
+  // The page stays put while this is open: a drag must neither scroll it nor pull it to refresh.
+  useEffect(() => {
+    const styles = [document.documentElement.style, document.body.style];
+    const before = styles.map(({ overflow, overscrollBehavior }) => ({ overflow, overscrollBehavior }));
+    styles.forEach((style) => Object.assign(style, { overflow: "hidden", overscrollBehavior: "none" }));
+    return () => styles.forEach((style, index) => Object.assign(style, before[index]));
+  }, []);
+
+  /** The whole picture is the drag target; the slider is there for the keyboard and screen readers. */
+  const drag = (event: PointerEvent<HTMLDivElement>) => {
+    const { top, height } = event.currentTarget.querySelector(".ec-pile")!.getBoundingClientRect();
+    setGap(gapAt(event.clientY, top, height, count));
+  };
+
   return <Sheet title={`Selipkan ${CARDS[imploding ? "imploding" : "bomb"].name}`} deadline={deadline}>
     {error}
     {imploding && <p>Kartu ini masuk lagi secara terbuka: semua melihatnya saat sampai di paling atas, dan yang menariknya gugur.</p>}
     <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
-    <div className="ec-presets" role="group" aria-label="Posisi cepat">
-      {PRESETS.map(([preset, label]) => <button key={preset} type="button" className="ec-chip" aria-pressed={preset === "random" ? undefined : gap === reinsertGap(preset, count)} onClick={() => setGap(reinsertGap(preset, count))}>{label}</button>)}
-    </div>
-    <div className="ec-stepper">
-      <button type="button" className="ec-ghost" aria-label="Satu posisi lebih atas" disabled={gap === 0} onClick={() => setGap(gap - 1)}>−</button>
-      <p className="ec-gap" aria-live="polite">{positionLabel(gap, count)}</p>
-      <button type="button" className="ec-ghost" aria-label="Satu posisi lebih bawah" disabled={gap === count} onClick={() => setGap(gap + 1)}>+</button>
+    <p className="ec-gap" aria-live="polite">{label}</p>
+    <div className="ec-pile-picker"
+      onPointerDown={(event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        drag(event);
+      }}
+      onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) drag(event); }}>
+      <span className="ec-track"><input type="range" aria-label="Posisi di tumpukan, dari atas" aria-orientation="vertical" aria-valuetext={label} min={0} max={count} value={gap} onChange={(event) => setGap(Number(event.target.value))} onKeyDown={(event) => {
+        // Up is always toward the top of the pile; browsers differ on vertical sliders.
+        const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        setGap(Math.max(0, Math.min(count, gap + step)));
+      }} /></span>
+      <div className="ec-pile" aria-hidden="true"><i style={{ top: `${(gap / Math.max(1, count)) * 100}%` }} /></div>
     </div>
     <button type="button" className="ec-button" disabled={busy} onClick={() => onSend(gap)}>Selipkan</button>
   </Sheet>;

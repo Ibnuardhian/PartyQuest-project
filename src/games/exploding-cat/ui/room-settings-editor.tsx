@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PROFILE_IDS, type ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatSettings } from "@/games/exploding-cat/contract";
-import { implodingProblem, maxPlayersFor, NOPE_SECONDS, PROFILES } from "@/games/exploding-cat/rules";
+import { currentNopeSeconds, implodingProblem, maxPlayersFor, NOPE_SECONDS, PROFILES, streakingProblem } from "@/games/exploding-cat/rules";
 import type { RoomSettingsEditorProps } from "@/games/types";
 
 const PROFILE_LABEL: Record<ProfileId, string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil" };
@@ -18,15 +18,18 @@ export const PROFILE_NOTE: Record<ProfileId, string> = {
 /** What the pack adds, in one line. */
 const IMPLODING_NOTE = "Imploding Cat (tidak bisa dijinakkan), Reverse, Feral Cat, Draw from the Bottom, Alter the Future, Targeted Attack.";
 
+const STREAKING_NOTE = "Streaking Cat (menyimpan Exploding Cat diam-diam), satu Exploding Cat tambahan, Super Skip, lihat dan atur 5 kartu, Swap Top and Bottom, Garbage Collection, Catomic Bomb, Mark, Curse of the Cat Butt.";
+
 const seats = (profile: ProfileId, imploding?: boolean) => `${PROFILES[profile].minPlayers}-${maxPlayersFor(profile, imploding)} pemain`;
 
 export function describeExplodingCatSettings(raw: unknown) {
-  const { profile, nopeSeconds, turnSeconds, imploding } = (raw as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
+  const { profile, nopeSeconds, turnSeconds, imploding, streaking } = (raw as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
   return [
     { label: "Edisi", value: `${PROFILE_LABEL[profile]} (${seats(profile, imploding)})` },
     { label: "Paket Imploding", value: imploding ? IMPLODING_NOTE : "Mati" },
+    { label: "Paket Streaking", value: streaking ? STREAKING_NOTE : "Mati" },
     { label: "Isi edisi", value: PROFILE_NOTE[profile] },
-    { label: "Jendela Nope", value: `${nopeSeconds} detik` },
+    { label: "Jendela Nope", value: `${currentNopeSeconds(nopeSeconds)} detik` },
     { label: "Waktu giliran", value: `${turnSeconds} detik` },
   ];
 }
@@ -35,7 +38,7 @@ export function describeExplodingCatSettings(raw: unknown) {
 export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled, onSave, onPendingChange }: RoomSettingsEditorProps) {
   const saved = (settings as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
   const [saving, setSaving] = useState<ExplodingCatSettings | null>(null);
-  const value = saving ?? saved;
+  const value = saving ?? { ...saved, nopeSeconds: currentNopeSeconds(saved.nopeSeconds) };
   async function save(next: ExplodingCatSettings) {
     setSaving(next);
     onPendingChange?.(true);
@@ -52,23 +55,24 @@ export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled
     <label className="field-label" htmlFor={`ec-${key}`}>{label}</label>
     <select id={`ec-${key}`} value={value[key]} disabled={disabled || saving !== null} onChange={(event) => {
       const next = { ...value, [key]: key === "profile" ? event.target.value : Number(event.target.value) } as ExplodingCatSettings;
-      // An edition the pack does not go with switches it off; the line under the toggle says why.
-      void save(implodingProblem(next.profile) ? { ...next, imploding: false } : next);
+      // An edition the packs do not go with switches them off; the line under each toggle says why.
+      void save({ ...next, ...(implodingProblem(next.profile) && { imploding: false }), ...(streakingProblem(next.profile) && { streaking: false }) });
     }}>
       {options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
     </select>
   </div>;
   const maxPlayers = maxPlayersFor(value.profile, value.imploding);
-  const problem = implodingProblem(value.profile);
+  const pack = (name: string, key: "imploding" | "streaking", note: string, problem: string | null) => <label className="toggle-row lb-toggle"><span><strong>{name}</strong><small>{problem ?? note}</small></span><input type="checkbox" checked={value[key] === true} disabled={disabled || saving !== null || problem !== null} onChange={(event) => void save({ ...value, [key]: event.target.checked })} /><span className="toggle-ui" aria-hidden="true" /></label>;
 
-  return <div className="lb-editor">
+  return <div className="lb-editor ec-editor">
     <div className="lb-set-grid">
       {field("Edisi", "profile", PROFILE_IDS.map((id) => [id, `${PROFILE_LABEL[id]} (${seats(id, value.imploding && !implodingProblem(id))})`]))}
       {field("Jendela Nope", "nopeSeconds", NOPE_SECONDS.map((seconds) => [seconds, `${seconds} detik`]))}
       {field("Waktu giliran", "turnSeconds", TURN_SECONDS.map((seconds) => [seconds, `${seconds} detik`]))}
     </div>
     <p className="lb-hint">{PROFILE_NOTE[value.profile]}</p>
-    <label className="toggle-row lb-toggle"><span><strong>Paket Imploding</strong><small>{problem ?? IMPLODING_NOTE}</small></span><input type="checkbox" checked={value.imploding === true} disabled={disabled || saving !== null || problem !== null} onChange={(event) => void save({ ...value, imploding: event.target.checked })} /><span className="toggle-ui" aria-hidden="true" /></label>
+    {pack("Paket Imploding", "imploding", IMPLODING_NOTE, implodingProblem(value.profile))}
+    {pack("Paket Streaking", "streaking", STREAKING_NOTE, streakingProblem(value.profile))}
     {playerCount > maxPlayers && <p className="lb-hint" role="alert">Pengaturan ini maksimal {maxPlayers} pemain. Pilih Party Pack.</p>}
   </div>;
 }

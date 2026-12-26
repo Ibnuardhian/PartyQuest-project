@@ -7,6 +7,7 @@ export const CARD_TYPES = [
   "bomb", "defuse", "nope", "attack", "targeted-attack", "skip", "favor", "shuffle", "see-3", "alter-3", "draw-bottom",
   "cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow", "cat-feral",
   "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm", "reverse", "imploding",
+  "streaking", "super-skip", "see-5", "alter-5", "swap-ends", "garbage", "catomic", "mark", "curse",
 ] as const;
 export type CardType = (typeof CARD_TYPES)[number];
 
@@ -15,6 +16,8 @@ export interface Card {
   type: CardType;
   /** The Imploding Cat once it has been slipped back: drawing it now eliminates. */
   faceUp?: boolean;
+  /** "Mark": face up to the other players while it stays in this hand. */
+  marked?: boolean;
 }
 
 /** `turn`: own turn before drawing. `any`: also outside the turn. `triggered`: answers an event. `combo`: only inside a combo. */
@@ -83,6 +86,16 @@ export const CARDS: Record<CardType, CardDefinition> = {
   // Imploding pack only (IMPLODING_PACK): no edition holds them by itself.
   reverse: card("Reverse", "Balik arah giliran dan akhiri satu giliran tanpa menarik (paket Imploding).", [0, 0, 0, 0], "turn"),
   imploding: card("Imploding Cat", "Tarikan pertama: selipkan lagi secara terbuka. Ditarik saat terbuka: gugur, tanpa Defuse atau Nope (paket Imploding).", [0, 0, 0, 0], "triggered", { source: "draw", destination: "out" }),
+  // Streaking pack only (STREAKING_PACK).
+  streaking: card("Streaking Cat", "Selama di tanganmu, kamu boleh menyimpan satu Exploding Cat diam-diam. Kalau kartu ini lepas, Cat itu meledak (paket Streaking).", [0, 0, 0, 0], "triggered"),
+  "super-skip": card("Super Skip", "Akhiri semua giliran terutang tanpa menarik (paket Streaking).", [0, 0, 0, 0], "turn"),
+  "see-5": card("See the Future (5x)", "Lihat diam-diam lima kartu teratas (paket Streaking).", [0, 0, 0, 0], "turn"),
+  "alter-5": card("Alter the Future (5x)", "Lihat lima kartu teratas dan atur ulang urutannya (paket Streaking).", [0, 0, 0, 0], "turn"),
+  "swap-ends": card("Swap Top and Bottom", "Tukar kartu teratas dan terbawah tanpa melihatnya (paket Streaking).", [0, 0, 0, 0], "turn"),
+  garbage: card("Garbage Collection", "Setiap pemain yang punya kartu memasukkan satu kartu pilihannya ke tumpukan, lalu dikocok (paket Streaking).", [0, 0, 0, 0], "turn"),
+  catomic: card("Catomic Bomb", "Semua Exploding Cat di tumpukan diperlihatkan lalu ditaruh tertutup di atas. Satu giliranmu selesai tanpa menarik (paket Streaking).", [0, 0, 0, 0], "turn"),
+  mark: card("Mark", "Satu kartu acak milik lawan jadi terlihat oleh semua sampai lepas dari tangannya (paket Streaking).", [0, 0, 0, 0], "turn", { needsTarget: true }),
+  curse: card("Curse of the Cat Butt", "Lawan bermain tanpa melihat tangannya sampai berhasil menarik kartu tanpa meledak (paket Streaking).", [0, 0, 0, 0], "turn", { needsTarget: true }),
 };
 
 /** The 20 cards of the Imploding pack, added on top of an edition (docs/research/expansions.md §1). */
@@ -90,8 +103,13 @@ export const IMPLODING_PACK: Partial<Record<CardType, number>> = {
   imploding: 1, reverse: 4, "draw-bottom": 4, "cat-feral": 4, "alter-3": 4, "targeted-attack": 3,
 };
 
-export function copiesIn(profile: ProfileId, type: CardType, imploding = false): number {
-  return baseCopies(profile, type) + (imploding ? (IMPLODING_PACK[type] ?? 0) : 0);
+/** The 15 cards of the Streaking pack (§2), the extra Exploding Cat among them. */
+export const STREAKING_PACK: Partial<Record<CardType, number>> = {
+  streaking: 1, bomb: 1, "super-skip": 1, "see-5": 1, "alter-5": 1, "swap-ends": 3, garbage: 1, catomic: 1, mark: 3, curse: 2,
+};
+
+export function copiesIn(profile: ProfileId, type: CardType, imploding = false, streaking = false): number {
+  return baseCopies(profile, type) + (imploding ? (IMPLODING_PACK[type] ?? 0) : 0) + (streaking ? (STREAKING_PACK[type] ?? 0) : 0);
 }
 
 function baseCopies(profile: ProfileId, type: CardType): number {

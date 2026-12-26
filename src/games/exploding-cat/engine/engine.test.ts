@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardType } from "../cards";
+import { describeEvent } from "../log";
 import { RuleError } from "../rules";
 import {
   answerDuel, charmChoices, defuse, drawCard, giveCard, giveUp, placeCharms, placeHeld, playCard, reinsertBomb, reorderTop, advance, chooseTarget, playNope,
@@ -79,7 +80,7 @@ describe("drawing and bombs", () => {
     for (const targetId of ["p1", "p9", "p2"]) rejects(state, () => playCard(state, "p1", cardId(state, "p1", "favor"), { targetId }, 0));
     rejects(state, () => playNope(state, "p1", cardId(state, "p1", "nope"), 0));
     rejects(state, () => chooseTarget(state, "p1", { targetId: "p2" }, 0));
-    rejects(state, () => giveCard(state, "p2", "x", 0));
+    rejects(state, () => giveCard(state, "p2", "x", 0, seeded()));
     rejects(state, () => reorderTop(state, "p1", [], 0));
     rejects(state, () => placeHeld(state, "p1", "keep", 0));
     rejects(state, () => placeCharms(state, "p1", "gold-charm", 0));
@@ -117,6 +118,22 @@ describe("drawing and bombs", () => {
 describe("attacks", () => {
   const table = () => rig("party-pack", [["attack", "skip"], ["attack", "targeted-attack", "skip", "skip", "defuse"], ["skip"]], ["nope", "shuffle", "favor", "nope"]);
 
+  it("records the turns still owed after a Skip or Reverse, and nothing when none are left", () => {
+    for (const type of ["skip", "reverse"] as const) {
+      const state = rig("party-pack", [[type, type], [], []], ["shuffle", "see-3"], true);
+      Object.assign(state.public, { turnsOwed: 2, attacked: true });
+      const [first, second] = state.secret.hands.p1!;
+      const once = advance(playCard(state, "p1", first!.id, {}, 100), 100_000, seeded())!;
+      const owed = once.public.log.at(-1)!;
+      expect(owed).toMatchObject({ kind: "owes", playerId: "p1", cards: [type], count: 1 });
+      expect(describeEvent(owed, () => "Kamu")).toBe(type === "reverse" ? "Reverse: arah berbalik, Kamu masih berutang 1 giliran." : "Skip: Kamu masih berutang 1 giliran.");
+      once.public.direction = 1;
+      const twice = advance(playCard(once, "p1", second!.id, {}, 200), 200_000, seeded())!;
+      expect(twice.public.log.filter((event) => event.kind === "owes")).toHaveLength(1);
+      expect(twice.public.currentPlayerIndex).not.toBe(0);
+    }
+  });
+
   it("gives the next player two turns; skip and draw each use one", () => {
     const attacked = play(table(), "p1", "attack");
     expect(turn(attacked)).toEqual(["p2", 2]);
@@ -152,9 +169,9 @@ describe("action cards", () => {
   it("favor: the target chooses the card", () => {
     const state = play(rig("original", [["favor"], ["skip", "nope"]], ["shuffle"]), "p1", "favor", { targetId: "p2" });
     expect(state.public.phase).toBe("favor");
-    rejects(state, () => giveCard(state, "p1", cardId(state, "p2", "nope"), 0));
-    rejects(state, () => giveCard(state, "p2", "x", 0));
-    const next = giveCard(state, "p2", cardId(state, "p2", "nope"), 0);
+    rejects(state, () => giveCard(state, "p1", cardId(state, "p2", "nope"), 0, seeded()));
+    rejects(state, () => giveCard(state, "p2", "x", 0, seeded()));
+    const next = giveCard(state, "p2", cardId(state, "p2", "nope"), 0, seeded());
     expect(types(next.secret.hands.p1!)).toEqual(["nope"]);
     expect(types(next.secret.hands.p2!)).toEqual(["skip"]);
     expect(turn(next)).toEqual(["p1", 1]);
@@ -209,11 +226,12 @@ describe("action cards", () => {
     expect(blown.public.winnerId).toBe("p2");
   });
 
-  it("reveal 3 shows the top cards to everyone until the pile changes", () => {
+  it("reveal 3 shows the top cards to everyone, and drawing takes them off one by one", () => {
     const next = play(rig("good-vs-evil", [["reveal-3"], []], ["favor", "nope", "shuffle", "attack"]), "p1", "reveal-3");
     expect(types(next.public.revealed)).toEqual(["favor", "nope", "shuffle"]);
     expect(turn(next)).toEqual(["p1", 1]);
-    expect(drawCard(next, "p1", 0).public.revealed).toEqual([]);
+    expect(types(drawCard(next, "p1", 0).public.revealed)).toEqual(["nope", "shuffle"]);
+    expect(next.public.lastReveal?.cards).toEqual(["favor", "nope", "shuffle"]);
   });
 
   it("raising heck: keep the bottom card or move it to the top", () => {

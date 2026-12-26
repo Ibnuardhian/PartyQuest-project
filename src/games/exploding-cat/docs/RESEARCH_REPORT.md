@@ -37,7 +37,7 @@ Daftar kartu gabungan ada di [TASKS.md](TASKS.md).
 |---|---|---|
 | K1 | Lingkup rilis pertama | **Diputuskan:** Original, Party Pack, Good vs Evil |
 | K2 | Kombo "5 kartu berbeda": hanya ada di cetakan lama, tidak ada di cetakan 2025 | **Diputuskan:** tetap dipakai, sesuai PRD (house rule) |
-| K3 | Jendela "Nope": rulebook tidak memberi durasi | 5 detik, host bisa pilih 3/5/7 |
+| K3 | Jendela "Nope": rulebook tidak memberi durasi | 5 detik, host bisa pilih 2/3/5 |
 | K4 | Timer giliran | 30 detik, bisa diubah host |
 | K5 | Konfirmasi target sebelum dikirim | Pakai konfirmasi (Flip 7 sekarang tanpa konfirmasi) |
 | K6 | Sisa Defuse saat setup expansion berbeda antar lembar | **Diputuskan (expansion):** Defuse mengikuti jumlah pemain, 1 per pemain; sisanya tidak dipakai; kalau stok kurang, ditambah |

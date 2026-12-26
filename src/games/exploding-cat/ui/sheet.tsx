@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /** A panel over the bottom of the screen. With `onClose` it can be dismissed; without, the player has to answer. */
-export function Sheet({ title, onClose, deadline, center, children }: { center?: boolean; title: string; onClose?: () => void; deadline?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, aside, onClose, deadline, center, children }: { aside?: ReactNode; center?: boolean; title: ReactNode; onClose?: () => void; deadline?: ReactNode; children: ReactNode }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLElement>(null);
   // Focus moves into the sheet and back again, so a keyboard does not stay behind it.
@@ -33,13 +33,16 @@ export function Sheet({ title, onClose, deadline, center, children }: { center?:
       {deadline}
       <header className="ec-sheet-head">
         <h2 id={titleId}>{title}</h2>
-        {onClose && <button type="button" className="ec-ghost ec-close" aria-label="Tutup" onClick={onClose}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        </button>}
+        {aside}
+        {onClose && <button type="button" className="ec-ghost ec-close" aria-label="Tutup" onClick={onClose}><CloseIcon /></button>}
       </header>
       {children}
     </section>
   </div>;
+}
+
+export function CloseIcon() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>;
 }
 
 /** Shrinking bar for the server deadline; give it `key={deadline}` so a new deadline starts a new bar. */

@@ -13,7 +13,8 @@
     "voice:generate": "node scripts/generate-werewolf-voice.mjs",
     "voice:measure": "node scripts/measure-werewolf-clips.mjs",
     "sfx:generate": "node scripts/generate-nine-lives-sfx.mjs",
-    "sfx:generate:flip7": "node scripts/generate-flip-7-vengeance-sfx.mjs"
+    "sfx:generate:flip7": "node scripts/generate-flip-7-vengeance-sfx.mjs",
+    "sfx:generate:exploding-cat": "node scripts/generate-exploding-cat-sfx.mjs"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

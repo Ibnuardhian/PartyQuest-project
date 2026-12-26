@@ -1,6 +1,6 @@
 # Desain tampilan (usul Fase 0)
 
-Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nama sementara untuk tahap pengembangan. Yang dilihat pemain dibuat sendiri: judul, nama kartu, teks, karakter, ikon, art, dan suara. Logo, art, dan teks rulebook penerbit tidak dipakai. Ganti nama sebelum rilis publik lebih mudah daripada sesudahnya, karena kunci game tersimpan di database.
+Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nama sementara untuk tahap pengembangan. Judul, teks, ikon, dan suara dibuat sendiri; logo dan teks rulebook penerbit tidak dipakai. Pengecualian sementara: muka kartu memakai art acuan pihak ketiga di `public/cards/exploding-cat/` (nama file = jenis kartu, 5:7), wajib diganti gambar buatan sendiri sebelum rilis (lihat README di folder itu). Ganti nama sebelum rilis publik lebih mudah daripada sesudahnya, karena kunci game tersimpan di database.
 
 ## Identitas
 
@@ -11,16 +11,25 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 - Bentuk: border 1px, radius 10-20px, bayangan lembut (`--ek-shadow-sm`, `--ek-shadow`).
 - Font (self-host, woff2 latin, OFL di `public/fonts/`): Space Grotesk 600/700 untuk judul (`--ek-display`), Inter 500-700 untuk isi, tombol, dan label (`--ek-sans`). Nama family diberi awalan "EC" supaya tidak bocor ke game lain. Angka hitungan, timer, dan statistik tabular.
 - Terang adalah default; gelap punya token sendiri (bukan inversi) dan mengikuti setelan tema situs (`<html data-theme>`, atau setelan sistem bila atribut tidak ada). Blok token gelap ditulis dua kali di `ui/exploding-cat.css`; ubah keduanya bersama.
-- Banner katalog tetap merah datar `#B51F2B` di kedua tema (lockup terang), badan kartunya mengikuti tema. Lockup di landing bertukar `logo.svg` / `logo-dark.svg` sesuai tema. Lockup dan ikon (`public/icons/exploding-cat/`) masih memakai `#A91D27`.
+- Banner katalog tetap merah datar `#B51F2B` di kedua tema (judul teks putih, ikon game di kanan atas), badan kartunya mengikuti tema. Lockup di landing bertukar `logo.svg` / `logo-dark.svg` sesuai tema. Lockup dan ikon (`public/icons/exploding-cat/`) masih memakai `#A91D27`.
 - Lobby dan halaman gabung: struktur dan posisi tetap; hanya warna, font, permukaan, border, dan state.
 
 ## Meja
 
-- Tumpukan tarik dan buang sama besar (84x118, ukuran kartu).
+- Tumpukan tarik dan buang sama besar (ukuran kartu, 5:7). Semua ukuran kartu 5:7.
+- Kotak edisi di navbar (`ui/edition-badge.tsx`): satu entri per edisi (kata, nama baca, warna kotak dan teks); sekarang semuanya putih di `primary`.
+- Di desktop meja ada di kolom tengah dari tiga kolom: pemberitahuan serangan di kiri, kartu bertanda di kanan, sehingga posisi meja tidak pernah bergeser. Di HP pemberitahuan serangan ada tepat di atas meja.
+- Tombol dan item nama pemain: kotak bersudut `--ek-radius` (4px) dengan isian penuh (`--ek-fill`), tanpa garis tipis. Satu merah (`--ek-primary`) untuk judul, kotak edisi, tumpukan dan punggung kartu, tombol utama, bar waktu, dan garis terpilih. Ikon tombol berwarna tetap per aksi. Batal selalu paling kanan.
+- Desktop (mulai 1024px, kecuali di bingkai HP `/dev`): pemain jadi daftar vertikal di kiri (panah giliran menunjuk turun atau naik), meja di tengah dengan tumpukan lebih besar, dan tangan selebar layar di bawah dengan kartu 120px.
 - Punggung kartu: `deck` dengan bingkai `surface`; punggung Godcat emas dengan ikon (beda bentuk, bukan hanya warna).
-- Api Attack: SVG + CSS, tiga tingkat (`--ec-out` / `--ec-in`); angka di pelat `band`.
+- Meja berasio tetap 3:2 dengan lebar maksimum (360px di HP, 390px di desktop), di tengah; ukuran isinya mengikuti lebar meja (unit `cqw`), jadi tidak melar mengikuti layar.
+- Pemberitahuan serangan (`AttackBanner`): api SVG + CSS dengan angka giliran yang terutang, mulai dari 1, tiga tingkat (`--ec-out` / `--ec-in`); judul 16px atau lebih, lebih tenang bila yang diserang orang lain.
+- Area tangan di bawah tembus pandang; hanya bagian tengah halaman yang bergulir, jadi meja tidak lewat di belakang kartu.
+- Pop-up pemenang di tengah layar dengan suara kemenangan (`sfx/win.m4a`, sekali per ronde, mengikuti tombol suara).
 - Hasil Armageddon adalah lapisan di atas layar yang bisa ditembus ketukan (4,5 detik); sheet di bawahnya dipendekkan supaya timernya tetap terlihat.
 - Reduced motion: api diam, kartu tidak bergerak, muka kartu langsung terbuka; informasinya sama.
+
+Paket Streaking: "Streaking Kitten" tampil sebagai **Streaking Cat**, kartu lain memakai nama cetakan (termasuk Catomic Bomb dan Curse of the Cat Butt). Kartu bertanda diberi label teks "Tanda" dan daftar "Kartu bertanda" di bawah meja. Tangan yang terkutuk tampil sebagai punggung kartu dalam kisi (ketuk untuk memilih, lalu tombol). Lihat atau atur 5 kartu tampil sebagai daftar tegak bernomor; 3 kartu tetap satu baris. Nama kartu tertulis di bawah gambar di sheet intip, kartu dari dasar, dan di bawah tumpukan buang.
 
 ## Token
 
@@ -39,7 +48,8 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 | `ok` / `warn` | `#1D6B3F` / `#855200` | `#83D4A4` / `#F0B45C` | status |
 | `deck` | `#78131D` | `#6E1C27` | tumpukan tarik saat tidak bisa diambil |
 | `flame` / `gold` | `#E94C32` / `#E9A43B` | sama | dekorasi dan penanda, tidak pernah teks kecil di atas terang |
-| `stripe-edge` | transparan | `#A8999F` | garis di bawah aksen kartu supaya aksen gelap (hitam) terlihat |
+
+Nama pemain selalu tebal dan memakai warna kursinya (`--ek-p1` sampai `--ek-p10`, `ui/player-name.tsx`; titik warna di daftar pemain dan pilihan sasaran), di status, baris Nope, toast, log, dan duel. Tiap warna minimal 4.5:1 di `bg`, `surface`, `control`, `soft`, terang dan gelap (`ui/player-colors.test.ts`). Tombol dan `aria-label` tetap teks polos.
 
 Tombol tutup (X) semua sheet, termasuk "Cara Bermain", merah: putih di `primary`.
 
@@ -56,6 +66,6 @@ Kontras (WCAG), terang lalu gelap, urutan latar `bg` / `surface` / `control`:
 | putih di `primary` / `hover` | 6,57 / 8,37 | 5,68 / 5,10 |
 | `text` di `soft` | 12,88 | 12,01 |
 
-Keputusan user (2026-12-25): kartu aksi memakai nama acuannya (Defuse, Nope, Attack, dan seterusnya); nama buatan sendiri hanya untuk Exploding Cat. Kartu kucing memakai nama acuannya (Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat, Feral Cat), begitu juga Godcat dan Devilcat; gambarnya tetap buatan sendiri, dan urusan lisensi nama ditangani user sebelum rilis publik. Nama tampil tiap kartu Rilis 1 ada di kolom "Nama tampil" pada [TASKS.md](TASKS.md). Kartu aksi rilis berikutnya juga berbahasa Inggris (Catomic Bomb menjadi Atomic Bomb, Curse of the Cat Butt menjadi Curse). Kartu karakter rilis berikutnya diberi nama saat desain rilis itu.
+Keputusan user (2026-12-25): kartu aksi memakai nama acuannya (Defuse, Nope, Attack, dan seterusnya); nama buatan sendiri hanya untuk Exploding Cat. Kartu kucing memakai nama acuannya (Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat, Feral Cat), begitu juga Godcat dan Devilcat; gambar finalnya akan buatan sendiri, dan urusan lisensi nama ditangani user sebelum rilis publik. Nama tampil tiap kartu Rilis 1 ada di kolom "Nama tampil" pada [TASKS.md](TASKS.md). Kartu aksi rilis berikutnya juga berbahasa Inggris (Catomic Bomb menjadi Atomic Bomb, Curse of the Cat Butt menjadi Curse). Kartu karakter rilis berikutnya diberi nama saat desain rilis itu.
 
-Paket Imploding: Imploding Kitten tampil sebagai **Imploding Cat** (usul 2026-12-26, mengikuti pola nama Exploding Cat; belum disetujui user). Art sendiri: kepala kucing kecil dengan panah yang runtuh ke dalam dari empat sudut, aksen ungu tua `#3d1d63`. Reverse memakai nama acuannya (dua panah berbalik, `#0f7c8c`). Saat Imploding Cat terbuka di paling atas, tumpukan tarik menampilkan ikon dan namanya dengan garis putus-putus (bukan hanya warna).
+Paket Imploding: Imploding Kitten tampil sebagai **Imploding Cat** (usul 2026-12-26, mengikuti pola nama Exploding Cat; belum disetujui user). Ikon sendiri (di alas, daftar, dan sheet): kepala kucing kecil dengan panah yang runtuh ke dalam dari empat sudut. Reverse memakai nama acuannya (ikon dua panah berbalik). Saat Imploding Cat terbuka di paling atas, tumpukan tarik menampilkan muka kartunya dengan nama di bawahnya (bukan hanya warna).

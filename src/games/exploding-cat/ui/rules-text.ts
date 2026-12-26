@@ -14,8 +14,9 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     title: "Giliran dan reaksi",
     items: [
       "Kartu aksi dimainkan sebelum menarik. Menarik kartu mengakhiri giliran.",
-      "Setiap kartu aksi atau kombo yang dimainkan membuka jendela Nope (Defuse tidak bisa di-Nope). Siapa pun boleh membatalkannya, dan Nope bisa dibalas Nope.",
+      "Setiap kartu aksi atau kombo yang dimainkan membuka jendela Nope (Defuse tidak bisa di-Nope). Siapa pun boleh membatalkannya, dan Nope bisa dibalas Nope. Lama jendela 2, 3, atau 5 detik (diatur host, bawaan 5).",
       "Kalau waktu giliran habis, kartu ditarik otomatis. Kartu di tanganmu tidak pernah dibuang otomatis.",
+      "Host bisa mengajak kembali ke lobi. Kalau lebih dari separuh pemain manusia setuju dalam 30 detik, ronde berakhir tanpa pemenang dan poin. Ajakan batal lebih awal oleh 1 penolakan (sampai 4 pemain manusia) atau 2 penolakan (5 atau lebih).",
     ],
   },
   {
@@ -23,8 +24,9 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
     title: "Kombo",
     items: [
       "2 kartu kembar: pilih satu kartu tertutup dari tangan lawan (punggung Godcat berbeda).",
-      "3 kartu kembar: sebut satu nama kartu; kalau lawan punya, kartu itu jadi milikmu.",
-      "5 kartu berbeda: ambil satu kartu pilihanmu dari tumpukan buang.",
+      "2 kartu kembar boleh kartu apa saja. Kombo 3 dan 5 hanya memakai kartu kucing; Feral Cat dan Godcat bisa jadi pengganti.",
+      "3 kartu kucing kembar: sebut satu nama kartu; kalau lawan punya, kartu itu jadi milikmu.",
+      "5 kartu kucing berbeda: ambil satu kartu pilihanmu dari tumpukan buang.",
     ],
   },
   {
@@ -36,6 +38,21 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       "Tarikan pertama Imploding Cat tidak menggugurkan: kamu menyelipkannya lagi secara terbuka di posisi rahasia. Saat terbuka di paling atas tumpukan, semua melihatnya.",
       "Menarik Imploding Cat yang terbuka berarti gugur, tanpa Defuse dan tanpa Nope.",
       "Reverse membalik arah giliran dan mengakhiri satu giliran. Dengan 2 pemain sama seperti Skip.",
+    ],
+  },
+  {
+    id: "streaking",
+    title: "Paket Streaking",
+    items: [
+      "Paket tambahan yang dinyalakan host, untuk Original atau Party Pack, boleh bersama Imploding. Jumlah Cat (Exploding dan Imploding) sama dengan jumlah pemain, dan dua Defuse sisa masuk tumpukan.",
+      "Pemegang Streaking Cat menyimpan satu Exploding Cat yang ditariknya, diam-diam. Kalau Streaking Cat lepas dari tangan karena apa pun, Cat itu meledak.",
+      "Menerima atau mencuri Exploding Cat dari tangan lain membuatmu meledak. Cat yang meledak dari tangan tidak mengakhiri giliran siapa pun.",
+      "Mark: satu kartu lawan terlihat oleh semua sampai dimainkan, diberikan, atau dicuri.",
+      "Curse of the Cat Butt: lawan memainkan kartu tertutup tanpa tahu isinya. Yang tidak bisa dimainkan hangus, Exploding Cat meledak. Kutukan hilang setelah berhasil menarik kartu.",
+      "Menarik Exploding Cat saat terkutuk: buka kartu satu per satu sampai menemukan Defuse.",
+      "Garbage Collection: semua pemain yang punya kartu menyetor satu secara rahasia bersamaan. Waktu habis berarti acak. Cat yang disimpan boleh disetor.",
+      "Catomic Bomb mengakhiri satu giliran tanpa menarik. Imploding Cat tidak ikut dipindahkan.",
+      "Pemain yang gugur membawa keluar satu Exploding Cat saja; Cat lain yang masih ia simpan dikocok kembali ke tumpukan.",
     ],
   },
   { id: "kartu", title: "Daftar kartu", labeled: true, items: CARD_TYPES.map((type) => `${CARDS[type].name}: ${CARDS[type].description}`) },

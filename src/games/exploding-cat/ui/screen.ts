@@ -1,11 +1,11 @@
 /** Pure decisions of the phone screen: which one sheet is on top, and the lines it says. */
 
-import { CARDS, type Card } from "../cards";
+import { CARDS, type Card, type CardType } from "../cards";
 import type { ExplodingCatView } from "../contract";
 import type { Loss, Phase, PublicState, Receipt } from "../engine/engine";
 
 /** Decisions that open their own sheet for the player they wait on. */
-const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap"];
+const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap", "garbage"];
 
 export type TopSheet = "decision" | "peek" | "panel" | null;
 
@@ -33,7 +33,7 @@ export const comboLabel = (combo: keyof typeof COMBO_LABEL) => COMBO_LABEL[combo
  */
 export function forgetsPeek(before: PublicState["pending"], next: Pick<ExplodingCatView, "peek" | "meId"> & { public: Pick<PublicState, "pending"> }): boolean {
   if (!next.peek) return true;
-  return before?.actorId === next.meId && before.type === "see-3" && before.nopes % 2 === 0 && next.public.pending?.id !== before.id;
+  return before?.actorId === next.meId && (before.type === "see-3" || before.type === "see-5") && before.nopes % 2 === 0 && next.public.pending?.id !== before.id;
 }
 
 /** Whether a received card is news. `known` is undefined on the first view, which only records what is there. */
@@ -41,9 +41,11 @@ export function announces(known: string | null | undefined, key: string | null):
   return known !== undefined && key !== null && key !== known;
 }
 
-/** The notice for a received card; a hidden hand keeps the card's name to itself. */
-export function receivedNotice(got: Receipt, hidden: boolean, nameOf: (id: string) => string): { line: string; name: string } {
-  return { line: receivedLine(got, nameOf), name: hidden ? "satu kartu" : CARDS[got.card.type].name };
+/** The notice for a received card. It names the card also while the hand is hidden: it is the news itself. */
+export function receivedNotice(got: Receipt, nameOf: (id: string) => string): { line: string; name: string } {
+  // A drawn Exploding Cat that did not go off is the Streaking Cat's secret.
+  const hidden = got.how === "draw" && got.card.type === "bomb";
+  return { line: hidden ? "Diam-diam kamu menyimpan" : receivedLine(got, nameOf), name: CARDS[got.card.type].name };
 }
 
 /** Where a card slipped back under `gap` cards lands, for a pile of `count` cards (`count` + 1 places). */
@@ -78,6 +80,20 @@ export function receivedLine({ how, fromId }: Pick<Receipt, "how" | "fromId">, n
   return how === "favor" ? `${nameOf(fromId!)} memberimu` : `Kamu mengambil dari ${nameOf(fromId!)}`;
 }
 
+/**
+ * Whether two views differ in nothing a move answers to. A leave vote only raises the version, so a move refused for
+ * that alone can safely be sent again.
+ */
+export function onlyVoteChanged(before: Pick<ExplodingCatView, "public" | "hand" | "blind">, after: Pick<ExplodingCatView, "public" | "hand" | "blind">): boolean {
+  const table = (view: typeof before) => JSON.stringify([view.public, view.hand, view.blind]);
+  return table(before) === table(after);
+}
+
+/** A line split around the players it mentions: odd places are player ids, so no name is ever searched for in text. */
+export function nameParts(build: (nameOf: (id: string) => string) => string): string[] {
+  return build((id) => `\u0001${id}\u0001`).split("\u0001");
+}
+
 // The danger meter's counting is shared with the bot, so it lives in the rules.
 export { bombsInPile, dangerPercent, drawRisk } from "../rules";
 
@@ -85,21 +101,44 @@ export { bombsInPile, dangerPercent, drawRisk } from "../rules";
 export function lostNotice(lost: Loss, hidden: boolean, nameOf: (id: string) => string): { line: string; name: string; tail: string } {
   const other = nameOf(lost.byId);
   const name = hidden ? "satu kartu" : CARDS[lost.card.type].name;
+  if (lost.how === "garbage") return { line: "Kamu menyetor", name, tail: "ke tumpukan" };
   return lost.how === "favor" ? { line: "Kamu memberi", name, tail: `ke ${other}` } : { line: `${other} mengambil`, name, tail: "darimu" };
 }
 
-/** How hot the attack fire burns: none for a single turn, then 2-3, 4-5, and 6 or more draws still owed. */
-export function fireLevel(turnsOwed: number): 0 | 1 | 2 | 3 {
-  return turnsOwed >= 6 ? 3 : turnsOwed >= 4 ? 2 : turnsOwed >= 2 ? 1 : 0;
+export interface AttackNotice {
+  victimId: string;
+  /** Null when the attack has dropped off the public log. */
+  attackerId: string | null;
+  card: CardType | null;
+  turns: number;
 }
 
-export type GapPreset = "top" | "middle" | "bottom" | "random";
+/** The attack behind the turns now owed, from public facts; null on an ordinary turn. It lasts until the last owed turn. */
+export function attackNotice({ attacked, turnsOwed, players, currentPlayerIndex, log, pending, phase }: PublicState): AttackNotice | null {
+  if (!attacked || phase === "game-over") return null;
+  let cancelled = false;
+  // An attack still in its Nope window has not landed: the turns owed are from the one before it.
+  let unresolved = phase === "pending" && pending !== null;
+  for (let index = log.length - 1; index >= 0; index -= 1) {
+    const event = log[index]!;
+    if (event.kind === "cancelled") cancelled = true;
+    if (event.kind !== "play") continue;
+    // A combo plays its cards for the steal, not for what they say: a pair of Attacks attacks nobody.
+    const type = (event.cards?.length ?? 1) > 1 ? null : event.as ?? event.cards?.[0];
+    if (!cancelled && !unresolved && (type === "attack" || type === "targeted-attack")) return { victimId: players[currentPlayerIndex]!.id, attackerId: event.playerId, card: type, turns: turnsOwed };
+    cancelled = unresolved = false;
+  }
+  return { victimId: players[currentPlayerIndex]!.id, attackerId: null, card: null, turns: turnsOwed };
+}
 
-/** The gap a reinsert button stands for, in a pile of `count` cards. `random` returns a number in [0, 1). */
-export function reinsertGap(preset: GapPreset, count: number, random: () => number = Math.random): number {
-  if (preset === "top") return 0;
-  if (preset === "bottom") return count;
-  return preset === "middle" ? Math.floor(count / 2) : Math.floor(random() * (count + 1));
+/** How hot the attack flame burns: 1-3, 4-5, and 6 or more draws still owed. */
+export function fireLevel(turnsOwed: number): 0 | 1 | 2 | 3 {
+  return turnsOwed >= 6 ? 3 : turnsOwed >= 4 ? 2 : turnsOwed >= 1 ? 1 : 0;
+}
+
+/** The gap under a finger at height `y` over a pile picture that spans `top` to `top + height`. */
+export function gapAt(y: number, top: number, height: number, count: number): number {
+  return Math.round(Math.max(0, Math.min(1, (y - top) / Math.max(1, height))) * count);
 }
 
 /** Who got what once both Armageddon charms are face up. */

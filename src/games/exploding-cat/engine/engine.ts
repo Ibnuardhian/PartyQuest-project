@@ -6,12 +6,16 @@
  * Time is injected (`now`, ms). Every decision gets a fresh deadline, except that choosing a target runs on the
  * turn's own clock; an action at or after the deadline is rejected and `advance` applies the timeout instead. A play opens the Nope window (phase "pending") whatever anyone holds,
  * and runs when the window expires.
+ *
+ * Streaking pack: an Exploding Cat may sit in a hand next to the Streaking Cat. Every step ends with `settle`, which
+ * blows it up once nothing protects it any more. A cursed player's hand is shuffled, and they name face-down cards by
+ * position (`blindId`).
  */
 
 import { CARDS, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
-import { mayTargetSelf, comboOf, deal, PEEK_SIZE, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings } from "../rules";
+import { mayTargetSelf, comboOf, deal, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings } from "../rules";
 
-export type Phase = "turn" | "target" | "pending" | "pick" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "game-over";
+export type Phase = "turn" | "target" | "pending" | "pick" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "garbage" | "game-over";
 export type Charm = "gold-charm" | "burnt-charm";
 
 export interface PublicPlayer {
@@ -20,6 +24,8 @@ export interface PublicPlayer {
   handCount: number;
   /** The Exploding or Imploding Cat that eliminated this player. */
   bomb: Card | null;
+  /** "Curse of the Cat Butt": this player does not see their own cards. */
+  cursed?: boolean;
 }
 
 /** What a play still needs to say: who, which card name (triple), which discarded card (five different). */
@@ -50,7 +56,11 @@ export type LogKind =
   | "give" | "take"
   /** The Imploding Cat: drawn face down, put back face up, drawn face up. */
   | "imploding" | "reinsert-imploding" | "imploded"
-  | "draw" | "bomb" | "defuse" | "reinsert" | "keep" | "put-top" | "duel" | "out" | "win";
+  | "draw" | "bomb" | "defuse" | "reinsert" | "keep" | "put-top" | "duel" | "out" | "win"
+  /** Streaking pack: a held Cat went off, a cursed player turned a card over, and the new cards' effects. */
+  | "explode" | "flip" | "mark" | "curse" | "lift" | "garbage" | "catomic" | "cats-back"
+  /** A Skip or Reverse left its player with turns still owed (`count`). */
+  | "owes";
 
 /** Public record of the game, newest last. Never names a hidden card or a position in the draw pile. */
 export interface LogEvent {
@@ -66,12 +76,18 @@ export interface LogEvent {
   as?: CardType;
   /** The card name asked for by a triple. */
   named?: CardType;
+  /** Exploding Cats "Catomic Bomb" put on top. */
+  count?: number;
 }
 
 export interface PublicState {
   profile: ProfileId;
   /** The Imploding pack is in this game (absent in rounds stored before it existed, like `direction`). */
   imploding: boolean;
+  /** The Streaking pack is in this game (absent in older rounds). */
+  streaking?: boolean;
+  /** Phase "garbage": who still has to choose. */
+  garbage?: { waiting: string[] } | null;
   /** 1: turns run down the seat list; -1: up it (Reverse). */
   direction: 1 | -1;
   /** The Imploding Cat is in the draw pile face up. */
@@ -91,10 +107,12 @@ export interface PublicState {
   playmat: Card[];
   /** The play waiting for Nope or being resolved. */
   pending: Pending | null;
-  /** Who has to defuse or be eliminated, and why. */
-  danger: { playerId: string; source: "bomb"; bomb: Card } | { playerId: string; source: "burnt-charm" } | null;
-  /** Top cards shown to everyone by "Reveal the Future", until the draw pile changes. */
+  /** Who has to defuse or be eliminated, and why. `fromHand`: a held Cat went off, so no turn ends with it. */
+  danger: { playerId: string; source: "bomb"; bomb: Card; fromHand?: boolean } | { playerId: string; source: "burnt-charm" } | null;
+  /** What is still known of the top cards "Reveal the Future" showed everyone: drawing takes them off one by one. */
   revealed: Card[];
+  /** The latest "Reveal the Future", titles only, so every screen can announce it once (absent in older rounds). */
+  lastReveal?: { seq: number; cards: CardType[] } | null;
   /** Outcome of the latest Armageddon; both charms are face up by then. */
   lastDuel: { actorId: string; targetId: string; goldHolderId: string; burntHolderId: string; swapped: boolean } | null;
   winnerId: string | null;
@@ -119,7 +137,7 @@ export interface Loss {
   /** Log number of the event, so a phone shows each loss once. */
   seq: number;
   card: Card;
-  how: "favor" | "steal";
+  how: "favor" | "steal" | "garbage";
   byId: string;
 }
 
@@ -139,6 +157,14 @@ export interface SecretState {
   duel: Card[];
   /** Out of the game: unused box cards and eliminated hands. */
   removed: Card[];
+  /** Exploding Cats a cursed player turned over that have not gone off yet. */
+  fuse?: Array<{ playerId: string; card: Card }>;
+  /** "Garbage Collection" choices so far: card id by player. */
+  garbage?: Record<string, string>;
+  /** Decides where a Cat that leaves with an eliminated player is slipped back. */
+  salt?: number;
+  /** Counts the changes to a hand's positions, so an old face-down id is refused. */
+  rev?: Record<string, number>;
 }
 
 export interface GameState {
@@ -154,12 +180,15 @@ export function createGame(profile: ProfileId, playerIds: readonly string[], ran
   const clock = timers(settings);
   if (new Set(playerIds).size !== playerIds.length) fail("Pemain ganda.");
   const imploding = settings.imploding === true;
-  const { hands, drawPile, playmat, removed } = deal(profile, playerIds.length, randomInt, imploding);
+  const streaking = settings.streaking === true;
+  const { hands, drawPile, playmat, removed } = deal(profile, playerIds.length, randomInt, imploding, streaking);
   const seats = shuffle(playerIds, randomInt);
   return {
     public: {
       profile,
       imploding,
+      streaking,
+      garbage: null,
       direction: 1,
       implodingFaceUp: false,
       implodingOnTop: false,
@@ -174,13 +203,14 @@ export function createGame(profile: ProfileId, playerIds: readonly string[], ran
       pending: null,
       danger: null,
       revealed: [],
+      lastReveal: null,
       lastDuel: null,
       winnerId: null,
       settings: clock,
       deadline: now + clock.turnMs,
       log: [],
     },
-    secret: { staged: null, hands: Object.fromEntries(seats.map((id, index) => [id, hands[index]!])), drawPile, peek: null, held: null, duel: [], removed },
+    secret: { staged: null, hands: Object.fromEntries(seats.map((id, index) => [id, hands[index]!])), drawPile, peek: null, held: null, duel: [], removed, salt: randomInt(2 ** 31) },
   };
 }
 
@@ -201,9 +231,12 @@ function step(state: GameState, now: number, change: (next: GameState) => void):
   const next = structuredClone(state);
   change(next);
   const table = next.public;
+  settle(next);
   syncTable(next);
   // Choosing a target runs on the turn's clock, or a play left unfinished would restart the turn forever.
   if (table.phase === "target" || (state.public.phase === "target" && table.phase === "turn")) return next;
+  // Everybody chooses at once on one clock.
+  if (table.phase === "garbage" && state.public.phase === "garbage") return next;
   table.deadline = table.phase === "game-over" ? null : now + (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
   return next;
 }
@@ -224,10 +257,10 @@ function noteReceipt(state: GameState, playerId: string, receipt: Receipt) {
   state.secret.received = { ...state.secret.received, [playerId]: receipt };
 }
 
-/** A card went from one hand to another: the taker and the loser are each told which. */
-function noteTaking(state: GameState, seq: number, card: Card, how: Loss["how"], fromId: string, toId: string) {
+/** A card went from one hand to another: the taker is told which, and so is the loser unless `tellLoser` is off. */
+function noteTaking(state: GameState, seq: number, card: Card, how: "favor" | "steal", fromId: string, toId: string, tellLoser: boolean) {
   noteReceipt(state, toId, { seq, card, how, fromId });
-  state.secret.lost = { ...state.secret.lost, [fromId]: { seq, card, how, byId: toId } };
+  if (tellLoser) state.secret.lost = { ...state.secret.lost, [fromId]: { seq, card, how, byId: toId } };
 }
 
 function requirePhase(state: GameState, phase: Phase) {
@@ -249,10 +282,47 @@ function findInHand(state: GameState, playerId: string, cardId: string): Card {
   return state.secret.hands[playerId]?.find((card) => card.id === cardId) ?? fail("Kartu itu tidak ada di tanganmu.");
 }
 
+/** A card leaving a hand loses its mark. */
 function removeFromHand(state: GameState, playerId: string, cardId: string): Card {
   const card = findInHand(state, playerId, cardId);
   state.secret.hands[playerId] = state.secret.hands[playerId]!.filter((other) => other.id !== cardId);
+  delete card.marked;
+  moved(state, playerId);
   return card;
+}
+
+/** The positions in this hand are no longer what they were. */
+function moved(state: GameState, playerId: string) {
+  state.secret.rev = { ...state.secret.rev, [playerId]: (state.secret.rev?.[playerId] ?? 0) + 1 };
+}
+
+function shuffleHand(state: GameState, playerId: string, randomInt: RandomInt) {
+  state.secret.hands[playerId] = shuffle(state.secret.hands[playerId]!, randomInt);
+  moved(state, playerId);
+}
+
+const seatOf = (state: GameState, playerId: string) => state.public.players.find((player) => player.id === playerId)!;
+export const isCursed = (state: GameState, playerId: string) => !!state.public.players.find((player) => player.id === playerId)?.cursed;
+
+/**
+ * How a cursed player names the face-down card at `index` of their (shuffled) hand, so that an id seen before the
+ * curse gives nothing away. It stops working once the positions change.
+ */
+export const blindId = ({ secret }: GameState, playerId: string, index: number) => `x${secret.rev?.[playerId] ?? 0}-${index}`;
+
+/** The hand card a player means by `cardId`: its id, or a face-down position while cursed. */
+function named(state: GameState, playerId: string, cardId: string): Card {
+  if (!isCursed(state, playerId)) return findInHand(state, playerId, cardId);
+  const card = state.secret.hands[playerId]?.find((_, index) => blindId(state, playerId, index) === cardId);
+  return card ?? fail("Kartu itu tidak ada di tanganmu.");
+}
+
+/** A successful draw ends a curse. */
+function lift(state: GameState, playerId: string) {
+  const player = seatOf(state, playerId);
+  if (!player.cursed) return;
+  player.cursed = false;
+  log(state, "lift", playerId);
 }
 
 /** A used card goes to the discard pile; the gold charm goes back to the playmat. */
@@ -297,16 +367,53 @@ function backToTurn(state: GameState) {
 function eliminate(state: GameState, playerId: string) {
   const player = state.public.players.find((other) => other.id === playerId)!;
   player.alive = false;
+  player.cursed = false;
   log(state, "out", playerId);
   if (state.public.danger?.source === "bomb") player.bomb = state.public.danger.bomb;
-  for (const card of state.secret.hands[playerId]!) (card.type === "gold-charm" ? state.public.playmat : state.secret.removed).push(card);
+  const fused = (state.secret.fuse ?? []).filter((item) => item.playerId === playerId).map((item) => item.card);
+  state.secret.fuse = (state.secret.fuse ?? []).filter((item) => item.playerId !== playerId);
+  const cats: Card[] = [];
+  for (const card of [...state.secret.hands[playerId]!, ...fused]) {
+    delete card.marked;
+    if (card.type === "bomb") cats.push(card);
+    else (card.type === "gold-charm" ? state.public.playmat : state.secret.removed).push(card);
+  }
   state.secret.hands[playerId] = [];
+  if (cats.length > 0) returnCats(state, playerId, cats);
   if (state.secret.peek?.playerId === playerId) state.secret.peek = null;
 }
+
+/**
+ * Only the Cat that eliminated a player leaves the game. Any other they still had goes back into the pile, or the
+ * pile could run out of cards with several players alive.
+ */
+function returnCats(state: GameState, playerId: string, cats: Card[]) {
+  const pile = [...state.secret.drawPile];
+  const seq = state.public.log.at(-1)?.seq ?? 0;
+  for (const card of cats) {
+    let hash = 2166136261;
+    for (const char of `${state.secret.salt}|${seq}|${card.id}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    // Final mixing, so near-equal ids do not land next to each other.
+    hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+    hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+    pile.splice(((hash ^ (hash >>> 16)) >>> 0) % (pile.length + 1), 0, card);
+  }
+  setDrawPile(state, pile);
+  log(state, "cats-back", playerId);
+}
+
+/** After a held Cat went off nobody's turn has ended: the current player carries on. */
+function resumeTurn(state: GameState) {
+  state.public.danger = null;
+  backToTurn(state);
+}
+
+const fromHand = ({ public: { danger } }: GameState) => danger?.source === "bomb" && danger.fromHand === true;
 
 /** The player in danger is gone: finish the game, or move on. Their owed turns are lost. */
 function lose(state: GameState) {
   const { playerId } = state.public.danger!;
+  const held = fromHand(state);
   eliminate(state, playerId);
   const alive = state.public.players.filter((player) => player.alive);
   if (alive.length === 1) {
@@ -314,7 +421,30 @@ function lose(state: GameState) {
     state.secret.peek = null;
     log(state, "win", alive[0]!.id);
   } else if (playerId === currentPlayerId(state)) passTurn(state, nextAliveIndex(state), 1, false);
+  else if (held) resumeTurn(state);
   else endTurn(state);
+}
+
+/** Blows up, one at a time, every Cat that was turned over or that lies in a hand without a Streaking Cat. */
+function settle(state: GameState) {
+  while (state.public.phase === "turn") {
+    const fused = state.secret.fuse?.shift();
+    let next = fused;
+    if (!next) {
+      for (const player of state.public.players) {
+        const hand = state.secret.hands[player.id]!;
+        const bombs = hand.filter((card) => card.type === "bomb");
+        // The Streaking Cat covers exactly one.
+        if (player.alive && bombs.length > (hand.some((card) => card.type === "streaking") ? 1 : 0)) {
+          next = { playerId: player.id, card: removeFromHand(state, player.id, bombs[0]!.id) };
+          break;
+        }
+      }
+    }
+    if (!next) return;
+    log(state, "explode", next.playerId);
+    endanger(state, { playerId: next.playerId, source: "bomb", bomb: next.card, fromHand: true });
+  }
 }
 
 function canDefuse(state: GameState, playerId: string) {
@@ -326,31 +456,39 @@ function endanger(state: GameState, danger: NonNullable<PublicState["danger"]>) 
   state.public.danger = danger;
   state.public.pending = null;
   state.public.phase = "defuse";
-  if (danger.source === "bomb") log(state, "bomb", danger.playerId);
+  if (danger.source === "bomb" && !danger.fromHand) log(state, "bomb", danger.playerId);
   if (!canDefuse(state, danger.playerId)) lose(state);
 }
 
 /** A card has just left the draw pile for `playerId`'s turn. */
 function receive(state: GameState, playerId: string, card: Card) {
-  if (card.type === "bomb") return endanger(state, { playerId, source: "bomb", bomb: card });
+  // With the Streaking Cat and no Cat held yet, it is kept: to the table this is any other draw.
+  const hand = state.secret.hands[playerId]!;
+  const hides = card.type === "bomb" && hand.some((other) => other.type === "streaking") && !hand.some((other) => other.type === "bomb");
+  if (card.type === "bomb" && !hides) return endanger(state, { playerId, source: "bomb", bomb: card });
   if (card.type === "imploding") {
     // No Defuse and no Nope: face up it eliminates at once, face down it only has to be put back.
     state.public.danger = { playerId, source: "bomb", bomb: card };
     state.public.pending = null;
     log(state, card.faceUp ? "imploded" : "imploding", playerId);
     if (card.faceUp) return lose(state);
+    lift(state, playerId);
     state.public.phase = "reinsert";
     return;
   }
   state.secret.hands[playerId]!.push(card);
   noteReceipt(state, playerId, { seq: log(state, "draw", playerId), card, how: "draw" });
+  lift(state, playerId);
   endTurn(state);
 }
 
 function takeTop(state: GameState): Card {
   const [card, ...rest] = state.secret.drawPile;
   if (!card) fail("Tumpukan tarik kosong.");
+  // Everyone saw what lay under the card just taken.
+  const { revealed } = state.public;
   setDrawPile(state, rest);
+  state.public.revealed = revealed.slice(1);
   return card;
 }
 
@@ -388,8 +526,9 @@ function commit(state: GameState, staged: Staged, choice: Choice) {
   const self = choice.targetId === actorId && mayTargetSelf(type, state.public.profile);
   const targetId = choice.targetId === undefined ? null : self ? actorId : requireOpponent(state, actorId, choice.targetId);
   if ((type === "favor" || combo) && targetId && state.secret.hands[targetId]!.length === 0) fail("Pemain itu tidak punya kartu.");
-  const { named, discardId } = choice;
-  if (named !== undefined && (named === "bomb" || named === "imploding" || named === "burnt-charm" || !CARDS[named] || copiesIn(state.public.profile, named, state.public.imploding) === 0)) fail("Kartu itu tidak bisa diminta.");
+  if (type === "mark" && targetId && !state.secret.hands[targetId]!.some((card) => !card.marked)) fail("Tidak ada kartu pemain itu yang bisa ditandai.");
+  const { named: asked, discardId } = choice;
+  if (asked !== undefined && (asked === "bomb" || asked === "imploding" || asked === "burnt-charm" || !CARDS[asked] || copiesIn(state.public.profile, asked, state.public.imploding, state.public.streaking) === 0)) fail("Kartu itu tidak bisa diminta.");
   if (discardId !== undefined && !state.public.discardPile.some((card) => card.id === discardId)) fail("Kartu itu tidak ada di tumpukan buang.");
   const played = cardIds.map((cardId) => removeFromHand(state, actorId, cardId));
   for (const card of played) spend(state, card);
@@ -398,29 +537,57 @@ function commit(state: GameState, staged: Staged, choice: Choice) {
     cards: played.map((card) => card.type),
     ...(type && type !== played[0]!.type && { as: type }),
     ...(targetId && { targetId }),
-    ...(named && { named }),
+    ...(asked && { named: asked }),
   });
-  state.public.pending = { id, actorId, type, combo, targetId, named: named ?? null, discardId: discardId ?? null, nopes: 0, lastNoperId: null };
+  state.public.pending = { id, actorId, type, combo, targetId, named: asked ?? null, discardId: discardId ?? null, nopes: 0, lastNoperId: null };
   state.public.phase = "pending";
 }
 
 /** Commits a play, or waits in phase "target" when the choice has not been made yet. */
 function stage(state: GameState, staged: Staged, choice: Choice) {
-  const { actorId, type, combo } = staged;
+  const { type, combo } = staged;
   if (type === "armageddon" && state.public.playmat.length < 2) fail("Godcat dan Devilcat harus ada di alas.");
   if (Object.values(choice).some((value) => value !== undefined) || choicesNeeded(staged).length === 0) return commit(state, staged, choice);
   if (combo === "five" && state.public.discardPile.length === 0) fail("Tumpukan buang masih kosong.");
-  const someoneToPick = state.public.players.some((player) => player.alive && player.id !== actorId && (!(type === "favor" || combo) || state.secret.hands[player.id]!.length > 0));
-  if (combo !== "five" && !someoneToPick) fail("Tidak ada pemain yang bisa dipilih.");
+  if (combo !== "five" && !someoneToPick(state, staged)) fail("Tidak ada pemain yang bisa dipilih.");
   state.secret.staged = staged;
   state.public.phase = "target";
 }
 
+function someoneToPick(state: GameState, { actorId, type, combo }: Staged) {
+  return state.public.players.some((player) => {
+    const hand = state.secret.hands[player.id]!;
+    if (!player.alive || player.id === actorId) return false;
+    if (type === "mark") return hand.some((card) => !card.marked);
+    return !(type === "favor" || combo) || hand.length > 0;
+  });
+}
+
+/** A cursed player turns a card over: it does nothing, but a Cat goes off and a Streaking Cat stops protecting. */
+function flip(state: GameState, playerId: string, card: Card) {
+  removeFromHand(state, playerId, card.id);
+  if (card.type === "bomb") state.secret.fuse = [...(state.secret.fuse ?? []), { playerId, card }];
+  else spend(state, card);
+  log(state, "flip", playerId, { cards: [card.type] });
+}
+
+/** A cursed player's turn card is played if it can be, and wasted otherwise. */
+function playBlind(state: GameState, playerId: string, card: Card) {
+  const staged: Staged = { actorId: playerId, cardIds: [card.id], type: card.type, combo: null };
+  const plays = CARDS[card.type].timing === "turn" && (choicesNeeded(staged).length === 0 || someoneToPick(state, staged));
+  if (plays) stage(state, staged, {});
+  else flip(state, playerId, card);
+}
+
 export function playCard(state: GameState, playerId: string, cardId: string, options: Choice & { as?: CardType }, now: number): GameState {
   requireTurn(state, playerId);
-  const card = findInHand(state, playerId, cardId);
+  const card = named(state, playerId, cardId);
   const { as, ...choice } = options;
   let type = card.type;
+  if (isCursed(state, playerId)) {
+    if (as || Object.values(choice).some((value) => value !== undefined)) fail("Kartu tertutup dimainkan tanpa pilihan.");
+    return update(state, now, (next) => playBlind(next, playerId, named(next, playerId, cardId)));
+  }
   if (card.type === "gold-charm") {
     if (!as || !charmChoices(state.public.profile).includes(as)) fail("Pilih kartu yang ditiru Godcat.");
     type = as;
@@ -428,12 +595,13 @@ export function playCard(state: GameState, playerId: string, cardId: string, opt
     if (as) fail("Hanya Godcat yang bisa meniru kartu lain.");
     if (CARDS[type].timing !== "turn") fail("Kartu ini tidak bisa dimainkan sendiri.");
   }
-  return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [cardId], type, combo: null }, choice));
+  return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [card.id], type, combo: null }, choice));
 }
 
 /** Two or three of a title, or five different titles. */
 export function playCombo(state: GameState, playerId: string, cardIds: readonly string[], choice: Choice, now: number): GameState {
   requireTurn(state, playerId);
+  if (isCursed(state, playerId)) fail("Kamu terkutuk: mainkan satu kartu tertutup.");
   if (new Set(cardIds).size !== cardIds.length) fail("Kartu yang sama dipilih dua kali.");
   const combo = comboOf(cardIds.map((id) => findInHand(state, playerId, id).type)) ?? fail("Kartu ini tidak membentuk kombo.");
   return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [...cardIds], type: null, combo }, choice));
@@ -450,10 +618,15 @@ export function chooseTarget(state: GameState, playerId: string, choice: Choice,
 export function playNope(state: GameState, playerId: string, cardId: string, now: number): GameState {
   requirePhase(state, "pending");
   const { actorId, lastNoperId } = state.public.pending!;
-  if (findInHand(state, playerId, cardId).type !== "nope") fail("Itu bukan kartu Nope.");
+  const card = named(state, playerId, cardId);
+  const cursed = isCursed(state, playerId);
+  if (!cursed && card.type !== "nope") fail("Itu bukan kartu Nope.");
+  if (cursed && !seatOf(state, playerId).alive) fail("Kamu sudah gugur.");
   if (playerId === (lastNoperId ?? actorId)) fail("Tidak bisa menjawab kartumu sendiri.");
   return update(state, now, (next) => {
-    spend(next, removeFromHand(next, playerId, cardId));
+    // A cursed player's guess that is not a Nope is simply lost.
+    if (card.type !== "nope") return flip(next, playerId, named(next, playerId, cardId));
+    spend(next, removeFromHand(next, playerId, card.id));
     next.public.pending!.nopes += 1;
     next.public.pending!.lastNoperId = playerId;
     log(next, "nope", playerId);
@@ -466,23 +639,27 @@ function transfer(state: GameState, from: string, to: string, cardId: string): C
   return card;
 }
 
-/** "Favor": the card moves, the public log says only that one did. */
-function give(state: GameState, from: string, to: string, cardId: string) {
+/** "Favor": the card moves, the public log says only that one did. A cursed giver never learns what it was. */
+function give(state: GameState, from: string, to: string, cardId: string, randomInt: RandomInt) {
   const card = transfer(state, from, to, cardId);
-  noteTaking(state, log(state, "give", from, { targetId: to }), card, "favor", from, to);
+  // A cursed player who asked for it must not know where it landed.
+  if (isCursed(state, to)) shuffleHand(state, to, randomInt);
+  noteTaking(state, log(state, "give", from, { targetId: to }), card, "favor", from, to, !isCursed(state, from));
 }
 
-/** A combo takes `cardId` out of the victim's hand; `named` is the title a triple asked for. */
-function steal(state: GameState, from: string, to: string, cardId: string, named?: CardType) {
+/** A combo takes `cardId` out of the victim's hand; `asked` is the title a triple asked for. */
+function steal(state: GameState, from: string, to: string, cardId: string, asked?: CardType) {
   const card = transfer(state, from, to, cardId);
-  noteTaking(state, log(state, "take", to, { targetId: from, ...(named && { cards: [named] }) }), card, "steal", from, to);
+  const seq = log(state, "take", to, { targetId: from, ...(asked && { cards: [asked] }) });
+  // A card asked for by name is public anyway.
+  noteTaking(state, seq, card, "steal", from, to, !!asked || !isCursed(state, from));
 }
 
 function resolveCombo(state: GameState, { actorId, combo, targetId, named, discardId }: Pending, randomInt: RandomInt) {
   // The target may have spent their last card on a Nope.
   if (combo === "pair" && state.secret.hands[targetId!]!.length > 0) {
     // New positions for every steal, so a position tells nothing.
-    state.secret.hands[targetId!] = shuffle(state.secret.hands[targetId!]!, randomInt);
+    shuffleHand(state, targetId!, randomInt);
     state.public.phase = "pick";
     return;
   }
@@ -520,7 +697,7 @@ function resolve(next: GameState, randomInt: RandomInt) {
     return backToTurn(next);
   }
   if (pending.combo) return resolveCombo(next, pending, randomInt);
-  const top = () => next.secret.drawPile.slice(0, PEEK_SIZE);
+  const top = () => next.secret.drawPile.slice(0, peekSize(type!));
     switch (type) {
       case "attack":
       case "targeted-attack": {
@@ -528,10 +705,11 @@ function resolve(next: GameState, randomInt: RandomInt) {
         return passTurn(next, index, next.public.attacked ? next.public.turnsOwed + 2 : 2, true);
       }
       case "skip":
-        return endTurn(next);
       case "reverse":
-        // With two players left this is a Skip; under an Attack it ends one owed turn only.
-        next.public.direction = next.public.direction === -1 ? 1 : -1;
+        // With two players left a Reverse is a Skip; under an Attack either ends one owed turn only.
+        if (type === "reverse") next.public.direction = next.public.direction === -1 ? 1 : -1;
+        // Recorded now, so the line stays right however the turns go later.
+        if (next.public.turnsOwed > 1) log(next, "owes", actorId, { cards: [type], count: next.public.turnsOwed - 1 });
         return endTurn(next);
       case "favor":
         // The target may have spent their last card on a Nope.
@@ -544,15 +722,61 @@ function resolve(next: GameState, randomInt: RandomInt) {
       case "shuffle":
         setDrawPile(next, shuffle(next.secret.drawPile, randomInt));
         return backToTurn(next);
+      case "super-skip":
+        // Every owed turn ends at once.
+        return passTurn(next, nextAliveIndex(next), 1, false);
+      case "swap-ends": {
+        const pile = [...next.secret.drawPile];
+        if (pile.length > 1) [pile[0], pile[pile.length - 1]] = [pile.at(-1)!, pile[0]!];
+        setDrawPile(next, pile);
+        return backToTurn(next);
+      }
+      case "catomic": {
+        const bombs = next.secret.drawPile.filter((card) => card.type === "bomb");
+        setDrawPile(next, [...bombs, ...shuffle(next.secret.drawPile.filter((card) => card.type !== "bomb"), randomInt)]);
+        // Shown on the way up, so the table knows what the top cards are.
+        next.public.revealed = bombs;
+        log(next, "catomic", actorId, { count: bombs.length });
+        return endTurn(next);
+      }
+      case "mark": {
+        const free = next.secret.hands[targetId!]!.filter((card) => !card.marked);
+        backToTurn(next);
+        if (free.length === 0) return void log(next, "no-card", targetId!);
+        free[randomInt(free.length)]!.marked = true;
+        return void log(next, "mark", actorId, { targetId: targetId! });
+      }
+      case "curse": {
+        backToTurn(next);
+        // The target may have gone out in the meantime.
+        if (!seatOf(next, targetId!).alive) return;
+        seatOf(next, targetId!).cursed = true;
+        shuffleHand(next, targetId!, randomInt);
+        // What they were told about earlier cards goes too.
+        delete next.secret.received?.[targetId!];
+        delete next.secret.lost?.[targetId!];
+        return void log(next, "curse", actorId, { targetId: targetId! });
+      }
+      case "garbage": {
+        const waiting = next.public.players.filter((player) => player.alive && next.secret.hands[player.id]!.length > 0).map((player) => player.id);
+        if (waiting.length === 0) return backToTurn(next);
+        next.public.garbage = { waiting };
+        next.secret.garbage = {};
+        next.public.phase = "garbage";
+        return;
+      }
       case "see-3":
+      case "see-5":
         next.secret.peek = { playerId: actorId, cards: top() };
         return backToTurn(next);
       case "alter-3":
+      case "alter-5":
         next.secret.peek = { playerId: actorId, cards: top() };
         next.public.phase = "alter";
         return;
       case "reveal-3":
         next.public.revealed = top();
+        next.public.lastReveal = { seq: pending.id, cards: next.public.revealed.map((card) => card.type) };
         return backToTurn(next);
       case "draw-bottom":
         next.public.pending = null;
@@ -576,13 +800,40 @@ function resolve(next: GameState, randomInt: RandomInt) {
 }
 
 /** "Favor": the target picks the card. */
-export function giveCard(state: GameState, playerId: string, cardId: string, now: number): GameState {
+export function giveCard(state: GameState, playerId: string, cardId: string, now: number, randomInt: RandomInt): GameState {
   requirePhase(state, "favor");
   const { actorId, targetId } = state.public.pending!;
   if (playerId !== targetId) fail("Bukan kamu yang diminta memberi kartu.");
   return update(state, now, (next) => {
-    give(next, playerId, actorId, cardId);
+    give(next, playerId, actorId, named(next, playerId, cardId).id, randomInt);
     backToTurn(next);
+  });
+}
+
+/** Every chosen card goes into the pile at once, then it is shuffled. */
+function collect(state: GameState, randomInt: RandomInt) {
+  const deposits = Object.entries(state.secret.garbage ?? {}).map(([playerId, cardId]) => {
+    const card = removeFromHand(state, playerId, cardId);
+    // Told afterwards, also to a cursed player, who chose without looking.
+    state.secret.lost = { ...state.secret.lost, [playerId]: { seq: state.public.pending!.id, card, how: "garbage", byId: playerId } };
+    return card;
+  });
+  state.secret.garbage = {};
+  state.public.garbage = null;
+  setDrawPile(state, shuffle([...state.secret.drawPile, ...deposits], randomInt));
+  log(state, "garbage", state.public.pending!.actorId);
+  backToTurn(state);
+}
+
+/** "Garbage Collection": one secret choice per player; the last one runs it. */
+export function collectGarbage(state: GameState, playerId: string, cardId: string, randomInt: RandomInt, now: number): GameState {
+  requirePhase(state, "garbage");
+  if (!state.public.garbage!.waiting.includes(playerId)) fail("Kamu tidak sedang diminta menyetor kartu.");
+  const card = named(state, playerId, cardId);
+  return update(state, now, (next) => {
+    next.secret.garbage = { ...next.secret.garbage, [playerId]: card.id };
+    next.public.garbage = { waiting: next.public.garbage!.waiting.filter((id) => id !== playerId) };
+    if (next.public.garbage.waiting.length === 0) collect(next, randomInt);
   });
 }
 
@@ -660,13 +911,23 @@ function extinguish(next: GameState, cardId: string) {
   else endTurn(next);
 }
 
+const saves = (card: Card) => card.type === "defuse" || card.type === "gold-charm";
+
+/** A cursed player in danger turns cards over one by one until a Defuse shows up. */
+function searchBlind(next: GameState, card: Card) {
+  if (saves(card)) return extinguish(next, card.id);
+  flip(next, next.public.danger!.playerId, card);
+  if (!canDefuse(next, next.public.danger!.playerId)) lose(next);
+}
+
 /** Spends a Defuse (or the gold charm). A bomb then has to be put back; the burnt charm ends the duel turn. */
 export function defuse(state: GameState, playerId: string, cardId: string, now: number): GameState {
   requirePhase(state, "defuse");
   if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang terancam.");
-  const { type } = findInHand(state, playerId, cardId);
-  if (type !== "defuse" && type !== "gold-charm") fail("Kartu itu tidak bisa memadamkan.");
-  return update(state, now, (next) => extinguish(next, cardId));
+  const card = named(state, playerId, cardId);
+  if (isCursed(state, playerId)) return update(state, now, (next) => searchBlind(next, named(next, playerId, cardId)));
+  if (!saves(card)) fail("Kartu itu tidak bisa memadamkan.");
+  return update(state, now, (next) => extinguish(next, card.id));
 }
 
 /** Declines to defuse. */
@@ -682,7 +943,8 @@ function insert(next: GameState, position: number) {
   const imploding = danger.bomb.type === "imploding";
   setDrawPile(next, next.secret.drawPile.toSpliced(position, 0, imploding ? { ...danger.bomb, faceUp: true } : danger.bomb));
   log(next, imploding ? "reinsert-imploding" : "reinsert", danger.playerId);
-  endTurn(next);
+  if (danger.fromHand) resumeTurn(next);
+  else endTurn(next);
 }
 
 /** Puts the defused bomb (or the freshly drawn Imploding Cat, now face up) back into gap `position`: 0 is the top, `drawPileCount` the bottom. */
@@ -700,6 +962,7 @@ export function waitingOn(state: GameState): string {
   if (phase === "target") return state.secret.staged!.actorId;
   if (phase === "favor" || phase === "duel-swap") return pending!.targetId!;
   if (phase === "defuse" || phase === "reinsert") return danger!.playerId;
+  if (phase === "garbage") return state.public.garbage!.waiting[0]!;
   return pending!.actorId;
 }
 
@@ -713,13 +976,23 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
   return step(state, now, (next) => {
     const playerId = waitingOn(next);
     // The Nope window closing is how every play runs, not somebody running out of time.
-    if (phase !== "pending") log(next, "timeout", playerId, { phase });
+    if (phase !== "pending" && phase !== "garbage") log(next, "timeout", playerId, { phase });
     const hand = next.secret.hands[playerId]!;
     const coin = () => randomInt(2) === 1;
     switch (phase) {
+      case "garbage":
+        // Whoever has not chosen gives a random card.
+        for (const id of next.public.garbage!.waiting) {
+          log(next, "timeout", id, { phase });
+          const theirs = next.secret.hands[id]!;
+          next.secret.garbage = { ...next.secret.garbage, [id]: theirs[randomInt(theirs.length)]!.id };
+        }
+        return collect(next, randomInt);
       case "turn":
         return receive(next, playerId, takeTop(next));
       case "target":
+        // A card turned over blind is already on the table: it is lost.
+        if (isCursed(next, playerId)) for (const id of next.secret.staged!.cardIds) flip(next, playerId, findInHand(next, playerId, id));
         next.secret.staged = null;
         return backToTurn(next);
       case "pending":
@@ -731,7 +1004,7 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
         return backToTurn(next);
       }
       case "favor":
-        give(next, playerId, next.public.pending!.actorId, hand[randomInt(hand.length)]!.id);
+        give(next, playerId, next.public.pending!.actorId, hand[randomInt(hand.length)]!.id, randomInt);
         return backToTurn(next);
       case "alter":
         return backToTurn(next);
@@ -742,9 +1015,16 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
       case "duel-swap":
         return reveal(next, coin());
       case "defuse": {
-        const card = hand.find((other) => other.type === "defuse") ?? hand.find((other) => other.type === "gold-charm")!;
-        log(next, "auto-defuse", playerId);
-        extinguish(next, card.id);
+        if (isCursed(next, playerId)) {
+          while (next.public.phase === "defuse") {
+            const left = next.secret.hands[playerId]!;
+            searchBlind(next, left[randomInt(left.length)]!);
+          }
+        } else {
+          const card = hand.find((other) => other.type === "defuse") ?? hand.find((other) => other.type === "gold-charm")!;
+          log(next, "auto-defuse", playerId);
+          extinguish(next, card.id);
+        }
         if (next.public.phase === "reinsert") insert(next, randomInt(next.secret.drawPile.length + 1));
         return;
       }

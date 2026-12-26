@@ -164,3 +164,10 @@ describe("Reverse", () => {
     expect(currentPlayerId(draw(state))).toBe("p2");
   });
 });
+
+describe("a top card everyone has seen", () => {
+  it("is no risk unless it is a Cat", () => {
+    const table = { players: [], danger: null, imploding: false, streaking: false, drawPileCount: 3 };
+    expect(drawRisk({ ...table, revealed: [{ id: "x", type: "skip" }] } as unknown as Parameters<typeof drawRisk>[0])).toBe(0);
+  });
+});

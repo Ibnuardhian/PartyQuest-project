@@ -1,5 +1,6 @@
 /* Unified catalog card (platform). Each card sets --game-accent / --game-accent-ink inline;
-   games only add a banner background class and an artwork motif. */
+   games only add a banner background class, their title type and colour, and the art.
+   Banner: index label top left, art slot top right, title and tagline bottom left. All in flow, so they never overlap. */
 .gcc-grid { display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 40px; }
 @media (min-width: 720px) { .gcc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1080px) { .gcc-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -7,10 +8,13 @@
 .gcc { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--pq-border); border-radius: 16px; background: var(--pq-surface); box-shadow: 0 18px 44px var(--pq-shadow); transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
 .gcc:hover, .gcc:focus-within { transform: translateY(-4px); border-color: color-mix(in srgb, var(--game-accent) 50%, transparent); box-shadow: 0 24px 54px var(--pq-shadow-hover), 0 0 0 1px color-mix(in srgb, var(--game-accent) 18%, transparent); }
 
-.gcc-banner { position: relative; display: flex; flex-direction: column; justify-content: flex-end; height: 192px; padding: 20px; overflow: hidden; border-bottom: 1px solid #1e293b; background: radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--game-accent) 22%, transparent) 0, transparent 46%), linear-gradient(160deg, #111a30, #070c1a 70%); }
+.gcc-banner { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 232px; padding: 20px; overflow: hidden; border-bottom: 1px solid #1e293b; background: radial-gradient(circle at 78% 24%, color-mix(in srgb, var(--game-accent) 22%, transparent) 0, transparent 46%), linear-gradient(160deg, #111a30, #070c1a 70%); }
 /* Artwork is the game's own: text in it keeps the font it was drawn with. */
-.gcc-art { position: absolute; inset: 0; pointer-events: none; font-family: Arial, Helvetica, sans-serif; }
-.gcc-eyebrow { position: absolute; top: 20px; left: 20px; z-index: 1; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--game-accent) 40%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--game-accent) 12%, #050914cc); color: color-mix(in srgb, var(--game-accent) 70%, white); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+.gcc-banner-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gcc-art { position: relative; display: grid; flex: none; place-items: center; width: 140px; height: 84px; margin-top: -4px; pointer-events: none; font-family: Arial, Helvetica, sans-serif; }
+/* A single icon tile, tilted like a card in a fan. */
+.gcc-art-icon { width: 76px; height: 76px; transform: rotate(10deg); }
+.gcc-eyebrow { position: relative; z-index: 1; padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--game-accent) 40%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--game-accent) 12%, #050914cc); color: color-mix(in srgb, var(--game-accent) 70%, white); font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
 .gcc-banner-text { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
 .gcc-banner-title { max-width: 100%; color: #f1f5f9; font: 700 clamp(24px, 2.4vw, 30px)/1.05 var(--pq-font); letter-spacing: .12em; overflow-wrap: anywhere; text-transform: uppercase; text-shadow: 0 4px 18px #000000b3; }
 .gcc-tagline { color: #cbd5e1; font-size: 10px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
@@ -42,5 +46,5 @@
 .gcc-coming .gcc-tagline { color: var(--pq-faint); }
 .gcc-coming .gcc-eyebrow { background: var(--pq-surface); border-color: var(--pq-control-border); color: var(--pq-muted); }
 
-@media (max-width: 480px) { .gcc-banner { height: 168px; } .gcc-banner-title { font-size: 26px; } .gcc-body { padding: 20px; } }
+@media (max-width: 480px) { .gcc-banner-title { font-size: 26px; } .gcc-body { padding: 20px; } }
 @media (prefers-reduced-motion: reduce) { .gcc, .gcc-button, .gcc-arrow { transition: none; } .gcc:hover, .gcc:focus-within { transform: none; } .gcc:hover .gcc-arrow { transform: none; } }

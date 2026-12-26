@@ -1,0 +1,13 @@
+{
+  "provider": "elevenlabs",
+  "outputFormat": "mp3_44100_128",
+  "promptInfluence": 0.55,
+  "items": [
+    {
+      "key": "explode",
+      "duration": 3.5,
+      "volume": 0.6,
+      "text": "Big nuclear explosion, a sudden deep booming blast followed by a long low rumbling tail that slowly dies away, huge and cinematic, starts immediately, no music, no speech, no vocals"
+    }
+  ]
+}

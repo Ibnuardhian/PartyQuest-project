@@ -204,10 +204,7 @@ body:has(.ww-is-night) { background: #000; }
 
 /* Catalog banner motif: midnight sky with a crescent moon (inside the unified card). */
 .ww-catalog-banner { background: radial-gradient(circle at 78% 28%, #0f2a44 0, transparent 42%), radial-gradient(circle at 75% 30%, #0f172a 0, #020617 64%); }
-/* The lockup names the game, so the banner drops its set title (the card's h3 stays). */
-.ww-catalog-banner .gcc-banner-title { display: none; }
-.ww-catalog-logo { position: absolute; left: 20px; top: 50px; width: auto; height: 64px; }
-@media (max-width: 480px) { .ww-catalog-logo { top: 46px; height: 56px; } }
+.ww-catalog-banner .gcc-banner-title { font: 400 36px/1 "Pirata One", Arial, Helvetica, sans-serif; letter-spacing: .06em; font-synthesis: none; }
 
 /* Role list: trigger + modal with 3D flip cards (Midnight OLED). Faction colour comes from --rg. */
 .ww-rg-trigger { width: 100%; text-align: left; background: transparent; border: 1px solid var(--ww-line); color: var(--ww-text); border-radius: 10px; padding: 10px 14px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
@@ -424,6 +421,7 @@ body:has(.ww-is-night) { background: #000; }
 /* ---------- Pirata One: titles and names, never on a button ----------
    One weight and a narrow face: nothing below 18px, never a synthetic bold. */
 .werewolf-theme .ww-topline { flex-wrap: wrap; gap: 4px 12px; }
+.werewolf-theme .lb-card.lb-guide h2 { font-size: 20px; }
 .werewolf-theme :is(.lb-name, .member-name, .ww-player-name, .ww-matrix li strong, .ww-role-list li > span:first-child, .ww-role-list:not(.ww-mismatch) li > strong, .ww-role-list li > label, .gx-tile-label) { font-family: var(--ww-display); font-weight: 400; font-size: 20px; line-height: 1.2; }
 .werewolf-theme :is(.ww-role-badge, .ww-winner-pill) { font-family: var(--ww-display); font-weight: 400; font-size: 18px; }
 .werewolf-theme .gx-tile-name { white-space: normal; line-height: 1.15; }

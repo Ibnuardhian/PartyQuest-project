@@ -18,8 +18,8 @@ export function WerewolfCatalogCard() {
     accentInk="#020617"
     bannerClassName="ww-catalog-banner"
     artwork={<>
-      {/* eslint-disable-next-line @next/next/no-img-element -- a static SVG; next/image adds nothing here */}
-      <img className="ww-catalog-logo" src="/icons/werewolf/logo-dark.svg" width={551} height={248} alt="" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- a static PNG; next/image adds nothing here */}
+      <img className="gcc-art-icon" src="/icons/werewolf/icon-192.png" width={192} height={192} alt="" />
     </>}
     action={{ label: "Pilih game", href: WEREWOLF_SETUP_PATH }}
   />;

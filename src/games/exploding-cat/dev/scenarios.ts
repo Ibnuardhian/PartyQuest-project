@@ -84,6 +84,9 @@ const armageddon = (name: string, build: DevScenario["build"]): DevScenario => (
 /** With the Imploding pack on; Party Pack, so any table size fits. */
 const imploding = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: true }, build });
 
+/** With the Streaking pack on. */
+const streaking = (name: string, build: DevScenario["build"]): DevScenario => ({ name, settings: { profile: "party-pack", imploding: false, streaking: true }, build });
+
 /** Moves the Imploding Cat to the top of the draw pile. */
 function implodingToTop(game: GameState, faceUp: boolean) {
   const [card] = game.secret.drawPile.splice(game.secret.drawPile.findIndex((other) => other.type === "imploding"), 1);
@@ -118,7 +121,7 @@ export const explodingCatScenarios: DevScenario[] = [
     return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "combo", actionId: "skenario", cardIds, targetId: seat(fresh, 1) }))), viewerId };
   }),
   scenario("Kucing kembar 3", (fresh) => holding(fresh, ["cat-melon", "cat-melon", "cat-melon"])),
-  scenario("5 kartu berbeda + buangan", (fresh) => holding(fresh, ["cat-taco", "cat-melon", "cat-potato", "cat-beard", "skip"], (game) => {
+  scenario("5 kartu berbeda + buangan", (fresh) => holding(fresh, ["cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow"], (game) => {
     for (const type of ["see-3", "attack", "nope"] as const) {
       const index = game.secret.drawPile.findIndex((card) => card.type === type);
       if (index >= 0) game.public.discardPile.push(...game.secret.drawPile.splice(index, 1));
@@ -160,6 +163,9 @@ export const explodingCatScenarios: DevScenario[] = [
   scenario("Diserang, 6 kali tarik", (fresh) => holding(fresh, [], (game) => {
     game.public.turnsOwed = 6;
     game.public.attacked = true;
+    // The attack itself in the public log, so the screen can say who and with what.
+    const seq = (game.public.log.at(-1)?.seq ?? 0) + 1;
+    game.public.log = [...game.public.log, { seq, kind: "play", playerId: game.public.players[1]!.id, cards: ["targeted-attack"], targetId: game.public.players[game.public.currentPlayerIndex]!.id }];
   })),
   scenario("Selipkan Exploding Cat", (fresh) => {
     const me = seat(fresh, 0);
@@ -179,6 +185,21 @@ export const explodingCatScenarios: DevScenario[] = [
   }),
   imploding("Imploding terbuka di atas", (fresh) => holding(fresh, ["skip", "reverse"], (game) => implodingToTop(game, true))),
   imploding("Reverse di tangan", (fresh) => holding(fresh, ["reverse"])),
+  streaking("Streaking: menyimpan Exploding Cat", (fresh) => holding(fresh, ["streaking", "bomb", "favor"])),
+  streaking("Streaking: kamu terkutuk", (fresh) => holding(fresh, ["skip", "defuse"], (game, me) => {
+    game.public.players.find((player) => player.id === me)!.cursed = true;
+  })),
+  streaking("Streaking: kartu bertanda", (fresh) => holding(fresh, ["cat-taco", "cat-taco", "mark"], (game, me) => {
+    game.secret.hands[me]![0]!.marked = true;
+    game.secret.hands[game.public.players[1]!.id]![0]!.marked = true;
+  })),
+  streaking("Streaking: Garbage Collection", (fresh) => {
+    const { sandbox, viewerId } = holding(fresh, ["garbage"]);
+    const cardId = (sandbox.secretState as { game: GameState }).game.secret.hands[viewerId]!.findLast((card) => card.type === "garbage")!.id;
+    return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "play", actionId: "skenario", cardId }))), viewerId };
+  }),
+  streaking("Streaking: Alter 5 di tangan", (fresh) => holding(fresh, ["alter-5", "see-5", "catomic", "curse", "swap-ends", "super-skip"])),
+  armageddon("Reveal the Future di tangan", (fresh) => holding(fresh, ["reveal-3"])),
   armageddon("Armageddon di tangan", (fresh) => holding(fresh, ["armageddon"])),
   armageddon("Armageddon: atur kartu", (fresh) => duel(fresh, 0)),
   armageddon("Armageddon: tukar atau tidak", (fresh) => {
