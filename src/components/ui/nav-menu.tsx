@@ -5,7 +5,7 @@ import "./nav-menu.css";
 
 /**
  * The hamburger of a game's header: its actions (plain buttons and links) behind one labelled button. A game colours it
- * with the `--nm-*` tokens. Choosing an item closes it, and so do Escape and a tap outside.
+ * with the `--nm-*` tokens. Choosing an item closes it, and so do Escape, a tap outside, and focus leaving it.
  */
 export function NavMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
@@ -31,7 +31,10 @@ export function NavMenu({ children }: { children: ReactNode }) {
     };
   }, [open]);
 
-  return <div ref={rootRef} className="nm">
+  // Also closes when focus moves on: tabbing past the last item, or a sheet that opens by itself and takes focus.
+  return <div ref={rootRef} className="nm" onBlur={(event) => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }}>
     <button ref={buttonRef} type="button" className="nm-button" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(!open)}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d={open ? "M6 6l12 12M18 6L6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
       <span>Menu</span>

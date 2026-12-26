@@ -94,7 +94,11 @@ body:has(.werewolf-theme) { background-color: #020617; color: #94a3b8; }
 @media (prefers-reduced-motion: reduce) { .ww-role-inner { transition: none; } }
 /* Night: pure black, dim outlines, no bright surfaces (docs/03 §2.1) */
 body:has(.ww-is-night) { background: #000; }
-.ww-is-night .topbar, .ww-is-night .footer { opacity: .35; }
+.ww-is-night .topbar > :not(.topbar-actions), .ww-is-night .topbar-actions > :not(.nm), .ww-is-night .footer { opacity: .35; }
+/* The menu is the only way out, so it stays readable (4.5:1) in the dark. */
+.ww-is-night .topbar .nm { opacity: .65; }
+.ww-is-night .topbar .nm:has(.nm-panel) { opacity: 1; }
+.ww-topline > span:only-child { margin-left: auto; }
 .ww-night-stage { min-height: 360px; display: grid; }
 .ww-fade { animation: ww-fade .2s ease both; }
 @keyframes ww-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -446,5 +450,3 @@ body:has(.ww-is-night) { background: #000; }
 /* Room codes are read out and typed: always the plain sans. */
 .werewolf-theme :is(.lb-code, .lb-bar-code, .lj-code) { font-family: var(--ww-sans); font-weight: 700; }
 .werewolf-theme { --nm-bg: #020617; --nm-text: #cbd5e1; --nm-border: var(--ww-line); --nm-focus: var(--ww-accent-solid); --nm-font: var(--ww-sans); --nm-radius: 4px; }
-/* The night header is faded; an open menu must stay readable. */
-.ww-is-night .topbar:has(.nm-panel) { opacity: 1; }

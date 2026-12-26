@@ -562,4 +562,4 @@ body:has(.nine-lives-theme) { background-image: radial-gradient(#c4b5fd55 1.5px,
 .nine-lives-theme .lj-cta:focus-visible, .nine-lives-theme .lj-back:focus-visible { outline: 3px solid var(--game-accent); outline-offset: 2px; }
 .nine-lives-theme { --nm-text: var(--nl-text); --nm-border: var(--nl-border-strong); --nm-focus: #7c3aed; --nm-font: var(--nl-sans); --nm-size: 13px; }
 /* A narrow phone has no room for brand, "Terhubung" and Menu: the good state stays a green dot, still read aloud. */
-@media (max-width: 420px) { .nl-phone .nl-conn.is-ok { gap: 0; padding: 0 10px; font-size: 0; } }
+@media (max-width: 420px) { .nl-phone .nl-conn { gap: 0; padding: 0 10px; font-size: 0; } }
