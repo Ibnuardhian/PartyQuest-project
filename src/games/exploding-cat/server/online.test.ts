@@ -51,7 +51,7 @@ describe("view", () => {
     expect(mine.hand).toEqual(game.secret.hands.p1);
     const json = JSON.stringify(mine);
     for (const card of [...game.secret.hands.p2!, ...game.secret.drawPile, ...game.secret.removed]) expect(json).not.toContain(`"${card.id}"`);
-    expect(Object.keys(mine).sort()).toEqual(["duelKeep", "hand", "held", "isHost", "meId", "peek", "players", "public", "staged", "waitingOnId"]);
+    expect(Object.keys(mine).sort()).toEqual(["duelKeep", "hand", "held", "isHost", "meId", "peek", "players", "public", "received", "staged", "waitingOnId"]);
     expect(view(session, "stranger")).toBeNull();
     expect(server.publicView).toBeUndefined();
   });
@@ -309,5 +309,62 @@ describe("/dev bench", () => {
     expect(lines.at(-1)).toMatch(/menang!$/);
     expect(lines.filter((line) => line.endsWith("gugur."))).toHaveLength(4);
     for (const line of lines) expect(line).not.toMatch(/undefined|null|c\d+/);
+  });
+});
+
+describe("received card", () => {
+  it("is told to the receiver alone, and only while still held", () => {
+    let { session } = table([["favor"], ["skip", "attack"]], ["shuffle", "nope"]);
+    session = apply(session, "p1", { type: "play", actionId: "a", cardId: cardId(gameOf(session), "p1", "favor"), targetId: "p2" });
+    session = { ...session, ...server.advance(session, 6000)! } as StoredSession;
+    const given = cardId(gameOf(session), "p2", "attack");
+    session = apply(session, "p2", { type: "give", actionId: "b", cardId: given }, 6100);
+    expect(view(session, "p1")!.received).toMatchObject({ card: { id: given }, how: "favor", fromId: "p2" });
+    expect(view(session, "p2")!.received).toBeNull();
+    expect(JSON.stringify(session.publicState)).not.toContain(given);
+    session = apply(session, "p1", { type: "draw", actionId: "c" }, 6200);
+    expect(view(session, "p1")!.received).toMatchObject({ card: { type: "shuffle" }, how: "draw" });
+    expect(view(session, "p2")!.received).toBeNull();
+  });
+
+  it.each([["pair", ["cat-taco", "cat-taco"]], ["triple", ["cat-taco", "cat-taco", "cat-taco"]]] as const)("a %s steal is told to the thief, and the victim's view stays clean", (combo, cats) => {
+    const base = table([[...cats], ["defuse"]], ["shuffle"]);
+    const cardIds = gameOf(base.session).secret.hands.p1!.map((card) => card.id);
+    const stolen = cardId(gameOf(base.session), "p2", "defuse");
+    let session = apply(base.session, "p1", { type: "combo", actionId: "a", cardIds, targetId: "p2", ...(combo === "triple" && { named: "defuse" }) });
+    session = { ...session, ...server.advance(session, 6000)! } as StoredSession;
+    expect(view(session, "p1")!.received).toMatchObject({ card: { id: stolen }, how: "steal", fromId: "p2" });
+    expect(view(session, "p2")!.received).toBeNull();
+    expect(view(session, "p2")!.hand).toEqual([]);
+    expect(JSON.stringify(view(session, "p2"))).not.toContain(`"${stolen}"`);
+  });
+
+  it("tells a five-card combo which card came off the discard pile", () => {
+    const base = table([["skip", "attack", "favor", "nope", "shuffle"], ["skip"]], ["see-3", "see-3"]);
+    const taken = base.game.secret.removed.find((card) => card.type === "defuse")!;
+    base.game.public.discardPile = [taken];
+    const cardIds = base.game.secret.hands.p1!.map((card) => card.id);
+    let session = apply(base.session, "p1", { type: "combo", actionId: "a", cardIds, discardId: taken.id });
+    session = { ...session, ...server.advance(session, 6000)! } as StoredSession;
+    expect(view(session, "p1")!.received).toMatchObject({ card: { id: taken.id }, how: "discard" });
+    expect(view(session, "p2")!.received).toBeNull();
+  });
+
+  it("tells the asker about the card a timed-out Favor took", () => {
+    const base = table([["favor"], ["skip", "attack"]], ["shuffle"]);
+    let session = apply(base.session, "p1", { type: "play", actionId: "a", cardId: cardId(base.game, "p1", "favor"), targetId: "p2" });
+    session = { ...session, ...server.advance(session, 6000)! } as StoredSession;
+    session = { ...session, ...server.advance(session, gameOf(session).public.deadline!)! } as StoredSession;
+    const [given] = view(session, "p1")!.hand;
+    expect(view(session, "p1")!.received).toMatchObject({ card: given, how: "favor", fromId: "p2" });
+    expect(view(session, "p2")!.received).toBeNull();
+  });
+
+  it("reads a round stored before receipts existed", () => {
+    const { session, game } = table([["skip"], ["nope"]], ["shuffle"]);
+    delete game.secret.received;
+    expect(view(session, "p1")!.received).toBeNull();
+    const after = apply(session, "p1", { type: "draw", actionId: "a" });
+    expect(view(after, "p1")!.received).toMatchObject({ how: "draw" });
   });
 });

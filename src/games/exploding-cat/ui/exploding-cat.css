@@ -1,151 +1,261 @@
-/* Exploding Cat: tokens from docs/REQUIREMENTS.md. The screens stay light while the site theme is dark. */
-@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url("/fonts/barlow-condensed-800-latin.woff2") format("woff2"); }
+/* Exploding Cat, "Bold & Modern": tokens and rules in docs/DESIGN.md. Light by default; dark follows the site theme
+   (<html data-theme>, or the system setting when the attribute is missing). Font families are prefixed "EC" so the
+   self-hosted faces never reach another game. */
+@font-face { font-family: "EC Grotesk"; font-weight: 500 700; font-display: swap; src: url("/fonts/space-grotesk-latin-var.woff2") format("woff2"); }
+@font-face { font-family: "EC Inter"; font-weight: 400 700; font-display: swap; src: url("/fonts/inter-latin-var.woff2") format("woff2"); }
+
+/* The page behind the game and the lobby takes the tokens too, so no platform colour shows beside them. */
+:is(.ec-theme, .gcc:has(.ec-catalog-banner), body:has(> .ec-theme)) {
+  --ek-bg: #f7f1e8; --ek-surface: #ffffff; --ek-control: #f1e9dc; --ek-text: #272126; --ek-muted: #6b605d;
+  --ek-primary: #b51f2b; --ek-hover: #981a24; --ek-on-primary: #ffffff; --ek-accent: #b51f2b; --ek-border: #e3d9cb; --ek-strong: #897c77;
+  --ek-soft: #fbe3df; --ek-ok: #1d6b3f; --ek-warn: #855200; --ek-flame: #e94c32; --ek-gold: #e9a43b; --ek-deck: #78131d; --ek-stripe-edge: transparent;
+  --ek-band: #272126; --ek-on-band: #f7f1e8; --ek-shadow-sm: 0 1px 3px #2721261a; --ek-shadow: 0 10px 28px #2721261a;
+  --ek-display: "EC Grotesk", system-ui, sans-serif; --ek-sans: "EC Inter", system-ui, sans-serif;
+}
+:root[data-theme="dark"] :is(.ec-theme, .gcc:has(.ec-catalog-banner), body:has(> .ec-theme)) {
+  color-scheme: dark;
+  --ek-bg: #171316; --ek-surface: #221c20; --ek-control: #2e262b; --ek-text: #f6efe8; --ek-muted: #bcafaa;
+  --ek-primary: #c22b37; --ek-hover: #cc3340; --ek-accent: #ff8f80; --ek-border: #40353b; --ek-strong: #8d7e84;
+  --ek-soft: #46232a; --ek-ok: #83d4a4; --ek-warn: #f0b45c; --ek-deck: #6e1c27; --ek-stripe-edge: #a8999f;
+  --ek-band: #100d0f; --ek-shadow-sm: 0 1px 3px #0006; --ek-shadow: 0 10px 28px #0007;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) :is(.ec-theme, .gcc:has(.ec-catalog-banner), body:has(> .ec-theme)) {
+  color-scheme: dark;
+  --ek-bg: #171316; --ek-surface: #221c20; --ek-control: #2e262b; --ek-text: #f6efe8; --ek-muted: #bcafaa;
+  --ek-primary: #c22b37; --ek-hover: #cc3340; --ek-accent: #ff8f80; --ek-border: #40353b; --ek-strong: #8d7e84;
+  --ek-soft: #46232a; --ek-ok: #83d4a4; --ek-warn: #f0b45c; --ek-deck: #6e1c27; --ek-stripe-edge: #a8999f;
+  --ek-band: #100d0f; --ek-shadow-sm: 0 1px 3px #0006; --ek-shadow: 0 10px 28px #0007;
+} }
+body:has(> .ec-theme) { background: var(--ek-bg); }
 
 .ec-theme {
-  --ek-primary: #a91d27; --ek-deep: #78131d; --ek-flame: #e94c32; --ek-gold: #e9a43b; --ek-bg: #f6ebdd;
-  --ek-surface: #fff9f1; --ek-ink: #272126; --ek-muted: #5f5456; --ek-success: #2b6344;
-  --ek-display: "Barlow Condensed", "Arial Narrow", sans-serif;
-  --game-accent: var(--ek-primary); --game-accent-ink: var(--ek-surface);
+  --game-accent: var(--ek-primary); --game-accent-ink: var(--ek-on-primary);
   /* Platform tokens, so the shared lobby picks up the skin without moving anything. */
-  --ink: var(--ek-ink); --muted: var(--ek-muted); --paper: var(--ek-surface); --line: var(--ek-ink); --green: var(--ek-primary); --green-dark: var(--ek-deep); --mint: #f7dcae;
-  /* The shared setup card and "Cara Bermain" sheet are dark by default; here they are light like the rest. */
-  --gx-surface-1: var(--ek-surface); --gx-surface-2: var(--ek-surface); --gx-control: var(--ek-bg); --gx-control-hover: #f7dcae; --gx-border: #27212640; --gx-border-control: var(--ek-muted);
-  --gx-text: var(--ek-ink); --gx-text-2: var(--ek-ink); --gx-text-3: var(--ek-muted); --gx-text-4: var(--ek-muted);
-  --gx-tab-bg: var(--ek-bg); --gx-tab-ink: var(--ek-muted); --gx-tab-active-bg: var(--ek-ink); --gx-tab-active-ink: var(--ek-surface);
-  color: var(--ek-ink); background: var(--ek-bg);
-  font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  --ink: var(--ek-text); --muted: var(--ek-muted); --paper: var(--ek-surface); --line: var(--ek-border); --green: var(--ek-accent); --green-dark: var(--ek-accent); --mint: var(--ek-control);
+  /* The shared setup card and "Cara Bermain" sheet. */
+  --gx-surface-1: var(--ek-surface); --gx-surface-2: var(--ek-bg); --gx-control: var(--ek-control); --gx-control-hover: var(--ek-border); --gx-border: var(--ek-border); --gx-border-control: var(--ek-strong);
+  --gx-text: var(--ek-text); --gx-text-2: var(--ek-text); --gx-text-3: var(--ek-muted); --gx-text-4: var(--ek-muted);
+  --gx-tab-bg: var(--ek-control); --gx-tab-ink: var(--ek-muted); --gx-tab-active-bg: var(--ek-text); --gx-tab-active-ink: var(--ek-surface);
+  color: var(--ek-text); background: var(--ek-bg);
+  font-family: var(--ek-sans); font-weight: 500; font-variant-numeric: tabular-nums;
 }
-.ec-theme h1, .ec-theme h2 { margin: 0; font-family: var(--ek-display); font-weight: 800; letter-spacing: .01em; }
+.ec-theme :is(h1, h2, h3) { font-family: var(--ek-display); font-weight: 700; letter-spacing: -.01em; }
+.ec-theme :is(h1, h2) { margin: 0; }
 .ec-theme.ec-game { box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-width: 480px; min-height: 100dvh; margin: 0 auto; padding: 12px; }
 .ec-theme p { margin: 0; }
-.ec-theme :is(button, input, select, a):focus-visible { outline: 3px solid var(--ek-ink); outline-offset: 2px; }
-.ec-theme .ec-deck:focus-visible { outline: 4px solid var(--ek-ink); outline-offset: 6px; }
+.ec-theme :is(button, input, select, a, summary):focus-visible { outline: 3px solid var(--ek-text); outline-offset: 2px; }
+.ec-theme .ec-deck:focus-visible { outline: 4px solid var(--ek-text); outline-offset: 6px; }
 
-.ec-button, .ec-ghost, .ec-chip { min-height: 44px; min-width: 44px; border: 2px solid var(--ek-ink); border-radius: 10px; font: inherit; color: var(--ek-ink); background: var(--ek-surface); cursor: pointer; }
-.ec-button { width: 100%; font-family: var(--ek-display); font-size: 22px; font-weight: 800; color: var(--ek-surface); background: var(--ek-primary); box-shadow: 3px 3px 0 var(--ek-ink); }
+.ec-button, .ec-ghost, .ec-chip { min-height: 44px; min-width: 44px; border: 1px solid var(--ek-strong); border-radius: 12px; font: inherit; font-weight: 600; color: var(--ek-text); background: var(--ek-surface); cursor: pointer; transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
+.ec-button { width: 100%; border-color: transparent; font-size: 16px; color: var(--ek-on-primary); background: var(--ek-primary); box-shadow: var(--ek-shadow-sm); }
+.ec-button:hover:not(:disabled) { background: var(--ek-hover); }
 .ec-ghost { padding: 0 12px; }
-.ec-chip { padding: 0 12px; border-width: 1px; border-radius: 999px; }
-.ec-chip[aria-pressed="true"] { color: var(--ek-surface); background: var(--ek-ink); }
-.ec-chip[aria-pressed="true"]::before { content: "✓ "; }
-.ec-button:disabled, .ec-ghost:disabled, .ec-theme .gx-button:disabled { opacity: 1; color: var(--ek-muted); background: var(--ek-bg); border: 2px dashed var(--ek-muted); cursor: default; box-shadow: none; }
-.ec-theme .gx-card .gx-title { color: var(--ek-ink); font-family: var(--ek-display); font-weight: 800; }
-/* Shared lobby and join screens: readable small text and 44px targets, nothing moved. */
+.ec-ghost:hover:not(:disabled), .ec-chip:hover:not([aria-pressed="true"]) { background: var(--ek-control); }
+:is(.ec-button, .ec-ghost, .ec-chip):active:not(:disabled) { transform: scale(.98); }
+.ec-chip { padding: 0 14px; border-radius: 999px; }
+.ec-chip[aria-pressed="true"] { border-color: var(--ek-text); color: var(--ek-surface); background: var(--ek-text); }
+.ec-chip[aria-pressed="true"]::before { content: "\2713  "; }
+.ec-button:disabled, .ec-ghost:disabled, .ec-theme .gx-button:disabled { opacity: 1; color: var(--ek-muted); background: var(--ek-control); border: 1px solid var(--ek-border); cursor: default; box-shadow: none; }
+.ec-theme .gx-card { border-radius: 16px; box-shadow: var(--ek-shadow); }
+.ec-theme .gx-card .gx-title { color: var(--ek-text); font-family: var(--ek-display); font-weight: 700; }
+.ec-theme .gx-button-primary:not(:disabled) { box-shadow: var(--ek-shadow-sm); }
+.ec-theme .gx-kicker { font-size: 13px; letter-spacing: 0; text-transform: none; }
+
+/* Shared lobby and join screens: colour, type, surfaces, and states only; nothing moves. */
+.ec-theme .topbar { border-bottom-color: var(--ek-border); }
+.ec-theme .brand { color: var(--ek-text); }
 .ec-theme :is(.topbar-note, .status-note, .lj-pill) { color: var(--ek-muted); }
-.ec-theme .lj-pill.ok { color: #0a6b45; }.ec-theme .lj-pill.warn { color: #855100; }.ec-theme .lj-pill.full { color: #a82b1c; }
+.ec-theme .live-dot { background: var(--ek-ok); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ek-ok) 18%, transparent); }
+.ec-theme :is(.setup-card, .lj-card) { border: 1px solid var(--ek-border); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); }
+.ec-theme :is(.lj-crumbs, .lj-sub, .lj-mode) { color: var(--ek-muted); }
+.ec-theme .lj-back { color: var(--ek-text); font-weight: 600; }
+.ec-theme .lj-title { font: 700 26px/1.2 var(--ek-display); }
+.ec-theme .lj-code { color: var(--ek-accent); }
+.ec-theme .lj-meta { border: 1px solid var(--ek-border); background: var(--ek-bg); }
+.ec-theme .lj-pill.ok { color: var(--ek-ok); }.ec-theme .lj-pill.warn { color: var(--ek-warn); }.ec-theme .lj-pill.full { color: var(--ek-accent); }
+.ec-theme .lj-label, .ec-theme .field-label { color: var(--ek-text); font-weight: 600; }
+.ec-theme .field-label span { color: var(--ek-muted); }
+.ec-theme :is(.lj-input, .form-field select, .lb-rename-input) { border: 1px solid var(--ek-strong); border-radius: 10px; color: var(--ek-text); background: var(--ek-surface); }
+.ec-theme .lj-input::placeholder { color: var(--ek-muted); }
+.ec-theme :is(.lj-input, select, input):focus { border-color: var(--ek-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ek-accent) 22%, transparent); }
+.ec-theme .lj-input:disabled, .ec-theme .form-field select:disabled { color: var(--ek-muted); background: var(--ek-control); }
+.ec-theme :is(.lj-cta, .lb-btn) { border: 1px solid transparent; border-radius: 12px; font-family: var(--ek-sans); font-weight: 700; color: var(--ek-on-primary); background: var(--ek-primary); }
+.ec-theme :is(.lj-cta, .lb-btn):hover:not(:disabled) { background: var(--ek-hover); }
+.ec-theme .lb-ready.on { border-color: var(--ek-strong); color: var(--ek-text); background: var(--ek-surface); }
+.ec-theme .lb-ready.on:hover:not(:disabled) { background: var(--ek-control); }
+.ec-theme :is(.lj-cta, .lb-btn):disabled { border-color: var(--ek-border); color: var(--ek-muted); background: var(--ek-control); }
+.ec-theme :is(.secondary-button, .secondary-wide) { border: 1px solid var(--ek-strong); border-radius: 12px; font-weight: 600; color: var(--ek-text); background: var(--ek-surface); }
+.ec-theme :is(.secondary-button, .secondary-wide):hover:not(:disabled) { background: var(--ek-control); }
+.ec-theme .error-message { border: 1px solid var(--ek-accent); color: var(--ek-text); background: var(--ek-soft); }
+.ec-theme .lb-code { font-family: var(--ek-display); font-weight: 700; }
+.ec-theme :is(.lb-stat, .lb-toggle, .lb-row) { border-radius: 12px; }
+.ec-theme .lb-avatar { color: var(--ek-surface); background: var(--ek-text); }
+.ec-theme .lb-pill:not(.ready) { background: var(--ek-control); }
+.ec-theme .lb-exit { border-color: color-mix(in srgb, var(--ek-accent) 55%, transparent); border-radius: 12px; color: var(--ek-accent); background: transparent; }
+.ec-theme .lb-exit:hover:not(:disabled) { color: var(--ek-on-primary); background: var(--ek-primary); }
+.ec-theme .lb-modal-card { border: 1px solid var(--ek-border); border-radius: 16px; color: var(--ek-text); background: var(--ek-surface); }
+.ec-theme .lb-modal-card :is(p, figcaption) { color: var(--ek-muted); }
+.ec-theme .lb-modal-card .qr-code svg { background: #fff; }
+.ec-theme .lb-confirm h2 { font-family: var(--ek-display); font-weight: 700; }
+.ec-theme .auto-return-bar { background: var(--ek-primary); }
 .ec-theme :is(.lb-btn, .lb-exit, .lb-editor select, .lb-invite-actions .secondary-button, .lb-modal .secondary-button, .secondary-wide) { min-height: 44px; }
 .ec-theme .lb-edit { width: 44px; height: 44px; margin: -8px; }
 .ec-theme :is(.text-button, .lj-back) { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; }
 
-.ec-nav { display: flex; align-items: center; gap: 6px; }
-.ec-nav h1 { flex: 1; font-size: 24px; color: var(--ek-primary); }
-.ec-nav .ec-ghost { padding: 0 8px; border-width: 1px; font-size: 13px; }
+.ec-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ec-theme .ec-nav h1 { flex: 1; white-space: nowrap; font-size: 19px; line-height: 1.15; color: var(--ek-accent); }
+.ec-nav .ec-ghost { padding: 0 8px; font-size: 13px; }
+.ec-nav .ec-mute { display: inline-grid; place-items: center; padding: 0; }
+@media (max-width: 360px) { .ec-theme .ec-nav h1 { font-size: 17px; } }
 
 .ec-players { display: flex; flex: none; gap: 8px; margin: 0; padding: 6px; overflow-x: auto; list-style: none; }
-.ec-player { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 84px; min-height: 52px; padding: 4px 10px; border: 2px solid transparent; border-radius: 10px; font: inherit; font-size: 13px; text-align: left; white-space: nowrap; color: var(--ek-ink); background: var(--ek-surface); }
+.ec-player { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 84px; min-height: 52px; padding: 4px 10px; border: 2px solid var(--ek-border); border-radius: 12px; font: inherit; font-size: 13px; text-align: left; white-space: nowrap; color: var(--ek-text); background: var(--ek-surface); }
 .ec-player b { overflow: hidden; max-width: 110px; text-overflow: ellipsis; }
-.ec-player.is-turn { border-color: var(--ek-primary); box-shadow: inset 0 -4px 0 var(--ek-primary); }
+.ec-player.is-turn { border-color: var(--ek-accent); box-shadow: inset 0 -4px 0 var(--ek-accent); }
 .ec-player.is-out { color: var(--ek-muted); text-decoration: line-through; }
-.ec-player.is-pickable { border: 2px solid var(--ek-ink); cursor: pointer; }
-.ec-player.is-target { border-color: var(--ek-ink); color: var(--ek-surface); background: var(--ek-ink); }
+.ec-player.is-pickable { border-color: var(--ek-strong); cursor: pointer; }
+.ec-player.is-pickable:hover:not(:disabled, .is-target) { background: var(--ek-control); }
+.ec-player.is-target { border-color: var(--ek-text); color: var(--ek-surface); background: var(--ek-text); }
 
 .ec-status p { display: flex; justify-content: space-between; gap: 8px; }
-.ec-status b, .ec-seconds { font-family: var(--ek-display); font-size: 22px; }
+.ec-status b, .ec-seconds { font-family: var(--ek-display); font-size: 20px; font-weight: 700; }
 /* A 24-letter name without spaces must not push a narrow screen sideways. */
 .ec-status, .ec-tray, .ec-sheet, .ec-hint { overflow-wrap: anywhere; }
 .ec-seconds, .ec-tray-head button, .ec-sheet-head button { flex: none; white-space: nowrap; }
 .ec-last, .ec-hint { color: var(--ek-muted); font-size: 14px; }
-.ec-error { padding: 8px 10px; border: 2px solid var(--ek-primary); border-radius: 8px; color: var(--ek-deep); background: var(--ek-surface); }
-.ec-countdown { display: block; height: 6px; margin: 4px 0; overflow: hidden; border-radius: 999px; background: #0000001a; }
+.ec-error { padding: 8px 10px; border: 1px solid var(--ek-accent); border-radius: 10px; color: var(--ek-text); background: var(--ek-soft); }
+.ec-countdown { display: block; height: 6px; margin: 4px 0; overflow: hidden; border-radius: 999px; background: var(--ek-border); }
 .ec-countdown i { display: block; height: 100%; background: var(--ek-primary); transform-origin: left; animation: ec-shrink linear forwards; }
 @keyframes ec-shrink { to { transform: scaleX(0); } }
 
-.ec-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; padding: 14px; border: 2px solid var(--ek-ink); border-radius: 16px; background: var(--ek-surface) radial-gradient(#a91d271a 1.5px, transparent 1.5px) 0 0 / 12px 12px; }
-.ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 128px; border: 2px solid var(--ek-ink); border-radius: 12px; font: inherit; color: var(--ek-surface); background: var(--ek-deep); box-shadow: 4px 4px 0 var(--ek-ink); }
-.ec-deck b { font-family: var(--ek-display); font-size: 40px; }
-.ec-deck span { font-size: 13px; }
-.ec-deck:enabled { background: var(--ek-primary); cursor: pointer; outline: 3px solid var(--ek-gold); }
+.ec-table { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 18px; padding: 10px 14px 14px; border: 1px solid var(--ek-border); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); }
+.ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 96px; height: 128px; border: 0; border-radius: 14px; font: inherit; color: var(--ek-on-primary); background: var(--ek-deck); box-shadow: var(--ek-shadow); }
+.ec-deck b { font-family: var(--ek-display); font-size: 40px; font-weight: 700; }
+.ec-deck span { font-size: 13px; font-weight: 600; }
+.ec-deck:enabled { background: var(--ek-primary); cursor: pointer; outline: 3px solid var(--ek-gold); outline-offset: 2px; }
+.ec-deck:enabled:hover { background: var(--ek-hover); }
 .ec-discard { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
 .ec-discard .ec-card { animation: ec-pop .25s ease-out; }
-.ec-empty { display: grid; place-items: center; width: 84px; height: 118px; border: 2px dashed var(--ek-muted); border-radius: 12px; color: var(--ek-muted); }
+.ec-empty { display: grid; place-items: center; width: 84px; height: 118px; border: 2px dashed var(--ek-strong); border-radius: 12px; color: var(--ek-muted); }
 .ec-playmat { display: flex; flex-basis: 100%; justify-content: center; gap: 12px; font-size: 13px; }
 .ec-playmat span { display: inline-flex; align-items: center; gap: 4px; }
 .ec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
 
-.ec-card { position: relative; display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 6px 4px; border: 2px solid var(--ek-ink); border-radius: 12px; color: var(--ek-ink); background: var(--ek-surface); box-shadow: inset 0 10px 0 var(--ec-tone); font: inherit; text-align: center; }
-.ec-card-name { font-family: var(--ek-display); font-size: 15px; font-weight: 800; line-height: 1.05; }
+.ec-card { position: relative; display: inline-flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 8px 4px 4px; border: 1px solid var(--ek-strong); border-radius: 12px; color: var(--ek-text); background: var(--ek-surface); box-shadow: inset 0 8px 0 var(--ec-tone), inset 0 10px 0 var(--ek-stripe-edge), var(--ek-shadow-sm); font: inherit; text-align: center; }
+.ec-card.is-bomb { background: var(--ek-soft); }
+.ec-card-name { font-family: var(--ek-display); font-size: 13px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
 .ec-card.is-small { width: 68px; height: 84px; gap: 3px; }
-.ec-card.is-small .ec-card-name { font-size: 12px; }
+.ec-card.is-small .ec-card-name { font-size: 11px; letter-spacing: -.02em; }
 button.ec-card { cursor: pointer; transition: transform .12s ease; }
-button.ec-card.is-selected { transform: translateY(-14px); border-color: var(--ek-primary); outline: 3px solid var(--ek-primary); outline-offset: 2px; z-index: 1; }
+button.ec-card.is-selected { transform: translateY(-14px); border-color: var(--ek-accent); outline: 3px solid var(--ek-accent); outline-offset: 2px; z-index: 1; }
 /* A card that can join the picked cat: half raised, dashed, and labelled, so it does not read as picked. */
-button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var(--ek-ink); outline-offset: 1px; }
-.ec-card-hint { position: absolute; top: -9px; padding: 0 6px; border: 1px solid var(--ek-ink); border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--ek-ink); background: var(--ek-surface); }
-.ec-theme button.ec-card:focus-visible { outline: 3px solid var(--ek-ink); outline-offset: 2px; z-index: 2; }
-/* The hand stays at the bottom: an overlapping, slightly arced row that scrolls sideways when it is long. */
+button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var(--ek-text); outline-offset: 1px; }
+.ec-card-hint { position: absolute; top: -9px; padding: 0 6px; border: 1px solid var(--ek-strong); border-radius: 999px; font-size: 11px; font-weight: 700; color: var(--ek-text); background: var(--ek-surface); }
+.ec-theme button.ec-card:focus-visible { outline: 3px solid var(--ek-text); outline-offset: 2px; z-index: 2; }
+/* The hand stays at the bottom: overlapping, slightly arced cards that always fit, in two rows when long. */
 .ec-bottom { position: sticky; bottom: 0; z-index: 5; margin-top: auto; background: var(--ek-bg); }
-.ec-tray { display: flex; flex-direction: column; gap: 8px; max-height: 38dvh; overflow-y: auto; padding: 10px; border: 2px solid var(--ek-ink); border-radius: 12px; background: var(--ek-surface); }
+.ec-tray { display: flex; flex-direction: column; gap: 8px; max-height: 38dvh; overflow-y: auto; padding: 10px; border: 1px solid var(--ek-border); border-radius: 14px; background: var(--ek-surface); box-shadow: var(--ek-shadow); }
 .ec-tray > * { flex: none; }
 .ec-tray > .ec-button { position: sticky; bottom: 0; }
 .ec-tray-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ec-sort { display: flex; justify-content: flex-end; padding-top: 6px; }
-.ec-sort button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 44px; min-height: 44px; padding: 0 10px; }
+.ec-hand-bar { display: flex; justify-content: space-between; gap: 8px; padding-top: 6px; }
+.ec-hand-bar .ec-sort { display: inline-flex; align-items: center; justify-content: center; gap: 4px; margin-left: auto; padding: 0 10px; }
 /* The tick says it is on without relying on colour. */
-.ec-sort button[aria-pressed="true"]::before { content: "✓"; }
+.ec-sort[aria-pressed="true"]::before { content: "✓"; }
+/* Every close button of this game is a red X (white on the primary red, AA in both themes). */
 .ec-theme .ec-close { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+.ec-theme :is(.ec-close, .rs-close) { border-color: transparent; color: var(--ek-on-primary); background: var(--ek-primary); }
+.ec-theme :is(.ec-close, .rs-close):hover:not(:disabled) { background: var(--ek-hover); }
 .ec-groups { display: flex; flex-direction: column; gap: 8px; }
 .ec-group { display: flex; flex-direction: column; gap: 8px; }
-.ec-theme .ec-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 2px solid var(--ek-ink); border-radius: 10px; font: inherit; font-weight: 700; text-align: left; color: var(--ek-ink); background: var(--ek-surface); cursor: pointer; }
-.ec-groups-label { font-family: var(--ek-display); font-size: 20px; font-weight: 800; }
-.ec-hand { display: flex; overflow-x: auto; padding: 20px 8px 14px; scrollbar-width: thin; }
-.ec-hand::before, .ec-hand::after { content: ""; margin: auto; }
-.ec-hand button.ec-card { margin-left: -8px; transform-origin: bottom center; }
-.ec-hand button.ec-card:first-of-type { margin-left: 0; }
-.ec-hand button.ec-card:nth-of-type(odd) { rotate: -2deg; }
-.ec-hand button.ec-card:nth-of-type(even) { rotate: 2deg; }
-.ec-hand button.ec-card.is-selected { rotate: 0deg; }
-.ec-hand .ec-card-name { font-size: 14px; }
+.ec-theme .ec-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ek-strong); border-radius: 12px; font: inherit; font-weight: 600; text-align: left; color: var(--ek-text); background: var(--ek-surface); cursor: pointer; }
+.ec-theme .ec-group-head:hover { background: var(--ek-control); }
+.ec-groups-label { font-family: var(--ek-display); font-size: 18px; font-weight: 700; }
+/* Cards are placed by `handLayout`, so the hand always fits; a lifted card may leave it on top of the page. */
+.ec-hand-area { position: relative; }
+.ec-hand { position: relative; height: 118px; margin: 30px 8px 12px; }
+.ec-hand button.ec-card { position: absolute; bottom: 0; transform-origin: bottom center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; transition: left .15s ease, bottom .15s ease, transform .15s ease; }
+.ec-card-corner { position: absolute; top: 12px; left: 2px; display: flex; }
+/* A covered card shows only its corner icon, never cut letters. Transparent, so the name is still read aloud. */
+.ec-hand button.ec-card.is-bare > :is(svg, .ec-card-name) { opacity: 0; }
+.ec-hand button.ec-card.is-popped { z-index: 100; }
+.ec-hand button.ec-card.is-dragging { z-index: 101; cursor: grabbing; transition: left .15s ease; }
+.ec-hand .ec-card-name { font-size: 13px; }
+.ec-hand .ec-card-hint { left: 2px; }
+/* Sits right above the hand and over the tray, so all of it is visible: it is the only place a drag plays. Under the
+   dragged card, and click-through so it can never swallow a tap. */
+.ec-drop { position: absolute; z-index: 4; bottom: calc(100% + 4px); left: 0; right: 0; display: grid; place-content: center; box-sizing: border-box; height: min(200px, 30dvh); padding: 12px; border: 2px dashed var(--ek-strong); border-radius: 18px; color: var(--ek-text); background: var(--ek-surface); box-shadow: var(--ek-shadow); font-weight: 700; text-align: center; pointer-events: none; }
+.ec-drop.is-over { border-style: solid; border-color: var(--ek-accent); border-width: 4px; background: var(--ek-soft); }
+.ec-drop.is-no { color: var(--ek-muted); border-color: var(--ek-strong); background: var(--ek-control); }
+
+.ec-danger { display: flex; flex-basis: 100%; flex-direction: column; gap: 3px; font-size: 13px; text-align: center; }
+.ec-danger > i { display: block; height: 6px; overflow: hidden; border-radius: 999px; background: var(--ek-border); }
+.ec-danger > i > i { display: block; height: 100%; border-radius: 999px; background: var(--ek-primary); }
+/* A card that just arrived: over the top of the screen and click-through, so it blocks nothing. */
+.ec-got { position: fixed; z-index: 30; top: 8px; left: 50%; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: max-content; max-width: calc(100% - 24px); padding: 8px 14px 8px 8px; border: 1px solid var(--ek-strong); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); translate: -50% 0; pointer-events: none; animation: ec-pop .25s ease-out; }
+.ec-got p { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.ec-got b { font-family: var(--ek-display); font-size: 20px; font-weight: 700; }
 
 .ec-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ec-chips-label { flex-basis: 100%; font-size: 14px; font-weight: 600; }
 
-.ec-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: #27212699; }
-.ec-sheet { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; padding: 16px; border: 2px solid var(--ek-ink); border-radius: 18px 18px 0 0; background: var(--ek-surface); animation: ec-rise .2s ease-out; }
+.ec-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: #100d0fa6; }
+.ec-sheet { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; padding: 16px; border: 1px solid var(--ek-border); border-radius: 20px 20px 0 0; background: var(--ek-surface); box-shadow: var(--ek-shadow); animation: ec-rise .2s ease-out; }
 /* The title and close button stay while a long sheet scrolls. */
 .ec-sheet-head { position: sticky; top: -16px; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; background: var(--ek-surface); }
 .ec-sheet > .ec-card { align-self: center; }
 .ec-sheet > span { display: contents; }
-.ec-boom { display: grid; place-items: center; color: var(--ek-primary); animation: ec-shake .5s ease-in-out 2; }
+.ec-boom { display: grid; place-items: center; color: var(--ek-accent); animation: ec-shake .5s ease-in-out 2; }
 /* The target picker sits in the middle of the screen, unlike the clocked sheets at the bottom. */
 .ec-backdrop.is-center { align-items: center; padding: 12px; }
-.is-center .ec-sheet { border-radius: 18px; }
+.is-center .ec-sheet { border-radius: 20px; }
 /* A long list of cards to ask for must not push the confirm button out of sight. */
 .is-center .ec-sheet > .ec-button { position: sticky; bottom: -16px; z-index: 3; flex: none; }
 .ec-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ec-targets .ec-player { width: 100%; min-height: 60px; font-size: 15px; white-space: normal; overflow-wrap: anywhere; }
 .ec-targets .ec-player:disabled { opacity: .5; cursor: not-allowed; }
-.ec-gap { font-family: var(--ek-display); font-size: 26px; text-align: center; }
+.ec-gap { font-family: var(--ek-display); font-size: 24px; font-weight: 700; text-align: center; }
 /* Draw pile seen from the side, top card first: the slider runs down it and the marker shows the gap. */
 .ec-pile-picker { --ec-track: min(260px, 36dvh); display: flex; justify-content: center; gap: 12px; height: var(--ec-track); flex: none; }
 /* A rotated horizontal range: writing-mode does not turn a range vertical before Safari 17.4 / Chrome 124. */
 .ec-track { position: relative; width: 44px; height: 100%; }
 .ec-pile-picker input[type="range"] { position: absolute; top: 50%; left: 50%; width: var(--ec-track); height: 44px; margin: 0; translate: -50% -50%; rotate: 90deg; accent-color: var(--ek-primary); touch-action: none; cursor: grab; }
-.ec-pile { position: relative; width: 120px; margin: 8px 0; border: 2px solid var(--ek-ink); border-radius: 8px; background: repeating-linear-gradient(var(--ek-deep) 0 6px, var(--ek-bg) 6px 8px); }
-.ec-pile i { position: absolute; left: -8px; right: -8px; height: 8px; translate: 0 -50%; border: 2px solid var(--ek-ink); border-radius: 4px; background: var(--ek-gold); }
-.ec-peek, .ec-reorder { display: flex; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.ec-reorder { flex-direction: column; align-items: center; }
-.ec-reorder li { display: flex; align-items: center; gap: 8px; }
+.ec-pile { position: relative; width: 120px; margin: 8px 0; border: 1px solid var(--ek-strong); border-radius: 8px; background: repeating-linear-gradient(var(--ek-deck) 0 6px, var(--ek-bg) 6px 8px); }
+.ec-pile i { position: absolute; left: -8px; right: -8px; height: 8px; translate: 0 -50%; border: 1px solid var(--ek-text); border-radius: 4px; background: var(--ek-gold); }
+/* "See" and "Alter the Future": one row, card 1 first. */
+.ec-future { display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ec-future li { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ec-future-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; color: var(--ek-surface); background: var(--ek-text); font-weight: 700; }
+.ec-future-card { display: block; }
+.ec-future-card.is-movable { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ec-future-card.is-dragging { position: relative; z-index: 2; cursor: grabbing; }
+.ec-future-move { display: flex; }
+.ec-future-move .ec-ghost { min-width: 44px; padding: 0; }
 .ec-log { margin: 0; padding-left: 28px; font-size: 14px; line-height: 1.6; }
 @keyframes ec-rise { from { transform: translateY(30px); opacity: 0; } }
 @keyframes ec-pop { from { transform: scale(1.2); } }
 @keyframes ec-shake { 25% { transform: rotate(-8deg) scale(1.08); } 75% { transform: rotate(8deg) scale(1.08); } }
 
-/* Catalog card: a deep red banner, so the lockup for dark grounds. */
-.ec-catalog-banner { background: radial-gradient(circle at 80% 30%, #a91d27 0, transparent 55%), linear-gradient(160deg, #78131d, #272126 85%); }
+/* Catalog card: a flat deep red banner in both themes (so the lockup for dark grounds) with one cat silhouette;
+   the body under it takes the game's surfaces and type. */
+.ec-catalog-banner { background: #b51f2b; }
+.ec-catalog-banner::before { content: ""; position: absolute; right: -14px; bottom: -22px; width: 150px; height: 140px; background: #78131d; clip-path: polygon(0 0, 32% 24%, 68% 24%, 100% 0, 100% 66%, 76% 100%, 24% 100%, 0 66%); }
 .ec-catalog-banner .gcc-banner-title { display: none; }
-.ec-catalog-banner .gcc-tagline { color: #f6ebdd; }
+.ec-catalog-banner .gcc-tagline { color: #fff; font: 600 14px/1.3 var(--ek-sans); letter-spacing: 0; text-transform: none; }
+.ec-catalog-banner .gcc-eyebrow { border-color: #ffffff66; color: #fff; background: #78131d; }
 .ec-catalog-logo { position: absolute; left: 20px; top: 50px; width: auto; height: 64px; }
-@media (max-width: 480px) { .ec-catalog-logo { top: 46px; height: 56px; } } 
+.gcc:has(.ec-catalog-banner) { border-color: var(--ek-border); background: var(--ek-surface); box-shadow: var(--ek-shadow); font-family: var(--ek-sans); }
+.gcc:has(.ec-catalog-banner):is(:hover, :focus-within) { border-color: var(--ek-accent); }
+.gcc:has(.ec-catalog-banner) .gcc-title { color: var(--ek-text); font: 700 24px/1.2 var(--ek-display); }
+.gcc:has(.ec-catalog-banner) :is(.gcc-desc, .gcc-genre) { color: var(--ek-muted); }
+.gcc:has(.ec-catalog-banner) .gcc-players { border-color: var(--ek-border); color: var(--ek-text); background: var(--ek-control); }
+.gcc:has(.ec-catalog-banner) .gcc-icon { stroke: var(--ek-accent); }
+.gcc:has(.ec-catalog-banner) .gcc-button { border-color: var(--ek-strong); color: var(--ek-text); background: var(--ek-surface); font-family: var(--ek-sans); }
+.gcc:has(.ec-catalog-banner):hover .gcc-button, .gcc:has(.ec-catalog-banner) .gcc-button:focus-visible { border-color: var(--ek-primary); color: var(--ek-on-primary); background: var(--ek-primary); }
+.gcc:has(.ec-catalog-banner) :is(.gcc-button, .gcc-link):focus-visible { outline-color: var(--ek-text); }
+@media (max-width: 480px) { .ec-catalog-logo { top: 46px; height: 56px; } }
 @media (prefers-reduced-motion: reduce) {
   .ec-theme *, .ec-theme *::before { animation: none !important; transition: none !important; }
+  :is(.ec-button, .ec-ghost, .ec-chip):active:not(:disabled) { transform: none; }
   .ec-countdown { display: none; }
 }

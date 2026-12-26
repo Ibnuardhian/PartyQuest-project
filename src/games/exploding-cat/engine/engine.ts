@@ -94,7 +94,19 @@ export interface PublicState {
   log: LogEvent[];
 }
 
+/** The latest card that reached a hand without its owner choosing it blind: told to that player only. */
+export interface Receipt {
+  /** Log number of the event, so a phone shows each receipt once. */
+  seq: number;
+  card: Card;
+  how: "draw" | "favor" | "steal" | "discard";
+  /** Who it came from (favor and steal). */
+  fromId?: string;
+}
+
 export interface SecretState {
+  /** Per player; absent in rounds stored before this was recorded. */
+  received?: Record<string, Receipt>;
   hands: Record<string, Card[]>;
   drawPile: Card[];
   /** A play waiting for its target; the cards stay in the hand until it is chosen. */
@@ -174,6 +186,10 @@ function log(state: GameState, kind: LogKind, playerId: string, extra: Omit<LogE
   const seq = (state.public.log.at(-1)?.seq ?? 0) + 1;
   state.public.log = [...state.public.log.slice(-49), { seq, kind, playerId, ...extra }];
   return seq;
+}
+
+function noteReceipt(state: GameState, playerId: string, receipt: Receipt) {
+  state.secret.received = { ...state.secret.received, [playerId]: receipt };
 }
 
 function requirePhase(state: GameState, phase: Phase) {
@@ -278,7 +294,7 @@ function endanger(state: GameState, danger: NonNullable<PublicState["danger"]>) 
 function receive(state: GameState, playerId: string, card: Card) {
   if (card.type === "bomb") return endanger(state, { playerId, source: "bomb", bomb: card });
   state.secret.hands[playerId]!.push(card);
-  log(state, "draw", playerId);
+  noteReceipt(state, playerId, { seq: log(state, "draw", playerId), card, how: "draw" });
   endTurn(state);
 }
 
@@ -394,8 +410,16 @@ export function playNope(state: GameState, playerId: string, cardId: string, now
   });
 }
 
-function transfer(state: GameState, from: string, to: string, cardId: string) {
-  state.secret.hands[to]!.push(removeFromHand(state, from, cardId));
+function transfer(state: GameState, from: string, to: string, cardId: string): Card {
+  const card = removeFromHand(state, from, cardId);
+  state.secret.hands[to]!.push(card);
+  return card;
+}
+
+/** "Favor": the card moves, the public log says only that one did. */
+function give(state: GameState, from: string, to: string, cardId: string) {
+  const card = transfer(state, from, to, cardId);
+  noteReceipt(state, to, { seq: log(state, "give", from, { targetId: to }), card, how: "favor", fromId: from });
 }
 
 function resolveCombo(state: GameState, { actorId, combo, targetId, named, discardId }: Pending, randomInt: RandomInt) {
@@ -404,14 +428,15 @@ function resolveCombo(state: GameState, { actorId, combo, targetId, named, disca
     const card = state.public.discardPile.find((other) => other.id === discardId)!;
     state.public.discardPile = state.public.discardPile.filter((other) => other !== card);
     state.secret.hands[actorId]!.push(card);
-    log(state, "take", actorId, { cards: [card.type] });
+    noteReceipt(state, actorId, { seq: log(state, "take", actorId, { cards: [card.type] }), card, how: "discard" });
     return;
   }
   const hand = state.secret.hands[targetId!]!;
   const card = combo === "pair" ? (hand.length > 0 ? hand[randomInt(hand.length)] : undefined) : hand.find((other) => other.type === named);
   if (card) {
     transfer(state, targetId!, actorId, card.id);
-    log(state, "take", actorId, { targetId: targetId!, ...(named && { cards: [named] }) });
+    const seq = log(state, "take", actorId, { targetId: targetId!, ...(named && { cards: [named] }) });
+    noteReceipt(state, actorId, { seq, card, how: "steal", fromId: targetId! });
   } else log(state, "no-card", targetId!);
 }
 
@@ -481,8 +506,7 @@ export function giveCard(state: GameState, playerId: string, cardId: string, now
   const { actorId, targetId } = state.public.pending!;
   if (playerId !== targetId) fail("Bukan kamu yang diminta memberi kartu.");
   return update(state, now, (next) => {
-    transfer(next, playerId, actorId, cardId);
-    log(next, "give", playerId, { targetId: actorId });
+    give(next, playerId, actorId, cardId);
     backToTurn(next);
   });
 }
@@ -625,8 +649,7 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
       case "pending":
         return resolve(next, randomInt);
       case "favor":
-        transfer(next, playerId, next.public.pending!.actorId, hand[randomInt(hand.length)]!.id);
-        log(next, "give", playerId, { targetId: next.public.pending!.actorId });
+        give(next, playerId, next.public.pending!.actorId, hand[randomInt(hand.length)]!.id);
         return backToTurn(next);
       case "alter":
         return backToTurn(next);

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 import { CARDS, type CardType } from "../cards";
 
 const CAT_HEAD = <path d="M5 11V4l4.500 3h5L19 4v7c1 5-2.500 8-7 8s-8-3-7-8zM9 12h.01M15 12h.01M11 15l1 1 1-1" />;
@@ -43,16 +43,18 @@ export const CARD_ACCENTS: Record<CardType, string> = {
   armageddon: "#7b1f3a", "raising-heck": "#43306e", "gold-charm": "#e0a82e", "burnt-charm": "#4a2c2a",
 };
 
-export function CardFace({ type, selected, hint, onClick, small, order, style }: { type: CardType; selected?: boolean; hint?: boolean; onClick?: () => void; small?: boolean; order?: number; style?: CSSProperties }) {
-  const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}`;
-  const colored = { "--ec-tone": CARD_ACCENTS[type], ...(type === "bomb" && { background: "#ffd9d2" }), ...style } as CSSProperties;
+/** With `button` it is a pressable card carrying those attributes; without, a picture. */
+export function CardFace({ type, selected, hint, small, button }: { type: CardType; selected?: boolean; hint?: boolean; small?: boolean; button?: ButtonHTMLAttributes<HTMLButtonElement> }) {
+  const className = `ec-card${small ? " is-small" : ""}${selected ? " is-selected" : ""}${hint ? " is-partner" : ""}${type === "bomb" ? " is-bomb" : ""}`;
+  const colored = { "--ec-tone": CARD_ACCENTS[type], ...button?.style } as CSSProperties;
   const body = <>
+    {/* Cards in the hand overlap: the corner icon stays visible when the rest is covered. */}
+    {button && <span className="ec-card-corner"><CardIcon type={type} size={16} /></span>}
     <CardIcon type={type} size={small ? 20 : 28} />
     <span className="ec-card-name">{CARDS[type].name}</span>
     {hint && <span className="ec-card-hint">Cocok</span>}
-    {order !== undefined && <span className="ec-card-order">{order}</span>}
   </>;
-  return onClick
-    ? <button type="button" className={className} style={colored} aria-pressed={selected} onClick={onClick}>{body}</button>
+  return button
+    ? <button type="button" {...button} className={button.className ? `${className} ${button.className}` : className} style={colored} aria-pressed={selected}>{body}</button>
     : <span className={className} style={colored}>{body}</span>;
 }

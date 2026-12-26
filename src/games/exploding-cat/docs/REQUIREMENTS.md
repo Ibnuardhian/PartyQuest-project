@@ -29,15 +29,18 @@ Ditambah host untuk mengisi slot atau tes sendiri. Hanya memakai informasi publi
 
 ## UI HP
 
-- Tangan kipas seperti Nine Lives: terangkat saat dipilih, deskripsi saat diketuk/ditahan, tidak menutupi tombol, timer, atau info giliran.
+- Tangan kipas yang selalu muat di layar (tanpa gulir samping), dua baris mulai 12 kartu, tiap kartu punya ikon di pojok dan nama hanya tampil bila tidak tertutup; bisa disembunyikan: terangkat penuh saat dipilih, disorot, atau difokus; deskripsi saat diketuk; tidak menutupi tombol, timer, atau info giliran.
+- Kartu dimainkan dengan menyeretnya ke zona lepas di atas tangan atau ketuk dua kali (gerakan batal bila keadaan meja berubah di tengahnya); seret di dalam tangan mengubah urutan (hanya tampilan). Kartu baru masuk di posisi acak.
+- Meteran bahaya di dekat tumpukan: jumlah Exploding Cat di tumpukan tarik dibagi jumlah kartu (dari informasi publik).
+- Pemain diberi tahu kartu yang baru diterimanya (tarik, Favor, curi, ambil dari buang); hanya dia yang melihat.
 - Pemilih target seperti Flip 7, bisa diganti sebelum konfirmasi.
-- Modal: Nope (3/5/7 detik), selip Defuse, intip/susun (30 detik; draf tidak di-commit saat habis waktu), log permainan ringkas.
+- Modal hanya untuk pilihan: sasaran atau kartu, selip Defuse, intip/susun (30 detik; draf tidak di-commit saat habis waktu), log permainan ringkas. Nope (3/5/7 detik) adalah satu tombol di halaman, bukan modal.
 - Log publik tidak memuat tangan, hasil intip privat, atau posisi kartu.
 - Lobby: posisi, urutan, lebar, alignment, dan breakpoint mengikuti lobby Nine Lives, Werewolf, dan Flip 7; hanya skin, font, border, ikon, dan micro-interaction yang berubah. Tanpa sticky footer atau tombol melayang baru.
 
 ## Visual
 
-Token (`--ek-*`): primary `#A91D27`, deep red `#78131D`, flame `#E94C32`, gold `#E9A43B`, bg `#F6EBDD`, surface `#FFF9F1`, ink `#272126`, muted `#746A68`, border = ink, success `#357A55`, danger = primary. Merah dominan, permukaan form terang. Barlow Condensed 700/800 (judul, CTA), Inter 400-600 (isi), angka tabular. Motif dipakai hemat; kartu aksi terang dengan satu aksen; microcopy boleh jenaka, instruksi aturan literal.
+Gaya "Bold & Modern", terang secara default dengan mode gelap yang mengikuti tema situs; token, font, dan kontras ada di [DESIGN.md](DESIGN.md). Kartu aksi memakai satu aksen warna; microcopy boleh jenaka, instruksi aturan literal.
 
 ## QA dan penerimaan
 

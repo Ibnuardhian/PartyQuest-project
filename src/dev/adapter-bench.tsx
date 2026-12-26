@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import type { OnlineGameServer } from "@/games/online-game";
-import { act, advanceTime, createAdapterSandbox, DEV_HOST_ID, isDevError, isFinished, runBots, sessionView, skipTime, stepBots, tvPayload, type AdapterSandbox, type DevBots } from "@/dev/adapter-sandbox";
+import { act, advanceTime, createAdapterSandbox, DEV_HOST_ID, isDevError, isFinished, playScenario, runBots, sessionView, skipTime, stepBots, tvPayload, type AdapterSandbox, type DevBots, type DevScenario } from "@/dev/adapter-sandbox";
 import { fail, installDevFetch, ok } from "@/dev/dev-fetch";
 import { DevBar, DevButton, DevCheck, DevField, DevPage, DevStage, type DevLayout } from "@/dev/dev-kit";
 
@@ -20,6 +20,8 @@ export interface AdapterBenchProps {
   settings: unknown;
   /** Stand-in players; without them the bench still works, you just play every seat by hand ("Lihat sebagai"). */
   bots?: DevBots;
+  /** Ready-made situations, one button each. */
+  scenarios?: DevScenario[];
   /** Optional game log: plain lines for what changed between two public states (`now` is the sandbox clock). */
   describe?: (previous: unknown, next: unknown, now: number) => string[];
   /** Start playing by itself (bots take every seat) at this speed instead of waiting for the "Putar otomatis" menu. */
@@ -38,7 +40,7 @@ export interface AdapterBenchProps {
  * the game screen's session requests itself, so the screen, the flow, and time-based phases can be tried without a
  * room, a database, or other phones. Per game you only supply the adapter, the screen, settings, and optional bots.
  */
-export default function AdapterBench({ title, game, Screen, Tv, settings, bots, describe, autoStart, loop, liveScreens }: AdapterBenchProps) {
+export default function AdapterBench({ title, game, Screen, Tv, settings, bots, scenarios, describe, autoStart, loop, liveScreens }: AdapterBenchProps) {
   const [settingsText, setSettingsText] = useState(() => JSON.stringify(settings, null, 1));
   const [playerCount, setPlayerCount] = useState(Math.min(game.maxPlayers, Math.max(game.minPlayers, 5)));
   const [sandbox, setSandbox] = useState<AdapterSandbox | null>(null);
@@ -102,6 +104,22 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
     refresh(created);
     setNote("Ronde baru dibagikan.");
   }, [game, playerCount, refresh, setLogged, settingsText]);
+
+  /** Jumps to a ready-made situation; "Mundur" returns to the game as it was. */
+  function jump(scenario: DevScenario) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(settingsText); } catch { setNote("Pengaturan bukan JSON yang valid."); return; }
+    const built = playScenario(game, playerCount, parsed, scenario);
+    if (isDevError(built)) { setNote(`Skenario gagal: ${built.message}`); return; }
+    setAutoPlay("off");
+    setPlayerCount(built.sandbox.members.length);
+    viewer.current = built.viewerId;
+    setViewerId(built.viewerId);
+    commit(built.sandbox, { log: false });
+    setLogged([...logRef.current, { id: (logId.current += 1), text: `Skenario: ${scenario.name}` }]);
+    setEpoch((value) => value + 1);
+    setNote(`Skenario: ${scenario.name}.`);
+  }
 
   // Create the first round on mount (after the fetch bridge below is in place).
   useEffect(() => {
@@ -167,6 +185,8 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
     setSteps(history.current.length);
     setLogged(logRef.current.slice(0, target.logLen));
     latest.current = { ...target.sandbox, clockOffset: target.sandbox.clockOffset - (Date.now() - target.at) };
+    // A scenario can change the player count, so the seat being watched may not exist in the restored game.
+    if (!target.sandbox.members.some((member) => member.userId === viewer.current)) setViewerId(DEV_HOST_ID);
     refresh(latest.current);
     setNote(`Mundur ${count} langkah.`);
   }
@@ -208,6 +228,7 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
         <option value="off">Mati</option><option value="slow">Pelan (4 dtk/langkah)</option><option value="fast">Cepat (1,2 dtk/langkah)</option>
       </select></DevField>}
       <DevField label="Pengaturan ronde (JSON)"><textarea rows={3} cols={34} value={settingsText} onChange={(event) => setSettingsText(event.target.value)} /></DevField>
+      {scenarios && <div className="dev-scenarios"><span>Skenario:</span>{scenarios.map((scenario) => <DevButton key={scenario.name} onClick={() => jump(scenario)}>{scenario.name}</DevButton>)}</div>}
     </DevBar>
     {describe && <details className="dev-log" open>
       <summary>Log permainan ({log.length})</summary>

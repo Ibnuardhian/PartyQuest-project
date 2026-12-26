@@ -4,7 +4,7 @@
  */
 
 import type { Card, CardType, ProfileId } from "./cards";
-import type { Charm, PublicState } from "./engine/engine";
+import type { Charm, PublicState, Receipt } from "./engine/engine";
 import type { Combo } from "./rules";
 
 export interface ExplodingCatSettings {
@@ -77,4 +77,6 @@ export interface ExplodingCatView extends Record<string, unknown> {
   held: Card | null;
   /** Actor only, phase "duel-swap": the charm they put in front of themselves. */
   duelKeep: Charm | null;
+  /** The latest card this player drew, was given, stole, or took from the discard pile. */
+  received: Receipt | null;
 }

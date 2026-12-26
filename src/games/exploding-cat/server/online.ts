@@ -150,6 +150,7 @@ function viewOf({ game, names, bots }: Stored, viewer: Viewer): ExplodingCatView
   const me = viewer.userId;
   if (!table.players.some((player) => player.id === me)) return null;
   const actor = table.pending?.actorId === me;
+  const got = secret.received?.[me];
   return {
     public: table,
     players: table.players.map((player) => ({ id: player.id, name: names[player.id] ?? "Pemain", bot: bots.includes(player.id) })),
@@ -161,6 +162,8 @@ function viewOf({ game, names, bots }: Stored, viewer: Viewer): ExplodingCatView
     staged: secret.staged?.actorId === me ? { cardIds: secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo } : null,
     held: table.phase === "heck" && actor ? secret.held : null,
     duelKeep: table.phase === "duel-swap" && actor ? (secret.duel[0]!.type as ExplodingCatView["duelKeep"]) : null,
+    // Only while the card is still held: given away or played, it is no longer this view's to carry.
+    received: (got && secret.hands[me]!.some((card) => card.id === got.card.id) && got) || null,
   };
 }
 
