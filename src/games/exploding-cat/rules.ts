@@ -90,10 +90,13 @@ export function drawRisk(table: BombFacts & { drawPileCount: number; implodingFa
 /** A Nope sent in the last moment still counts when it reaches the server this much after the window's end. */
 export const NOPE_GRACE_MS = 1500;
 
-export const NOPE_SECONDS = [2, 3, 5] as const;
+export const NOPE_SECONDS = [2, 3, 5, 7, 10] as const;
 
-/** Rooms saved before the options changed may hold 7, which now plays as the default 5. */
-export const currentNopeSeconds = (seconds: number): number => (seconds === 7 ? 5 : seconds);
+/**
+ * The "no turn limit" choice (`turnSeconds` 0), for beginners: a day, longer than a room lives, so no decision runs
+ * out. The Nope window stays timed, and an offline player is still moved on.
+ */
+export const UNTIMED_MS = 86_400_000;
 
 export interface Settings {
   nopeSeconds?: number;
@@ -106,11 +109,10 @@ export interface Settings {
   barking?: boolean;
 }
 
-export function timers({ nopeSeconds: stored = 5, turnSeconds = 30 }: Settings): { nopeMs: number; turnMs: number } {
-  const nopeSeconds = currentNopeSeconds(stored);
-  if (!(NOPE_SECONDS as readonly number[]).includes(nopeSeconds)) throw new RuleError("Jendela Nope harus 2, 3, atau 5 detik.");
-  if (!Number.isInteger(turnSeconds) || turnSeconds < 10 || turnSeconds > 120) throw new RuleError("Waktu giliran harus 10-120 detik.");
-  return { nopeMs: nopeSeconds * 1000, turnMs: turnSeconds * 1000 };
+export function timers({ nopeSeconds = 5, turnSeconds = 30 }: Settings): { nopeMs: number; turnMs: number } {
+  if (!(NOPE_SECONDS as readonly number[]).includes(nopeSeconds)) throw new RuleError("Jendela Nope harus 2, 3, 5, 7, atau 10 detik.");
+  if (turnSeconds !== 0 && (!Number.isInteger(turnSeconds) || turnSeconds < 10 || turnSeconds > 120)) throw new RuleError("Waktu giliran harus 10-120 detik, atau tanpa batas.");
+  return { nopeMs: nopeSeconds * 1000, turnMs: turnSeconds === 0 ? UNTIMED_MS : turnSeconds * 1000 };
 }
 
 export type Combo = "pair" | "triple" | "five";
@@ -199,8 +201,7 @@ export function deal(profile: ProfileId, playerCount: number, randomInt: RandomI
   const stash = barking ? deck.splice(0, STASH_SIZE) : [];
   if (barking) deck = shuffle([...deck, ...take("tower", pool.tower)], randomInt);
   const hands = Array.from({ length: playerCount }, () => [defuses.pop()!, ...deck.splice(0, HAND_SIZE)]);
-  // The Streaking sheet shuffles two spare Defuses back in; with Imploding alone they stay in the box (decision K6).
-  // The Barking sheet shuffles every spare back; the Streaking limit wins when both are in.
-  const returned = defuses.splice(0, streaking ? STREAKING_SPARE_DEFUSES : barking ? defuses.length : imploding ? 0 : limits.maxSpareDefuses);
+  // Imploding changes nothing here: the edition's spares go back in. The Streaking sheet shuffles two back; the Barking sheet shuffles every spare back; the Streaking limit wins when both are in.
+  const returned = defuses.splice(0, streaking ? STREAKING_SPARE_DEFUSES : barking ? defuses.length : limits.maxSpareDefuses);
   return { hands, drawPile: shuffle([...deck, ...returned, ...bombs], randomInt), playmat, removed: [...unused, ...defuses], stash };
 }

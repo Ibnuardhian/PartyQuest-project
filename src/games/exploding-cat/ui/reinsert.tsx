@@ -6,7 +6,8 @@ import { Sheet } from "./sheet";
 interface Props {
   /** Cards in the draw pile: there are `count` + 1 places. */
   count: number;
-  seconds: number;
+  /** Null when the turn has no time limit. */
+  seconds: number | null;
   busy: boolean;
   deadline: ReactNode;
   error?: ReactNode;
@@ -41,7 +42,7 @@ export function ReinsertSheet({ count, seconds, busy, deadline, error, imploding
     {error}
     {bury}
     {imploding && <p>Kartu ini masuk lagi secara terbuka: semua melihatnya saat sampai di paling atas, dan yang menariknya gugur.</p>}
-    <p>Hanya kamu yang tahu posisinya. {seconds} dtk</p>
+    <p>Hanya kamu yang tahu posisinya.{seconds === null ? "" : ` ${seconds} dtk`}</p>
     <p className="ec-gap" aria-live="polite">{label}</p>
     <div className="ec-pile-picker"
       onPointerDown={(event) => {

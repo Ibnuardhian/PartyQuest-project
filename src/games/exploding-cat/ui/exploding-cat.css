@@ -63,7 +63,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-button { width: 100%; font-size: 16px; color: var(--ek-on-primary); background: var(--ek-primary); box-shadow: var(--ek-shadow-sm); }
 .ec-button:hover:not(:disabled) { background: var(--ek-hover); }
 .ec-ghost { padding: 0 12px; }
-.ec-tray.is-nope .ec-ghost { width: 100%; font-size: 16px; }
+.ec-tray.is-nope .ec-ghost { font-size: 16px; }
 .ec-ghost:hover:not(:disabled), .ec-chip:hover:not([aria-pressed="true"]) { background: var(--ek-fill-hover); }
 :is(.ec-button, .ec-ghost, .ec-chip):active:not(:disabled) { transform: scale(.98); }
 .ec-chip { padding: 0 14px; }

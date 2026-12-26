@@ -52,8 +52,6 @@ export interface Pending {
   /** Odd means cancelled. */
   nopes: number;
   lastNoperId: string | null;
-  /** Who has said "Tidak" to the play or to the latest Nope. */
-  passed?: string[];
 }
 
 export type LogKind =
@@ -155,6 +153,8 @@ export interface Loss {
 }
 
 export interface SecretState {
+  /** The "Tidak" answers to one window; kept here because only a Nope holder can give one. */
+  passed?: { playId: number; nopes: number; ids: string[] };
   /** Per player; `received` and `lost` are absent in rounds stored before they were recorded. */
   received?: Record<string, Receipt>;
   lost?: Record<string, Loss>;
@@ -755,36 +755,53 @@ export function playNope(state: GameState, playerId: string, cardId: string, now
   if (!cursed && card.type !== "nope") fail("Itu bukan kartu Nope.");
   if (cursed && !seatOf(state, playerId).alive) fail("Kamu sudah gugur.");
   if (playerId === (lastNoperId ?? actorId)) fail("Tidak bisa menjawab kartumu sendiri.");
-  if (state.public.pending!.passed?.includes(playerId)) fail("Kamu sudah menjawab Tidak.");
+  if (hasPassed(state, playerId)) fail("Kamu sudah menjawab Tidak.");
   return update(state, now, (next) => {
     // A cursed player's guess that is not a Nope is simply lost.
     if (card.type !== "nope") return flip(next, playerId, named(next, playerId, cardId));
     spend(next, removeFromHand(next, playerId, card.id));
     next.public.pending!.nopes += 1;
     next.public.pending!.lastNoperId = playerId;
-    next.public.pending!.passed = [];
     log(next, "nope", playerId);
   });
 }
 
-/** Who may still answer the open window: everyone alive but the author of the last word, whatever they hold. */
-export function mayPass({ players, pending, phase }: PublicState, playerId: string): boolean {
-  return phase === "pending" && !!pending && (pending.lastNoperId ?? pending.actorId) !== playerId && !pending.passed?.includes(playerId)
-    && players.some((player) => player.id === playerId && player.alive);
+/** Who has said "Tidak" to the window as it stands now: a new play or a new Nope starts again. */
+export function hasPassed({ public: { pending }, secret }: GameState, playerId: string): boolean {
+  const passed = secret.passed;
+  return !!pending && passed?.playId === pending.id && passed.nopes === pending.nopes && passed.ids.includes(playerId);
+}
+
+/** Who is still asked: a living holder of a Nope (or of face-down cards, while cursed), not the author of the last word. */
+function mayPass(state: GameState, playerId: string): boolean {
+  const { phase, pending } = state.public;
+  const hand = state.secret.hands[playerId] ?? [];
+  return phase === "pending" && !!pending && (pending.lastNoperId ?? pending.actorId) !== playerId && !hasPassed(state, playerId)
+    && seatOf(state, playerId).alive && (isCursed(state, playerId) ? hand.length > 0 : hand.some((card) => card.type === "nope"));
 }
 
 /**
- * "Tidak": this player lets the play (or the Nope) stand. Once everyone who could answer has, it runs at once. All of
- * them are asked, with or without a Nope, so a quick end tells nothing about anybody's hand.
+ * "Tidak": this player lets the play (or the Nope) stand. Once every holder of a Nope has, it runs at once. Who they
+ * are stays secret; with no holder at all, the window simply runs out.
  */
 export function passNope(state: GameState, playerId: string, now: number, randomInt: RandomInt): GameState {
-  if (!mayPass(state.public, playerId)) fail("Tidak ada yang perlu dijawab.");
+  if (!mayPass(state, playerId)) fail("Tidak ada yang perlu dijawab.");
   if (now >= state.public.deadline!) fail("Waktu sudah habis.");
   const next = structuredClone(state);
-  next.public.pending!.passed = [...(next.public.pending!.passed ?? []), playerId];
-  // The window keeps its own clock while somebody has not answered.
-  if (next.public.players.some((player) => mayPass(next.public, player.id))) return next;
-  return update(next, now, (done) => resolve(done, randomInt));
+  const { id, nopes } = next.public.pending!;
+  const before = next.public.players.filter((player) => hasPassed(next, player.id)).map((player) => player.id);
+  next.secret.passed = { playId: id, nopes, ids: [...before, playerId] };
+  return closeIfAnswered(next, now, randomInt);
+}
+
+/**
+ * Runs the play once somebody said "Tidak" and nobody is left to ask (also after a cursed player's wrong guess took
+ * the last card that could answer). Otherwise the window keeps its own clock.
+ */
+export function closeIfAnswered(state: GameState, now: number, randomInt: RandomInt): GameState {
+  const { phase, players } = state.public;
+  if (phase !== "pending" || !players.some((player) => hasPassed(state, player.id)) || players.some((player) => mayPass(state, player.id))) return state;
+  return update(state, now, (done) => resolve(done, randomInt));
 }
 
 function transfer(state: GameState, from: string, to: string, cardId: string): Card {

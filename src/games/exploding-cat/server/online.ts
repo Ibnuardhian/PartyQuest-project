@@ -14,7 +14,9 @@ import {
   defuse,
   drawCard,
   giveCard,
+  closeIfAnswered,
   giveUp,
+  hasPassed,
   passNope,
   pickCard,
   placeCharms,
@@ -28,7 +30,7 @@ import {
   type GameState,
   type PublicState,
 } from "@/games/exploding-cat/engine/engine";
-import { barkingProblem, currentNopeSeconds, implodingProblem, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, type RandomInt } from "@/games/exploding-cat/rules";
+import { barkingProblem, implodingProblem, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, type RandomInt } from "@/games/exploding-cat/rules";
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
@@ -59,8 +61,8 @@ const cryptoRandomInt: RandomInt = (max) => {
 const settingsSchema = z
   .object({
     profile: z.enum(PROFILE_IDS),
-    nopeSeconds: z.number().transform(currentNopeSeconds).refine((value) => (NOPE_SECONDS as readonly number[]).includes(value)),
-    turnSeconds: z.number().int().min(10).max(120),
+    nopeSeconds: z.number().refine((value) => (NOPE_SECONDS as readonly number[]).includes(value)),
+    turnSeconds: z.number().int().max(120).refine((value) => value === 0 || value >= 10),
     imploding: z.boolean().default(false),
     streaking: z.boolean().default(false),
     barking: z.boolean().default(false),
@@ -153,7 +155,7 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
       if (phase !== "pending" || pending?.id !== intent.playId || pending.nopes !== intent.nopes) throw new RuleError("Sudah terlambat: sudah ada yang membalas atau aksinya selesai.");
       // Sent in time but a little late on arrival: the window has not run yet, so it still counts.
       const open = now >= deadline! && now < deadline! + NOPE_GRACE_MS ? { ...game, public: { ...game.public, deadline: now + 1 } } : game;
-      if (intent.type === "nope") return playNope(open, userId, intent.cardId, now);
+      if (intent.type === "nope") return closeIfAnswered(playNope(open, userId, intent.cardId, now), now, randomInt);
       const passed = passNope(open, userId, now, randomInt);
       // Still waiting on somebody: the grace must not be counted again from a later deadline.
       return passed.public.phase === "pending" ? { ...passed, public: { ...passed.public, deadline } } : passed;
@@ -257,6 +259,7 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
     // Nothing about received cards while cursed: whether one is still there would tell which card left.
     received: cursed ? null : received,
     lost: secret.lost?.[me] ?? null,
+    passed: hasPassed(game, me),
     leave: leave && table.phase !== "game-over"
       ? { id: leave.id, deadline: leave.deadline, yes: Object.values(leave.votes).filter(Boolean).length, total: humansOf(state).length, mine: leave.votes[me] ?? null }
       : null,

@@ -1,3 +1,4 @@
+import { NOPE_GRACE_MS } from "../rules";
 import { describe, expect, it } from "vitest";
 import { createExplodingCatOnline } from "../server/online";
 import { chooseBotMove } from "../bot";
@@ -144,7 +145,7 @@ describe("danger meter", () => {
         const mover = members.map(({ userId }) => ({ userId, move: chooseBotMove(server.view(session, { userId, isHost: false }) as ExplodingCatView, "s") })).find((entry) => entry.move);
         now += 100;
         const next = mover ? server.applyIntent(session, { ...mover.move!, actionId: `${round}.${turn}` }, { userId: mover.userId, isHost: false, now, onlineUserIds: [] })
-          : server.advance!(session, (now = game.public.deadline!));
+          : server.advance!(session, (now = game.public.deadline! + NOPE_GRACE_MS));
         stored = { ...stored, ...next! };
       }
       expect((stored.secretState as { game: GameState }).game.public.phase).toBe("game-over");

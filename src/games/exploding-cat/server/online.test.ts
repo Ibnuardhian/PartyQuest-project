@@ -1,4 +1,4 @@
-import { NOPE_GRACE_MS } from "../rules";
+import { NOPE_GRACE_MS, timers, UNTIMED_MS } from "../rules";
 import { describe, expect, it } from "vitest";
 import { act, createAdapterSandbox, isDevError, isFinished, skipTime, stepBots, type AdapterSandbox } from "@/dev/adapter-sandbox";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
@@ -34,7 +34,7 @@ describe("settings and seats", () => {
   it("accepts the three editions and the Nope and turn lengths", () => {
     for (const profile of ["original", "party-pack", "good-vs-evil"]) expect(server.parseSettings({ profile, nopeSeconds: 3, turnSeconds: 60 })).toMatchObject({ profile });
     expect(server.parseSettings(undefined)).toEqual(DEFAULT_SETTINGS);
-    expect(server.parseSettings({ ...DEFAULT_SETTINGS, nopeSeconds: 7 })).toMatchObject({ nopeSeconds: 5 });
+    expect(server.parseSettings({ ...DEFAULT_SETTINGS, nopeSeconds: 10, turnSeconds: 0 })).toMatchObject({ nopeSeconds: 10, turnSeconds: 0 });
     expect(server.parseSettings({ ...DEFAULT_SETTINGS, nopeSeconds: 2 })).toMatchObject({ nopeSeconds: 2 });
     for (const bad of [{ ...DEFAULT_SETTINGS, profile: "zombie" }, { ...DEFAULT_SETTINGS, nopeSeconds: 4 }, { ...DEFAULT_SETTINGS, turnSeconds: 5 }, { ...DEFAULT_SETTINGS, extra: 1 }]) refused(() => server.parseSettings(bad));
   });
@@ -174,7 +174,7 @@ describe("view", () => {
     expect(mine.hand).toEqual(game.secret.hands.p1);
     const json = JSON.stringify(mine);
     for (const card of [...game.secret.hands.p2!, ...game.secret.drawPile, ...game.secret.removed]) expect(json).not.toContain(`"${card.id}"`);
-    expect(Object.keys(mine).sort()).toEqual(["blind", "duelKeep", "hand", "held", "isHost", "leave", "leaveReadyAt", "lost", "marked", "meId", "peek", "pick", "players", "public", "received", "staged", "waitingOnId"]);
+    expect(Object.keys(mine).sort()).toEqual(["blind", "duelKeep", "hand", "held", "isHost", "leave", "leaveReadyAt", "lost", "marked", "meId", "passed", "peek", "pick", "players", "public", "received", "staged", "waitingOnId"]);
     expect(view(session, "stranger")).toBeNull();
     expect(server.publicView).toBeUndefined();
   });
@@ -319,8 +319,8 @@ describe("repeats and races", () => {
     expect(gameOf(late.sandbox).secret.hands.p3).toHaveLength(1);
   });
 
-  it("runs the play at once when everyone else says Tidak", () => {
-    const { session, game } = table([["shuffle"], ["nope"], []], ["see-3"]);
+  it("asks only Nope holders, and runs the play at once when all of them say Tidak", () => {
+    const { session, game } = table([["shuffle"], ["nope"], ["nope"], []], ["see-3"]);
     const played = apply(session, "p1", { type: "play", actionId: "1", cardId: cardId(game, "p1", "shuffle") }, 0);
     const answer = { type: "nope-pass", playId: gameOf(played).public.pending!.id, nopes: 0 };
     const one = apply(played, "p2", { ...answer, actionId: "2" }, 100);
@@ -328,23 +328,49 @@ describe("repeats and races", () => {
     expect(gameOf(one).public).toMatchObject({ phase: "pending", deadline: gameOf(played).public.deadline });
     refused(() => apply(one, "p2", { ...answer, actionId: "3" }, 200));
     refused(() => apply(one, "p1", { ...answer, actionId: "4" }, 200));
+    refused(() => apply(one, "p4", { ...answer, actionId: "6" }, 200));
+    // Only the one who answered is told so.
+    expect(["p1", "p2", "p3"].map((id) => (server.view(one, { userId: id, isHost: false }) as ExplodingCatView).passed)).toEqual([false, true, false]);
+    expect(JSON.stringify(one.publicState)).not.toContain("passed");
     expect(gameOf(apply(one, "p3", { ...answer, actionId: "5" }, 300)).public.phase).toBe("turn");
   });
 
-  it("asks everyone again after a Nope", () => {
-    const { session, game } = table([["shuffle"], ["nope"], []], ["see-3"]);
+  it("asks again after a Nope", () => {
+    const { session, game } = table([["shuffle", "nope"], ["nope", "nope"], ["nope"]], ["see-3"]);
     const played = apply(session, "p1", { type: "play", actionId: "1", cardId: cardId(game, "p1", "shuffle") }, 0);
     const playId = gameOf(played).public.pending!.id;
     const passed = apply(played, "p3", { type: "nope-pass", actionId: "2", playId, nopes: 0 }, 100);
     const noped = apply(passed, "p2", { type: "nope", actionId: "3", cardId: cardId(game, "p2", "nope"), playId, nopes: 0 }, 200);
-    expect(gameOf(noped).public.pending!.passed).toEqual([]);
+    expect((server.view(noped, { userId: "p3", isHost: false }) as ExplodingCatView).passed).toBe(false);
     const one = apply(noped, "p3", { type: "nope-pass", actionId: "4", playId, nopes: 1 }, 300);
     expect(gameOf(one).public.phase).toBe("pending");
     expect(gameOf(apply(one, "p1", { type: "nope-pass", actionId: "5", playId, nopes: 1 }, 400)).public.phase).toBe("turn");
   });
 
+  it("never runs out a turn without a limit, but keeps the Nope clock and moves an offline player on", () => {
+    const { session, game } = table([["shuffle"], ["nope"]], ["see-3", "favor"]);
+    game.public.settings = timers({ nopeSeconds: 10, turnSeconds: 0 });
+    game.public.deadline = UNTIMED_MS;
+    const later = 10 * 60_000;
+    expect(server.advance(session, later, { lastSeenAt: { p1: later, p2: later } })).toBeNull();
+    expect(server.advance(session, later, { lastSeenAt: { p1: 0, p2: later } })).not.toBeNull();
+    const played = apply(session, "p1", { type: "play", actionId: "1", cardId: cardId(game, "p1", "shuffle") }, 0);
+    expect(gameOf(played).public.deadline).toBe(10_000);
+  });
+
+  it("runs the play when a cursed player's wrong guess takes the last card that could answer", () => {
+    const { session, game } = table([["shuffle"], ["nope"], ["favor"]], ["see-3"]);
+    game.public.players[2]!.cursed = true;
+    const played = apply(session, "p1", { type: "play", actionId: "1", cardId: cardId(game, "p1", "shuffle") }, 0);
+    const playId = gameOf(played).public.pending!.id;
+    const said = apply(played, "p2", { type: "nope-pass", actionId: "2", playId, nopes: 0 }, 100);
+    expect(gameOf(said).public.phase).toBe("pending");
+    const guessed = apply(said, "p3", { type: "nope", actionId: "3", cardId: (server.view(said, { userId: "p3", isHost: false }) as ExplodingCatView).blind![0]!.id, playId, nopes: 0 }, 200);
+    expect(gameOf(guessed).public.phase).toBe("turn");
+  });
+
   it("does not stretch the window with a Tidak in the grace, and keeps that Tidak final", () => {
-    const { session, game } = table([["shuffle"], ["nope"], []], ["see-3"]);
+    const { session, game } = table([["shuffle"], ["nope"], ["nope"]], ["see-3"]);
     const played = apply(session, "p1", { type: "play", actionId: "1", cardId: cardId(game, "p1", "shuffle") }, 0);
     const { deadline, pending } = gameOf(played).public;
     const pass = { type: "nope-pass", playId: pending!.id, nopes: 0 };

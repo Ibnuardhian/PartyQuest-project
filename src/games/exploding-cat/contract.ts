@@ -93,6 +93,8 @@ export interface ExplodingCatView extends Record<string, unknown> {
   public: PublicState;
   players: Array<{ id: string; name: string; bot: boolean }>;
   meId: string;
+  /** This player already said "Tidak" to the open window. */
+  passed: boolean;
   isHost: boolean;
   /** Whose decision the phase waits for; null during the Nope window and at the end. */
   waitingOnId: string | null;

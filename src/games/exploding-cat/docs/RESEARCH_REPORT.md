@@ -40,7 +40,7 @@ Daftar kartu gabungan ada di [TASKS.md](TASKS.md).
 | K3 | Jendela "Nope": rulebook tidak memberi durasi | 5 detik, host bisa pilih 2/3/5 |
 | K4 | Timer giliran | 30 detik, bisa diubah host |
 | K5 | Konfirmasi target sebelum dikirim | Pakai konfirmasi (Flip 7 sekarang tanpa konfirmasi) |
-| K6 | Sisa Defuse saat setup expansion berbeda antar lembar | **Diputuskan (expansion):** Defuse mengikuti jumlah pemain, 1 per pemain; sisanya tidak dipakai; kalau stok kurang, ditambah |
+| K6 | Sisa Defuse saat setup expansion berbeda antar lembar | **Diputuskan (expansion):** Defuse mengikuti jumlah pemain, 1 per pemain; sisanya tidak dipakai; kalau stok kurang, ditambah. Diubah 27 Des untuk Imploding: sisa Defuse masuk tumpukan |
 | K7 | Nama tampil, tema, dan art | Buatan sendiri, lihat [DESIGN.md](DESIGN.md) |
 | K8 | Waktu habis saat menarik Exploding Cat dan masih memegang Defuse (PRD meminta aturan yang jelas dan bisa diatur) | Defuse dipakai otomatis, Exploding Cat diselipkan di posisi acak, dicatat di log |
 | K9 | Pemegang Jimat Emas (Godcat) gugur; rulebook tidak mengatur, dan Adu Jimat jadi terkunci | Jimat Emas kembali ke alas |

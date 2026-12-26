@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CardType } from "../cards";
-import { comboOf, RuleError } from "../rules";
+import { comboOf, RuleError, UNTIMED_MS } from "../rules";
 import {
   advance, chooseTarget, createGame, currentPlayerId, defuse, drawCard, playCard, pickCard, playCombo, playNope, reinsertBomb, answerDuel, giveCard, giveUp, placeCharms, placeHeld, reorderTop, waitingOn, type Choice, type GameState,
 } from "./engine";
@@ -36,7 +36,8 @@ describe("Nope window", () => {
     expect(make({})).toEqual({ nopeMs: 5000, turnMs: 30000 });
     expect(make({ nopeSeconds: 3, turnSeconds: 60 })).toEqual({ nopeMs: 3000, turnMs: 60000 });
     expect(make({ nopeSeconds: 2 }).nopeMs).toBe(2000);
-    expect(make({ nopeSeconds: 7 }).nopeMs).toBe(5000);
+    expect([7, 10].map((nopeSeconds) => make({ nopeSeconds }).nopeMs)).toEqual([7000, 10000]);
+    expect(make({ turnSeconds: 0 }).turnMs).toBe(UNTIMED_MS);
     for (const settings of [{ nopeSeconds: 4 }, { turnSeconds: 9 }, { turnSeconds: 121 }, { turnSeconds: 30.5 }]) expect(() => make(settings)).toThrow(RuleError);
     expect(table().public.deadline).toBe(5100);
     expect(table(7).public.deadline).toBe(7100);
