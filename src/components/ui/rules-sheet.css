@@ -17,6 +17,10 @@
 .rs-rule[open] summary { border-bottom: 1px solid var(--gx-border, #1e293b); border-radius: 12px 12px 0 0; }
 .rs-rule > p, .rs-rule > ol, .rs-rule > ul { margin: 0; padding: 12px 16px 14px 34px; display: grid; gap: 6px; font-size: 14px; line-height: 1.55; }
 .rs-rule > p { padding-left: 16px; }
+/* A bullet or number per rule, so one paragraph is not read into the next. Lists with a class draw their own markers. */
+.rs-rule > ul:not([class]) { list-style: disc; gap: 10px; }
+.rs-rule > ol:not([class]) { list-style: decimal; gap: 10px; }
+.rs-rule > :is(ul, ol):not([class]) li::marker { color: color-mix(in srgb, var(--game-accent, #38bdf8) 75%, var(--gx-text, #f1f5f9)); font-weight: 800; }
 
 .rs-quick { border-color: color-mix(in srgb, var(--game-accent, #38bdf8) 45%, transparent); }
 .rs-rule > .rs-quick-list { padding: 12px 16px 14px; list-style: none; gap: 10px; }
