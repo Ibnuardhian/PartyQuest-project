@@ -2,6 +2,8 @@
 
 import "./exploding-cat.css";
 import "./landing.css";
+import { TvDeviceSection } from "@/components/tv/tv-device-section";
+import { EXPLODING_CAT_TV_PATH } from "@/games/exploding-cat/paths";
 import { useState } from "react";
 import { LandingBand, LandingFinal, LandingHero, LandingPage, LandingPlay, LandingRules, LandingSteps } from "@/components/landing/landing";
 import { RulesSheet } from "@/components/ui/rules-sheet";
@@ -58,7 +60,9 @@ export default function ExplodingCatSetup() {
       createSettings={{ ...DEFAULT_SETTINGS }}
       lead="Setiap pemain memakai HP-nya sendiri. Host membuat room, teman bergabung dengan kode 6 karakter, dan host bisa menambah bot di lobi."
       facts={[`${MIN_PLAYERS}–${MAX_PLAYERS} pemain, tergantung edisi`, `${PROFILE_IDS.length} edisi`, "Bisa main dengan bot"]}
-    />
+    >
+      <TvDeviceSection href={EXPLODING_CAT_TV_PATH} description="Buka halaman ini di laptop atau smart TV untuk menampilkan meja di layar besar. HP pemain tinggal memegang kartu." />
+    </LandingPlay>
 
     <LandingBand id="permainan" tone="alt" title="Main, Nope, bertahan.">
       <LandingSteps steps={STEPS} />

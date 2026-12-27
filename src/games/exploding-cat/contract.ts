@@ -98,6 +98,15 @@ export interface MarkedCard {
   card: Card;
 }
 
+/** What the shared TV shows: only what every phone already sees, and never anyone's cards. */
+export interface ExplodingCatTvView extends Record<string, unknown> {
+  public: PublicState;
+  players: ExplodingCatView["players"];
+  waitingOnId: string | null;
+  /** Marked cards in hands. A cursed player's own are left out: the TV is in their sight. */
+  marked: MarkedCard[];
+}
+
 /** Everything one player may see. The draw pile order, other hands, and other players' peeks are never in it. */
 export interface ExplodingCatView extends Record<string, unknown> {
   /** `phase` is the engine's ("game-over" at the end). `players` is in turn order and carries hand counts. */

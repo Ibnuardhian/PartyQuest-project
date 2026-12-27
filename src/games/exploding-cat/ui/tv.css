@@ -1,0 +1,45 @@
+/* The shared screen. Sized in container units, so one screen holds it on a TV and inside the /dev frame. */
+.ec-theme.ec-tv { --u: min(1cqw, 1.7cqh); box-sizing: border-box; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); height: 100dvh; overflow: hidden; padding: calc(var(--u) * 1.6) calc(var(--u) * 2); font-size: max(14px, calc(var(--u) * 1.35)); }
+.dev-frame .ec-theme.ec-tv { height: 100%; }
+.ec-tv .tvl { --tvl-ink: var(--ek-text); --tvl-sub: var(--ek-muted); --tvl-body: var(--ek-text); --tvl-card: var(--ek-surface); --tvl-card-line: var(--ek-border); --tvl-empty-line: var(--ek-strong); --tvl-accent: var(--ek-primary); --tvl-frame: var(--ek-primary); --tvl-capacity-bg: var(--ek-surface); --tvl-capacity-ink: var(--ek-text); --tvl-badge-bg: var(--ek-control); --tvl-badge-ink: var(--ek-text); --tvl-font: var(--ek-display); flex: 1; min-height: 0; }
+.ec-tv-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ec-theme .ec-tv-head h1 { display: flex; flex-direction: column; align-items: center; font-size: calc(var(--u) * 2.2); }
+.ec-tv-head h1 small { font-size: max(13px, calc(var(--u) * 1.2)); font-weight: 600; color: var(--ek-muted); }
+.ec-tv-head button { padding: 0 14px; }
+.ec-tv-body { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(0, 22fr) minmax(0, 53fr) minmax(0, 25fr); gap: calc(var(--u) * 1.6); }
+.ec-tv-people, .ec-tv-side, .ec-tv-center { display: flex; flex-direction: column; gap: calc(var(--u) * 0.8); min-height: 0; overflow: hidden; }
+.ec-tv-people ul, .ec-tv-side ol, .ec-tv-side ul { display: flex; flex-direction: column; gap: calc(var(--u) * 0.5); margin: 0; padding: 0; list-style: none; }
+/* Name left, details right; long details take their own line under it. Ten players, some of them out, still fit one screen. */
+.ec-tv-people .ec-player { flex-flow: row wrap; justify-content: flex-start; align-content: center; align-items: center; column-gap: calc(var(--u) * 0.8); min-height: calc(var(--u) * 4); padding: calc(var(--u) * 0.2) calc(var(--u) * 0.8); font-size: inherit; line-height: 1.25; white-space: normal; }
+.ec-tv-people .ec-player b { max-width: 100%; }
+.ec-tv-people .ec-player > b + span { margin-left: auto; text-align: right; }
+.ec-tv-center { align-items: center; }
+.ec-tv-status { width: 100%; text-align: center; }
+.ec-tv-status > p:first-child { font-family: var(--ek-display); font-size: calc(var(--u) * 2.6); }
+.ec-tv-status .ec-seconds { margin-left: 0.6em; font-variant-numeric: tabular-nums; }
+.ec-tv-table { display: flex; align-items: flex-start; justify-content: center; gap: calc(var(--u) * 2.4); }
+.ec-tv-risk { display: grid; justify-items: center; align-self: center; width: calc(var(--u) * 9); }
+.ec-tv-pile { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.6); width: calc(var(--u) * 14); text-align: center; font-weight: 700; }
+.ec-tv-card { position: relative; display: block; width: calc(var(--u) * 13); aspect-ratio: 5 / 7; }
+.ec-tv-card > .ec-card { width: 100%; }
+/* Slot, gap, and the distance the keyframes travel grow with the card, or the two cards overlap on a large screen. */
+.ec-tv .ec-duel { --ec-duel-step: calc(var(--u) * 7); gap: var(--u); }
+.ec-tv .ec-duel-slot { width: calc(var(--u) * 6); }
+.ec-tv .ec-duel .ec-card, .ec-tv .ec-duel-card { width: calc(var(--u) * 6); }
+.ec-tv .ec-reveal { max-width: calc(var(--u) * 40); max-height: none; }
+.ec-tv-side > p, .ec-tv-marks > p { font-weight: 700; }
+.ec-tv-side li { padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8); border-radius: 8px; background: var(--ek-surface); overflow-wrap: anywhere; }
+.ec-tv-marks li { display: flex; align-items: center; gap: 8px; }
+.ec-tv-marks li > span:last-child { display: flex; flex-direction: column; }
+.ec-tv .ec-tv-marks .ec-card { width: calc(var(--u) * 3.6); }
+.ec-tv-winner, .ec-tv-shown { position: absolute; left: 50%; z-index: 40; translate: -50% 0; box-sizing: border-box; border: 2px solid var(--ek-gold); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); text-align: center; }
+.ec-theme.ec-tv { position: relative; }
+.ec-tv-winner { bottom: calc(var(--u) * 6); padding: calc(var(--u) * 2) calc(var(--u) * 5); font-family: var(--ek-display); font-size: calc(var(--u) * 4); font-weight: 700; }
+.ec-tv-shown { bottom: calc(var(--u) * 3); padding: calc(var(--u) * 1.2) calc(var(--u) * 2); }
+.ec-tv-shown ol { display: flex; justify-content: center; gap: calc(var(--u) * 1.2); margin: calc(var(--u) * 0.8) 0 0; padding: 0; list-style: none; }
+.ec-tv-shown li { display: flex; flex-direction: column; align-items: center; gap: 4px; width: calc(var(--u) * 11); }
+.ec-tv .ec-tv-shown .ec-card { width: calc(var(--u) * 9); }
+.ec-tv-qr { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: #000000b3; }
+.ec-tv-qr section { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 24px; border-radius: 16px; background: var(--ek-surface); }
+.ec-tv-qr strong { font-size: calc(var(--u) * 4); letter-spacing: .1em; }
+.ec-tv .ec-gauge b { margin-top: calc(var(--u) * -2.4); font-size: calc(var(--u) * 1.8); }

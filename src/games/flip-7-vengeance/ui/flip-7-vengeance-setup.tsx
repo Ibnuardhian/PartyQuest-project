@@ -13,6 +13,7 @@ import { QUICK_RULES } from "@/games/flip-7-vengeance/rules";
 import { CardBack, CardFace, cardDescription } from "@/games/flip-7-vengeance/ui/card-face";
 import { ACTION_MOMENTS, FAN, LOOP, NAV_LINKS, SHOWCASE } from "@/games/flip-7-vengeance/ui/landing-content";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
+import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
 /**
  * Flip 7's landing and setup page: a retro arcade poster with its own fixed cream/navy identity (it does not follow
@@ -140,7 +141,7 @@ function RoomSection() {
 
   async function submit(event: FormEvent, mode: "create" | "join") {
     event.preventDefault();
-    if (!name.trim()) { setMessage("Isi nama panggilanmu dulu ya!"); document.getElementById("f7v-name")?.focus(); return; }
+    if (!isPlayerName(name)) { setMessage(name.trim() ? PLAYER_NAME_ERROR : "Isi nama panggilanmu dulu ya!"); document.getElementById("f7v-name")?.focus(); return; }
     if (mode === "join" && code.length !== 6) { setMessage("Kode room terdiri dari 6 karakter."); document.getElementById("f7v-code")?.focus(); return; }
     setWorking(true);
     setMessage("");
@@ -172,8 +173,8 @@ function RoomSection() {
     <GameCard aria-labelledby="f7v-setup-title" className="f7l-room">
       <GameCardSection>
         <GameCardHeading kicker="ONLINE ROOM" title="Main bareng teman" id="f7v-setup-title" />
-        <GameField label="Nama panggilan" htmlFor="f7v-name">
-          <FilledInput id="f7v-name" maxLength={24} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder="Masukkan nama panggilan…" />
+        <GameField label={`Nama panggilan · ${PLAYER_NAME_HINT}`} htmlFor="f7v-name">
+          <FilledInput id="f7v-name" maxLength={PLAYER_NAME_MAX} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder="Masukkan nama panggilan…" />
         </GameField>
         <GameTabs id="f7v" label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={tab} onChange={pick} />
         <SwapPanel swapKey={tab} id="f7v-panel" role="tabpanel" aria-labelledby={`f7v-${tab}`}>

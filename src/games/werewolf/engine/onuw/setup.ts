@@ -1,5 +1,6 @@
 import { ONUW_MAX_PLAYERS, ONUW_MIN_PLAYERS, ONUW_ROLES, type OnuwRole } from "@/games/werewolf/contract";
 import { deckSize, ONUW_CENTER_CARDS, type OnuwDeck } from "@/games/werewolf/engine/onuw/deck";
+import { isPlayerName, PLAYER_NAME_ERROR } from "@/lib/player-name";
 
 /** Mode 2 setup helpers: deck limits, a recommended deck, and pass-the-phone name checks. Pure. */
 
@@ -45,7 +46,7 @@ export function onuwDeckRoles(deck: OnuwDeck): OnuwRole[] {
 export function validateOnuwNames(names: readonly string[]): string | null {
   const trimmed = names.map((name) => name.trim());
   if (trimmed.some((name) => name.length === 0)) return "Setiap pemain harus mengisi nama.";
-  if (trimmed.some((name) => name.length > 24)) return "Nama maksimal 24 karakter.";
+  if (!trimmed.every(isPlayerName)) return PLAYER_NAME_ERROR;
   if (new Set(trimmed.map((name) => name.toLocaleLowerCase("id-ID"))).size !== trimmed.length) return "Nama pemain harus berbeda.";
   return null;
 }

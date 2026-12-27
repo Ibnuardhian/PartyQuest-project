@@ -434,18 +434,18 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-duel-card { position: relative; width: 68px; aspect-ratio: 5 / 7; }
 .ec-duel .ec-card { width: 68px; }
 .ec-duel .ec-back { position: absolute; inset: 0; z-index: 1; }
-.ec-duel.is-wait .ec-duel-slot:first-child .ec-duel-card { translate: 48px 0; }
-.ec-duel.is-wait .ec-duel-slot:last-child .ec-duel-card { translate: -48px 0; }
+.ec-duel.is-wait .ec-duel-slot:first-child .ec-duel-card { translate: calc(var(--ec-duel-step, 112px) * 3 / 7) 0; }
+.ec-duel.is-wait .ec-duel-slot:last-child .ec-duel-card { translate: calc(var(--ec-duel-step, 112px) * -3 / 7) 0; }
 .ec-duel.is-deal .ec-duel-slot:first-child .ec-duel-card { animation: ec-deal-left .6s ease-out; }
 .ec-duel.is-deal .ec-duel-slot:last-child .ec-duel-card { animation: ec-deal-right .6s ease-out; }
 .ec-duel.is-swap .ec-duel-slot:first-child .ec-duel-card { animation: ec-cross-left 1s ease-in-out .3s backwards; }
 .ec-duel.is-swap .ec-duel-slot:last-child .ec-duel-card { animation: ec-cross-right 1s ease-in-out .3s backwards; }
 /* The back turns away to show the face. It rests turned away, so without motion the faces simply show. */
 .ec-duel .ec-back.is-flipping { transform: scaleX(0); animation: ec-flip .35s ease-in 1.5s backwards; }
-@keyframes ec-deal-left { from { translate: 48px 0; } }
-@keyframes ec-deal-right { from { translate: -48px 0; } }
-@keyframes ec-cross-left { from { translate: 112px 0; } 50% { translate: 56px -12px; } }
-@keyframes ec-cross-right { from { translate: -112px 0; } 50% { translate: -56px 12px; } }
+@keyframes ec-deal-left { from { translate: calc(var(--ec-duel-step, 112px) * 3 / 7) 0; } }
+@keyframes ec-deal-right { from { translate: calc(var(--ec-duel-step, 112px) * -3 / 7) 0; } }
+@keyframes ec-cross-left { from { translate: var(--ec-duel-step, 112px) 0; } 50% { translate: calc(var(--ec-duel-step, 112px) / 2) -12px; } }
+@keyframes ec-cross-right { from { translate: calc(var(--ec-duel-step, 112px) * -1) 0; } 50% { translate: calc(var(--ec-duel-step, 112px) / -2) 12px; } }
 @keyframes ec-flip { from { transform: scaleX(1); } }
 /* The outcome, click-through at the top. The sheet under it (the Defuse clock) is kept shorter meanwhile. */
 .ec-reveal { position: fixed; z-index: 45; top: 8px; left: 50%; box-sizing: border-box; width: calc(100% - 24px); max-width: 360px; max-height: 214px; overflow: hidden; padding: 10px; border: 1px solid var(--ek-strong); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow); translate: -50% 0; pointer-events: none; }
@@ -643,3 +643,9 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-theme .ec-qty button:disabled { opacity: .3; cursor: default; }
 @media (max-width: 520px) { .ec-theme .ec-editor .lb-set-grid { grid-template-columns: minmax(0, 1fr); } }
 .ec-theme { --nm-bg: var(--ek-surface); --nm-text: var(--ek-text); --nm-border: var(--ek-border); --nm-focus: var(--ek-primary); --nm-radius: var(--ek-radius); }
+
+/* A TV is connected: the phone keeps the hand and decisions; this strip stands in for the table. */
+.ec-remote { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0; text-align: center; }
+.ec-remote-draw { width: 100%; max-width: 360px; min-height: 56px; font-size: 18px; }
+.ec-remote p { font-size: 14px; color: var(--ek-muted); }
+.ec-remote b { color: var(--ek-text); }

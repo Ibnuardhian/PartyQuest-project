@@ -199,6 +199,20 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .lb-modal-card .qr-code { flex-direction: column; margin: 0; }.lb-modal-card .qr-code svg { width: min(72vw, 360px); height: min(72vw, 360px); }.lb-modal-card figcaption { color: #111; }
 @media (max-width: 900px) { .lb-grid { grid-template-columns: minmax(0, 1fr); }.lb-settings, .lb-people { grid-column: auto; }.lb-people { order: -1; } }
 @media (max-width: 520px) { .lb-set-grid, .lb-stats { grid-template-columns: 1fr; } }
+.lb-settings-row, .lb-sheet-close, .lb-sheet-shade, .lb-sheet-error { display: none; }
+@media (max-width: 900px) {
+  .lb-settings-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+  .lb-settings-sum { display: grid; gap: 3px; margin-right: auto; min-width: 0; font-size: 13px; }
+  .lb-settings-sum small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .lb-settings-change { flex: none; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .lb-sheet-shade { display: block; position: fixed; inset: 0; z-index: 49; background: #02061799; }
+  .page-shell .lb-settings.is-sheet { display: none; }
+  .page-shell .lb-settings.is-sheet.is-open { display: flex; position: fixed; inset: auto 0 0; z-index: 50; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; margin: 0; border-radius: 20px 20px 0 0; }
+  .lb-sheet-close { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; }
+  .lb-settings.is-sheet.is-open .lb-card-head { position: sticky; top: -20px; z-index: 1; margin: -20px -20px 0; padding: 12px 20px; background: inherit; }
+  .lb-settings.is-sheet.is-open .lb-sheet-error { display: block; position: sticky; bottom: 0; }
+  body:has(.lb-settings.is-open) { overflow: hidden; }
+}
 /* The QR and a six-letter code do not fit side by side on the narrowest phones. */
 @media (max-width: 360px) { .lb-invite { flex-wrap: wrap; } .lb-card { padding: 16px; } }
 /* ...and the ready pill moves under the name, which would otherwise wrap after three letters. */
@@ -239,7 +253,8 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 /* Rename in the lobby: every player their own name, except where only the host renames (Werewolf). */
 .lb-edit { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: inherit; opacity: .65; cursor: pointer; }
 .lb-edit:hover:not(:disabled), .lb-edit:focus-visible { opacity: 1; border-color: currentColor; }
-.lb-rename { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0; }
+.lb-rename { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.lb-rename-hint { flex-basis: 100%; font-size: 12px; }
 .lb-rename-input { flex: 1 1 0; width: 0; min-width: 0; padding: 6px 8px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 13px; }
 .lb-rename-save, .lb-rename-cancel { flex: none; padding: 6px 10px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .lb-rename-save:disabled, .lb-rename-cancel:disabled { opacity: .4; cursor: not-allowed; }

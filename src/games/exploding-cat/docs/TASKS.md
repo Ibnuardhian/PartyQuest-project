@@ -136,6 +136,13 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 
 Rilis 2: Imploding dan Streaking (selesai). Rilis 3: Barking (selesai, lihat REQUIREMENTS) dan Zombie Kittens. Recipes for Disaster dan TV sesudahnya. Masing-masing dimulai dengan desain dan keputusan konfliknya sendiri.
 
+## Rilis 5: layar TV (menunggu cek di TV dan HP asli)
+
+Keputusan user (27 Des 2026): saat TV terhubung, HP hanya kontroler (tangan, tombol tarik, dan keputusan).
+
+- [x] `publicView` tanpa kartu tangan, halaman pairing dan TV, ruang tunggu bersama, HP mode kontroler, TV di `/dev`. Bukti: tes "the TV" di `server/online.test.ts`, pairing dan meja dicek di browser.
+- [ ] Satu ronde di TV dan HP asli.
+
 ## Rencana rilis 3b: Zombie Kittens (menunggu cek visual dan review)
 
 Keputusan user (27 Des 2026):

@@ -11,6 +11,7 @@ import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 import { invitePath } from "@/lib/room-code";
+import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
 interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; is_bot?: boolean; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
@@ -64,12 +65,15 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const [qrOpen, setQrOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [settingsPending, setSettingsPending] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hostNotice, setHostNotice] = useState(false);
   const [preview, setPreview] = useState<RoomPreview | null>(null);
   const [roomGone, setRoomGone] = useState(false);
   const [renaming, setRenaming] = useState<{ userId: string; value: string } | null>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const guardOn = useRef(true);
+  const sheetClose = useRef<HTMLButtonElement>(null);
+  const sheetRow = useRef<HTMLButtonElement>(null);
   const wasHost = useRef<boolean | null>(null);
   const returnSent = useRef<string | null>(null);
   const [returnRetry, setReturnRetry] = useState(0);
@@ -273,6 +277,19 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
 
   const game = gameKey ? getGameModule(gameKey) : null;
   useEffect(() => game?.preload?.(), [game]);
+
+  // The settings sheet takes focus once when it opens, closes on Escape from anywhere, and hands focus back.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const row = sheetRow.current;
+    sheetClose.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setSettingsOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      row?.focus({ preventScroll: true });
+    };
+  }, [settingsOpen]);
   const showJoin = !room;
   useEffect(() => {
     // Desktop: ready to type straight away. Touch devices keep the keyboard closed until tapped.
@@ -302,6 +319,8 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const returnedCount = waitingMembers.filter((member) => member.returned).length;
   const settingsItems = room ? (game?.describeRoomSettings?.(room.room.settings) ?? []) : [];
   const editable = Boolean(room?.isHost && status === "lobby" && game?.RoomSettingsEditor);
+  // The phone's one-glance summary leaves out what is switched off and the long explanations.
+  const summaryItems = settingsItems.filter((item) => String(item.value) !== "Mati" && String(item.value).length <= 28);
 
   const themeClass = game?.themeClass ? ` ${game.themeClass}` : "";
   if (!room) {
@@ -324,9 +343,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
             </div>}
             {(error || loadError) && <p className="error-message" role="alert">{error || loadError}</p>}
             <form className="lj-form" onSubmit={joinRoom}>
-              <label className="lj-label" htmlFor="lobby-name">Nama tampilan</label>
-              <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={24} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
-              <button className="lj-cta" disabled={busy || !displayName.trim() || !joinable}>{joinable ? "Gabung →" : preview?.status === "in_progress" ? "Permainan sedang berjalan" : "Room penuh"}</button>
+              <label className="lj-label" htmlFor="lobby-name">Nama tampilan · {PLAYER_NAME_HINT}</label>
+              <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={PLAYER_NAME_MAX} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
+              <button className="lj-cta" disabled={busy || !isPlayerName(displayName) || !joinable}>{joinable ? "Gabung →" : preview?.status === "in_progress" ? "Permainan sedang berjalan" : "Room penuh"}</button>
             </form>
           </>}
         </div>
@@ -346,14 +365,18 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       </section>}
       {!room ? null
         : <div className="lb-grid">
-          <section className="setup-card lb-card lb-settings" aria-label="Pengaturan ronde">
-            <div className="lb-card-head"><span className="section-kicker">{editable ? "PENGATURAN RONDE" : "ATURAN RONDE AKTIF"}</span>{!room.isHost && <span className="lb-badge">Diatur oleh Host</span>}</div>
+          {/* Phones: the editor is a bottom sheet opened from the row above the start button. It stays mounted, so a save in flight is not lost when it closes. */}
+          {editable && settingsOpen && <div className="lb-sheet-shade" aria-hidden="true" onClick={() => setSettingsOpen(false)} />}
+          <section className={`setup-card lb-card lb-settings${editable ? " is-sheet" : ""}${editable && settingsOpen ? " is-open" : ""}`} aria-label="Pengaturan ronde" role={settingsOpen ? "dialog" : undefined} aria-modal={settingsOpen || undefined}>
+            <div className="lb-card-head"><span className="section-kicker">{editable ? "PENGATURAN RONDE" : "ATURAN RONDE AKTIF"}</span>{!room.isHost && <span className="lb-badge">Diatur oleh Host</span>}{editable && <button type="button" className="secondary-button lb-sheet-close" ref={sheetClose} onClick={() => setSettingsOpen(false)}>Selesai</button>}</div>
             {editable && game?.RoomSettingsEditor
               ? <game.RoomSettingsEditor settings={room.room.settings} playerCount={room.members.length} disabled={busy} onSave={saveSettings} onPendingChange={setSettingsPending} />
               : <>
                 <div className="lb-stats">{settingsItems.map((item) => <div className="lb-stat" key={item.label}><small>{item.label}</small><strong>{item.value}</strong></div>)}</div>
                 {status === "finished" && room.isHost && <p className="lb-callout">Pengaturan bisa diubah setelah semua pemain yang online kembali ke lobi. Pemain offline tidak ditunggu, atau tekan Buka lobi sekarang.</p>}
               </>}
+            {/* The page's own error line sits behind the open sheet. */}
+            {settingsOpen && error && <p className="error-message lb-sheet-error" role="alert">{error}</p>}
             <p className="lb-note">Setiap pemain menerima informasi rahasia sendiri. Jangan bagikan layar saat kartu dibuka.</p>
           </section>
           <section className="setup-card lb-card lb-people" aria-label="Kode room dan daftar pemain">
@@ -367,9 +390,10 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               <span className="lb-avatar" style={colorOf(member.color) ? { background: colorOf(member.color), color: inkOn(colorOf(member.color)!) } : undefined}>{member.display_name.slice(0, 1).toUpperCase()}<i className={member.online ? "lb-online on" : "lb-online"} role="img" aria-label={member.online ? "Online" : "Offline"} /></span>
               {renaming?.userId === member.user_id
                 ? <form className="lb-rename" onSubmit={(event) => { event.preventDefault(); void renameMember(member.user_id, renaming.value); }}>
-                  <input className="lb-rename-input" value={renaming.value} maxLength={24} autoFocus aria-label={`Nama baru untuk ${member.display_name}`} onChange={(event) => setRenaming({ userId: member.user_id, value: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(null); }} />
-                  <button type="submit" className="lb-rename-save" disabled={busy || !renaming.value.trim() || renaming.value.trim() === member.display_name}>Simpan</button>
+                  <input className="lb-rename-input" value={renaming.value} maxLength={PLAYER_NAME_MAX} autoFocus aria-label={`Nama baru untuk ${member.display_name}`} onChange={(event) => setRenaming({ userId: member.user_id, value: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(null); }} />
+                  <button type="submit" className="lb-rename-save" disabled={busy || !isPlayerName(renaming.value) || renaming.value.trim() === member.display_name}>Simpan</button>
                   <button type="button" className="lb-rename-cancel" disabled={busy} onClick={() => setRenaming(null)} aria-label="Batal ganti nama">✕</button>
+                  {!isPlayerName(renaming.value) && <small className="lb-rename-hint">{PLAYER_NAME_ERROR}</small>}
                 </form>
                 : <span className="lb-name">{member.display_name}{member.user_id === room.hostUserId && <small className="lb-chip host">♛ Host</small>}{member.is_bot && <small className="lb-chip">BOT</small>}</span>}
               {(room.onlyHostRenames ? room.isHost : member.user_id === room.currentUserId) && (status === "lobby" || status === "finished") && renaming?.userId !== member.user_id && <button type="button" className="lb-edit" disabled={busy} aria-label={`Ganti nama ${member.display_name}`} title="Ganti nama" onClick={() => setRenaming({ userId: member.user_id, value: member.display_name })}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
@@ -390,6 +414,10 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               })}</div>
             </div>}
             <div className="lb-actions">
+              {editable && <button type="button" ref={sheetRow} className="lb-settings-row" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+                <span className="lb-settings-sum"><b>Pengaturan game</b><small>{settingsPending ? "Menyimpan…" : summaryItems.map((item) => `${item.label}: ${item.value}`).join(" · ")}</small></span>
+                <span className="lb-settings-change">Ubah</span>
+              </button>}
               {status === "lobby" && (room.isHost && hostCanStart
                 ? <button className="lb-btn lb-start" disabled={busy} onClick={() => void startAsHost()}>MULAI PERMAINAN →</button>
                 : room.isHost && hostBlocker

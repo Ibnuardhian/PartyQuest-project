@@ -3,6 +3,7 @@ import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } fro
 import { requireGuest } from "@/lib/auth/require-guest";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
+import { PLAYER_NAME_ERROR } from "@/lib/player-name";
 import { displayNameSchema } from "@/lib/validation";
 import { renameRoomMember } from "@/lib/rooms/repository";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
@@ -24,7 +25,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ co
   const code = normalizeRoomCode(rawCode);
   if (!code || !userIdSchema.safeParse(userId).success) return apiError(404, "room_not_found", "Room tidak ditemukan.");
   const body = bodySchema.safeParse(await request.json().catch(() => null));
-  if (!body.success) return apiError(400, "invalid_name", "Nama tampilan harus 1–24 karakter.");
+  if (!body.success) return apiError(400, "invalid_name", PLAYER_NAME_ERROR);
   try {
     const found = await findRoomForCode(code, { userId: guest.userId });
     if ("error" in found) return found.error;

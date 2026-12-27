@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PLAYER_NAME_MAX, PLAYER_NAME_MIN } from "./player-name";
 
 /**
  * C0/C1 control characters, DEL, zero-width characters, and bidi override/isolate characters;
@@ -24,4 +25,4 @@ export const displayNameSchema = z
   .transform(stripControlChars)
   // One space between words, or "Budi  Santoso" would pass as a second name that looks the same as "Budi Santoso".
   .transform((value) => value.replace(/\s+/g, " "))
-  .pipe(z.string().trim().min(1).max(24));
+  .pipe(z.string().trim().min(PLAYER_NAME_MIN).max(PLAYER_NAME_MAX));

@@ -8,6 +8,7 @@ import { BrandMark } from "@/components/site/site-chrome";
 import { FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameTabs } from "@/components/ui/game-ui";
 import { SwapPanel } from "@/components/ui/swap-panel";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
+import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
 /**
  * The shared skeleton of a game's landing and setup page: section order and interaction only. It holds no game rules
@@ -150,7 +151,7 @@ export function RoomForm({ gameKey, idPrefix, kicker, nameLabel, namePlaceholder
 
   async function submit(event: FormEvent, mode: "create" | "join") {
     event.preventDefault();
-    if (!name.trim()) { setMessage(`Isi ${nameLabel.toLowerCase()}mu dulu ya!`); document.getElementById(`${idPrefix}-name`)?.focus(); return; }
+    if (!isPlayerName(name)) { setMessage(name.trim() ? PLAYER_NAME_ERROR : `Isi ${nameLabel.toLowerCase()}mu dulu ya!`); document.getElementById(`${idPrefix}-name`)?.focus(); return; }
     if (mode === "join" && code.length !== 6) { setMessage("Kode room terdiri dari 6 karakter."); document.getElementById(`${idPrefix}-code`)?.focus(); return; }
     setWorking(true);
     setMessage("");
@@ -173,8 +174,8 @@ export function RoomForm({ gameKey, idPrefix, kicker, nameLabel, namePlaceholder
 
   return <GameCardSection>
     <GameCardHeading kicker={kicker} title="Main bareng teman" id={`${idPrefix}-setup-title`} />
-    <GameField label={nameLabel} htmlFor={`${idPrefix}-name`}>
-      <FilledInput id={`${idPrefix}-name`} maxLength={24} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder={namePlaceholder} />
+    <GameField label={`${nameLabel} · ${PLAYER_NAME_HINT}`} htmlFor={`${idPrefix}-name`}>
+      <FilledInput id={`${idPrefix}-name`} maxLength={PLAYER_NAME_MAX} value={name} onChange={(event) => { setName(event.target.value); setMessage(""); }} placeholder={namePlaceholder} />
     </GameField>
     <GameTabs id={idPrefix} label="Buat atau gabung room" tabs={[{ key: "create", label: "Buat Room" }, { key: "join", label: "Gabung Room" }]} value={tab} onChange={(next) => { setTab(next); setMessage(""); }} />
     <SwapPanel swapKey={tab} id={`${idPrefix}-panel`} role="tabpanel" aria-labelledby={`${idPrefix}-${tab}`}>

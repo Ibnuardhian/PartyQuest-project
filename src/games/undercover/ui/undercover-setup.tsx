@@ -14,6 +14,7 @@ import { createLocalGameSession, LOCAL_GAME_PATH, writeLocalGameSession } from "
 import { UNDERCOVER_ONLINE_SETUP_PATH, UNDERCOVER_SETUP_PATH } from "@/games/undercover/paths";
 import { QUICK_RULES, RULE_SECTIONS } from "@/games/undercover/rules";
 import { CategorySelect } from "@/games/undercover/ui/category-select";
+import { isPlayerName, PLAYER_NAME_HINT } from "@/lib/player-name";
 
 type SetupMode = "local" | "online";
 
@@ -93,6 +94,8 @@ export default function UndercoverSetup() {
     setError("");
     try {
       const names = namesInput.split(/\r?\n/).map((name) => name.trim()).filter(Boolean);
+      const wrong = names.find((name) => !isPlayerName(name));
+      if (wrong) { setError(`Nama "${wrong}" harus ${PLAYER_NAME_HINT}.`); return; }
       const session = await createLocalGameSession(undercoverGame.createInitialState(names, { category, undercoverCount, mrWhiteEnabled }));
       if (!writeLocalGameSession(session)) {
         setError("Browser tidak dapat menyimpan progres; Pass-and-Play memerlukan penyimpanan sesi tab.");
@@ -135,7 +138,7 @@ export default function UndercoverSetup() {
           <GameCardSection className="uc-local">
             <GameCardHeading kicker="MODE LOKAL" title="Siapkan permainan" />
             <div>
-              <label className="field-label" htmlFor="player-names">Nama pemain <span>· satu nama per baris</span></label>
+              <label className="field-label" htmlFor="player-names">Nama pemain <span>· satu nama per baris, {PLAYER_NAME_HINT}</span></label>
               <textarea id="player-names" className="names-input" value={namesInput} onChange={(event) => setNamesInput(event.target.value)} rows={3} maxLength={360} placeholder={"Alya\nBima\nCitra"} />
               <div className="input-caption"><span>Minimal {MIN_PLAYERS}, maksimal {MAX_PLAYERS} pemain</span><span className={playerCount >= MIN_PLAYERS && playerCount <= MAX_PLAYERS ? "count-ok" : "count-warning"}>{playerCount}/{MAX_PLAYERS}</span></div>
             </div>
