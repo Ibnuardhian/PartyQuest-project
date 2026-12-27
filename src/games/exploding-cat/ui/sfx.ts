@@ -33,11 +33,11 @@ export const isMuted = () => typeof window !== "undefined" && window.localStorag
 export const setMuted = (muted: boolean) => window.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
 
 /** Browsers only start audio after a tap: call this from one. */
-export function unlockAudio() {
-  if (typeof window === "undefined" || !window.AudioContext) return;
+export function unlockAudio(): Promise<void> {
+  if (typeof window === "undefined" || !window.AudioContext) return Promise.resolve();
   context ??= new window.AudioContext();
-  if (context.state === "suspended") void context.resume();
-  if (requested) return;
+  const resumed = context.state === "suspended" ? context.resume() : Promise.resolve();
+  if (requested) return resumed;
   requested = true;
   const audio = context;
   for (const [sound, path] of Object.entries(FILES) as [Sound, string][]) {
@@ -47,7 +47,11 @@ export function unlockAudio() {
       .then((buffer) => { buffers[sound] = buffer; })
       .catch(() => undefined);
   }
+  return resumed;
 }
+
+/** False until a tap has let the browser start audio. */
+export const audioReady = () => context?.state === "running";
 
 /** Plays a sound at most once per `key` in this tab, so a refresh, a remount, or a reload never repeats it. */
 export function playOnce(key: string, sound: Sound) {

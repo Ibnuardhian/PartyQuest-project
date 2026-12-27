@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { act, createAdapterSandbox, isDevError, isFinished, skipTime, stepBots, type AdapterSandbox } from "@/dev/adapter-sandbox";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
 import type { CardType, ProfileId } from "@/games/exploding-cat/cards";
-import { DEFAULT_SETTINGS, type ExplodingCatView } from "@/games/exploding-cat/contract";
+import { DEFAULT_SETTINGS, type ExplodingCatTvView, type ExplodingCatView } from "@/games/exploding-cat/contract";
 import { explodingCatBots } from "@/games/exploding-cat/dev/bots";
 import { describeStep } from "@/games/exploding-cat/dev/describe";
 import type { GameState } from "@/games/exploding-cat/engine/engine";
@@ -176,7 +176,6 @@ describe("view", () => {
     for (const card of [...game.secret.hands.p2!, ...game.secret.drawPile, ...game.secret.removed]) expect(json).not.toContain(`"${card.id}"`);
     expect(Object.keys(mine).sort()).toEqual(["blind", "duelKeep", "hand", "held", "isHost", "leave", "leaveReadyAt", "lost", "marked", "meId", "passed", "peek", "pick", "players", "public", "received", "staged", "waitingOnId"]);
     expect(view(session, "stranger")).toBeNull();
-    expect(server.publicView).toBeUndefined();
   });
 
   it("keeps a look at the top cards with the one who looked", () => {
@@ -724,5 +723,25 @@ describe("shuffle", () => {
     expect(gameOf(played).public.log.map((event) => event.kind)).not.toContain("shuffle");
     const done = gameOf(server.advance(played, 100 + 7000)!);
     expect(done.public.log.at(-1)).toMatchObject({ kind: "shuffle", playerId: "p1" });
+  });
+});
+
+describe("the TV", () => {
+  it("shows the same table whatever the hands and the pile order are", () => {
+    const one = table([["skip", "defuse"], ["nope", "attack"], ["favor"]], ["bomb", "shuffle", "see-3", "favor"]);
+    const other = table([["skip", "defuse"], ["nope", "attack"], ["favor"]], ["bomb", "shuffle", "see-3", "favor"]);
+    const { hands, drawPile } = other.game.secret;
+    other.game.secret.drawPile = drawPile.toReversed();
+    [hands.p2, hands.p3] = [[hands.p3![0]!, hands.p2![1]!], [hands.p2![0]!]];
+    expect(server.publicView!(other.session)).toEqual(server.publicView!(one.session));
+    expect(server.publicView!(one.session)).not.toHaveProperty("hand");
+  });
+
+  it("leaves out a cursed player's marked cards, which that player could read there", () => {
+    const { game, session } = table([["skip"], ["nope"]], ["shuffle", "favor"]);
+    game.secret.hands.p1![0]!.marked = true;
+    game.secret.hands.p2![0]!.marked = true;
+    game.public.players[0]!.cursed = true;
+    expect((server.publicView!(session) as ExplodingCatTvView).marked.map((item) => item.playerId)).toEqual(["p2"]);
   });
 });

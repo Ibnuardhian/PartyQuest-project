@@ -2,7 +2,7 @@ import { z } from "zod";
 import { OnlineGameError, type ActionContext, type MemberPresence, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
 import { BOT_THINK_MS, chooseBotMove } from "@/games/exploding-cat/bot";
 import { CARD_TYPES, PROFILE_IDS, type CardType } from "@/games/exploding-cat/cards";
-import { DEFAULT_SETTINGS, type ExplodingCatIntent, type ExplodingCatLeaveMove, type ExplodingCatMove, type ExplodingCatSettings, type ExplodingCatView } from "@/games/exploding-cat/contract";
+import { DEFAULT_SETTINGS, type ExplodingCatIntent, type ExplodingCatLeaveMove, type ExplodingCatMove, type ExplodingCatSettings, type ExplodingCatTvView, type ExplodingCatView } from "@/games/exploding-cat/contract";
 import {
   advance as expire,
   answerDuel,
@@ -38,7 +38,7 @@ import { barkingProblem, implodingProblem, inDeck, NOPE_GRACE_MS, NOPE_SECONDS, 
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
- * gets what `view` picks out of it. There is no `publicView`: the game has no shared screen.
+ * gets what `view` picks out of it. `publicView` (the TV) carries no hand at all.
  */
 
 /** A player is timed out early this long after their last heartbeat, on their own decision. */
@@ -415,6 +415,17 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
     },
 
     view: (session, viewer) => viewOf(restore(session), viewer),
+
+    publicView(session) {
+      const { game, names, bots } = restore(session);
+      const { public: table, secret } = game;
+      return {
+        public: table,
+        players: table.players.map((player) => ({ id: player.id, name: names[player.id] ?? "Pemain", bot: bots.includes(player.id) })),
+        waitingOnId: actorOf(game),
+        marked: table.players.flatMap((player) => (player.cursed ? [] : secret.hands[player.id]!.filter((card) => card.marked).map((card) => ({ playerId: player.id, card })))),
+      } satisfies ExplodingCatTvView;
+    },
 
     roundPoints(session) {
       const { winnerId } = restore(session).game.public;

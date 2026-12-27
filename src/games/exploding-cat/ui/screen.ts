@@ -5,6 +5,8 @@ import type { ExplodingCatView } from "../contract";
 import { cardActsAsNope, cardSaves, seatAfter } from "../engine/engine";
 import type { LogEvent, LogKind, Loss, Phase, PublicState, Receipt } from "../engine/engine";
 import type { Draft } from "./draft";
+import { recipeFor } from "../recipes";
+import { inDeck } from "../rules";
 
 /** Decisions that open their own sheet for the player they wait on. */
 const DECISION_PHASES: readonly Phase[] = ["pick", "defuse", "reinsert", "alter", "heck", "duel-place", "duel-swap", "garbage", "bury", "dig", "revive"];
@@ -268,3 +270,32 @@ const SHUFFLES: ReadonlyArray<LogKind> = ["shuffle", "garbage", "grave-robber", 
 /** How long the pile is seen shuffling; the recording is about this long. */
 export const SHUFFLE_MS = 1600;
 export const shuffledSince = (log: ReadonlyArray<LogEvent>, seq: number) => log.findLast((event) => event.seq > seq && SHUFFLES.includes(event.kind))?.seq ?? null;
+
+const EDITION_NAMES: Record<PublicState["profile"], string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil", recipes: "Recipes for Disaster" };
+
+/** The edition and its packs as one line, e.g. "Party Pack: Imploding + Streaking". A recipe names itself. */
+export function editionLine(table: Pick<PublicState, "profile" | "recipe" | "custom" | "imploding" | "streaking" | "barking" | "zombie">): string {
+  const packs = [table.imploding && "Imploding", table.streaking && "Streaking", table.barking && "Barking", table.zombie && "Zombie"].filter((name): name is string => !!name);
+  const contents = table.recipe ? recipeFor(table.recipe, table.custom)!.name : packs.join(" + ");
+  return EDITION_NAMES[table.profile] + (contents ? `: ${contents}` : "");
+}
+
+/** What the table is doing, for anyone not being asked: the status line of a waiting phone and of the TV. */
+export function tableStatus(table: PublicState, waitingOnId: string | null, name: (id: string) => string): string {
+  if (table.phase === "game-over") return table.winnerId ? `${name(table.winnerId)} menang!` : "Permainan dihentikan";
+  if (table.phase === "pending") return table.pending!.nopes % 2 === 1 ? "Aksi sedang dibatalkan" : inDeck(table, "nope") ? "Jendela Nope" : "Aksi berjalan";
+  if (table.phase === "garbage") return `Menunggu ${table.garbage!.waiting.length} setoran`;
+  const actor = name(waitingOnId!);
+  const bomb = table.danger?.source === "bomb" ? table.danger.bomb.type : null;
+  if (table.phase === "reinsert" && bomb && (bomb === "imploding" || table.zombie)) return `${actor} sedang menyelipkan ${CARDS[bomb].name}`;
+  if (table.phase === "revive") return `${actor} sedang memilih pemain yang dihidupkan`;
+  if (table.phase === "defuse" || table.phase === "reinsert") return `${actor} sedang menjinakkan ${CARDS[table.danger?.source === "barking" ? "barking" : "bomb"].name}`;
+  return table.phase === "turn" ? `Giliran ${actor}` : `Menunggu ${actor}`;
+}
+
+/** The one sound for a batch of new public events; an elimination and the win have their own, played apart. */
+export function eventSound(fresh: readonly LogKind[], shuffled: boolean) {
+  if (fresh.includes("out") || fresh.includes("win")) return null;
+  return fresh.some((kind) => ["bomb", "explode", "imploding", "imploded"].includes(kind)) ? "bomb" : shuffled ? "shuffle" : fresh.includes("nope") ? "nope" : fresh.includes("defuse") ? "safe"
+    : fresh.includes("play") || fresh.includes("flip") ? "play" : fresh.includes("draw") ? "draw" : null;
+}
