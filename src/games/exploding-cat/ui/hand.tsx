@@ -13,7 +13,8 @@ interface Props {
   marked: ReadonlySet<string>;
   /** The last card tapped: it stays popped up while it is selected. */
   tappedId: string | null;
-  onTap: (cardId: string, x: number, y: number) => void;
+  /** `at`: the click's own time stamp, in milliseconds. */
+  onTap: (cardId: string, x: number, y: number, at: number) => void;
   onPlay: (cardId: string) => void;
   dropHint: (cardId: string) => { ok: boolean; text: string };
 }
@@ -128,7 +129,7 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
           ...handlers(card.id),
           onClick: (event) => {
             if (skipClick.current) return void (skipClick.current = false);
-            onTap(card.id, event.clientX, event.clientY);
+            onTap(card.id, event.clientX, event.clientY, event.timeStamp);
           },
           onFocus: (event) => setKeyed(event.currentTarget.matches(":focus-visible") ? card.id : null),
           onBlur: () => setKeyed(null),

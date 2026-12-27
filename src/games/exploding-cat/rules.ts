@@ -1,6 +1,6 @@
 /** Profiles, player limits, and setup (docs/research A.2, B.2, goodevil 1.2). Randomness is always injected. */
 
-import { CARDS, CARD_TYPES, copiesIn, packCopies, type Card, type CardType, type ProfileId } from "./cards";
+import { CARDS, CARD_TYPES, copiesIn, packCopies, ZOMBIE_PACK, type Card, type CardType, type ProfileId } from "./cards";
 
 /** Uniform integer in [0, maxExclusive). The server passes `crypto.randomInt`. */
 export type RandomInt = (maxExclusive: number) => number;
@@ -38,9 +38,18 @@ export function barkingProblem(profile: ProfileId): string | null {
   return profile === "good-vs-evil" ? "Paket Barking belum bisa dipakai dengan edisi Good vs Evil. Matikan Barking atau pilih Original atau Party Pack." : null;
 }
 
-/** The pack lets the basic deck seat a sixth player. */
-export function maxPlayersFor(profile: ProfileId, imploding = false): number {
-  return imploding && profile === "original" ? 6 : PROFILES[profile].maxPlayers;
+/** Zombie Kittens: how long the next turn waits after the Cats are slipped back ("Clairvoyance Now"). */
+export const CLAIRVOYANCE_HOLD_MS = 5000;
+
+/** The Zombie expansion goes on top of a base deck: Original or Party Pack. */
+export function zombieProblem(profile: ProfileId): string | null {
+  return profile === "original" || profile === "party-pack" ? null : "Paket Zombie hanya bisa dipakai dengan edisi Original atau Party Pack.";
+}
+
+/** Imploding lets the basic deck seat a sixth player; the Zombie expansion seats five at most (bigger tables are another product). */
+export function maxPlayersFor(profile: ProfileId, imploding = false, zombie = false): number {
+  const max = imploding && profile === "original" ? 6 : PROFILES[profile].maxPlayers;
+  return zombie ? Math.min(max, 5) : max;
 }
 
 /**
@@ -56,7 +65,7 @@ interface BombFacts {
   imploding?: boolean;
   streaking?: boolean;
   players: ReadonlyArray<{ bomb: Card | null }>;
-  danger: { source: "bomb"; bomb: Card } | { source: "burnt-charm" } | { source: "barking" } | null;
+  danger: { source: "bomb"; bomb: Card; also?: Card[] } | { source: "burnt-charm" } | { source: "barking" } | null;
 }
 
 /**
@@ -66,7 +75,8 @@ interface BombFacts {
 export function bombsInPile(table: BombFacts, seen = 0): number {
   const { players, danger } = table;
   const gone = players.filter((player) => player.bomb && player.bomb.type !== "imploding").length;
-  const held = danger?.source === "bomb" && danger.bomb?.type !== "imploding" ? 1 : 0;
+  // A revived player's cards (`also`) wait to be put back too.
+  const held = danger?.source === "bomb" ? [danger.bomb, ...(danger.also ?? [])].filter((card) => card?.type === "bomb").length : 0;
   return Math.max(0, explodingInGame(players.length, table.imploding, table.streaking) - gone - held - seen);
 }
 
@@ -107,6 +117,8 @@ export interface Settings {
   streaking?: boolean;
   /** The Barking pack; absent means off. */
   barking?: boolean;
+  /** The Zombie expansion; absent means off. */
+  zombie?: boolean;
 }
 
 export function timers({ nopeSeconds = 5, turnSeconds = 30 }: Settings): { nopeMs: number; turnMs: number } {
@@ -123,9 +135,10 @@ export const mayTargetSelf = (type: CardType | null | undefined, profile: Profil
 /**
  * Which combo these titles make, if any. Three of a kind and five different take cat cards only; a pair may be any
  * title. "Feral Cat" stands for a cat card only; the gold charm for any title but Nope. In "five different", wild cards
- * fill cat titles that are not used yet.
+ * fill cat titles that are not used yet. A "Clone" laid on a cat card of one's own copies it, making a pair.
  */
 export function comboOf(types: readonly CardType[]): Combo | null {
+  if (types.length === 2 && types.includes("clone") && types.some((type) => CARDS[type].timing === "combo")) return "pair";
   const real = types.filter((type) => type !== "gold-charm" && type !== "cat-feral");
   const titles = new Set(real);
   const cats = real.every((type) => CARDS[type].timing === "combo");
@@ -147,14 +160,19 @@ export function shuffle<T>(items: readonly T[], randomInt: RandomInt): T[] {
   return copy;
 }
 
+/** Expansion cards that two players leave in the box. */
+const NOT_FOR_TWO: readonly CardType[] = ["attack-dead", "grave-robber", "feed-dead", "super-skip"];
+
 /** Copies of each type that are in play for this table size, bombs and charms included. */
-export function poolCounts(profile: ProfileId, playerCount: number, imploding = false, streaking = false, barking = false): Record<CardType, number> {
+export function poolCounts(profile: ProfileId, playerCount: number, imploding = false, streaking = false, barking = false, zombie = false): Record<CardType, number> {
   return Object.fromEntries(
     CARD_TYPES.map((type) => {
-      if (profile !== "party-pack" || type === "bomb") return [type, copiesIn(profile, type, imploding, streaking, barking)];
+      const left = zombie && playerCount === 2 && NOT_FOR_TWO.includes(type) ? (ZOMBIE_PACK[type] ?? 0) : 0;
+      if (profile !== "party-pack" || type === "bomb") return [type, copiesIn(profile, type, imploding, streaking, barking, zombie) - left];
+      if (zombie && type === "defuse") return [type, 0];
       const { partyPaw, partyPlain } = CARDS[type].counts;
       // The packs' cards all go in, whatever half of Party Pack is used.
-      const added = packCopies(type, imploding, streaking, barking);
+      const added = packCopies(type, imploding, streaking, barking, zombie) - left;
       return [type, added + (playerCount <= 3 ? partyPaw : playerCount <= 7 ? partyPlain : partyPaw + partyPlain)];
     }),
   ) as Record<CardType, number>;
@@ -170,20 +188,20 @@ export interface Deal {
   stash: Card[];
 }
 
-export function deal(profile: ProfileId, playerCount: number, randomInt: RandomInt, imploding = false, streaking = false, barking = false): Deal {
+export function deal(profile: ProfileId, playerCount: number, randomInt: RandomInt, imploding = false, streaking = false, barking = false, zombie = false): Deal {
   const limits = PROFILES[profile];
   if (!limits) throw new RuleError("Profil tidak dikenal.");
-  const problem = (imploding ? implodingProblem(profile) : null) ?? (streaking ? streakingProblem(profile) : null) ?? (barking ? barkingProblem(profile) : null);
+  const problem = (imploding ? implodingProblem(profile) : null) ?? (streaking ? streakingProblem(profile) : null) ?? (barking ? barkingProblem(profile) : null) ?? (zombie ? zombieProblem(profile) : null);
   if (problem) throw new RuleError(problem);
-  const maxPlayers = maxPlayersFor(profile, imploding);
+  const maxPlayers = maxPlayersFor(profile, imploding, zombie);
   if (!Number.isInteger(playerCount) || playerCount < limits.minPlayers || playerCount > maxPlayers) {
     throw new RuleError(`Jumlah pemain harus ${limits.minPlayers}-${maxPlayers}.`);
   }
-  const types = CARD_TYPES.flatMap((type) => Array<CardType>(copiesIn(profile, type, imploding, streaking, barking)).fill(type));
+  const types = CARD_TYPES.flatMap((type) => Array<CardType>(copiesIn(profile, type, imploding, streaking, barking, zombie)).fill(type));
   // Ids are random so that an id never tells which card it is.
   const numbers = shuffle(types.map((_, index) => index), randomInt);
   const unused: Card[] = types.map((type, index) => ({ id: `c${numbers[index]}`, type }));
-  const pool = poolCounts(profile, playerCount, imploding, streaking, barking);
+  const pool = poolCounts(profile, playerCount, imploding, streaking, barking, zombie);
   const take = (type: CardType, count: number) => {
     const taken: Card[] = [];
     for (let i = unused.length - 1; i >= 0 && taken.length < count; i -= 1) if (unused[i]!.type === type) taken.push(...unused.splice(i, 1));
@@ -192,9 +210,10 @@ export function deal(profile: ProfileId, playerCount: number, randomInt: RandomI
 
   const playmat = [...take("gold-charm", pool["gold-charm"]), ...take("burnt-charm", pool["burnt-charm"])];
   const bombs = [...take("bomb", explodingInGame(playerCount, imploding, streaking)), ...take("imploding", pool.imploding)];
-  const defuses = take("defuse", pool.defuse);
+  const saver: CardType = zombie ? "zombie" : "defuse";
+  const defuses = take(saver, pool[saver]);
   let deck = shuffle(
-    CARD_TYPES.filter((type) => !["bomb", "imploding", "defuse", "gold-charm", "burnt-charm", "tower"].includes(type)).flatMap((type) => take(type, pool[type])),
+    CARD_TYPES.filter((type) => !["bomb", "imploding", saver, "gold-charm", "burnt-charm", "tower"].includes(type)).flatMap((type) => take(type, pool[type])),
     randomInt,
   );
   // The Stash is set aside before "Tower of Power" goes into the deck, so it never lies in it.
@@ -202,6 +221,7 @@ export function deal(profile: ProfileId, playerCount: number, randomInt: RandomI
   if (barking) deck = shuffle([...deck, ...take("tower", pool.tower)], randomInt);
   const hands = Array.from({ length: playerCount }, () => [defuses.pop()!, ...deck.splice(0, HAND_SIZE)]);
   // Imploding changes nothing here: the edition's spares go back in. The Streaking sheet shuffles two back; the Barking sheet shuffles every spare back; the Streaking limit wins when both are in.
-  const returned = defuses.splice(0, streaking ? STREAKING_SPARE_DEFUSES : barking ? defuses.length : limits.maxSpareDefuses);
+  // The Zombie expansion returns no spare: the Zombie Kittens left over are out of the game.
+  const returned = defuses.splice(0, zombie ? 0 : streaking ? STREAKING_SPARE_DEFUSES : barking ? defuses.length : limits.maxSpareDefuses);
   return { hands, drawPile: shuffle([...deck, ...returned, ...bombs], randomInt), playmat, removed: [...unused, ...defuses], stash };
 }

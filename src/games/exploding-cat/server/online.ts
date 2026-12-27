@@ -12,6 +12,7 @@ import {
   collectGarbage,
   createGame,
   defuse,
+  digDeeper,
   drawCard,
   giveCard,
   closeIfAnswered,
@@ -26,11 +27,12 @@ import {
   playNope,
   reinsertBomb,
   reorderTop,
+  revivePlayer,
   waitingOn,
   type GameState,
   type PublicState,
 } from "@/games/exploding-cat/engine/engine";
-import { barkingProblem, implodingProblem, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, type RandomInt } from "@/games/exploding-cat/rules";
+import { barkingProblem, implodingProblem, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, zombieProblem, type RandomInt } from "@/games/exploding-cat/rules";
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
@@ -66,6 +68,7 @@ const settingsSchema = z
     imploding: z.boolean().default(false),
     streaking: z.boolean().default(false),
     barking: z.boolean().default(false),
+    zombie: z.boolean().default(false),
   })
   .strict();
 
@@ -92,6 +95,8 @@ const intentSchema = z.discriminatedUnion("type", [
   move("answer-duel", { swap: z.boolean() }),
   move("defuse", { cardId: id }),
   move("give-up", {}),
+  move("revive", { targetId: id }),
+  move("dig", { choice: z.enum(["keep", "deeper"]) }),
   move("bury", { position: z.number().int().nonnegative() }),
   move("reinsert", { position: z.number().int().nonnegative() }),
   move("garbage", { cardId: id, playId: z.number().int() }),
@@ -155,10 +160,9 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
       if (phase !== "pending" || pending?.id !== intent.playId || pending.nopes !== intent.nopes) throw new RuleError("Sudah terlambat: sudah ada yang membalas atau aksinya selesai.");
       // Sent in time but a little late on arrival: the window has not run yet, so it still counts.
       const open = now >= deadline! && now < deadline! + NOPE_GRACE_MS ? { ...game, public: { ...game.public, deadline: now + 1 } } : game;
-      if (intent.type === "nope") return closeIfAnswered(playNope(open, userId, intent.cardId, now), now, randomInt);
-      const passed = passNope(open, userId, now, randomInt);
-      // Still waiting on somebody: the grace must not be counted again from a later deadline.
-      return passed.public.phase === "pending" ? { ...passed, public: { ...passed.public, deadline } } : passed;
+      const next = intent.type === "nope" ? closeIfAnswered(playNope(open, userId, intent.cardId, now), now, randomInt) : passNope(open, userId, now, randomInt);
+      // The same window still waits (a "Tidak", or a dead player's wrong guess): the grace must not be counted again from a later deadline.
+      return next.public.phase === "pending" && next.public.deadline === open.public.deadline ? { ...next, public: { ...next.public, deadline } } : next;
     }
     case "pick-card":
       return pickCard(game, userId, intent.index, now);
@@ -176,6 +180,10 @@ function perform(game: GameState, userId: string, intent: ExplodingCatMove, now:
       return defuse(game, userId, intent.cardId, now);
     case "give-up":
       return giveUp(game, userId, now);
+    case "revive":
+      return revivePlayer(game, userId, intent.targetId, now);
+    case "dig":
+      return digDeeper(game, userId, intent.choice, now);
     case "bury":
       return buryCard(game, userId, intent.position, now);
     case "reinsert":
@@ -264,6 +272,7 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
       ? { id: leave.id, deadline: leave.deadline, yes: Object.values(leave.votes).filter(Boolean).length, total: humansOf(state).length, mine: leave.votes[me] ?? null }
       : null,
     leaveReadyAt: leaveReadyAt ?? null,
+    ...(table.zombie && { sight: secret.sight?.[me] ?? null, foreseeable: !!secret.buried && secret.buried.by !== me }),
   };
 }
 
@@ -274,7 +283,8 @@ function playBot(state: Stored, now: number, randomInt: RandomInt): GameState | 
   const thinkingSince = table.deadline! - (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
   if (now < thinkingSince + BOT_THINK_MS) return null;
   for (const botId of state.bots) {
-    if (!table.players.some((player) => player.id === botId && player.alive)) continue;
+    // With Zombie Kittens the eliminated still Nope, give cards, and play their NOW cards.
+    if (!table.players.some((player) => player.id === botId && (player.alive || table.zombie))) continue;
     const game: GameState = passed ?? state.game;
     const intent = chooseBotMove(viewOf({ ...state, game }, { userId: botId, isHost: false })!, state.botSeed);
     if (!intent) continue;
@@ -304,7 +314,7 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       const parsed = settingsSchema.safeParse(input ?? DEFAULT_SETTINGS);
       if (!parsed.success) throw new OnlineGameError(400, "invalid_settings", "Pengaturan Exploding Cat tidak valid.");
       const problem = (parsed.data.imploding ? implodingProblem(parsed.data.profile) : null) ?? (parsed.data.streaking ? streakingProblem(parsed.data.profile) : null)
-        ?? (parsed.data.barking ? barkingProblem(parsed.data.profile) : null);
+        ?? (parsed.data.barking ? barkingProblem(parsed.data.profile) : null) ?? (parsed.data.zombie ? zombieProblem(parsed.data.profile) : null);
       if (problem) throw new OnlineGameError(400, "invalid_settings", problem);
       return parsed.data;
     },
@@ -374,7 +384,8 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
         const gone = (userId: string) => !!presence && !bots.includes(userId) && now - Math.max(actorSince, presence.lastSeenAt[userId] ?? 0) >= OFFLINE_MS;
         // "Garbage Collection" waits for several players: it is cut short only once all of them are gone.
         const stalled = table.phase === "garbage" ? table.garbage!.waiting.every(gone) : !!actorId && gone(actorId);
-        if (!game && stalled) game = expire({ ...state.game, public: { ...table, deadline: now } }, now, randomInt);
+        // Nobody is timed out of a turn that is still held.
+        if (!game && stalled && now >= (table.holdUntil ?? 0)) game = expire({ ...state.game, public: { ...table, deadline: now } }, now, randomInt);
       }
       if (game) return toStored(withGame(state, game, now));
       return lapsed ? toStored(state) : null;

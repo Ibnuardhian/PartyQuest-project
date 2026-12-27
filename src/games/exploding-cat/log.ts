@@ -5,7 +5,7 @@ import type { LogEvent, Phase } from "./engine/engine";
 
 const PHASE_LABEL: Record<Phase, string> = {
   turn: "giliran", target: "memilih sasaran", pending: "reaksi", pick: "mengambil kartu", favor: "memberi kartu", alter: "menyusun kartu", heck: "menaruh kartu",
-  "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", garbage: "menyetor kartu", bury: "menyelipkan kartu", "game-over": "selesai",
+  "duel-place": "meletakkan Godcat atau Devilcat", "duel-swap": "menukar Godcat dan Devilcat", defuse: "menjinakkan", reinsert: "menyelipkan", garbage: "menyetor kartu", bury: "menyelipkan kartu", dig: "menggali", revive: "menghidupkan pemain", "game-over": "selesai",
 };
 
 export function describeEvent(event: LogEvent, nameOf: (id: string) => string): string {
@@ -16,13 +16,13 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
     case "play":
       return `${who} memainkan ${cards}${event.as ? ` sebagai ${CARDS[event.as].name}` : ""}${event.named ? `, meminta ${CARDS[event.named].name}` : ""}${target ? ` ke ${target}` : ""}.`;
     case "nope":
-      return `${who} memainkan Nope.`;
+      return cards ? `${who} memainkan ${cards} sebagai Nope.` : `${who} memainkan Nope.`;
     case "cancelled":
       return `Aksi ${who} dibatalkan.`;
     case "timeout":
       return `Waktu ${who} habis (${PHASE_LABEL[event.phase!]}).`;
     case "auto-defuse":
-      return `Defuse ${who} dipakai otomatis.`;
+      return `${cards || "Defuse"} ${who} dipakai otomatis.`;
     case "no-card":
       return `${who} tidak punya kartu yang diminta.`;
     case "give":
@@ -62,6 +62,8 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
       return `${who} bebas dari kutukan.`;
     case "garbage":
       return "Semua setoran Garbage Collection masuk ke tumpukan, lalu dikocok.";
+    case "grave-robber":
+      return "Satu kartu dari setiap pemain gugur (Grave Robber) masuk ke tumpukan, lalu dikocok.";
     case "catomic":
       return `${who} mengumpulkan ${event.count} Exploding Cat di atas tumpukan.`;
     case "cats-back":
@@ -74,6 +76,8 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
       return `Barking Kitten ${who} menemukan pasangannya: ${target} harus Defuse atau gugur!`;
     case "bury":
       return `${who} menyelipkan kartu kembali ke tumpukan.`;
+    case "kitten-back":
+      return `${who} menyelipkan ${CARDS.barking.name} kembali ke tumpukan.`;
     case "share":
       return `${who} memperlihatkan susunan kartu teratas ke ${target}.`;
     case "crown":
@@ -84,6 +88,10 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
       return `I'll Take That: kartu yang ditarik ${target} menjadi milik ${who}.`;
     case "potluck":
       return "Semua setoran Potluck ditaruh di atas tumpukan.";
+    case "revive":
+      return `${who} menghidupkan ${target}.`;
+    case "dig":
+      return `${who} menggali lebih dalam: kartu teratas tetap di tumpukan.`;
     case "out":
       return `${who} gugur.`;
     case "win":

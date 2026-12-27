@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { PROFILE_IDS, type ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatSettings } from "@/games/exploding-cat/contract";
-import { barkingProblem, implodingProblem, maxPlayersFor, NOPE_SECONDS, PROFILES, streakingProblem } from "@/games/exploding-cat/rules";
+import { barkingProblem, implodingProblem, maxPlayersFor, NOPE_SECONDS, PROFILES, streakingProblem, zombieProblem } from "@/games/exploding-cat/rules";
 import type { RoomSettingsEditorProps } from "@/games/types";
 
 const PROFILE_LABEL: Record<ProfileId, string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil" };
@@ -23,16 +23,19 @@ const STREAKING_NOTE = "Streaking Cat (menyimpan Exploding Cat diam-diam), satu 
 
 const BARKING_NOTE = "Barking Kitten, Bury, Personal Attack, Share the Future, Alter the Future Now, I'll Take That, Potluck, Tower of Power, Super Skip.";
 
-const seats = (profile: ProfileId, imploding?: boolean) => `${PROFILES[profile].minPlayers}-${maxPlayersFor(profile, imploding)} pemain`;
+const ZOMBIE_NOTE = "Maksimal 5 pemain. Zombie Kitten menggantikan Defuse dan menghidupkan pemain yang gugur; Attack of the Dead, Grave Robber, Feed the Dead, Shuffle Now, Clone, Dig Deeper, Clairvoyance, Super Skip.";
+
+const seats = (profile: ProfileId, imploding?: boolean, zombie?: boolean) => `${PROFILES[profile].minPlayers}-${maxPlayersFor(profile, imploding, zombie)} pemain`;
 
 export function describeExplodingCatSettings(raw: unknown) {
-  const { profile, nopeSeconds, turnSeconds, imploding, streaking, barking } = (raw as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
+  const { profile, nopeSeconds, turnSeconds, imploding, streaking, barking, zombie } = (raw as ExplodingCatSettings | null) ?? DEFAULT_SETTINGS;
   return [
-    { label: "Edisi", value: `${PROFILE_LABEL[profile]} (${seats(profile, imploding)})` },
+    { label: "Edisi", value: `${PROFILE_LABEL[profile]} (${seats(profile, imploding, zombie)})` },
     // A pack the edition cannot use is left out, not shown as off.
     ...(implodingProblem(profile) ? [] : [{ label: "Paket Imploding", value: imploding ? IMPLODING_NOTE : "Mati" }]),
     ...(streakingProblem(profile) ? [] : [{ label: "Paket Streaking", value: streaking ? STREAKING_NOTE : "Mati" }]),
     ...(barkingProblem(profile) ? [] : [{ label: "Paket Barking", value: barking ? BARKING_NOTE : "Mati" }]),
+    ...(zombieProblem(profile) ? [] : [{ label: "Paket Zombie", value: zombie ? ZOMBIE_NOTE : "Mati" }]),
     { label: "Isi edisi", value: PROFILE_NOTE[profile] },
     { label: "Jendela Nope", value: `${nopeSeconds} detik` },
     { label: "Waktu giliran", value: turnLabel(turnSeconds) },
@@ -61,17 +64,17 @@ export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled
     <select id={`ec-${key}`} value={value[key]} disabled={disabled || saving !== null} onChange={(event) => {
       const next = { ...value, [key]: key === "profile" ? event.target.value : Number(event.target.value) } as ExplodingCatSettings;
       // An edition the packs do not go with switches them off, and their toggles leave the list.
-      void save({ ...next, ...(implodingProblem(next.profile) && { imploding: false }), ...(streakingProblem(next.profile) && { streaking: false }), ...(barkingProblem(next.profile) && { barking: false }) });
+      void save({ ...next, ...(implodingProblem(next.profile) && { imploding: false }), ...(streakingProblem(next.profile) && { streaking: false }), ...(barkingProblem(next.profile) && { barking: false }), ...(zombieProblem(next.profile) && { zombie: false }) });
     }}>
       {options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
     </select>
   </div>;
-  const maxPlayers = maxPlayersFor(value.profile, value.imploding);
-  const pack = (name: string, key: "imploding" | "streaking" | "barking", note: string, problem: string | null) => problem === null && <label className="toggle-row lb-toggle"><span><strong>{name}</strong><small>{note}</small></span><input type="checkbox" checked={value[key] === true} disabled={disabled || saving !== null} onChange={(event) => void save({ ...value, [key]: event.target.checked })} /><span className="toggle-ui" aria-hidden="true" /></label>;
+  const maxPlayers = maxPlayersFor(value.profile, value.imploding, value.zombie);
+  const pack = (name: string, key: "imploding" | "streaking" | "barking" | "zombie", note: string, problem: string | null) => problem === null && <label className="toggle-row lb-toggle"><span><strong>{name}</strong><small>{note}</small></span><input type="checkbox" checked={value[key] === true} disabled={disabled || saving !== null} onChange={(event) => void save({ ...value, [key]: event.target.checked })} /><span className="toggle-ui" aria-hidden="true" /></label>;
 
   return <div className="lb-editor ec-editor">
     <div className="lb-set-grid">
-      {field("Edisi", "profile", PROFILE_IDS.map((id) => [id, `${PROFILE_LABEL[id]} (${seats(id, value.imploding && !implodingProblem(id))})`]))}
+      {field("Edisi", "profile", PROFILE_IDS.map((id) => [id, `${PROFILE_LABEL[id]} (${seats(id, value.imploding && !implodingProblem(id), value.zombie && !zombieProblem(id))})`]))}
       {field("Jendela Nope", "nopeSeconds", NOPE_SECONDS.map((seconds) => [seconds, `${seconds} detik`]))}
       {field("Waktu giliran", "turnSeconds", TURN_SECONDS.map((seconds) => [seconds, turnLabel(seconds)]))}
     </div>
@@ -79,6 +82,7 @@ export function ExplodingCatRoomSettingsEditor({ settings, playerCount, disabled
     {pack("Paket Imploding", "imploding", IMPLODING_NOTE, implodingProblem(value.profile))}
     {pack("Paket Streaking", "streaking", STREAKING_NOTE, streakingProblem(value.profile))}
     {pack("Paket Barking", "barking", BARKING_NOTE, barkingProblem(value.profile))}
-    {playerCount > maxPlayers && <p className="lb-hint" role="alert">Pengaturan ini maksimal {maxPlayers} pemain. Pilih Party Pack.</p>}
+    {pack("Paket Zombie", "zombie", ZOMBIE_NOTE, zombieProblem(value.profile))}
+    {playerCount > maxPlayers && <p className="lb-hint" role="alert">Pengaturan ini maksimal {maxPlayers} pemain. {value.zombie ? "Matikan Paket Zombie atau keluarkan sebagian pemain." : "Pilih Party Pack."}</p>}
   </div>;
 }

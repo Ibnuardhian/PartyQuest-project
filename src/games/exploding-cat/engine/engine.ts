@@ -10,12 +10,16 @@
  * Streaking pack: an Exploding Cat may sit in a hand next to the Streaking Cat. Every step ends with `settle`, which
  * blows it up once nothing protects it any more. A cursed player's hand is shuffled, and they name face-down cards by
  * position (`blindId`).
+ *
+ * Zombie Kittens expansion (`public.zombie`): an eliminated player is "dead" (`alive: false`) but
+ * keeps their hand, may play Nope and the NOW cards, and comes back when somebody defuses with a Zombie Kitten (phase
+ * "revive", then every Cat involved is put back one at a time). After that the turn is held for a moment (`holdUntil`).
  */
 
 import { CARDS, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
-import { mayTargetSelf, comboOf, deal, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings } from "../rules";
+import { CLAIRVOYANCE_HOLD_MS, mayTargetSelf, comboOf, deal, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings } from "../rules";
 
-export type Phase = "turn" | "target" | "pending" | "pick" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "garbage" | "bury" | "game-over";
+export type Phase = "turn" | "target" | "pending" | "pick" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "garbage" | "bury" | "dig" | "revive" | "game-over";
 export type Charm = "gold-charm" | "burnt-charm";
 
 export interface PublicPlayer {
@@ -30,6 +34,8 @@ export interface PublicPlayer {
   barking?: Card | null;
   /** "I'll Take That" lying in front of this player: their next drawn card goes to `by`. */
   takeThat?: { by: string; card: Card } | null;
+  /** Zombie Kittens: the two Barking Kittens in front of a player they put out. */
+  kittens?: Card[];
 }
 
 /** What a play still needs to say: who, which card name (triple), which discarded card (five different). */
@@ -66,7 +72,10 @@ export type LogKind =
   /** A Skip or Reverse left its player with turns still owed (`count`). */
   | "owes"
   /** Barking pack. `bark`: a Kitten waits face up; `barked`: its partner was found (`targetId` is in danger). */
-  | "bark" | "barked" | "bury" | "share" | "crown" | "stash" | "take-that" | "potluck";
+  | "bark" | "barked" | "bury" | "share" | "crown" | "stash" | "take-that" | "potluck"
+  /** Zombie Kittens: `revive`: `targetId` is back; `dig`: "Dig Deeper" passed over the top card. */
+  /** `kitten-back`: a revived player's Barking Kitten was put back; unlike `bury`, nothing already there moved. */
+  | "revive" | "dig" | "grave-robber" | "kitten-back";
 
 /** Public record of the game, newest last. Never names a hidden card or a position in the draw pile. */
 export interface LogEvent {
@@ -94,6 +103,8 @@ export interface PublicState {
   streaking?: boolean;
   /** The Barking pack is in this game (absent in older rounds). */
   barking?: boolean;
+  /** The Zombie Kittens expansion is in this game (absent in older rounds). */
+  zombie?: boolean;
   /** "Tower of Power": who wears the crown and how many Stash cards are left. */
   stash?: { ownerId: string | null; count: number };
   /** Phase "garbage" (also "Potluck"): who still has to choose. */
@@ -119,7 +130,7 @@ export interface PublicState {
   pending: Pending | null;
   /** Who has to defuse or be eliminated, and why. `fromHand`: a held Cat went off, so no turn ends with it. */
   /** `handed`: the Cat arrived through "I'll Take That". */
-  danger: { playerId: string; source: "bomb"; bomb: Card; fromHand?: boolean; handed?: boolean } | { playerId: string; source: "burnt-charm" } | { playerId: string; source: "barking"; byId: string } | null;
+  danger: { playerId: string; source: "bomb"; bomb: Card; fromHand?: boolean; handed?: boolean; also?: Card[] } | { playerId: string; source: "burnt-charm" } | { playerId: string; source: "barking"; byId: string } | null;
   /** What is still known of the top cards "Reveal the Future" showed everyone: drawing takes them off one by one. */
   revealed: Card[];
   /** The latest "Reveal the Future", titles only, so every screen can announce it once (absent in older rounds). */
@@ -130,6 +141,8 @@ export interface PublicState {
   settings: { nopeMs: number; turnMs: number };
   /** When the current decision expires; null once the game is over. */
   deadline: number | null;
+  /** Zombie Kittens: no drawing or turn cards before this, so "Clairvoyance" has its moment; NOW cards and Nope go on. */
+  holdUntil?: number;
   log: LogEvent[];
 }
 
@@ -180,6 +193,10 @@ export interface SecretState {
   salt?: number;
   /** Counts the changes to a hand's positions, so an old face-down id is refused. */
   rev?: Record<string, number>;
+  /** Zombie Kittens: the Cats last put back with a Zombie Kitten, until the pile changes. */
+  buried?: { by: string; cardIds: string[] } | null;
+  /** What "Clairvoyance" showed a player: positions (0 is the top) in a pile of `count` cards, as it was then. */
+  sight?: Record<string, { seq: number; positions: number[]; count: number }>;
 }
 
 export interface GameState {
@@ -197,7 +214,8 @@ export function createGame(profile: ProfileId, playerIds: readonly string[], ran
   const imploding = settings.imploding === true;
   const streaking = settings.streaking === true;
   const barking = settings.barking === true;
-  const { hands, drawPile, playmat, removed, stash } = deal(profile, playerIds.length, randomInt, imploding, streaking, barking);
+  const zombie = settings.zombie === true;
+  const { hands, drawPile, playmat, removed, stash } = deal(profile, playerIds.length, randomInt, imploding, streaking, barking, zombie);
   const seats = shuffle(playerIds, randomInt);
   return {
     public: {
@@ -205,6 +223,7 @@ export function createGame(profile: ProfileId, playerIds: readonly string[], ran
       imploding,
       streaking,
       barking,
+      zombie,
       stash: { ownerId: null, count: stash.length },
       garbage: null,
       direction: 1,
@@ -256,7 +275,9 @@ function step(state: GameState, now: number, change: (next: GameState) => void):
   if (table.phase === "target" || (state.public.phase === "target" && table.phase === "turn")) return next;
   // Everybody chooses at once on one clock.
   if (table.phase === "garbage" && state.public.phase === "garbage") return next;
-  table.deadline = table.phase === "game-over" ? null : now + (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
+  // A held turn starts its clock when the hold ends.
+  const from = table.phase === "turn" ? Math.max(now, table.holdUntil ?? 0) : now;
+  table.deadline = table.phase === "game-over" ? null : from + (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
   return next;
 }
 
@@ -286,14 +307,21 @@ function requirePhase(state: GameState, phase: Phase) {
   if (state.public.phase !== phase) fail("Aksi ini tidak bisa dilakukan sekarang.");
 }
 
-function requireTurn(state: GameState, playerId: string) {
+function requireTurn(state: GameState, playerId: string, now: number) {
   requirePhase(state, "turn");
   if (currentPlayerId(state) !== playerId) fail("Bukan giliranmu.");
+  if (now < (state.public.holdUntil ?? 0)) fail("Tunggu sebentar: giliran ditahan setelah Zombie Kitten.");
 }
 
 function requireOpponent(state: GameState, actorId: string, targetId: string | null): string {
   const target = state.public.players.find((player) => player.id === targetId);
   if (!target || !target.alive || target.id === actorId) fail("Pilih pemain lain yang masih bermain.");
+  return target.id;
+}
+
+function requireDead(state: GameState, targetId: string): string {
+  const target = state.public.players.find((player) => player.id === targetId);
+  if (!target || target.alive) fail("Pilih pemain yang sudah gugur.");
   return target.id;
 }
 
@@ -354,6 +382,7 @@ function spend(state: GameState, card: Card) {
 function setDrawPile(state: GameState, drawPile: Card[]) {
   state.secret.drawPile = drawPile;
   state.secret.peek = null;
+  state.secret.buried = null;
   state.public.revealed = [];
 }
 
@@ -393,30 +422,50 @@ function dropTakeThat(state: GameState, player: PublicPlayer) {
   player.takeThat = null;
 }
 
-function eliminate(state: GameState, playerId: string) {
-  const player = state.public.players.find((other) => other.id === playerId)!;
-  player.alive = false;
+function takeFused(state: GameState, playerId: string): Card[] {
+  const fused = (state.secret.fuse ?? []).filter((item) => item.playerId === playerId).map((item) => item.card);
+  state.secret.fuse = (state.secret.fuse ?? []).filter((item) => item.playerId !== playerId);
+  return fused;
+}
+
+/** Outside Zombie Kittens, everything an eliminated player had leaves their seat. */
+function clearSeat(state: GameState, player: PublicPlayer) {
   player.cursed = false;
-  log(state, "out", playerId);
-  if (state.public.danger?.source === "bomb") player.bomb = state.public.danger.bomb;
   dropBarking(state, player);
-  for (const other of state.public.players) if (other === player || other.takeThat?.by === playerId) dropTakeThat(state, other);
   // The Stash leaves the round with its wearer.
-  if (state.public.stash?.ownerId === playerId) {
+  if (state.public.stash?.ownerId === player.id) {
     state.secret.removed.push(...(state.secret.stash ?? []));
     state.secret.stash = [];
     state.public.stash.ownerId = null;
   }
-  const fused = (state.secret.fuse ?? []).filter((item) => item.playerId === playerId).map((item) => item.card);
-  state.secret.fuse = (state.secret.fuse ?? []).filter((item) => item.playerId !== playerId);
   const cats: Card[] = [];
-  for (const card of [...state.secret.hands[playerId]!, ...fused]) {
+  for (const card of [...state.secret.hands[player.id]!, ...takeFused(state, player.id)]) {
     delete card.marked;
     if (card.type === "bomb") cats.push(card);
     else (card.type === "gold-charm" ? state.public.playmat : state.secret.removed).push(card);
   }
-  state.secret.hands[playerId] = [];
-  if (cats.length > 0) returnCats(state, playerId, cats);
+  state.secret.hands[player.id] = [];
+  if (cats.length > 0) returnCats(state, player.id, cats);
+}
+
+/** The dead keep their hand, curse, crown, and face-up Barking Kitten; a Cat still waiting to go off returns to the pile. */
+function layToRest(state: GameState, player: PublicPlayer) {
+  if (state.public.danger?.source === "barking") {
+    player.kittens = state.public.discardPile.filter((card) => card.type === "barking");
+    state.public.discardPile = state.public.discardPile.filter((card) => card.type !== "barking");
+  }
+  const fused = takeFused(state, player.id);
+  if (fused.length > 0) returnCats(state, player.id, fused);
+}
+
+function eliminate(state: GameState, playerId: string) {
+  const player = state.public.players.find((other) => other.id === playerId)!;
+  player.alive = false;
+  log(state, "out", playerId);
+  if (state.public.danger?.source === "bomb") player.bomb = state.public.danger.bomb;
+  for (const other of state.public.players) if (other === player || other.takeThat?.by === playerId) dropTakeThat(state, other);
+  if (state.public.zombie) layToRest(state, player);
+  else clearSeat(state, player);
   if (state.secret.peek?.playerId === playerId) state.secret.peek = null;
 }
 
@@ -474,6 +523,19 @@ function lose(state: GameState) {
   else endTurn(state);
 }
 
+/**
+ * Zombie Kittens with Streaking: "Grave Robber" can leave a dead player holding a Cat unprotected. They blow up if they
+ * come back; but should the pile run out of Cats meanwhile, nobody could ever be put out, so that Cat goes back.
+ */
+function unstick(state: GameState) {
+  if (!state.public.zombie || state.secret.drawPile.some((card) => card.type === "bomb" || card.type === "imploding")) return;
+  for (const player of state.public.players) {
+    const hand = state.secret.hands[player.id]!;
+    const cat = hand.find((card) => card.type === "bomb");
+    if (!player.alive && cat && !hand.some((card) => card.type === "streaking")) return returnCats(state, player.id, [removeFromHand(state, player.id, cat.id)]);
+  }
+}
+
 /** Blows up, one at a time, every Cat that was turned over or that lies in a hand without a Streaking Cat. */
 function settle(state: GameState) {
   while (state.public.phase === "turn") {
@@ -490,14 +552,28 @@ function settle(state: GameState) {
         }
       }
     }
-    if (!next) return;
+    if (!next) return unstick(state);
     log(state, "explode", next.playerId);
     endanger(state, { playerId: next.playerId, source: "bomb", bomb: next.card, fromHand: true });
   }
 }
 
+/** The card on top of the discard pile, which "Clone" copies. */
+const under = (state: GameState) => state.public.discardPile.at(-1)?.type;
+
+/** Whether this card gets its holder out of danger. A Clone does when it lies over a Zombie Kitten, on its holder's turn. */
+function saves(state: GameState, playerId: string, card: Card) {
+  return cardSaves(card.type, under(state), currentPlayerId(state) === playerId);
+}
+
+/** `under`: the top of the discard pile, which a Clone copies, and only on its holder's own turn. */
+export function cardSaves(type: CardType, under: CardType | undefined, ownTurn: boolean): boolean {
+  if (type === "clone") return under === "zombie" && ownTurn;
+  return type === "defuse" || type === "gold-charm" || type === "zombie";
+}
+
 function canDefuse(state: GameState, playerId: string) {
-  return state.secret.hands[playerId]!.some((card) => card.type === "defuse" || card.type === "gold-charm");
+  return state.secret.hands[playerId]!.some((card) => saves(state, playerId, card));
 }
 
 /** Opens the defuse choice, or eliminates at once when there is nothing to choose. */
@@ -572,7 +648,7 @@ function takeBottom(state: GameState): Card {
 
 /** Ends the turn by drawing the top card. */
 export function drawCard(state: GameState, playerId: string, now: number): GameState {
-  requireTurn(state, playerId);
+  requireTurn(state, playerId, now);
   return update(state, now, (next) => receive(next, playerId, takeTop(next)));
 }
 
@@ -598,14 +674,15 @@ function commit(state: GameState, staged: Staged, choice: Choice) {
   const wanted = choicesNeeded(staged);
   if ((["targetId", "named", "discardId"] as const).some((key) => (choice[key] !== undefined) !== wanted.includes(key))) fail("Pilihan tidak lengkap atau tidak dipakai.");
   const self = choice.targetId === actorId && mayTargetSelf(type, state.public.profile);
-  const targetId = choice.targetId === undefined ? null : self ? actorId : requireOpponent(state, actorId, choice.targetId);
+  const targetId = choice.targetId === undefined ? null : type === "feed-dead" ? requireDead(state, choice.targetId) : self ? actorId : requireOpponent(state, actorId, choice.targetId);
   if ((type === "favor" || combo) && targetId && state.secret.hands[targetId]!.length === 0 && !guarded(state, targetId)) fail("Pemain itu tidak punya kartu.");
   if (type === "take-that" && targetId && seatOf(state, targetId).takeThat) fail("Sudah ada I'll Take That di depan pemain itu.");
   if (type === "mark" && targetId && !state.secret.hands[targetId]!.some((card) => !card.marked)) fail("Tidak ada kartu pemain itu yang bisa ditandai.");
   const { named: asked, discardId } = choice;
-  if (asked !== undefined && (asked === "bomb" || asked === "imploding" || asked === "burnt-charm" || !CARDS[asked] || copiesIn(state.public.profile, asked, state.public.imploding, state.public.streaking, state.public.barking) === 0)) fail("Kartu itu tidak bisa diminta.");
+  if (asked !== undefined && (asked === "bomb" || asked === "imploding" || asked === "burnt-charm" || !CARDS[asked] || copiesIn(state.public.profile, asked, state.public.imploding, state.public.streaking, state.public.barking, state.public.zombie) === 0)) fail("Kartu itu tidak bisa diminta.");
   if (discardId !== undefined && !state.public.discardPile.some((card) => card.id === discardId)) fail("Kartu itu tidak ada di tumpukan buang.");
-  const played = cardIds.map((cardId) => removeFromHand(state, actorId, cardId));
+  // A Clone paired with a cat goes on top of it, so the next Clone finds a Clone there.
+  const played = cardIds.map((cardId) => removeFromHand(state, actorId, cardId)).sort((a, b) => Number(a.type === "clone") - Number(b.type === "clone"));
   // A lone Barking Kitten may stay face up instead: `bark` decides where it goes.
   if (type !== "barking") for (const card of played) spend(state, card);
   else state.public.discardPile.push(...played);
@@ -644,7 +721,9 @@ function bark(state: GameState, actorId: string, aimedAt: string | null) {
     return endanger(state, { playerId: targetId, source: "barking", byId: actorId });
   }
   // The partner can still turn up: the Kitten waits face up. Otherwise it did nothing and stays discarded.
-  if ([...state.secret.drawPile, ...(state.secret.stash ?? [])].some((card) => card.type === "barking")) {
+  // The dead own up to nothing, so their Kitten counts as still out there.
+  const hidden = state.public.players.flatMap((player) => (player.alive ? [] : [...state.secret.hands[player.id]!, ...(player.barking ? [player.barking] : []), ...(player.kittens ?? [])]));
+  if ([...state.secret.drawPile, ...(state.secret.stash ?? []), ...hidden].some((card) => card.type === "barking")) {
     actor.barking = state.public.discardPile.pop()!;
     log(state, "bark", actorId);
   }
@@ -666,6 +745,8 @@ const guarded = (state: GameState, playerId: string) => state.public.stash?.owne
 function someoneToPick(state: GameState, { actorId, type, combo }: Staged) {
   return state.public.players.some((player) => {
     const hand = state.secret.hands[player.id]!;
+    // The only play aimed at the dead, one's own seat included.
+    if (type === "feed-dead") return !player.alive;
     if (!player.alive || player.id === actorId) return false;
     if (type === "mark") return hand.some((card) => !card.marked);
     if (type === "take-that") return !player.takeThat;
@@ -676,17 +757,32 @@ function someoneToPick(state: GameState, { actorId, type, combo }: Staged) {
 /** A cursed player turns a card over: it does nothing, but a Cat goes off and a Streaking Cat stops protecting. */
 function flip(state: GameState, playerId: string, card: Card) {
   removeFromHand(state, playerId, card.id);
-  if (card.type === "bomb") state.secret.fuse = [...(state.secret.fuse ?? []), { playerId, card }];
-  else spend(state, card);
   log(state, "flip", playerId, { cards: [card.type] });
+  if (card.type !== "bomb") spend(state, card);
+  // A dead player cannot blow up again: their Cat goes back into the pile.
+  else if (!seatOf(state, playerId).alive) returnCats(state, playerId, [card]);
+  else state.secret.fuse = [...(state.secret.fuse ?? []), { playerId, card }];
 }
 
-/** A cursed player's turn card is played if it can be, and wasted otherwise. */
+/** What a "Clone" played now would be: the card under it, unless that is nothing a player can play alone. */
+export function clonedType(type: CardType | undefined): CardType | null {
+  // Never another Clone, a lone cat, a card that only answers an event, or half of the Barking pair.
+  return type && type !== "clone" && type !== "barking" && (CARDS[type].timing === "turn" || isNow(type)) ? type : null;
+}
+
+/** A cursed player's card is played if it can be, and wasted otherwise; the dead can only play a NOW card. */
 function playBlind(state: GameState, playerId: string, card: Card) {
-  const staged = card.type === "barking" ? barkingPlay(state, playerId, card) : { actorId: playerId, cardIds: [card.id], type: card.type, combo: null };
-  const plays = (CARDS[card.type].timing === "turn" || card.type === "alter-now") && !blocked(state, playerId, card.type) && (choicesNeeded(staged).length === 0 || someoneToPick(state, staged));
-  if (plays) stage(state, staged, {});
-  else flip(state, playerId, card);
+  const alive = seatOf(state, playerId).alive;
+  const type = card.type === "clone" && alive ? clonedType(under(state)) : card.type;
+  if (!type || !(isNow(type) || (alive && CARDS[type].timing === "turn")) || blocked(state, playerId, type)) return flip(state, playerId, card);
+  // The dead never choose on the living player's clock: "Feed the Dead" finds its dead player at random.
+  if (!alive && CARDS[type].needsTarget) {
+    const dead = state.public.players.filter((player) => !player.alive);
+    return stage(state, { actorId: playerId, cardIds: [card.id], type, combo: null }, { targetId: dead[secretPlace(state, `${card.id}|feed`, dead.length)]!.id });
+  }
+  const staged = type === "barking" ? barkingPlay(state, playerId, card) : { actorId: playerId, cardIds: [card.id], type, combo: null };
+  if (choicesNeeded(staged).length > 0 && !someoneToPick(state, staged)) return flip(state, playerId, card);
+  stage(state, staged, {});
 }
 
 /** Both Kittens (one of them may already lie face up) are played together at a chosen player. */
@@ -696,43 +792,72 @@ function barkingPlay(state: GameState, playerId: string, card: Card): Staged {
   return { actorId: playerId, cardIds: other ? [card.id, other.id] : [card.id], type: "barking", combo: null, ...(aim && { aim }) };
 }
 
+/** Playable at any time between actions, by the dead too. */
+export const isNow = (type: CardType) => CARDS[type].timing === "any" && type !== "nope" && type !== "gold-charm";
+
 /** Why a card cannot be played right now, or null. */
 function blocked(state: GameState, playerId: string, type: CardType): string | null {
   if (type === "bury" && seatOf(state, playerId).takeThat) return "Ada I'll Take That di depanmu: Bury tidak bisa dimainkan.";
   if (type === "tower" && (state.public.stash?.ownerId || !state.secret.stash?.length)) return "Mahkota sudah dipakai.";
+  if ((type === "attack-dead" || type === "grave-robber" || type === "feed-dead") && state.public.players.every((player) => player.alive)) return "Belum ada pemain yang gugur.";
+  if (type === "clairvoyance" && (!state.secret.buried || state.secret.buried.by === playerId)) return "Belum ada Zombie Kitten yang bisa diintip.";
   return null;
 }
 
+/**
+ * Zombie Kittens: after a revival two Barking Kittens can lie face up among the living. On their own turn, either owner
+ * plays theirs on the other; like any pair it cannot be Noped.
+ */
+function playWaiting(state: GameState, playerId: string, { targetId, ...rest }: Choice & { as?: CardType }, now: number): GameState {
+  requireTurn(state, playerId, now);
+  const target = requireOpponent(state, playerId, targetId ?? null);
+  if (Object.values(rest).some((value) => value !== undefined) || !seatOf(state, target).barking) fail("Pilih pemain yang Barking Kitten-nya juga terbuka.");
+  return update(state, now, (next) => {
+    log(next, "play", playerId, { cards: ["barking"], targetId: target });
+    dropBarking(next, seatOf(next, target));
+    bark(next, playerId, target);
+  });
+}
+
 export function playCard(state: GameState, playerId: string, cardId: string, options: Choice & { as?: CardType }, now: number): GameState {
-  // "Alter the Future Now" is also played on someone else's turn, but never in the middle of another action.
-  const offTurn = !isCursed(state, playerId) && state.secret.hands[playerId]?.some((held) => held.id === cardId && held.type === "alter-now");
+  if (state.public.players.find((player) => player.id === playerId)?.barking?.id === cardId) return playWaiting(state, playerId, options, now);
+  // A NOW card is also played on someone else's turn, but never in the middle of another action. A cursed player does
+  // not know which of their cards is one, so only a dead one (who has nothing else to do with a card) tries off turn.
+  const dead = state.public.players.some((player) => player.id === playerId && !player.alive);
+  const offTurn = isCursed(state, playerId) ? dead : state.secret.hands[playerId]?.some((held) => held.id === cardId && isNow(held.type));
   if (offTurn) {
     requirePhase(state, "turn");
-    if (!seatOf(state, playerId).alive) fail("Kamu sudah gugur.");
-  } else requireTurn(state, playerId);
+    if (dead && !state.public.zombie) fail("Kamu sudah gugur.");
+  } else requireTurn(state, playerId, now);
   const card = named(state, playerId, cardId);
   const { as, ...choice } = options;
   let type = card.type;
   if (isCursed(state, playerId)) {
     if (as || Object.values(choice).some((value) => value !== undefined)) fail("Kartu tertutup dimainkan tanpa pilihan.");
-    return update(state, now, (next) => playBlind(next, playerId, named(next, playerId, cardId)));
+    const played = update(state, now, (next) => playBlind(next, playerId, named(next, playerId, cardId)));
+    // A card a dead player wasted must not give the living player a new clock.
+    if (dead && played.public.phase === "turn") played.public.deadline = state.public.deadline;
+    return played;
   }
   if (card.type === "gold-charm") {
     if (!as || !charmChoices(state.public.profile).includes(as)) fail("Pilih kartu yang ditiru Godcat.");
     type = as;
   } else {
     if (as) fail("Hanya Godcat yang bisa meniru kartu lain.");
-    if (CARDS[type].timing !== "turn" && type !== "alter-now") fail("Kartu ini tidak bisa dimainkan sendiri.");
+    if (type === "clone") type = clonedType(under(state)) ?? fail("Tidak ada kartu yang bisa ditiru Clone.");
+    else if (CARDS[type].timing !== "turn" && !isNow(type)) fail("Kartu ini tidak bisa dimainkan sendiri.");
   }
   const reason = blocked(state, playerId, type!);
   if (reason) fail(reason);
+  // Choosing later would run on somebody else's turn clock.
+  if (currentPlayerId(state) !== playerId && choice.targetId === undefined && CARDS[type!].needsTarget) fail("Pilih sasaran sekaligus.");
   if (type === "barking") return update(state, now, (next) => stage(next, barkingPlay(next, playerId, card), choice));
   return update(state, now, (next) => stage(next, { actorId: playerId, cardIds: [card.id], type, combo: null }, choice));
 }
 
 /** Two or three of a title, or five different titles. */
 export function playCombo(state: GameState, playerId: string, cardIds: readonly string[], choice: Choice, now: number): GameState {
-  requireTurn(state, playerId);
+  requireTurn(state, playerId, now);
   if (isCursed(state, playerId)) fail("Kamu terkutuk: mainkan satu kartu tertutup.");
   if (new Set(cardIds).size !== cardIds.length) fail("Kartu yang sama dipilih dua kali.");
   const combo = comboOf(cardIds.map((id) => findInHand(state, playerId, id).type)) ?? fail("Kartu ini tidak membentuk kombo.");
@@ -752,18 +877,30 @@ export function playNope(state: GameState, playerId: string, cardId: string, now
   const { actorId, lastNoperId } = state.public.pending!;
   const card = named(state, playerId, cardId);
   const cursed = isCursed(state, playerId);
-  if (!cursed && card.type !== "nope") fail("Itu bukan kartu Nope.");
-  if (cursed && !seatOf(state, playerId).alive) fail("Kamu sudah gugur.");
+  if (!cursed && !actsAsNope(state, playerId, card)) fail("Itu bukan kartu Nope.");
+  if (cursed && !state.public.zombie && !seatOf(state, playerId).alive) fail("Kamu sudah gugur.");
   if (playerId === (lastNoperId ?? actorId)) fail("Tidak bisa menjawab kartumu sendiri.");
   if (hasPassed(state, playerId)) fail("Kamu sudah menjawab Tidak.");
-  return update(state, now, (next) => {
+  const answered = update(state, now, (next) => {
     // A cursed player's guess that is not a Nope is simply lost.
-    if (card.type !== "nope") return flip(next, playerId, named(next, playerId, cardId));
+    if (!actsAsNope(state, playerId, card)) return flip(next, playerId, named(next, playerId, cardId));
     spend(next, removeFromHand(next, playerId, card.id));
     next.public.pending!.nopes += 1;
     next.public.pending!.lastNoperId = playerId;
-    log(next, "nope", playerId);
+    log(next, "nope", playerId, card.type === "clone" ? { cards: [card.type] } : {});
   });
+  // Nor does a dead player's wrong guess restart the window.
+  if (!actsAsNope(state, playerId, card) && !seatOf(state, playerId).alive) answered.public.deadline = state.public.deadline;
+  return answered;
+}
+
+/** A Nope, or a Clone lying over one on its holder's own turn. */
+function actsAsNope(state: GameState, playerId: string, card: Card) {
+  return cardActsAsNope(card.type, under(state), currentPlayerId(state) === playerId);
+}
+
+export function cardActsAsNope(type: CardType, under: CardType | undefined, ownTurn: boolean): boolean {
+  return type === "nope" || (type === "clone" && under === "nope" && ownTurn);
 }
 
 /** Who has said "Tidak" to the window as it stands now: a new play or a new Nope starts again. */
@@ -777,7 +914,8 @@ function mayPass(state: GameState, playerId: string): boolean {
   const { phase, pending } = state.public;
   const hand = state.secret.hands[playerId] ?? [];
   return phase === "pending" && !!pending && (pending.lastNoperId ?? pending.actorId) !== playerId && !hasPassed(state, playerId)
-    && seatOf(state, playerId).alive && (isCursed(state, playerId) ? hand.length > 0 : hand.some((card) => card.type === "nope"));
+    // The dead of other editions hold nothing; those of Zombie Kittens may still Nope.
+    && (isCursed(state, playerId) ? hand.length > 0 : hand.some((card) => actsAsNope(state, playerId, card)));
 }
 
 /**
@@ -907,6 +1045,7 @@ function resolve(next: GameState, randomInt: RandomInt) {
         next.public.phase = "favor";
         return;
       case "shuffle":
+      case "shuffle-now":
         setDrawPile(next, shuffle(next.secret.drawPile, randomInt));
         return backToTurn(next);
       case "super-skip":
@@ -944,14 +1083,8 @@ function resolve(next: GameState, randomInt: RandomInt) {
         delete next.secret.lost?.[targetId!];
         return void log(next, "curse", actorId, { targetId: targetId! });
       }
-      case "garbage": {
-        const waiting = next.public.players.filter((player) => player.alive && next.secret.hands[player.id]!.length > 0).map((player) => player.id);
-        if (waiting.length === 0) return backToTurn(next);
-        next.public.garbage = { waiting };
-        next.secret.garbage = {};
-        next.public.phase = "garbage";
-        return;
-      }
+      case "garbage":
+        return ask(next, next.public.players.filter((player) => player.alive && next.secret.hands[player.id]!.length > 0));
       case "personal-attack":
         // Three turns, this one included; an attack already on this player stacks.
         return passTurn(next, next.public.currentPlayerIndex, next.public.attacked ? next.public.turnsOwed + 3 : 3, true);
@@ -975,12 +1108,29 @@ function resolve(next: GameState, randomInt: RandomInt) {
         target.takeThat = { by: actorId, card: trap! };
         return;
       }
-      case "potluck": {
-        const waiting = fromSeat(next, actorId).filter((player) => next.secret.hands[player.id]!.length > 0).map((player) => player.id);
-        if (waiting.length === 0) return backToTurn(next);
-        next.public.garbage = { waiting };
-        next.secret.garbage = {};
-        next.public.phase = "garbage";
+      case "potluck":
+        return ask(next, fromSeat(next, actorId).filter((player) => next.secret.hands[player.id]!.length > 0));
+      case "feed-dead":
+        // Only who holds something they may give is asked: a Cat alone cannot be.
+        return ask(next, fromSeat(next, actorId).filter((player) => player.id !== actorId && next.secret.hands[player.id]!.some((card) => givable(next, card))));
+      case "grave-robber":
+        return ask(next, next.public.players.filter((player) => !player.alive && next.secret.hands[player.id]!.length > 0));
+      case "attack-dead": {
+        const turns = 3 * next.public.players.filter((player) => !player.alive).length;
+        return passTurn(next, nextAliveIndex(next), next.public.attacked ? next.public.turnsOwed + turns : turns, true);
+      }
+      case "dig-deeper":
+        // Nothing lies under a last card.
+        if (next.secret.drawPile.length < 2) return backToTurn(next);
+        next.secret.peek = { playerId: actorId, cards: next.secret.drawPile.slice(0, 1) };
+        next.public.phase = "dig";
+        return;
+      case "clairvoyance": {
+        backToTurn(next);
+        const { buried, drawPile } = next.secret;
+        if (!buried) return;
+        const positions = drawPile.flatMap((card, index) => (buried.cardIds.includes(card.id) ? [index] : []));
+        next.secret.sight = { ...next.secret.sight, [actorId]: { seq: pending.id, positions, count: drawPile.length } };
         return;
       }
       case "see-3":
@@ -1030,37 +1180,69 @@ export function giveCard(state: GameState, playerId: string, cardId: string, now
   });
 }
 
-/** The living players from `playerId` on, in the direction of play. */
-function fromSeat(state: GameState, playerId: string): PublicPlayer[] {
+/** The seats from `playerId` on, in the direction of play. */
+function seatsFrom(state: GameState, playerId: string): PublicPlayer[] {
   const { players, direction } = state.public;
   const start = players.findIndex((player) => player.id === playerId);
-  return players.map((_, step) => players[(start + step * direction + players.length * players.length) % players.length]!).filter((player) => player.alive);
+  return players.map((_, step) => players[(start + step * direction + players.length * players.length) % players.length]!);
 }
 
-/** Every chosen card goes into the pile at once: shuffled in ("Garbage Collection") or stacked on top ("Potluck"). */
+const fromSeat = (state: GameState, playerId: string) => seatsFrom(state, playerId).filter((player) => player.alive);
+
+/** Phase "garbage": each of these players secretly picks one of their cards. */
+function ask(state: GameState, players: readonly PublicPlayer[]) {
+  if (players.length === 0) return backToTurn(state);
+  state.public.garbage = { waiting: players.map((player) => player.id) };
+  state.secret.garbage = {};
+  state.public.phase = "garbage";
+}
+
+/**
+ * Every chosen card moves at once: shuffled into the pile ("Garbage Collection", "Grave Robber"), stacked on top
+ * ("Potluck"), or handed to a dead player ("Feed the Dead").
+ */
 function collect(state: GameState, randomInt: RandomInt) {
-  const potluck = state.public.pending!.type === "potluck";
+  const { id, actorId, type, targetId } = state.public.pending!;
   // In turn order from the one who played it, whenever each made up their mind.
-  const chosen = fromSeat(state, state.public.pending!.actorId).flatMap((player) => (state.secret.garbage?.[player.id] ? [[player.id, state.secret.garbage[player.id]!] as const] : []));
+  const chosen = seatsFrom(state, actorId).flatMap((player) => (state.secret.garbage?.[player.id] ? [[player.id, state.secret.garbage[player.id]!] as const] : []));
+  state.secret.garbage = {};
+  state.public.garbage = null;
+  if (type === "feed-dead") {
+    for (const [from, cardId] of chosen) {
+      const card = removeFromHand(state, from, cardId);
+      const seq = log(state, "give", from, { targetId: targetId! });
+      slip(state, targetId!, card, seq);
+      noteTaking(state, seq, card, "favor", from, targetId!, !isCursed(state, from));
+    }
+    return backToTurn(state);
+  }
   const deposits = chosen.map(([playerId, cardId]) => {
     const card = removeFromHand(state, playerId, cardId);
     // Told afterwards, also to a cursed player, who chose without looking.
-    state.secret.lost = { ...state.secret.lost, [playerId]: { seq: state.public.pending!.id, card, how: "garbage", byId: playerId } };
+    state.secret.lost = { ...state.secret.lost, [playerId]: { seq: id, card, how: "garbage", byId: playerId } };
     return card;
   });
-  state.secret.garbage = {};
-  state.public.garbage = null;
   // "Potluck": each card goes on top of the last, so the latest player's lies highest.
+  const potluck = type === "potluck";
   setDrawPile(state, potluck ? [...deposits.reverse(), ...state.secret.drawPile] : shuffle([...state.secret.drawPile, ...deposits], randomInt));
-  log(state, potluck ? "potluck" : "garbage", state.public.pending!.actorId);
+  log(state, potluck ? "potluck" : type === "grave-robber" ? "grave-robber" : "garbage", actorId);
   backToTurn(state);
 }
+
+/** "Feed the Dead" cannot hand a Cat (kept by the Streaking Cat) to the dead. */
+const givable = (state: GameState, card: Card) => !(state.public.pending!.type === "feed-dead" && card.type === "bomb");
 
 /** "Garbage Collection": one secret choice per player; the last one runs it. */
 export function collectGarbage(state: GameState, playerId: string, cardId: string, randomInt: RandomInt, now: number): GameState {
   requirePhase(state, "garbage");
   if (!state.public.garbage!.waiting.includes(playerId)) fail("Kamu tidak sedang diminta menyetor kartu.");
-  const card = named(state, playerId, cardId);
+  let card = named(state, playerId, cardId);
+  if (!givable(state, card)) {
+    // A cursed player picked blind: refusing would tell them where their Cat lies, so another card goes instead.
+    if (!isCursed(state, playerId)) fail("Exploding Cat tidak boleh diberikan ke pemain yang gugur.");
+    const others = state.secret.hands[playerId]!.filter((other) => givable(state, other));
+    card = others[randomInt(others.length)]!;
+  }
   return update(state, now, (next) => {
     next.secret.garbage = { ...next.secret.garbage, [playerId]: card.id };
     next.public.garbage = { waiting: next.public.garbage!.waiting.filter((id) => id !== playerId) };
@@ -1086,7 +1268,9 @@ export function reorderTop(state: GameState, playerId: string, cardIds: readonly
 /** "Share the Future": the next player sees the order too. */
 function share(next: GameState) {
   if (next.public.pending!.type !== "share-future") return;
-  const sharedWith = next.public.players[nextAliveIndex(next)]!.id;
+  const { players, currentPlayerIndex, direction, zombie } = next.public;
+  // Zombie Kittens: the next seat sees it, alive or not.
+  const sharedWith = players[zombie ? (currentPlayerIndex + direction + players.length) % players.length : nextAliveIndex(next)]!.id;
   next.secret.peek = { ...next.secret.peek!, sharedWith };
   log(next, "share", next.public.pending!.actorId, { targetId: sharedWith });
 }
@@ -1163,16 +1347,77 @@ function extinguish(next: GameState, cardId: string) {
   const card = removeFromHand(next, playerId, cardId);
   spend(next, card);
   log(next, "defuse", playerId, { cards: [card.type] });
-  if (next.public.danger!.source === "bomb") next.public.phase = "reinsert";
+  // A Zombie Kitten (or its Clone) must bring somebody back when somebody is dead.
+  const revives = next.public.zombie && next.public.players.some((player) => !player.alive);
+  // Cats are about to be hidden: "Clairvoyance" follows this defuse's only.
+  if (revives || next.public.danger!.source === "bomb") next.secret.buried = null;
+  if (revives) next.public.phase = "revive";
+  else if (next.public.danger!.source === "bomb") next.public.phase = "reinsert";
   else if (next.public.danger!.source === "barking") resumeTurn(next);
   else endTurn(next);
 }
 
-const saves = (card: Card) => card.type === "defuse" || card.type === "gold-charm";
+/** The dead player is back, their hand intact; what lay in front of them joins the cards to be put back. */
+function raise(next: GameState, targetId: string) {
+  const { danger } = next.public;
+  const target = seatOf(next, targetId);
+  const cards = [...(target.bomb ? [target.bomb] : []), ...(target.kittens ?? [])];
+  target.alive = true;
+  target.bomb = null;
+  delete target.kittens;
+  log(next, "revive", danger!.playerId, { targetId });
+  // Saved from a Barking Kitten there is no drawn Cat, and putting these back ends nobody's turn.
+  next.public.danger = danger!.source === "bomb"
+    ? { ...danger!, also: cards }
+    : { playerId: danger!.playerId, source: "bomb", bomb: cards[0]!, also: cards.slice(1), fromHand: true };
+  next.public.phase = "reinsert";
+  // Back without the Streaking Cat that covered their Exploding Cat: out again at once, no Zombie Kitten.
+  const hand = next.secret.hands[targetId]!;
+  const cats = hand.filter((card) => card.type === "bomb");
+  if (cats.length > (hand.some((card) => card.type === "streaking") ? 1 : 0)) {
+    log(next, "explode", targetId);
+    target.bomb = removeFromHand(next, targetId, cats[0]!.id);
+    target.alive = false;
+    log(next, "out", targetId);
+  }
+}
+
+function raiseAny(next: GameState, randomInt: RandomInt) {
+  const dead = next.public.players.filter((player) => !player.alive);
+  raise(next, dead[randomInt(dead.length)]!.id);
+}
+
+/** Zombie Kittens: the player who defused picks which dead player returns. */
+export function revivePlayer(state: GameState, playerId: string, targetId: string, now: number): GameState {
+  requirePhase(state, "revive");
+  if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang menghidupkan.");
+  requireDead(state, targetId);
+  return update(state, now, (next) => raise(next, targetId));
+}
+
+/** "Dig Deeper": draw the seen card, or leave it on top and draw the one below. */
+function dig(next: GameState, deeper: boolean) {
+  const { actorId } = next.public.pending!;
+  backToTurn(next);
+  if (!deeper) return receive(next, actorId, takeTop(next));
+  const [first, second, ...rest] = next.secret.drawPile;
+  setDrawPile(next, [first!, ...rest]);
+  log(next, "dig", actorId);
+  receive(next, actorId, second!);
+  // They still know what lies on top, unless drawing took them out or moved the pile.
+  if (seatOf(next, actorId).alive && next.secret.drawPile[0] === first) next.secret.peek = { playerId: actorId, cards: [first!] };
+}
+
+export function digDeeper(state: GameState, playerId: string, choice: "keep" | "deeper", now: number): GameState {
+  requirePhase(state, "dig");
+  if (state.public.pending!.actorId !== playerId) fail("Bukan giliranmu memilih.");
+  if (choice !== "keep" && choice !== "deeper") fail("Pilihan tidak dikenal.");
+  return update(state, now, (next) => dig(next, choice === "deeper"));
+}
 
 /** A cursed player in danger turns cards over one by one until a Defuse shows up. */
 function searchBlind(next: GameState, card: Card) {
-  if (saves(card)) return extinguish(next, card.id);
+  if (saves(next, next.public.danger!.playerId, card)) return extinguish(next, card.id);
   flip(next, next.public.danger!.playerId, card);
   if (!canDefuse(next, next.public.danger!.playerId)) lose(next);
 }
@@ -1183,7 +1428,7 @@ export function defuse(state: GameState, playerId: string, cardId: string, now: 
   if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang terancam.");
   const card = named(state, playerId, cardId);
   if (isCursed(state, playerId)) return update(state, now, (next) => searchBlind(next, named(next, playerId, cardId)));
-  if (!saves(card)) fail("Kartu itu tidak bisa memadamkan.");
+  if (!saves(state, playerId, card)) fail("Kartu itu tidak bisa memadamkan.");
   return update(state, now, (next) => extinguish(next, card.id));
 }
 
@@ -1194,14 +1439,25 @@ export function giveUp(state: GameState, playerId: string, now: number): GameSta
   return update(state, now, lose);
 }
 
-function insert(next: GameState, position: number) {
+function insert(next: GameState, position: number, now: number) {
   const danger = next.public.danger!;
   if (danger.source !== "bomb") fail("Tidak ada Exploding Cat untuk diselipkan.");
   const imploding = danger.bomb.type === "imploding";
+  const { also: [then, ...rest] = [], ...first } = danger;
+  const buried = next.secret.buried?.cardIds ?? [];
   setDrawPile(next, next.secret.drawPile.toSpliced(position, 0, imploding ? { ...danger.bomb, faceUp: true } : danger.bomb));
-  log(next, imploding ? "reinsert-imploding" : "reinsert", danger.playerId);
-  if (danger.fromHand) resumeTurn(next);
-  else endTurn(next);
+  // "Clairvoyance" follows the Cats a Zombie Kitten's player hides: not a newly drawn Imploding Cat, not a Barking Kitten.
+  const hidden = next.public.zombie && (danger.bomb.type === "bomb" || danger.bomb.faceUp);
+  next.secret.buried = hidden || buried.length ? { by: danger.playerId, cardIds: [...buried, ...(hidden ? [danger.bomb.id] : [])] } : null;
+  log(next, imploding ? "reinsert-imploding" : danger.bomb.type === "bomb" ? "reinsert" : "kitten-back", danger.playerId);
+  // The revived player's cards are placed next, by the same hand.
+  if (then) next.public.danger = { ...first, bomb: then, also: rest };
+  else {
+    if (danger.fromHand) resumeTurn(next);
+    else endTurn(next);
+    // Held whether or not anybody has "Clairvoyance", so the pause tells nothing.
+    if (next.secret.buried) next.public.holdUntil = now + CLAIRVOYANCE_HOLD_MS;
+  }
 }
 
 /** Puts the defused bomb (or the freshly drawn Imploding Cat, now face up) back into gap `position`: 0 is the top, `drawPileCount` the bottom. */
@@ -1209,7 +1465,7 @@ export function reinsertBomb(state: GameState, playerId: string, position: numbe
   requirePhase(state, "reinsert");
   if (state.public.danger!.playerId !== playerId) fail("Bukan kamu yang menyelipkan Exploding Cat.");
   if (!Number.isInteger(position) || position < 0 || position > state.secret.drawPile.length) fail("Posisi tidak sah.");
-  return update(state, now, (next) => insert(next, position));
+  return update(state, now, (next) => insert(next, position, now));
 }
 
 /** Who the current phase is waiting on. */
@@ -1218,7 +1474,7 @@ export function waitingOn(state: GameState): string {
   if (phase === "turn") return currentPlayerId(state);
   if (phase === "target") return state.secret.staged!.actorId;
   if (phase === "favor" || phase === "duel-swap") return pending!.targetId!;
-  if (phase === "defuse" || phase === "reinsert") return danger!.playerId;
+  if (phase === "defuse" || phase === "revive" || phase === "reinsert") return danger!.playerId;
   if (phase === "garbage") return state.public.garbage!.waiting[0]!;
   return pending!.actorId;
 }
@@ -1241,7 +1497,7 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
         // Whoever has not chosen gives a random card.
         for (const id of next.public.garbage!.waiting) {
           log(next, "timeout", id, { phase });
-          const theirs = next.secret.hands[id]!;
+          const theirs = next.secret.hands[id]!.filter((card) => givable(next, card));
           next.secret.garbage = { ...next.secret.garbage, [id]: theirs[randomInt(theirs.length)]!.id };
         }
         return collect(next, randomInt);
@@ -1281,15 +1537,21 @@ export function advance(state: GameState, now: number, randomInt: RandomInt): Ga
             searchBlind(next, left[randomInt(left.length)]!);
           }
         } else {
-          const card = hand.find((other) => other.type === "defuse") ?? hand.find((other) => other.type === "gold-charm")!;
-          log(next, "auto-defuse", playerId);
+          const card = hand.find((other) => other.type === "defuse") ?? hand.find((other) => other.type === "zombie") ?? hand.find((other) => saves(next, playerId, other))!;
+          log(next, "auto-defuse", playerId, { cards: [card.type] });
           extinguish(next, card.id);
         }
-        if (next.public.phase === "reinsert") insert(next, randomInt(next.secret.drawPile.length + 1));
+        if (next.public.phase === "revive") raiseAny(next, randomInt);
+        // Both Cats after a revival.
+        while (next.public.phase === "reinsert") insert(next, randomInt(next.secret.drawPile.length + 1), now);
         return;
       }
+      case "revive":
+        return raiseAny(next, randomInt);
+      case "dig":
+        return dig(next, false);
       case "reinsert":
-        return insert(next, randomInt(next.secret.drawPile.length + 1));
+        return insert(next, randomInt(next.secret.drawPile.length + 1), now);
     }
   });
 }

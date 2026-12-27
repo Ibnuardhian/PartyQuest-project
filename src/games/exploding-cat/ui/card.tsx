@@ -17,6 +17,14 @@ const ICONS: Record<CardType, ReactNode> = {
   "alter-3": <path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" />,
   "draw-bottom": <path d="M5 3h14v7H5zM12 12v8M8 16l4 4 4-4" />,
   reverse: <path d="M17 3l4 4-4 4M21 7H8a5 5 0 00-5 5M7 21l-4-4 4-4M3 17h13a5 5 0 005-5" />,
+  zombie: <>{CAT_HEAD}<path d="M9 17h6M11 16v2M13 16v2" /></>,
+  "attack-dead": <path d="M13 2L5 14h6l-1 8 9-13h-6zM3 4l4 4M7 4L3 8" />,
+  "shuffle-now": <path d="M3 8h4l8 10h6M3 18h4l8-10h6M18 5l3 3-3 3M18 15l3 3-3 3M9 3h6" />,
+  "feed-dead": <path d="M7 21V9a5 5 0 0110 0v12M4 21h16M12 9v6M9 12h6" />,
+  clone: <path d="M8 8h12v12H8zM16 8V4H4v12h4" />,
+  "grave-robber": <path d="M14 3l7 7M17.500 6.500L8 16M8 16l-2-2-3 6 1 1 6-3z" />,
+  "dig-deeper": <path d="M12 3v11M8 10l4 4 4-4M4 18h16M6 21h12" />,
+  clairvoyance: <><circle cx="12" cy="10" r="7" /><path d="M8 20h8M9 17l-1 3M15 17l1 3M9.500 9a3 3 0 012.500-2.500" /></>,
   // Own drawing: a small cat head with everything falling in on it.
   imploding: <><g transform="translate(6.5 6.5) scale(.46)" strokeWidth="3">{CAT_HEAD}</g><path d="M2 2l4 4M6 2.500V6H2.500M22 2l-4 4M18 2.500V6h3.500M2 22l4-4M2.500 18H6v3.500M22 22l-4-4M21.500 18H18v3.500" /></>,
   // Own drawings: the same cat head, with one mark that tells the kinds apart.

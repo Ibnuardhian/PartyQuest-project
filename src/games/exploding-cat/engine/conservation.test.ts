@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PROFILE_IDS } from "../cards";
 import { barkingProblem } from "../rules";
-import { explodingInGame, implodingProblem, maxPlayersFor, PROFILES, RuleError, shuffle, streakingProblem, type RandomInt } from "../rules";
+import { explodingInGame, implodingProblem, maxPlayersFor, PROFILES, RuleError, shuffle, streakingProblem, zombieProblem, type RandomInt } from "../rules";
 import {
-  advance, answerDuel, blindId, buryCard, charmChoices, chooseTarget, collectGarbage, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, pickCard, placeCharms, placeHeld, playCard,
+  advance, answerDuel, digDeeper, revivePlayer, blindId, buryCard, charmChoices, chooseTarget, collectGarbage, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, pickCard, placeCharms, placeHeld, playCard,
   playCombo, playNope, reinsertBomb, reorderTop, type Choice, type GameState,
 } from "./engine";
 import { allCards, seeded } from "./testing";
@@ -19,8 +19,10 @@ function move(state: GameState, random: RandomInt): GameState {
   /** A hand card as the intent names it: by id, or by face-down position while cursed. */
   const nameIn = (id: string, card: { id: string }) => (cursed(id) ? blindId(state, id, state.secret.hands[id]!.findIndex((other) => other.id === card.id)) : card.id);
   const anyOf = (id: string) => nameIn(id, pick(state.secret.hands[id]!));
+  const dead = state.public.players.filter((player) => !player.alive);
   const choice = (): Choice => ({
-    targetId: pick([undefined, ...state.public.players.filter((player) => player.alive).map((player) => player.id)]),
+    // The dead are only ever named by "Feed the Dead".
+    targetId: pick([undefined, ...state.public.players.filter((player) => player.alive || random(2) === 0).map((player) => player.id)]),
     named: random(2) === 0 ? pick(["defuse", "nope", "skip", "favor", "cat-taco"] as const) : undefined,
     discardId: random(2) === 0 ? pick(state.public.discardPile)?.id : undefined,
   });
@@ -41,15 +43,19 @@ function move(state: GameState, random: RandomInt): GameState {
       }
       return advance(state, state.public.deadline!, random);
     case "pending": {
-      const holders = state.public.players.filter((player) => player.alive && player.id !== (pending!.lastNoperId ?? pending!.actorId)
-        && (player.cursed ? state.secret.hands[player.id]!.length > 0 : state.secret.hands[player.id]!.some((card) => card.type === "nope")));
+      // A Clone over a Nope answers as one, on its holder's own turn.
+      const answers = (id: string) => state.secret.hands[id]!.find((card) => card.type === "nope")
+        ?? (id === actor && state.public.discardPile.at(-1)?.type === "nope" ? state.secret.hands[id]!.find((card) => card.type === "clone") : undefined);
+      const holders = state.public.players.filter((player) => (player.alive || state.public.zombie) && player.id !== (pending!.lastNoperId ?? pending!.actorId)
+        && (player.cursed ? state.secret.hands[player.id]!.length > 0 : !!answers(player.id)));
       if (holders.length === 0 || random(2) === 0) return advance(state, state.public.deadline!, random);
       const { id } = pick(holders);
-      return playNope(state, id, cursed(id) ? anyOf(id) : state.secret.hands[id]!.find((card) => card.type === "nope")!.id, now);
+      return playNope(state, id, cursed(id) ? anyOf(id) : answers(id)!.id, now);
     }
     case "garbage": {
       const id = pick(state.public.garbage!.waiting);
-      return collectGarbage(state, id, anyOf(id), random, now);
+      // "Feed the Dead" refuses a Cat.
+      return attempt(() => collectGarbage(state, id, anyOf(id), random, now)) ?? advance(state, state.public.deadline!, random);
     }
     case "pick":
       return pickCard(state, actor, random(state.secret.hands[pending!.targetId!]!.length), now);
@@ -65,17 +71,33 @@ function move(state: GameState, random: RandomInt): GameState {
       return placeCharms(state, actor, pick(["gold-charm", "burnt-charm"] as const), now);
     case "duel-swap":
       return answerDuel(state, pending!.targetId!, random(2) === 0, now);
+    case "revive":
+      return revivePlayer(state, danger!.playerId, pick(dead).id, now);
+    case "dig":
+      return digDeeper(state, actor, pick(["keep", "deeper"] as const), now);
     case "defuse": {
-      const options = state.secret.hands[danger!.playerId]!.filter((card) => card.type === "defuse" || card.type === "gold-charm");
+      const options = state.secret.hands[danger!.playerId]!.filter((card) => card.type === "defuse" || card.type === "gold-charm" || card.type === "zombie"
+        || (card.type === "clone" && state.public.discardPile.at(-1)?.type === "zombie"));
       if (random(5) === 0) return giveUp(state, danger!.playerId, now);
       return defuse(state, danger!.playerId, cursed(danger!.playerId) ? anyOf(danger!.playerId) : pick(options).id, now);
     }
     case "reinsert":
       return reinsertBomb(state, danger!.playerId, random(state.public.drawPileCount + 1), now);
     default: {
-      // "Alter the Future Now" from another seat.
-      const eager = state.public.players.find((player) => player.alive && player.id !== actor && !player.cursed && state.secret.hands[player.id]!.some((card) => card.type === "alter-now"));
-      if (eager && random(6) === 0) return playCard(state, eager.id, state.secret.hands[eager.id]!.find((card) => card.type === "alter-now")!.id, {}, now);
+      // A NOW card from another seat, the dead ones included.
+      const isNow = (card: { type: string }) => ["alter-now", "shuffle-now", "feed-dead", "clairvoyance"].includes(card.type);
+      const eager = state.public.players.find((player) => (player.alive || state.public.zombie) && player.id !== actor && !player.cursed && state.secret.hands[player.id]!.some(isNow));
+      if (eager && random(3) === 0) {
+        const card = state.secret.hands[eager.id]!.find(isNow)!;
+        const given = card.type === "feed-dead" ? { targetId: dead.length ? pick(dead).id : eager.id } : {};
+        const next = attempt(() => playCard(state, eager.id, card.id, given, now));
+        if (next) return next;
+      }
+      const haunt = dead.find((player) => player.cursed && state.secret.hands[player.id]!.length > 0);
+      if (haunt && state.public.zombie && random(3) === 0) {
+        const next = attempt(() => playCard(state, haunt.id, anyOf(haunt.id), {}, now));
+        if (next) return next;
+      }
       if (cursed(actor) && state.secret.hands[actor]!.length > 0 && random(2) === 0) return playCard(state, actor, anyOf(actor), {}, now);
       for (let i = 0; i < 40 && !cursed(actor) && random(8) !== 0; i += 1) {
         const hand = shuffle(state.secret.hands[actor]!, random);
@@ -100,13 +122,13 @@ function move(state: GameState, random: RandomInt): GameState {
 describe("random playouts", () => {
   const seen = new Set<string>();
 
-  const tables = PROFILE_IDS.flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).flatMap((imploding) => (streakingProblem(profile) ? [false] : [false, true]).flatMap((streaking) => (barkingProblem(profile) ? [false] : [false, true]).map((barking) => ({ profile, imploding, streaking, barking })))));
-  for (const { profile, imploding, streaking, barking } of tables) {
-    for (let count = PROFILES[profile].minPlayers; count <= maxPlayersFor(profile, imploding); count += 1) {
-      it(`${profile}${imploding ? " + Imploding" : ""}${streaking ? " + Streaking" : ""}${barking ? " + Barking" : ""} with ${count} players keeps every card and finishes`, () => {
+  const tables = PROFILE_IDS.flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).flatMap((imploding) => (streakingProblem(profile) ? [false] : [false, true]).flatMap((streaking) => (barkingProblem(profile) ? [false] : [false, true]).flatMap((barking) => (zombieProblem(profile) ? [false] : [false, true]).map((zombie) => ({ profile, imploding, streaking, barking, zombie }))))));
+  for (const { profile, imploding, streaking, barking, zombie } of tables) {
+    for (let count = PROFILES[profile].minPlayers; count <= maxPlayersFor(profile, imploding, zombie); count += 1) {
+      it(`${profile}${imploding ? " + Imploding" : ""}${streaking ? " + Streaking" : ""}${barking ? " + Barking" : ""}${zombie ? " + Zombie" : ""} with ${count} players keeps every card and finishes`, () => {
         for (let seed = 1; seed <= 20; seed += 1) {
           const random = seeded(seed * 100 + count);
-          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { imploding, streaking, barking });
+          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { imploding, streaking, barking, zombie });
           const expected = allCards(state).map((card) => card.id).sort();
           for (let moves = 0; state.public.phase !== "game-over"; moves += 1) {
             expect(moves).toBeLessThan(5000);
@@ -116,17 +138,23 @@ describe("random playouts", () => {
             if (pending && pending.nopes > 1) seen.add("nope chain");
             for (const event of log) seen.add(event.kind === "timeout" ? `timeout ${event.phase}` : event.kind);
             seen.add(phase);
+            for (const event of log) {
+              for (const card of event.cards ?? []) seen.add(event.as ? event.as : card);
+              if (event.cards?.includes("clone")) seen.add("clone");
+              if (event.kind === "nope" && !state.public.players.find((player) => player.id === event.playerId)!.alive) seen.add("dead nope");
+            }
             expect(allCards(state).map((card) => card.id).sort()).toEqual(expected);
             if (phase !== "game-over") {
               // Only the Cat that eliminated somebody has left the game.
               const { danger, players } = state.public;
-              const inPlay = [...state.secret.drawPile, ...Object.values(state.secret.hands).flat(), ...(state.secret.fuse ?? []).map((item) => item.card), ...(danger?.source === "bomb" ? [danger.bomb] : []), ...(state.secret.held ? [state.secret.held] : [])];
+              const inPlay = [...state.secret.drawPile, ...Object.values(state.secret.hands).flat(), ...(state.secret.fuse ?? []).map((item) => item.card), ...(danger?.source === "bomb" ? [danger.bomb, ...(danger.also ?? [])] : []), ...(state.secret.held ? [state.secret.held] : [])];
               expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - players.filter((player) => player.bomb?.type === "bomb").length);
             }
             // Outside a running play, only the Streaking Cat lets one Exploding Cat stay in a hand.
             if (phase === "turn") {
               expect(state.secret.drawPile.length).toBeGreaterThan(0);
-              for (const hand of Object.values(state.secret.hands)) {
+              // The dead may sit on a Cat: they can only blow up once they are back.
+              for (const hand of state.public.players.filter((player) => player.alive).map((player) => state.secret.hands[player.id]!)) {
                 expect(hand.filter((card) => card.type === "bomb").length).toBeLessThanOrEqual(hand.some((card) => card.type === "streaking") ? 1 : 0);
               }
             }
@@ -136,6 +164,10 @@ describe("random playouts", () => {
       }, 30_000); // 20 full games; can pass the 5 s default when the whole suite runs in parallel
     }
   }
+
+  it("reached the Zombie pack's paths", () => {
+    expect(["revive", "dig", "timeout revive", "timeout dig", "clairvoyance", "feed-dead", "attack-dead", "grave-robber", "clone", "dead nope"].filter((name) => !seen.has(name))).toEqual([]);
+  });
 
   it("reached the Streaking pack's paths", () => {
     expect(["explode", "flip", "mark", "curse", "lift", "garbage", "catomic", "timeout garbage"].filter((name) => !seen.has(name))).toEqual([]);

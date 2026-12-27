@@ -143,10 +143,15 @@ describe("fanLayout", () => {
 
 describe("gestureKey", () => {
   const at = (phase: "turn" | "pending" | "favor", waitingOnId: string, pending: { id: number; nopes: number } | null) =>
-    gestureKey({ waitingOnId, public: { phase, pending } } as Parameters<typeof gestureKey>[0]);
+    gestureKey({ waitingOnId, public: { phase, pending, discardPile: [] } } as unknown as Parameters<typeof gestureKey>[0]);
+
+  it("changes with the top discard, which decides what a Clone does", () => {
+    const over = (id: string) => gestureKey({ waitingOnId: "me", public: { phase: "turn", turnsOwed: 1, pending: null, discardPile: [{ id, type: "skip" }] } } as unknown as Parameters<typeof gestureKey>[0]);
+    expect(over("a")).not.toBe(over("b"));
+  });
 
   it("changes between two turns owed by the same player", () => {
-    const owed = (turnsOwed: number) => gestureKey({ waitingOnId: "me", public: { phase: "turn", turnsOwed, pending: null } } as Parameters<typeof gestureKey>[0]);
+    const owed = (turnsOwed: number) => gestureKey({ waitingOnId: "me", public: { phase: "turn", turnsOwed, pending: null, discardPile: [] } } as unknown as Parameters<typeof gestureKey>[0]);
     expect(owed(1)).not.toBe(owed(2));
   });
 
@@ -192,4 +197,28 @@ describe("handLayout", () => {
     expect(handLayout(30, WIDE_HAND).rows).toBe(2);
   });
 
+});
+
+describe("Zombie Kittens drafts", () => {
+  const clone = [{ id: "c", type: "clone" as const }];
+
+  it("plays a Clone as the card it lies on, and not at all when that cannot be copied", () => {
+    expect(draftOf(clone, null, false, "favor")).toMatchObject({ type: "favor", needs: ["targetId"] });
+    expect(draftOf(clone, null, false, "shuffle-now")).toMatchObject({ type: "shuffle-now" });
+    expect(draftOf(clone, null, false, "shuffle-now")!.anytime).toBeUndefined();
+    for (const under of [undefined, "nope", "clone", "barking", "cat-taco"] as const) expect(draftOf(clone, null, false, under)).toBeNull();
+    expect(moveOf(draftOf(clone, null, false, "skip")!, clone, {})).toEqual({ type: "play", cardId: "c" });
+  });
+
+  it("marks the NOW cards, and asks Feed the Dead for its dead player", () => {
+    expect(draftOf([{ id: "f", type: "feed-dead" }], null)).toMatchObject({ anytime: true, needs: ["targetId"] });
+    expect(draftOf([{ id: "s", type: "shuffle-now" }], null)).toMatchObject({ anytime: true, needs: [] });
+    expect(draftOf([{ id: "z", type: "zombie" }], null)).toBeNull();
+  });
+
+  it("lets a triple ask for the expansion's cards, not the Defuse left in the box", () => {
+    expect(requestable("party-pack", false, false, false, true)).toContain("zombie");
+    expect(requestable("party-pack", false, false, false, true)).not.toContain("defuse");
+    expect(requestable("party-pack")).not.toContain("zombie");
+  });
 });

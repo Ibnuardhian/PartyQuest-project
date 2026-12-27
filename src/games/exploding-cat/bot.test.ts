@@ -20,8 +20,8 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
     ...table.players.flatMap((player) => [...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
     ...table.playmat,
     ...table.revealed,
-    ...table.players.flatMap((player) => (player.bomb ? [player.bomb] : [])),
-    ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
+    ...table.players.flatMap((player) => [...(player.bomb ? [player.bomb] : []), ...(player.kittens ?? [])]),
+    ...(table.danger?.source === "bomb" ? [table.danger.bomb, ...(table.danger.also ?? [])] : []),
     ...(secret.peek?.playerId === me || secret.peek?.sharedWith === me ? secret.peek!.cards : []),
     // "Mark" turns a card face up.
     ...Object.values(secret.hands).flat().filter((card) => card.marked),
@@ -38,10 +38,10 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
 }
 
 /** A room of bots only, driven the way the view route does it: `advance` on every poll. */
-function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>, barking = false) {
+function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>, barking = false, zombie = false) {
   const server = createExplodingCatOnline(seeded(seed));
   const members = Array.from({ length: count }, (_, index) => ({ userId: `bot-${seed}-${index}`, displayName: `Bot ${index}`, isBot: true }));
-  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking, barking });
+  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking, barking, zombie });
   let session: StoredSession = { publicState: round.publicState, secretState: round.secretState, settings: null };
   let now = gameOf(session).public.deadline! - 30_000;
   let moves = 0;
@@ -55,10 +55,13 @@ function autoplay(profile: ProfileId, count: number, seed: number, imploding = f
     const game = gameOf(session);
     // A bot that stalls would be moved by the clock instead.
     expect(game.public.log.filter((event) => event.kind === "timeout")).toEqual([]);
-    for (const event of game.public.log) seen?.add(event.kind);
+    for (const event of game.public.log) {
+      seen?.add(event.kind);
+      if (event.kind === "play") for (const card of event.cards!) seen?.add(`play:${card}`);
+    }
     const { public: table, secret } = game;
     if (table.phase !== "game-over") {
-      const inPlay = [...secret.drawPile, ...Object.values(secret.hands).flat(), ...(secret.fuse ?? []).map((item) => item.card), ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []), ...(secret.held ? [secret.held] : [])];
+      const inPlay = [...secret.drawPile, ...Object.values(secret.hands).flat(), ...(secret.fuse ?? []).map((item) => item.card), ...(table.danger?.source === "bomb" ? [table.danger.bomb, ...(table.danger.also ?? [])] : []), ...(secret.held ? [secret.held] : [])];
       expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - table.players.filter((player) => player.bomb?.type === "bomb").length);
       if (table.phase === "turn") expect(secret.drawPile.length).toBeGreaterThan(0);
     }
@@ -107,6 +110,20 @@ describe("bots play whole games", () => {
   }, 120_000);
 });
 
+describe("bots play whole games with Zombie Kittens", () => {
+  const seen = new Set<string>();
+
+  it.each(["original", "party-pack"].flatMap((profile) => [2, 3, 4, 5].flatMap((count) => [[profile, count, false], [profile, count, true]] as const)))(
+    "%s with %i players (all packs: %s), 10 seeds, always ends, no stall and no leak", (profile, count, packs) => {
+      for (let seed = 1; seed <= 10; seed += 1) expect(autoplay(profile as ProfileId, count, seed, packs, packs, seen, packs, true)).toBeGreaterThan(0);
+    }, 120_000);
+
+  it("used the new cards along the way, dead players included", () => {
+    const wanted = ["revive", "dig", "play:attack-dead", "play:shuffle-now", "play:feed-dead", "play:clone", "play:grave-robber", "play:dig-deeper", "play:clairvoyance", "nope"];
+    expect(wanted.filter((kind) => !seen.has(kind))).toEqual([]);
+  });
+});
+
 describe("bot decisions", () => {
   it("does not trust the top after putting back a Cat that blew up on its own turn", () => {
     // Twelve cards and two Cats, so the meter alone (under 25%) does not make it get out of the draw.
@@ -117,6 +134,25 @@ describe("bot decisions", () => {
     expect(chooseBotMove(seatView())).toEqual({ type: "draw" });
     game.public.log = [{ seq: 1, kind: "explode", playerId: "p1" }, { seq: 2, kind: "reinsert", playerId: "p1" }];
 
+    expect(chooseBotMove(seatView())).toMatchObject({ type: "play" });
+  });
+
+  it("still suspects the Cat on top after a revived player's Barking Kitten goes back", () => {
+    const game = rig("party-pack", [["skip"], []], ["favor", "see-3", "nope", "attack", "shuffle", "see-5", "mark", "curse", "favor", "see-3", "nope", "attack"], false, true);
+    game.public.log = [{ seq: 1, kind: "reinsert", playerId: "p2" }, { seq: 2, kind: "kitten-back", playerId: "p2" }];
+    const view = createExplodingCatOnline(seeded()).view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [], botSeed: "s", done: [], actorId: "p1", actorSince: 0 } }, { userId: "p1", isHost: false }) as ExplodingCatView;
+    expect(chooseBotMove(view)).toMatchObject({ type: "play" });
+  });
+
+  it("believes what Clairvoyance showed over its own suspicion", () => {
+    const game = rig("party-pack", [["skip"], []], ["favor", "see-3", "nope", "attack", "shuffle", "see-5", "mark", "curse", "favor", "see-3", "nope", "attack"], false, true, false, true);
+    game.public.log = [{ seq: 1, kind: "reinsert", playerId: "p2" }];
+    const seatView = () => createExplodingCatOnline(seeded()).view({ publicState: {}, settings: null, secretState: { game, names: {}, bots: [], botSeed: "s", done: [], actorId: "p1", actorSince: 0 } }, { userId: "p1", isHost: false }) as ExplodingCatView;
+    expect(chooseBotMove(seatView())).toMatchObject({ type: "play" });
+    game.secret.sight = { p1: { seq: 1, positions: [2], count: 12 } };
+    expect(chooseBotMove(seatView())).toEqual({ type: "draw" });
+    // The look covers the latest defuse only: an earlier Cat may still be on top.
+    game.public.log = [{ seq: 1, kind: "reinsert", playerId: "p2" }, { seq: 2, kind: "reinsert", playerId: "p2" }];
     expect(chooseBotMove(seatView())).toMatchObject({ type: "play" });
   });
 

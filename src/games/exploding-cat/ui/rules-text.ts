@@ -1,5 +1,6 @@
-import { CARDS, CARD_TYPES } from "../cards";
+import { CARDS, CARD_TYPES, copiesIn, PROFILE_IDS } from "../cards";
 import type { RuleSection } from "@/components/ui/rules-sheet";
+import { zombieProblem } from "../rules";
 
 export const QUICK_RULES = [
   "Di giliranmu, mainkan kartu sebanyak yang kamu mau, lalu tarik satu kartu.",
@@ -7,6 +8,31 @@ export const QUICK_RULES = [
   "Dengan Defuse, kamu selamat dan menyelipkan Exploding Cat lagi secara rahasia.",
   "Pemain terakhir yang bertahan menang.",
 ] as const;
+
+const ZOMBIE_SECTION: RuleSection = {
+  id: "zombie",
+  title: "Paket Zombie",
+  items: [
+    "Paket tambahan yang dinyalakan host, untuk Original atau Party Pack, 2-5 pemain, boleh bersama paket lain. Zombie Kitten menggantikan semua Defuse. Dengan 2 pemain, Attack of the Dead, Grave Robber, Feed the Dead, dan Super Skip paket ini tidak dipakai.",
+    "Zombie Kitten menjinakkan seperti Defuse dan, kalau ada yang gugur, wajib menghidupkan satu pemain. Kamu menyelipkan Cat-mu dan semua kartu di depan pemain yang dihidupkan.",
+    "Pemain gugur tetap memegang kartunya, masih boleh Nope dan memainkan kartu NOW. Kartu NOW dimainkan di luar aksi lain; di luar giliran, sasarannya langsung dipilih.",
+    "Hidup lagi sambil memegang Exploding Cat tanpa Streaking Cat berarti langsung gugur lagi.",
+    "Setelah Cat diselipkan, giliran berikutnya ditahan 5 detik untuk Clairvoyance; kartu NOW dan Nope tetap bisa.",
+    "Clone menjadi salinan kartu teratas tumpukan buang, hanya di giliranmu: termasuk sebagai Nope atau Zombie Kitten. Clone dengan satu kartu kucing menjadi pasangan.",
+    "Attack of the Dead: pemain berikutnya main tiga giliran untuk tiap pemain yang gugur.",
+  ],
+};
+
+/** The rules sheet of a running game: the Zombie expansion adds its section and its cards. */
+export function ruleSections(zombie = false): readonly RuleSection[] {
+  if (!zombie) return RULE_SECTIONS;
+  return [...RULE_SECTIONS.slice(0, -1), ZOMBIE_SECTION, cardList(true)];
+}
+
+function cardList(zombie: boolean): RuleSection {
+  const inSomeDeck = CARD_TYPES.filter((type) => PROFILE_IDS.some((profile) => copiesIn(profile, type, true, true, true, zombie && !zombieProblem(profile)) > 0));
+  return { id: "kartu", title: "Daftar kartu", labeled: true, items: inSomeDeck.map((type) => `${CARDS[type].name}: ${CARDS[type].description}`) };
+}
 
 export const RULE_SECTIONS: readonly RuleSection[] = [
   {
@@ -69,5 +95,5 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       "Potluck: semua pemain yang punya kartu menaruh satu di atas tumpukan, mengikuti arah giliran. Giliranmu berlanjut.",
     ],
   },
-  { id: "kartu", title: "Daftar kartu", labeled: true, items: CARD_TYPES.map((type) => `${CARDS[type].name}: ${CARDS[type].description}`) },
+  cardList(false),
 ];

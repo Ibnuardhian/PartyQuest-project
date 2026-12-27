@@ -5,7 +5,8 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet } from "./screen";
+import { announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen } from "./screen";
+import { draftOf } from "./draft";
 
 const quiet = { mine: false, nope: false, peek: false, panel: false };
 
@@ -234,5 +235,65 @@ describe("a play aimed at this player", () => {
     const hit = incomingHit(table({ type: "favor" }), "b")!;
     expect(hitLine(hit, "pending", "Ayu", 2)).toContain("meminta satu kartu");
     expect(hitLine(hit, "landed", "Ayu", 2)).toBeNull();
+  });
+});
+
+describe("Zombie Kittens screen", () => {
+  const hand = (...types: Parameters<typeof rig>[1][number]) => types.map((type, index) => ({ id: `${index}`, type }));
+  const table = (alive: boolean) => ({ ...rig("party-pack", [["skip"], ["skip"], ["skip"]], ["skip"], false, false, false, true).public, players: [
+    { id: "p0", alive: true, handCount: 1, bomb: null }, { id: "p1", alive, handCount: 1, bomb: null }, { id: "p2", alive: true, handCount: 1, bomb: null },
+  ] });
+
+  it("treats revive and dig as decisions on the clock", () => {
+    for (const phase of ["revive", "dig"] as const) expect(topSheet({ ...quiet, mine: true, peek: true, phase })).toBe("decision");
+  });
+
+  it("lets a Clone save or Nope only on its holder's turn, over the right card", () => {
+    expect(defuseCards(hand("zombie", "clone"), "zombie", true).map((card) => card.type)).toEqual(["zombie", "clone"]);
+    expect(defuseCards(hand("clone"), "zombie", false)).toEqual([]);
+    expect(defuseCards(hand("clone"), "skip", true)).toEqual([]);
+    expect(nopeCard(hand("clone"), "nope", true)?.type).toBe("clone");
+    expect(nopeCard(hand("clone", "nope"), "nope", true)?.type).toBe("nope");
+    expect(nopeCard(hand("clone"), "nope", false)).toBeUndefined();
+  });
+
+  it("holds only the turn", () => {
+    expect(holdLeft({ phase: "turn", holdUntil: 5000 }, 1000)).toBe(4000);
+    expect(holdLeft({ phase: "turn", holdUntil: 5000 }, 6000)).toBe(0);
+    expect(holdLeft({ phase: "pending", holdUntil: 5000 }, 1000)).toBe(0);
+  });
+
+  it("blocks turn cards while held, and dead-only plays with nobody dead", () => {
+    const view = { public: table(true), meId: "p0", foreseeable: false };
+    const draft = (type: "skip" | "shuffle-now" | "attack-dead" | "clairvoyance") => draftOf(hand(type), null);
+    expect(playBlocked(draft("skip"), view, true)).toMatch(/ditahan/);
+    expect(playBlocked(draft("shuffle-now"), view, true)).toBeNull();
+    expect(playBlocked(draft("attack-dead"), view)).toMatch(/gugur/);
+    expect(playBlocked(draft("attack-dead"), { ...view, public: table(false) })).toBeNull();
+    expect(playBlocked(draft("clairvoyance"), view)).toMatch(/diintip/);
+    expect(playBlocked(draft("clairvoyance"), { ...view, foreseeable: true })).toBeNull();
+  });
+
+  it("counts Attack of the Dead by the dead, and does not alarm the player being fed", () => {
+    expect(attackTurns(table(false), "attack-dead")).toBe(3);
+    expect(attackTurns({ ...table(false), attacked: true, turnsOwed: 2 }, "attack-dead")).toBe(5);
+    expect(attackTurns(table(true), "attack")).toBe(2);
+    const pending = { id: 1, actorId: "p0", type: "feed-dead" as const, combo: null, targetId: "p1", named: null, discardId: null, nopes: 0, lastNoperId: null };
+    expect(incomingHit({ ...table(false), phase: "pending", pending }, "p1")).toBeNull();
+    expect(incomingHit({ ...table(true), phase: "pending", pending: { ...pending, type: "attack-dead", targetId: null } }, "p1")).toMatchObject({ type: "attack-dead" });
+  });
+
+  it("says where Clairvoyance found the Cats, counted from the top", () => {
+    expect(sightLine({ seq: 1, positions: [4, 0], count: 9 })).toBe("Cat yang diselipkan ada di posisi 1 dan 5 dari 9 kartu (1 = teratas).");
+    expect(sightLine({ seq: 1, positions: [], count: 9 })).toMatch(/Tidak ada/);
+  });
+});
+
+describe("outOpen", () => {
+  const out = { boom: true, over: false, out: true, leave: false, sheet: null, nope: false };
+
+  it("never covers the Nope button of a player who is out", () => {
+    expect(outOpen(out)).toBe(true);
+    expect(outOpen({ ...out, nope: true })).toBe(false);
   });
 });

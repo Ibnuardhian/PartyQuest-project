@@ -14,17 +14,19 @@ function cards({ public: table, secret }: GameState) {
     ...table.discardPile,
     ...table.playmat,
     ...(secret.stash ?? []),
-    ...table.players.flatMap((player) => [...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
+    ...table.players.flatMap((player) => [...(player.bomb ? [player.bomb] : []), ...(player.kittens ?? []), ...(player.barking ? [player.barking] : []), ...(player.takeThat ? [player.takeThat.card] : [])]),
     ...secret.removed,
     ...(secret.fuse ?? []).map((item) => item.card),
     ...secret.duel,
     ...(secret.held ? [secret.held] : []),
-    ...(table.danger?.source === "bomb" ? [table.danger.bomb] : []),
+    // A drawn Cat already lies in front of the player it eliminated.
+    ...(table.danger?.source === "bomb" ? [table.danger.bomb, ...(table.danger.also ?? [])] : []),
   ];
 }
 
 const PHASES: Record<string, string> = { "Modal Alter terbuka": "alter", "Diminta Favor": "favor", "Pilih kartu curian": "pick", "Diserang, bisa Nope": "pending",
- "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage", "Barking: diserang Kitten": "defuse" };
+ "Jendela Nope (bisa Nope)": "pending", "Tarik bom, punya Defuse": "defuse", "Selipkan Exploding Cat": "reinsert", "Imploding: tarikan pertama": "reinsert", "Armageddon: atur kartu": "duel-place", "Armageddon: tukar atau tidak": "duel-swap", "Streaking: Garbage Collection": "garbage", "Barking: diserang Kitten": "defuse",
+ "Zombie: pilih yang dihidupkan": "revive", "Zombie: Dig Deeper": "dig" };
 
 describe("Exploding Cat dev scenarios", () => {
   it.each([2, 5, 10])("every scenario keeps the whole box and gives the viewer a valid view (%i players)", (players) => {
