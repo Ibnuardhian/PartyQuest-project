@@ -781,11 +781,11 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {tray && <section className="ec-tray is-pick">{tray}</section>}
       {me && !me.alive && phase !== "game-over" && <p className="ec-tray">{zombie ? "Kamu gugur. Nope dan kartu NOW masih bisa kamu mainkan, dan Zombie Kitten bisa menghidupkanmu." : "Kamu gugur. Tonton sampai selesai."}</p>}
       {((me?.alive && !over) || view.hand.length > 0 || nopeSetting) && <div className="ec-hand-bar">
+        {nopeSetting && <label className="ec-autopass" title="Kalau kartunya bukan untukmu, jawaban Tidak terkirim sendiri sesudah 1 detik."><input type="checkbox" checked={autoPass} onChange={toggleAutoPass} />Nope untukku saja</label>}
         {view.hand.length > 0 && <button type="button" className="ec-ghost ec-toggle" aria-expanded={!hidden} aria-label={handLabel} title={handLabel} disabled={giving} onClick={() => { if (!hidden) clear(); setHandHidden(!hidden); }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={hidden ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"} /></svg>
           {hidden && <b aria-hidden="true">{view.hand.length}</b>}
         </button>}
-        {nopeSetting && <label className="ec-autopass" title="Kalau kartunya bukan untukmu, jawaban Tidak terkirim sendiri sesudah 1 detik."><input type="checkbox" checked={autoPass} onChange={toggleAutoPass} />Nope untukku saja</label>}
         {me?.alive && !over && <button type="button" className={onTv ? "ec-button ec-bar-draw is-remote" : "ec-button ec-bar-draw"} disabled={!myTurn || busy || held} onClick={() => void send({ type: "draw" })}>Tarik Kartu</button>}
       </div>}
       {!hidden && !blind && <Hand moment={moment} cards={shownHand} selected={selected} partners={partners} marked={myMarks} tappedId={tappedId} onTap={tap} dropHint={dropHint}
