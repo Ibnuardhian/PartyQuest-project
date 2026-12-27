@@ -126,6 +126,8 @@ interface Stored {
   bots: string[];
   /** Keeps the bots' chance choices unguessable from public information. */
   botSeed: string;
+  /** Bots that have given up this round: the public log is too short to remember it. Absent in older rounds. */
+  playedDead?: string[];
   /** `userId:actionId` of the latest accepted moves. */
   done: string[];
   /** Who the game is waiting on and since when, for the offline rule. */
@@ -302,10 +304,11 @@ function playBot(state: Stored, now: number, randomInt: RandomInt): GameState | 
     // With Zombie Kittens the eliminated still Nope, give cards, and play their NOW cards.
     if (!table.players.some((player) => player.id === botId && (player.alive || table.zombie))) continue;
     const game: GameState = passed ?? state.game;
-    const intent = chooseBotMove(viewOf({ ...state, game }, { userId: botId, isHost: false })!, state.botSeed);
+    const intent = chooseBotMove(viewOf({ ...state, game }, { userId: botId, isHost: false })!, state.botSeed, state.playedDead?.includes(botId));
     if (!intent) continue;
     try {
       const next = perform(game, botId, intent, now, randomInt);
+      if (intent.type === "give-up") state.playedDead = [...(state.playedDead ?? []), botId];
       // Every bot says "Tidak" in one go; the window may close with the last of them.
       if (intent.type !== "nope-pass" || next.public.phase !== "pending") return next;
       passed = next;

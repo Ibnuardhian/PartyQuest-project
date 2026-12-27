@@ -232,11 +232,13 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     const poll = window.setInterval(() => void load(), POLL_MS);
     const tick = window.setInterval(() => setNow(Date.now()), 250);
     window.addEventListener("pointerdown", unlockAudio);
+    window.addEventListener("pointerup", unlockAudio);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(poll);
       window.clearInterval(tick);
       window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("pointerup", unlockAudio);
     };
   }, [load]);
 
@@ -779,12 +781,12 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {tray && <section className="ec-tray is-pick">{tray}</section>}
       {me && !me.alive && phase !== "game-over" && <p className="ec-tray">{zombie ? "Kamu gugur. Nope dan kartu NOW masih bisa kamu mainkan, dan Zombie Kitten bisa menghidupkanmu." : "Kamu gugur. Tonton sampai selesai."}</p>}
       {((me?.alive && !over) || view.hand.length > 0 || nopeSetting) && <div className="ec-hand-bar">
-        {me?.alive && !over && <button type="button" className={onTv ? "ec-button ec-bar-draw is-remote" : "ec-button ec-bar-draw"} disabled={!myTurn || busy || held} onClick={() => void send({ type: "draw" })}>Tarik Kartu</button>}
+        {nopeSetting && <label className="ec-autopass" title="Kalau kartunya bukan untukmu, jawaban Tidak terkirim sendiri sesudah 1 detik."><input type="checkbox" checked={autoPass} onChange={toggleAutoPass} />Nope untukku saja</label>}
         {view.hand.length > 0 && <button type="button" className="ec-ghost ec-toggle" aria-expanded={!hidden} aria-label={handLabel} title={handLabel} disabled={giving} onClick={() => { if (!hidden) clear(); setHandHidden(!hidden); }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={hidden ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"} /></svg>
           {hidden && <b aria-hidden="true">{view.hand.length}</b>}
         </button>}
-        {nopeSetting && <label className="ec-autopass" title="Kalau kartunya bukan untukmu, jawaban Tidak terkirim sendiri sesudah 1 detik."><input type="checkbox" checked={autoPass} onChange={toggleAutoPass} />Nope untukku saja</label>}
+        {me?.alive && !over && <button type="button" className={onTv ? "ec-button ec-bar-draw is-remote" : "ec-button ec-bar-draw"} disabled={!myTurn || busy || held} onClick={() => void send({ type: "draw" })}>Tarik Kartu</button>}
       </div>}
       {!hidden && !blind && <Hand moment={moment} cards={shownHand} selected={selected} partners={partners} marked={myMarks} tappedId={tappedId} onTap={tap} dropHint={dropHint}
         onPlay={(cardId) => play(cardId, selected)} />}
@@ -807,7 +809,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {sheet === "decision" && depositing && <Sheet title={pending?.type === "potluck" || pending?.type === "feed-dead" || pending?.type === "grave-robber" ? CARDS[pending.type].name : "Garbage Collection"} deadline={bar}>
       {sheetError}
       <p>Pilih satu kartu untuk {pending?.type === "potluck" ? "ditaruh di atas tumpukan" : pending?.type === "feed-dead" ? <>diberikan ke {who(pending.targetId!)}</> : "masuk ke tumpukan"}.{timeLeft(` Waktumu ${seconds} dtk; kalau habis, dipilih acak.`)}</p>
-      {blind ? blindBacks(setChosenId) : <ul className="ec-choose" aria-label="Kartumu">{view.hand.filter((card) => pending?.type !== "feed-dead" || card.type !== "bomb").map((card) => <li key={card.id}>
+      {blind ? blindBacks(setChosenId) : <ul className="ec-choose" aria-label="Kartumu">{shownHand.filter((card) => pending?.type !== "feed-dead" || card.type !== "bomb").map((card) => <li key={card.id}>
         <CardFace type={card.type} cardId={card.id} small quiet selected={chosenId === card.id} marked={myMarks.has(card.id)} button={{ "aria-label": CARDS[card.type].name, onClick: () => setChosenId(card.id) }} />
         <span aria-hidden="true">{CARDS[card.type].name}</span>
       </li>)}</ul>}
@@ -909,12 +911,12 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         : <button type="button" className="ec-button" disabled={busy} onClick={() => { setClosedHit(hitKey); if (pass) answer(pass); }}>Mengerti</button>}</div></Armed>
     </Sheet>}
 
-    {boomOpen && !pickOpen && me?.bomb && <Sheet center title={`Kamu terkena ${CARDS[me.bomb.type].name}!`} onClose={() => setBoom(false)}>
+    {boomOpen && !pickOpen && me?.bomb && <Sheet center announce title={`Kamu terkena ${CARDS[me.bomb.type].name}!`} onClose={() => setBoom(false)}>
       <div className="ec-boom"><CardFace type={me.bomb.type} cardId={me.bomb.id} quiet /></div>
       <p>Kamu gugur.</p>
     </Sheet>}
 
-    {over && <Sheet center title={verdict}>
+    {over && <Sheet center announce title={verdict}>
       {!table.winnerId && <p>Kembali ke lobi disetujui. Tidak ada pemenang dan poin.</p>}
       {me?.bomb && <div className="ec-boom"><CardFace type={me.bomb.type} cardId={me.bomb.id} /></div>}
       <AutoReturnNotice onReturn={() => router.push(`/room/${roomCode}`)} />

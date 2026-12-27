@@ -275,6 +275,7 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 /* Lower than 44px to look at, not to touch. */
 /* Beside the hand toggle: whether every card asks about Nope, or only the ones aimed at this player. */
 .ec-autopass { grid-column: 1; grid-row: 1; justify-self: start; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+@media (max-width: 340px) { .ec-autopass { gap: 6px; font-size: 12px; } }
 .ec-autopass input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ek-primary); }
 .ec-toggle::after { content: ""; position: absolute; inset: -2px 0; }
 .ec-toggle b { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; line-height: 18px; color: var(--ek-surface); background: var(--ek-text); }
@@ -357,7 +358,13 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-boom .ec-card { width: min(150px, 40vw); }
 /* The target picker sits in the middle of the screen, unlike the clocked sheets at the bottom. */
 .ec-backdrop.is-center { align-items: center; padding: 12px; }
+/* The note to an eliminated player is news, centred like the pop-ups. */
+p.ec-tray { text-align: center; }
 .is-center .ec-sheet { border-radius: 20px; }
+/* Out, and the winner: everything on the middle line. The title leaves the close button's width free on both sides. */
+.ec-sheet.is-announce { text-align: center; }
+.is-announce .ec-sheet-head h2 { flex: 1; min-width: 0; }
+.is-announce .ec-sheet-head:has(.ec-close) h2 { padding-left: 52px; }
 /* A long list of cards to ask for must not push the confirm button out of sight. */
 .is-center .ec-sheet > .ec-button { position: sticky; bottom: -16px; z-index: 3; flex: none; }
 .ec-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }

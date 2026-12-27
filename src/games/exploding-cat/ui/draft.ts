@@ -45,9 +45,13 @@ export function moveOf(draft: Draft, cards: readonly Card[], choice: Choice): Ex
   return { type: "play", cardId: cards[0]!.id, ...(draft.needsMimic && { as: draft.type }), ...wanted };
 }
 
-/** The hand with equal cards side by side, in registry order. Derived on every render, so new cards fall into place. */
+/**
+ * The hand with equal cards side by side, in registry order. The Zombie Kitten stands where the Defuse does, on the
+ * left, since it does the same job. Derived on every render, so new cards fall into place.
+ */
 export function sortHand(hand: readonly Card[]): Card[] {
-  return [...hand].sort((a, b) => CARD_TYPES.indexOf(a.type) - CARD_TYPES.indexOf(b.type));
+  const rank = (type: CardType) => CARD_TYPES.indexOf(type === "zombie" ? "defuse" : type);
+  return [...hand].sort((a, b) => rank(a.type) - rank(b.type));
 }
 
 /** Ids of the unpicked cards that would grow a picked cat card into a combo. A hint only. */

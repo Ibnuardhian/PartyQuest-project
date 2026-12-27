@@ -25,11 +25,44 @@ const keepValue = (card: Card, hand: readonly Card[]) =>
 /** The card to part with. */
 const spare = (hand: readonly Card[]) => [...hand].sort((a, b) => keepValue(a, hand) - keepValue(b, hand))[0]!;
 
+function hashOf(text: string): number {
+  let hash = 2166136261;
+  for (const char of text) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return hash >>> 0;
+}
+
 /** A repeatable die: the same view and seed always gives the same answer, so polling again never re-rolls a decision. */
 function die(view: ExplodingCatView, seed: string, salt: string, sides: number): number {
-  let hash = 2166136261;
-  for (const char of `${seed}|${view.meId}|${view.public.log.at(-1)?.seq ?? 0}|${view.public.drawPileCount}|${view.blind?.length ?? 0}|${salt}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
-  return (hash >>> 0) % sides;
+  return hashOf(`${seed}|${view.meId}|${view.public.log.at(-1)?.seq ?? 0}|${view.public.drawPileCount}|${view.blind?.length ?? 0}|${salt}`) % sides;
+}
+
+/**
+ * Zombie Kittens: some bots have the nerve to play dead, keeping their cards and counting on somebody's Zombie Kitten
+ * to bring them back. One bot in four per round, so a round may well have none. It does so once, and only while two
+ * others play on and a Kitten can still turn up.
+ */
+function playsDead({ public: table, meId }: ExplodingCatView, seed: string, playedDead: boolean): boolean {
+  // The high bits: the low ones of this hash follow the last characters too closely.
+  return !playedDead && !!table.zombie && table.danger?.source === "bomb" && (hashOf(`${seed}|${meId}|play-dead`) >>> 16) % 4 === 0
+    && table.players.filter((player) => player.alive && player.id !== meId).length >= 2
+    && !table.log.some((event) => event.kind === "out" && event.playerId === meId)
+    // One Kitten per player is in the game and this bot holds one: with all the others used, nobody could revive it.
+    && table.discardPile.filter((card) => card.type === "zombie").length < table.players.length - 1;
+}
+
+/**
+ * Who has the Godcat, from what the whole table saw: Armageddon names the holder, and a pair aimed at the holder takes
+ * it, since its back is gold. A card asked for by name leaves it where it is.
+ */
+function charmHolder({ playmat, lastDuel, log }: ExplodingCatView["public"]): string | undefined {
+  if (playmat.some((card) => card.type === "gold-charm")) return undefined;
+  const duel = log.findLastIndex((item) => item.kind === "duel");
+  // The last Armageddon is kept beside the log, for when its line has scrolled out.
+  let holder = duel < 0 ? lastDuel?.goldHolderId : log[duel]!.targetId;
+  for (const event of log.slice(duel + 1)) {
+    if (event.kind === "take" && event.targetId === holder && (!event.cards || event.cards[0] === "gold-charm")) holder = event.playerId;
+  }
+  return holder;
 }
 
 function nextAliveAfter(view: ExplodingCatView, id: string): string | undefined {
@@ -257,9 +290,18 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
     const personal = play("personal-attack");
     if (personal) return personal;
   }
+  const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
+  const wild = cats.filter((card) => card.type === "cat-feral");
+  // The Godcat is worth going after: a pair on its holder picks it by its back, three times out of four.
+  // Not while it holds the Godcat itself: the public trail can be behind.
+  const keeper = find("gold-charm") ? undefined : withCards.find((player) => player.id === charmHolder(table));
+  if (keeper && die(view, seed, "hunt", 4) !== 0) {
+    for (const card of cats) {
+      const same = card.type === "cat-feral" ? wild : [...cats.filter((other) => other.type === card.type), ...wild];
+      if (same.length >= 2) return { type: "combo", cardIds: same.slice(0, 2).map((other) => other.id), targetId: keeper.id };
+    }
+  }
   if (victim && die(view, seed, "steal", 3) === 0) {
-    const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
-    const wild = cats.filter((card) => card.type === "cat-feral");
     for (const card of cats) {
       const same = card.type === "cat-feral" ? wild : [...cats.filter((other) => other.type === card.type), ...wild];
       if (same.length >= 3) return { type: "combo", cardIds: same.slice(0, 3).map((other) => other.id), targetId: victim, named: (["zombie", "defuse", "nope", "skip"] as const).find((type) => inDeck(table, type)) ?? card.type };
@@ -272,7 +314,6 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   const lost = table.discardPile.find((card) => card.type === "defuse" || card.type === "zombie");
   if (lost && !find("defuse") && !find("zombie")) {
     // One of each cat title, then Feral Cats to fill the gaps. The gold charm is worth more in the hand.
-    const cats = view.hand.filter((card) => CARDS[card.type].timing === "combo");
     const five = [...new Map(cats.filter((card) => card.type !== "cat-feral").map((card) => [card.type, card])).values(), ...cats.filter((card) => card.type === "cat-feral")];
     if (five.length >= 5) return { type: "combo", cardIds: five.slice(0, 5).map((card) => card.id), discardId: lost.id };
   }
@@ -320,7 +361,7 @@ function haunt(view: ExplodingCatView, seed: string): ExplodingCatMove | null {
 }
 
 /** The bot's move for the seat in `view`, or null when it has nothing to do (the window or the clock then runs out). */
-export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMove | null {
+export function chooseBotMove(view: ExplodingCatView, seed = "", playedDead = false): ExplodingCatMove | null {
   const table = view.public;
   const me = table.players.find((player) => player.id === view.meId)!;
   if (table.phase === "pending") {
@@ -364,7 +405,7 @@ export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMo
     case "defuse": {
       if (view.blind) return { type: "defuse", cardId: giveAway() };
       const card = view.hand.find((other) => other.type === "defuse") ?? view.hand.find((other) => other.type === "gold-charm") ?? cardFor(view, "zombie");
-      return card ? { type: "defuse", cardId: card.id } : { type: "give-up" };
+      return card && !playsDead(view, seed, playedDead) ? { type: "defuse", cardId: card.id } : { type: "give-up" };
     }
     case "revive": {
       // The one with the fewest cards is the least trouble.
