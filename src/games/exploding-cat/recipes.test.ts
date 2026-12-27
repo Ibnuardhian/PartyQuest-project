@@ -155,7 +155,7 @@ describe("a recipe with no Nope", () => {
     expect(played.public).toMatchObject({ phase: "pending", deadline: 1 + NOPELESS_WINDOW_MS });
     expect(advance(played, NOPELESS_WINDOW_MS, seeded()).public.phase).toBe("pending");
     expect(advance(played, 1 + NOPELESS_WINDOW_MS, seeded()).public.phase).toBe("turn");
-    expect(JSON.stringify(ruleSections(false, "mind-games"))).not.toContain("jendela Nope");
+    expect(JSON.stringify(ruleSections("mind-games"))).not.toContain("jendela Nope");
   });
 });
 
@@ -182,7 +182,7 @@ describe("recipe settings", () => {
 
 describe("recipe rules text", () => {
   it("lists only the recipe's cards and never promises a Defuse in Black Hole", () => {
-    const sections = ruleSections(false, "black-hole");
+    const sections = ruleSections("black-hole");
     const cards = sections.find((section) => section.id === "kartu")!.items;
     expect(cards).toHaveLength(Object.keys(RECIPES["black-hole"].cards).length);
     expect(quickRules("black-hole").join(" ")).toContain("Tidak ada Defuse");
@@ -192,7 +192,7 @@ describe("recipe rules text", () => {
 });
 
 describe("rules text that matches the deck", () => {
-  const combos = (recipe: RecipeId | "custom", custom?: CustomDeck) => ruleSections(false, recipe, custom).find((section) => section.id === "kombo")!.items.join(" ");
+  const combos = (recipe: RecipeId | "custom", custom?: CustomDeck) => ruleSections(recipe, custom).find((section) => section.id === "kombo")!.items.join(" ");
   const own = (cards: CustomDeck["cards"], extra: Partial<CustomDeck> = {}): CustomDeck => ({ hand: 5, defuse: true, spareDefuses: 0, implodingCats: 0, cards, ...extra });
 
   it("names Feral Cat and a combo only where the deck can make them", () => {
@@ -209,7 +209,7 @@ describe("rules text that matches the deck", () => {
       expect(text).toContain("Defuse tidak bisa menjinakkan Imploding Cat");
       expect(text).not.toContain("Dengan Defuse, kamu selamat");
       expect(cardText("defuse", "custom", custom, players)).toBe("Tidak ada Exploding Cat di ronde ini, jadi Defuse tidak menjinakkan apa pun.");
-      expect(ruleSections(false, "custom", custom, players).at(-1)!.items.join(" ")).not.toContain("Exploding Cat: ");
+      expect(ruleSections("custom", custom, players).at(-1)!.items.join(" ")).not.toContain("Exploding Cat: ");
     }
     // One player more than the Imploding Cats leaves an Exploding Cat to defuse.
     const custom = own({ skip: 20 }, { implodingCats: 1 });
@@ -224,7 +224,7 @@ describe("rules text that matches the deck", () => {
   it("names no pack in a recipe, and keeps the name where packs exist", () => {
     expect(cardText("imploding", "black-hole")).toBe("Tarikan pertama: selipkan lagi secara terbuka. Ditarik saat terbuka: gugur, tanpa Defuse atau Nope.");
     expect(cardText("imploding")).toContain("(paket Imploding)");
-    for (const id of RECIPE_IDS) expect(ruleSections(false, id).at(-1)!.items.join(" ")).not.toContain("(paket");
+    for (const id of RECIPE_IDS) expect(ruleSections(id).at(-1)!.items.join(" ")).not.toContain("(paket");
   });
 });
 
@@ -289,7 +289,7 @@ describe("a host's own deck", () => {
     expect(requestable(table)).toEqual(["defuse", "skip", "cat-zombie", "cat-feral", "barking"].sort((a, b) => CARD_TYPES.indexOf(a as CardType) - CARD_TYPES.indexOf(b as CardType)));
     expect(inDeck(table, "nope")).toBe(false);
     expect(quickRules("custom", table.custom)).toBe(quickRules());
-    const sections = ruleSections(false, "custom", table.custom);
+    const sections = ruleSections("custom", table.custom);
     expect(sections.find((section) => section.id === "kartu")!.items).toHaveLength(6); // five titles and the Exploding Cat
     expect(sections.flatMap((section) => section.items).join(" ")).not.toMatch(/jendela Nope/);
     expect(quickRules("custom", deck({ defuse: false })).join(" ")).toContain("Tidak ada Defuse. Menarik Exploding Cat berarti gugur.");

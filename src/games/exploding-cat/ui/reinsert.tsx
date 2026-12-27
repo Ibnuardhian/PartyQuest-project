@@ -1,4 +1,4 @@
-import { useEffect, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { CARDS, type CardType } from "../cards";
 import { gapAt, positionLabel } from "./screen";
 import { Armed, Sheet } from "./sheet";
@@ -47,7 +47,7 @@ export function ReinsertSheet({ count, seconds, busy, deadline, error, card = "b
     {card === "imploding" && <p>Kartu ini masuk lagi secara terbuka: semua melihatnya saat sampai di paling atas, dan yang menariknya gugur.</p>}
     <p>Hanya kamu yang tahu posisinya.{seconds === null ? "" : ` ${seconds} dtk`}</p>
     <p className="ec-gap" aria-live="polite">{label}</p>
-    <div className="ec-pile-picker"
+    <div className="ec-pile-picker" style={{ "--ec-layers": Math.max(1, count) } as CSSProperties}
       onPointerDown={(event) => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
         event.preventDefault();

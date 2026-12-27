@@ -181,6 +181,9 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-deck { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; width: 84px; height: 118px; padding: 4px; border: 0; border-radius: 12px; font: inherit; color: var(--ek-on-primary); background: var(--ek-deck); box-shadow: var(--ek-shadow-sm); }
 .ec-deck span { font-size: 13px; font-weight: 600; }
 .ec-deck:not(.is-face-up)::before { content: ""; width: 72%; aspect-ratio: 1; background: url("/icons/exploding-cat/icon.svg") center / contain no-repeat; }
+/* The Zombie hold: nobody can draw, so the pile goes grey. */
+.ec-deck.is-off:disabled { background: var(--ek-strong); }
+.ec-deck.is-off:disabled::before { filter: grayscale(1); }
 /* The face-up Imploding Cat on top: its picture and name on the pile, so colour is not the only sign. */
 .ec-future-state { font-size: 12px; font-weight: 700; }
 .ec-deck:enabled { background: var(--ek-primary); cursor: pointer; outline: 3px solid var(--ek-gold); outline-offset: 2px; }
@@ -269,11 +272,17 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-hand-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding-top: 6px; }
 .ec-hand-bar .ec-toggle { position: relative; grid-column: 2; display: inline-grid; place-items: center; width: 52px; height: 40px; min-height: 40px; padding: 0; }
 /* Lower than 44px to look at, not to touch. */
+/* Beside the hand toggle: whether every card asks about Nope, or only the ones aimed at this player. */
+.ec-autopass { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.ec-autopass input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ek-primary); }
 .ec-toggle::after { content: ""; position: absolute; inset: -2px 0; }
 .ec-toggle b { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; line-height: 18px; color: var(--ek-surface); background: var(--ek-text); }
 /* Every close button of this game is a red X (white on the primary red, AA in both themes). */
 .ec-theme .ec-close { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 .ec-theme :is(.ec-close, .rs-close) { border-radius: var(--ek-radius); color: var(--ek-on-primary); background: var(--ek-primary); }
+/* A bullet per rule, so one paragraph is not read into the next. The card list has its bold names instead. */
+.ec-theme .rs-rule > ul:not(.rs-labeled) { list-style: disc; gap: 10px; }
+.ec-theme .rs-rule > ul:not(.rs-labeled) li::marker { color: var(--ek-accent); }
 .ec-theme :is(.ec-close, .rs-close):hover:not(:disabled) { background: var(--ek-hover); }
 .ec-groups { display: flex; flex-direction: column; gap: 8px; }
 .ec-group { display: flex; flex-direction: column; gap: 8px; }
@@ -314,12 +323,10 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
    everything there (a popped card is 100); the shade lies under it all, so the hand stays bright and playable.
    In `bottom`, 100% is the height of .ec-bottom: the dialog sits right above it, or lower when the screen is too short
    for both. `cqh` is the /dev frame there and the viewport everywhere else. */
-.ec-nope-layer { display: contents; --ec-nope-h: 200px; --ec-nope-edge: 20px; }
+.ec-nope-layer { display: contents; --ec-nope-h: 220px; --ec-nope-edge: 20px; }
 .ec-nope-layer::before { content: ""; position: fixed; z-index: -1; inset: 0; background: #100d0f52; pointer-events: none; }
-.ec-nope { position: absolute; z-index: 110; bottom: min(100% + 8px, 100cqh - var(--ec-nope-h) - var(--ec-nope-edge)); left: 50%; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(680px, 100% - 8px); max-height: var(--ec-nope-h); overflow: hidden auto; padding: 14px 16px 16px; border: 1px solid var(--ek-strong); border-radius: 18px; background: var(--ek-surface); box-shadow: 0 18px 48px #0000004d; translate: -50% 0; animation: ec-rise .2s ease-out; }
+.ec-nope { position: absolute; z-index: 110; bottom: min(100% + 8px, 100cqh - var(--ec-nope-h) - var(--ec-nope-edge)); left: 50%; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(680px, 100% - 8px); overflow: clip; padding: 14px 16px 16px; border: 1px solid var(--ek-strong); border-radius: 18px; background: var(--ek-surface); box-shadow: 0 18px 48px #0000004d; translate: -50% 0; animation: ec-rise .2s ease-out; }
 .ec-nope > * { flex: none; }
-/* The answers stay in view when an error makes the text long. */
-.ec-nope > :last-child { position: sticky; bottom: 0; background: var(--ek-surface); }
 /* While a card is dragged, the place to drop it shows over the question. */
 .ec-bottom:has(.ec-nope) .ec-drop { z-index: 111; }
 .ec-bottom:has(.ec-nope) .ec-hand button.ec-card.is-dragging { z-index: 112; }
@@ -358,11 +365,12 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-targets .ec-player:disabled { opacity: .5; cursor: not-allowed; }
 .ec-gap { font-family: var(--ek-display); font-size: 18px; font-weight: 700; text-align: center; }
 /* Reinsert: the draw pile seen from the side, top card first; a finger anywhere on it moves the marker. */
-.ec-pile-picker { --ec-track: min(260px, 36dvh); display: flex; flex: none; justify-content: center; gap: 12px; height: var(--ec-track); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
+/* The track is as tall as the pile it draws, between a height a finger can still aim at and the room there is. */
+.ec-pile-picker { --ec-track: clamp(112px, calc(var(--ec-layers, 1) * 14px), min(260px, 36dvh)); display: flex; flex: none; justify-content: center; gap: 12px; height: var(--ec-track); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 /* A rotated horizontal range: writing-mode does not turn a range vertical before Safari 17.4 / Chrome 124. */
 .ec-track { position: relative; width: 44px; height: 100%; }
 .ec-pile-picker input[type="range"] { position: absolute; top: 50%; left: 50%; width: var(--ec-track); height: 44px; margin: 0; translate: -50% -50%; rotate: 90deg; accent-color: var(--ek-primary); pointer-events: none; }
-.ec-pile { position: relative; width: 140px; margin: 8px 0; border: 1px solid var(--ek-strong); border-radius: 8px; background: repeating-linear-gradient(var(--ek-deck) 0 6px, var(--ek-bg) 6px 8px); }
+.ec-pile { position: relative; width: 140px; margin: 8px 0; border: 1px solid var(--ek-strong); border-radius: 8px; background: linear-gradient(var(--ek-deck) 0 calc(100% - min(2px, 30%)), var(--ek-bg) 0) top / 100% calc(100% / var(--ec-layers, 1)); }
 .ec-pile i { position: absolute; left: -8px; right: -8px; height: 8px; translate: 0 -50%; border: 1px solid var(--ek-text); border-radius: 4px; background: var(--ek-gold); }
 .ec-backdrop:has(.ec-pile-picker) { touch-action: none; }
 /* "See" and "Alter the Future": one row, card 1 first. */
@@ -507,7 +515,7 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
   .ec-game:not(.dev-frame *) .ec-charm-slot { width: 72px; height: 101px; }
   .ec-game:not(.dev-frame *) .ec-charm-slot .ec-card { position: static; width: 72px; height: 101px; transform: none; }
 
-  .ec-game:not(.dev-frame *) .ec-nope-layer { --ec-nope-h: 168px; --ec-nope-edge: 8px; }
+  .ec-game:not(.dev-frame *) .ec-nope-layer { --ec-nope-h: 190px; --ec-nope-edge: 8px; }
   .ec-game:not(.dev-frame *) .ec-nope { padding-inline: 20px; }
   .ec-game:not(.dev-frame *) .ec-nope .ec-countdown { margin-inline: -20px; }
 

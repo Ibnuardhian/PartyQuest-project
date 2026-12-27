@@ -24,6 +24,9 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 - Jendela Nope: dialog kecil melayang di atas meja (maksimal 680px) dengan bayangan tipis; meja tidak bergeser, tangan tetap terang dan bisa dimainkan.
 - Punggung kartu: `deck` dengan bingkai `surface`; punggung Godcat emas dengan ikon (beda bentuk, bukan hanya warna).
 - Di HP meja berasio tetap 3:2 (maksimal 360px) dan isinya mengikuti lebar meja (unit `cqw`). Mulai 768px tumpukan ada di panel 380-420px di tengah permukaan meja, dengan kartu 84-90px.
+- Kartu tumpukan tarik tanpa tulisan, hanya ikon, jadi posisi ikon tidak pernah bergeser. Keterangan di bawahnya "Tarik Kartu" untuk pemain yang boleh menarik, "Tarik" untuk yang lain. Abu-abu (`--ek-strong`) hanya saat jeda 5 detik Zombie.
+- Selipkan: gambar tumpukan berisi satu garis per kartu, dengan tinggi 112px sampai 260px mengikuti jumlahnya.
+- Kotak centang "Nope untukku saja" ada di samping tombol lipat kartu, bisa diubah kapan saja. Disimpan per HP; bila aktif, jendela yang bukan tentang pemain itu tidak memunculkan pertanyaan dan menjawab "Tidak" sesudah 1 detik. Dialog Nope tidak pernah bisa di-scroll.
 - Kocok: enam punggung kartu di atas tumpukan tarik terbelah dua lalu menyatu, dua kali dalam 1,6 detik, bersama suara `sfx/shuffle.mp3` (potongan 1,6 detik dari rekaman kiriman pemilik, ujungnya dipudarkan). Reduced motion: hanya suara dan baris log.
 - "Bury" di HP: kartu 56px dengan nama di sampingnya, supaya tumpukan dan tombol tetap terlihat.
 - Pemberitahuan serangan (`AttackBanner`): api SVG + CSS dengan angka giliran yang terutang, mulai dari 1, tiga tingkat (`--ec-out` / `--ec-in`); judul 16px atau lebih, lebih tenang bila yang diserang orang lain.

@@ -12,15 +12,19 @@ export const QUICK_RULES = [
 
 const ZOMBIE_SECTION: RuleSection = {
   id: "zombie",
-  title: "Paket Zombie",
+  title: "Paket Zombie Kittens",
   items: [
-    "Paket tambahan yang dinyalakan host, untuk Original atau Party Pack, 2-5 pemain, boleh bersama paket lain. Zombie Kitten menggantikan semua Defuse. Dengan 2 pemain, Attack of the Dead, Grave Robber, Feed the Dead, dan Super Skip paket ini tidak dipakai.",
-    "Zombie Kitten menjinakkan seperti Defuse dan, kalau ada yang gugur, wajib menghidupkan satu pemain. Kamu menyelipkan Cat-mu dan semua kartu di depan pemain yang dihidupkan.",
-    "Pemain gugur tetap memegang kartunya, masih boleh Nope dan memainkan kartu NOW. Kartu NOW dimainkan di luar aksi lain; di luar giliran, sasarannya langsung dipilih.",
-    "Hidup lagi sambil memegang Exploding Cat tanpa Streaking Cat berarti langsung gugur lagi.",
-    "Setelah Cat diselipkan, giliran berikutnya ditahan 5 detik untuk Clairvoyance; kartu NOW dan Nope tetap bisa.",
-    "Clone menjadi salinan kartu teratas tumpukan buang, hanya di giliranmu: termasuk sebagai Nope atau Zombie Kitten. Clone dengan satu kartu kucing menjadi pasangan.",
-    "Attack of the Dead: pemain berikutnya main tiga giliran untuk tiap pemain yang gugur.",
+    "Di paket ini pemain yang gugur bisa hidup lagi. Host menyalakannya di lobi, untuk Original atau Party Pack dengan 2 sampai 5 pemain, dan paket lain boleh ikut menyala.",
+    "Semua Defuse dikeluarkan. Gantinya, tiap pemain mendapat satu Zombie Kitten.",
+    "Waktu kamu menarik Exploding Cat, Zombie Kitten menjinakkannya. Kalau sudah ada yang gugur, kamu wajib menghidupkan satu dari mereka, lalu menyelipkan Cat-mu dan semua kartu di depan pemain itu.",
+    "Pemain yang gugur tetap memegang kartunya dan masih bisa memainkan Nope serta kartu NOW.",
+    "Kartu NOW bisa dimainkan di sela aksi, juga di luar giliranmu. Di luar giliran, sasarannya langsung kamu pilih.",
+    "Kalau kamu dihidupkan sambil memegang Exploding Cat tanpa Streaking Cat, kamu langsung gugur lagi.",
+    "Sesudah Cat diselipkan, giliran berikutnya ditahan 5 detik: tumpukan belum bisa ditarik dan kartu giliran belum bisa dimainkan, sedangkan Nope dan kartu NOW tetap bisa.",
+    "Clairvoyance Now memperlihatkan tempat pemain lain menyelipkan Cat, selama tumpukan belum berubah.",
+    "Clone meniru kartu teratas tumpukan buang di giliranmu, termasuk Nope dan Zombie Kitten. Clone dengan satu kartu kucing dihitung sebagai pasangan.",
+    "Attack of the Dead membuat pemain berikutnya menjalani tiga giliran untuk tiap pemain yang gugur.",
+    "Kalau hanya 2 pemain, Attack of the Dead, Grave Robber, Feed the Dead, dan Super Skip dari paket ini tidak dipakai.",
   ],
 };
 
@@ -70,14 +74,13 @@ function recipeSection(recipe: Recipe): RuleSection {
   };
 }
 
-/** The rules sheet of a running game: the Zombie expansion adds its section and its cards, a recipe shows only its own. */
-export function ruleSections(zombie = false, recipe?: RecipeChoice, custom?: CustomDeck, players?: number): readonly RuleSection[] {
+/** The rules sheet of a running game: every pack is explained, but a recipe shows only its own. */
+export function ruleSections(recipe?: RecipeChoice, custom?: CustomDeck, players?: number): readonly RuleSection[] {
   const own = recipe ? recipeFor(recipe, custom) : null;
   if (own) {
     return [...recipeBasics(own), recipeSection(own), cardList((type) => recipeHas(own, type) && (type !== "bomb" || copiesAt(own, type, players) > 0), (type) => cardText(type, recipe, custom, players))];
   }
-  if (!zombie) return RULE_SECTIONS;
-  return [...RULE_SECTIONS.slice(0, -1), ZOMBIE_SECTION, cardList(inSomeEdition(true))];
+  return RULE_SECTIONS;
 }
 
 /** The turn and combo sections, without what this recipe's cards cannot do. */
@@ -100,7 +103,8 @@ function recipeBasics(recipe: Recipe): RuleSection[] {
   });
 }
 
-const inSomeEdition = (zombie: boolean) => (type: CardType) => PROFILE_IDS.some((profile) => copiesIn(profile, type, true, true, true, zombie && !zombieProblem(profile)) > 0);
+/** In some edition with every pack on; the Zombie pack only adds cards, since Good vs Evil keeps its Defuse. */
+const inSomeEdition = (type: CardType) => PROFILE_IDS.some((profile) => copiesIn(profile, type, true, true, true, !zombieProblem(profile)) > 0);
 
 function cardList(listed: (type: CardType) => boolean, text = (type: CardType) => CARDS[type].description): RuleSection {
   return { id: "kartu", title: "Daftar kartu", labeled: true, items: CARD_TYPES.filter(listed).map((type) => `${CARDS[type].name}: ${text(type)}`) };
@@ -167,5 +171,6 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       "Potluck: semua pemain yang punya kartu menaruh satu di atas tumpukan, mengikuti arah giliran. Giliranmu berlanjut.",
     ],
   },
-  cardList(inSomeEdition(false)),
+  ZOMBIE_SECTION,
+  cardList(inSomeEdition),
 ];

@@ -18,7 +18,7 @@ import { draftOf, gestureKey, groupCards, isDoubleTap, moveOf, onePerType, partn
 import { FutureSheet } from "./future";
 import { Hand } from "./hand";
 import { recipeFor } from "../recipes";
-import { announces, attackNotice, hitLine, hitStage, incomingHit, type Hit, onlyVoteChanged, comboLabel, defuseCards, drawRisk, describePending, forgetsPeek, lostNotice, nopeLine, receivedNotice, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, shuffledSince, SHUFFLE_MS } from "./screen";
+import { announces, attackNotice, hitLine, hitStage, incomingHit, type Hit, onlyVoteChanged, comboLabel, defuseCards, drawRisk, describePending, forgetsPeek, lostNotice, nopeLine, receivedNotice, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, shuffledSince, SHUFFLE_MS, nopeConcernsMe, AUTO_PASS_MS } from "./screen";
 import { PlayerName, withNames } from "./player-name";
 import { ReinsertSheet } from "./reinsert";
 import { cardText, quickRules, ruleSections } from "./rules-text";
@@ -36,6 +36,19 @@ const RECEIVED_MS = 4000;
 const HIT_NOTE_MS = 6000;
 /** As long as the reveal animation and its caption need. */
 const REVEAL_MS = 4500;
+
+const AUTO_PASS_KEY = "pq-ec-autopass";
+
+/** Runs `run` once, `ms` after it appears; unmounting first cancels it. */
+function After({ ms, run }: { ms: number; run: () => void }) {
+  const latest = useRef(run);
+  useEffect(() => { latest.current = run; });
+  useEffect(() => {
+    const timer = window.setTimeout(() => latest.current(), ms);
+    return () => window.clearTimeout(timer);
+  }, [ms]);
+  return null;
+}
 
 export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCode: string; sessionId: string }) {
   const [view, setView] = useState<Payload | null>(null);
@@ -90,6 +103,12 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   /** The log line of the shuffle being shown over the draw pile. */
   const [mixing, setMixing] = useState<number | null>(null);
   const [muted, setMutedState] = useState(isMuted);
+  /** This phone's setting: a Nope window that is not about this player answers itself. */
+  const [autoPass, setAutoPass] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(AUTO_PASS_KEY) === "1");
+  const toggleAutoPass = () => {
+    window.localStorage.setItem(AUTO_PASS_KEY, autoPass ? "0" : "1");
+    setAutoPass(!autoPass);
+  };
   const versionRef = useRef(0);
   const viewRef = useRef<Payload | null>(null);
   /** Phase and whose decision it is, to drop choices that belonged to an earlier one. */
@@ -395,6 +414,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     setAnswering(nopeKey);
     void send(request).finally(() => setAnswering((current) => (current === nopeKey ? "" : current)));
   };
+  const silent = autoPass && canNope && !nopeConcernsMe(table, view.meId);
+  const nopeSetting = hasNope && acting && phase !== "game-over";
   const myMarks = new Set(view.marked.filter((item) => item.playerId === view.meId).map((item) => item.card.id));
   const chosenAt = blind?.findIndex((card) => card.id === chosenId) ?? -1;
   const blindBacks = (pick: (id: string) => void) => <CardBacks count={blind!.length} selected={chosenAt < 0 ? null : chosenAt} marks={blind!.flatMap((card, index) => (card.marked ? [{ index }] : []))} disabled={busy} onPick={(index) => pick(blind![index]!.id)} />;
@@ -666,12 +687,12 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
           <p className="ec-count"><b>{table.drawPileCount}</b> kartu</p>
         </div>
         <div className="ec-draw">
-          <button type="button" className={table.implodingOnTop ? "ec-deck is-face-up" : "ec-deck"} disabled={!myTurn || busy || held} aria-label={table.implodingOnTop ? `${myTurn ? "Tarik kartu" : "Tumpukan"}: ${CARDS.imploding.name}` : undefined} onClick={() => void send({ type: "draw" })}>
-            {table.implodingOnTop ? <CardFace type="imploding" quiet /> : <span>{myTurn ? (held ? "Ditahan" : "Tarik kartu") : "Tumpukan"}</span>}
+          <button type="button" className={table.implodingOnTop ? "ec-deck is-face-up" : held ? "ec-deck is-off" : "ec-deck"} disabled={!myTurn || busy || held} aria-label={table.implodingOnTop ? `${myTurn ? "Tarik kartu" : "Tumpukan"}: ${CARDS.imploding.name}` : myTurn && !held ? "Tarik kartu" : "Tumpukan tarik"} onClick={() => void send({ type: "draw" })}>
+            {table.implodingOnTop ? <CardFace type="imploding" quiet /> : null}
           </button>
           {mixing !== null && <ShufflingPile key={mixing} />}
           {/* Always a line, so both piles stay level. */}
-          <span>{table.implodingOnTop ? (myTurn ? "Tarik kartu" : "Di atas!") : "Tarik"}</span>
+          <span>{table.implodingOnTop && !myTurn ? "Di atas!" : myTurn && !held ? "Tarik Kartu" : "Tarik"}</span>
         </div>
         <div className="ec-discard">
           {top ? <CardFace key={top.id} type={top.type} cardId={top.id} quiet button={{ type: "button", "aria-label": `Penjelasan ${CARDS[top.type].name}`, "aria-expanded": about === top.id, onClick: (event) => { event.currentTarget.focus(); setAbout(about === top.id ? null : top.id); }, onBlur: () => setAbout(null), onKeyDown: (event) => { if (event.key === "Escape") setAbout(null); } }} /> : <span className="ec-empty">Belum ada</span>}
@@ -734,7 +755,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {reveal && <DuelReveal duel={reveal} who={who} />}
 
     <div className="ec-bottom">
-      {nopeDialogOpen({ canNope, hitOpen, answering: answering !== "" && answering === nopeKey }) && <NopeDialog text={line((name) => nopeLine(pending!, view.meId, name))} seconds={seconds} state={urgency} deadline={bar}>
+      {!silent && nopeDialogOpen({ canNope, hitOpen, answering: answering !== "" && answering === nopeKey }) && <NopeDialog text={line((name) => nopeLine(pending!, view.meId, name))} seconds={seconds} state={urgency} deadline={bar}>
         {error && <p className="ec-error" role="alert">{error}</p>}
         {blind && chosenAt < 0 && <p className="ec-hint">Pilih dulu satu kartu tertutup di bawah.</p>}
         <Armed key={nopeKey}><div className="ec-vote">
@@ -744,6 +765,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
           {action("Tidak", pass, true)}
         </div></Armed>
       </NopeDialog>}
+      {silent && !busy && answering !== nopeKey && <After key={nopeKey} ms={AUTO_PASS_MS} run={() => answer(pass!)} />}
       {voteBox}
       {blind && acting && !over && blind.length > 0 && sheet !== "decision" && <section className="ec-tray ec-curse" aria-label="Tanganmu tertutup">
         <p><b>Kamu terkutuk</b> ({blind.length} kartu) sampai berhasil menarik kartu.{myTurn || !me!.alive ? " Yang tidak bisa dimainkan hangus." : ""}</p>
@@ -757,11 +779,12 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       </section>}
       {tray && <section className="ec-tray is-pick">{tray}</section>}
       {me && !me.alive && phase !== "game-over" && <p className="ec-tray">{zombie ? "Kamu gugur. Nope dan kartu NOW masih bisa kamu mainkan, dan Zombie Kitten bisa menghidupkanmu." : "Kamu gugur. Tonton sampai selesai."}</p>}
-      {view.hand.length > 0 && <div className="ec-hand-bar">
-        <button type="button" className="ec-ghost ec-toggle" aria-expanded={!hidden} aria-label={handLabel} title={handLabel} disabled={giving} onClick={() => { if (!hidden) clear(); setHandHidden(!hidden); }}>
+      {(view.hand.length > 0 || nopeSetting) && <div className="ec-hand-bar">
+        {view.hand.length > 0 && <button type="button" className="ec-ghost ec-toggle" aria-expanded={!hidden} aria-label={handLabel} title={handLabel} disabled={giving} onClick={() => { if (!hidden) clear(); setHandHidden(!hidden); }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={hidden ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"} /></svg>
           {hidden && <b aria-hidden="true">{view.hand.length}</b>}
-        </button>
+        </button>}
+        {nopeSetting && <label className="ec-autopass" title="Kalau kartunya bukan untukmu, jawaban Tidak terkirim sendiri sesudah 1 detik."><input type="checkbox" checked={autoPass} onChange={toggleAutoPass} />Nope untukku saja</label>}
       </div>}
       {!hidden && !blind && <Hand moment={moment} cards={shownHand} selected={selected} partners={partners} marked={myMarks} tappedId={tappedId} onTap={tap} dropHint={dropHint}
         onPlay={(cardId) => play(cardId, selected)} />}
@@ -900,6 +923,6 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {sheet === "panel" && panel === "log" && <Sheet title="Log permainan" onClose={() => setPanel(null)}>
       <ol className="ec-log" reversed>{[...table.log].reverse().map((event) => <li key={event.seq}>{line((name) => describeEvent(event, name))}</li>)}</ol>
     </Sheet>}
-    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={quickRules(table.recipe, table.custom, table.players.length)} sections={ruleSections(zombie, table.recipe, table.custom, table.players.length)} onClose={() => setPanel(null)} />}
+    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={quickRules(table.recipe, table.custom, table.players.length)} sections={ruleSections(table.recipe, table.custom, table.players.length)} onClose={() => setPanel(null)} />}
   </main>;
 }

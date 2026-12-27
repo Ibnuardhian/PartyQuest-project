@@ -202,6 +202,30 @@ export function duelLine(duel: NonNullable<PublicState["lastDuel"]>, nameOf: (id
   return `${duel.swapped ? "Ditukar" : "Tidak ditukar"}. ${nameOf(duel.goldHolderId)} mendapat Godcat, ${nameOf(duel.burntHolderId)} mendapat Devilcat.`;
 }
 
+/** Who a play is aimed at. A plain Attack names nobody: it goes to the next player still in. */
+function aimedAt({ pending, players, currentPlayerIndex, direction }: Pick<PublicState, "pending" | "players" | "currentPlayerIndex" | "direction">) {
+  return pending!.type === "attack" || pending!.type === "attack-dead" ? players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id : pending!.targetId;
+}
+
+/** How long an automatic "Tidak" leaves the question up, so it can still be answered by hand. */
+export const AUTO_PASS_MS = 1000;
+
+/**
+ * Whether a Nope window is about this player: they are its target, somebody Noped their own play, they have Noped it,
+ * it leaves them to draw a known Cat, or it takes a card from them. The "only ask me about these" setting answers "Tidak" to every other window.
+ */
+export function nopeConcernsMe(table: Pick<PublicState, "pending" | "players" | "currentPlayerIndex" | "direction" | "turnsOwed" | "log">, meId: string): boolean {
+  const { pending, players, currentPlayerIndex, direction, turnsOwed, log } = table;
+  if (!pending) return false;
+  if (pending.actorId === meId || aimedAt(table) === meId) return true;
+  // Their Nope is already in this play (its id is the log line that opened it): they are fighting over it.
+  if (log.some((event) => event.seq > pending.id && event.kind === "nope" && event.playerId === meId)) return true;
+  // "Catomic Bomb" puts every Cat on top, and with one turn owed the next player is the one to draw it.
+  if (pending.type === "catomic" && turnsOwed <= 1 && players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id === meId) return true;
+  const alive = players.find((player) => player.id === meId)?.alive;
+  return pending.type === "grave-robber" ? !alive : !!alive && (pending.type === "garbage" || pending.type === "potluck" || pending.type === "feed-dead");
+}
+
 /** A play aimed at this player, from public facts. It gets a pop-up; plays aimed at others only reach the status line. */
 /** `stash`: this player wears the crown, so a steal takes from the Stash. */
 export interface Hit { playId: number; actorId: string; type: CardType | null; combo: "pair" | "triple" | "five" | null; named: CardType | null; stash?: boolean }
@@ -209,9 +233,7 @@ export interface Hit { playId: number; actorId: string; type: CardType | null; c
 export function incomingHit({ pending, phase, players, currentPlayerIndex, direction, stash }: PublicState, meId: string): Hit | null {
   // "Feed the Dead" is aimed at a dead player, to their gain.
   if (phase !== "pending" || !pending || pending.actorId === meId || pending.nopes % 2 === 1 || pending.type === "feed-dead") return null;
-  // A plain Attack names nobody: it goes to the next player still in.
-  const aimed = pending.type === "attack" || pending.type === "attack-dead" ? players[seatAfter(players, currentPlayerIndex, direction ?? 1)]?.id : pending.targetId;
-  return aimed === meId ? { playId: pending.id, actorId: pending.actorId, type: pending.type, combo: pending.combo, named: pending.named, ...(stash?.ownerId === meId && stash.count > 0 && { stash: true }) } : null;
+  return aimedAt({ pending, players, currentPlayerIndex, direction }) === meId ? { playId: pending.id, actorId: pending.actorId, type: pending.type, combo: pending.combo, named: pending.named, ...(stash?.ownerId === meId && stash.count > 0 && { stash: true }) } : null;
 }
 
 /** "pending": it can still be Noped. "off": cancelled or came to nothing. "landed": it took effect. */
