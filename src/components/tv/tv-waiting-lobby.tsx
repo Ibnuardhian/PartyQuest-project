@@ -12,13 +12,13 @@ export function lobbySeatCount(joined: number, maxPlayers: number) {
 
 /**
  * The one status line under the seats. The host phone can only start once enough players joined and every one of
- * them pressed "Tandai Siap", so the line names whichever of the two is still missing.
+ * them pressed "Siap", so the line names whichever of the two is still missing.
  */
 export function lobbyStatus(members: readonly TvLobbyMember[], minPlayers: number): { tone: "wait" | "ready"; text: string } {
   const missing = minPlayers - members.length;
   if (missing > 0) return { tone: "wait", text: `Butuh ${missing} pemain lagi untuk mulai` };
   const ready = members.filter((member) => member.ready).length;
-  if (ready < members.length) return { tone: "wait", text: `Menunggu semua pemain menekan Tandai Siap (${ready}/${members.length} siap)` };
+  if (ready < members.length) return { tone: "wait", text: `Menunggu semua pemain menekan Siap (${ready}/${members.length} siap)` };
   const host = members.find((member) => member.isHost)?.name ?? "Host";
   return { tone: "ready", text: `Siap dimulai. ${host} tinggal menekan Mulai Permainan di HP-nya.` };
 }

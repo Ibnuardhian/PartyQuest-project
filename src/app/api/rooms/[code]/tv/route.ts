@@ -5,6 +5,7 @@ import { normalizeRoomCode } from "@/lib/room-code";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 import { inviteKey } from "@/lib/rooms/invite";
 import { findLatestSession, findSession, findSessionSecret, listActiveMembers } from "@/lib/rooms/repository";
+import { countsAsReady } from "@/lib/lobby-ready";
 import { TV_COOKIE_NAME, tvShowsLastRound, verifyTvToken } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
@@ -35,7 +36,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
     return apiSuccess({
       // The TV lobby QR carries the invite token, so players scanning it join through the link.
       room: { code: room.code, status: room.status, gameKey: room.game_key, minPlayers: room.min_players, maxPlayers: room.max_players, inviteKey: inviteKey(room) },
-      members: members.map((member) => ({ name: member.display_name, online: member.online, ready: member.is_ready, color: member.color, isHost: member.user_id === room.host_user_id })),
+      members: members.map((member) => ({ name: member.display_name, online: member.online, ready: countsAsReady(member, room.host_user_id), color: member.color, isHost: member.user_id === room.host_user_id })),
       session,
       serverNow: Date.now(),
     });

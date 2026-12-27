@@ -191,7 +191,11 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .lb-actions { display: flex; flex-direction: column; gap: 8px; }
 .lb-btn { width: 100%; border: 0; border-radius: 8px; padding: 12px 14px; font-size: 12px; font-weight: 700; letter-spacing: .06em; cursor: pointer; color: #fff; transition: background .15s, opacity .15s; }
 .lb-btn:disabled { cursor: not-allowed; }
-.lb-ready { background: #162032; }.lb-ready.on { background: var(--green); }
+/* Green to get ready, grey to take it back, in every game's lobby (the element in the selector outranks the themes). */
+.lb-card .lb-actions button.lb-btn.lb-ready { color: #fff; background: #15803d; }
+.lb-card .lb-actions button.lb-btn.lb-ready.on { background: #5b6470; }
+.lb-card .lb-actions button.lb-btn.lb-ready:hover:not(:disabled) { filter: brightness(.9); }
+.lb-card .lb-actions button.lb-btn.lb-ready:disabled { opacity: .6; }
 .lb-start { background: var(--green); }.lb-start:disabled { background: rgba(127, 127, 127, .22); color: var(--muted); }
 .lb-save { width: auto; background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 10px 16px; }.lb-save.dirty { background: var(--green); color: #fff; border-color: var(--green); }
 .lb-modal { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .72); display: grid; place-items: center; padding: 20px; }

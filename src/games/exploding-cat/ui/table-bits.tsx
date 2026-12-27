@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { CARDS, type CardType } from "../cards";
 import { CardBack, CardFace } from "./card";
-import { fireLevel, type AttackNotice } from "./screen";
+import { fireLevel, riskStage, type AttackNotice } from "./screen";
 
 /** Which way turns run along the player list: 1 to the right, -1 to the left; on a desktop the list is vertical and the arrow is turned (down, up). */
 export function TurnArrow({ direction }: { direction: 1 | -1 }) {
@@ -39,13 +39,14 @@ export function CardBacks({ count, charmAt = null, disabled, selected, marks = [
 /** The chance that the next draw knocks a player out, as a half dial: it takes less room than a bar across the table. */
 export function RiskGauge({ percent, label }: { percent: number; label: string }) {
   const arc = "M8 50a42 42 0 0184 0";
-  return <div className="ec-gauge" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}%`}>
+  const stage = riskStage(percent);
+  return <div className={`ec-gauge is-${stage.key}`} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}%, ${stage.name}`}>
     <svg viewBox="0 0 100 56" aria-hidden="true">
       <path className="ec-gauge-track" d={arc} />
       {percent > 0 && <path className="ec-gauge-fill" d={arc} pathLength={100} strokeDasharray={`${percent} 100`} />}
     </svg>
     <b aria-hidden="true">{percent}%</b>
-    <span aria-hidden="true">Risiko</span>
+    <span aria-hidden="true">{stage.name}</span>
   </div>;
 }
 

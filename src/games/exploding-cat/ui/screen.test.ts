@@ -5,7 +5,7 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { nopeConcernsMe, shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen } from "./screen";
+import { nopeConcernsMe, shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, riskStage } from "./screen";
 import { draftOf } from "./draft";
 
 describe("timerState", () => {
@@ -356,5 +356,11 @@ describe("nopeConcernsMe", () => {
     const noped = [{ seq: 2, kind: "nope", playerId: "p3" }];
     expect(nopeConcernsMe(table({ type: "shuffle", nopes: 2 }, { log: noped }), "p3")).toBe(true);
     expect(nopeConcernsMe(table({ id: 5, type: "shuffle" }, { log: noped }), "p3")).toBe(false);
+  });
+});
+
+describe("riskStage", () => {
+  it("turns yellow at 25% and red at 50%", () => {
+    expect([0, 24, 25, 49, 50, 100].map((percent) => riskStage(percent).key)).toEqual(["low", "low", "mid", "mid", "high", "high"]);
   });
 });
