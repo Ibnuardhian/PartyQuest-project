@@ -19,15 +19,15 @@
 .ec-tv-people .ec-player { flex-flow: row wrap; justify-content: flex-start; align-content: center; align-items: center; column-gap: calc(var(--u) * 0.8); min-height: calc(var(--u) * 4); padding: calc(var(--u) * 0.2) calc(var(--u) * 0.8); font-size: inherit; line-height: 1.25; white-space: normal; }
 .ec-tv-people .ec-player b { max-width: 100%; }
 .ec-tv-people .ec-player > b + span { margin-left: auto; text-align: right; }
-.ec-tv-center { align-items: center; }
+.ec-tv-center { align-items: center; gap: calc(var(--u) * 0.6); }
 .ec-tv-status { width: 100%; text-align: center; }
 .ec-tv-status > p:first-child { font-family: var(--ek-display); font-size: calc(var(--u) * 2.6); }
 .ec-tv-status .ec-seconds { margin-left: 0.6em; font-variant-numeric: tabular-nums; }
-.ec-tv-table { display: flex; align-items: flex-start; justify-content: center; gap: calc(var(--u) * 2.4); position: relative; padding-top: calc(var(--u) * 6.4); }
+.ec-tv-table { display: flex; align-items: flex-start; justify-content: center; gap: calc(var(--u) * 2.4); position: relative; padding-top: calc(var(--u) * 5); }
 .ec-tv-risk { display: grid; justify-items: center; align-self: center; width: calc(var(--u) * 9); }
 /* A strip of its own above the gauge, starting where the gauge column does (half of the three columns and two gaps),
    and always reserved, so an attack that comes or goes moves nothing. */
-.ec-tv-table > .ec-attack { position: absolute; top: 0; left: calc(50% - var(--u) * 20.9); width: max-content; max-width: calc(var(--u) * 41.8); height: calc(var(--u) * 5.8); padding: 0 calc(var(--u) * 1.2); line-height: 1.25; background: var(--ek-control); }
+.ec-tv-table > .ec-attack { position: absolute; top: 0; left: calc(50% - var(--u) * 20.9); width: max-content; max-width: calc(var(--u) * 41.8); height: calc(var(--u) * 4.6); padding: 0 calc(var(--u) * 1.2); line-height: 1.25; background: var(--ek-control); }
 .ec-tv-table > .ec-attack.ec-attack .ec-fire { --ec-size: calc(var(--u) * 3.6); }
 .ec-tv-table > .ec-attack p { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ec-tv-table > .ec-attack.ec-attack p > b { display: block; overflow: hidden; font-size: calc(var(--u) * 1.6); text-overflow: ellipsis; }

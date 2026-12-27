@@ -270,6 +270,9 @@ const SHUFFLES: ReadonlyArray<LogKind> = ["shuffle", "garbage", "grave-robber", 
 /** How long the pile is seen shuffling; the recording is about this long. */
 export const SHUFFLE_MS = 1600;
 
+/** The TV's sound button. While the browser still holds audio, the press that releases it never mutes. */
+export const mutedAfterPress = (muted: boolean, ready: boolean) => (ready ? !muted : false);
+
 /** The risk gauge in three stages. Each has its own word, so the colour is never the only sign. */
 export function riskStage(percent: number) {
   if (percent >= 50) return { key: "high", name: "Gawat" };

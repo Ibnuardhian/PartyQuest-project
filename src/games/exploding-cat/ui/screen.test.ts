@@ -5,7 +5,7 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { nopeConcernsMe, shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, riskStage } from "./screen";
+import { nopeConcernsMe, shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, riskStage, mutedAfterPress } from "./screen";
 import { draftOf } from "./draft";
 
 describe("timerState", () => {
@@ -362,5 +362,11 @@ describe("nopeConcernsMe", () => {
 describe("riskStage", () => {
   it("turns yellow at 25% and red at 50%", () => {
     expect([0, 24, 25, 49, 50, 100].map((percent) => riskStage(percent).key)).toEqual(["low", "low", "mid", "mid", "high", "high"]);
+  });
+});
+
+describe("mutedAfterPress", () => {
+  it("toggles once audio runs, and never mutes with the press that starts it", () => {
+    expect([mutedAfterPress(false, true), mutedAfterPress(true, true), mutedAfterPress(false, false), mutedAfterPress(true, false)]).toEqual([true, false, false, false]);
   });
 });

@@ -13,7 +13,7 @@ import { PROFILES, UNTIMED_MS } from "../rules";
 import { CardBack, CardFace, preloadCardArt } from "./card";
 import { DuelReveal, DuelSlots, type Duel } from "./duel";
 import { PlayerName, withNames } from "./player-name";
-import { announces, attackNotice, describePending, drawRisk, editionLine, eventSound, shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
+import { mutedAfterPress, announces, attackNotice, describePending, drawRisk, editionLine, eventSound, shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
 import { Countdown } from "./sheet";
 import { audioReady, isMuted, playOnce, playSound, setMuted, unlockAudio } from "./sfx";
 import { AttackBanner, CharmStrip, RiskGauge, ShufflingPile, TurnArrow } from "./table-bits";
@@ -35,7 +35,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
   const [qr, setQr] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [skew, setSkew] = useState(0);
-  const [muted, setMutedState] = useState(isMuted);
+  const [muted, setMutedState] = useState(false);
   const [ready, setReady] = useState(audioReady);
   const [mixing, setMixing] = useState<number | null>(null);
   const [duel, setDuel] = useState<Duel | null>(null);
@@ -65,7 +65,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
   useRoomEvents(code, load);
 
   useEffect(() => {
-    const first = window.setTimeout(() => void load(), 0);
+    const first = window.setTimeout(() => { setMutedState(isMuted()); void load(); }, 0);
     const poll = window.setInterval(() => void load(), 1500);
     const tick = window.setInterval(() => setNow(Date.now()), 250);
     const release = () => void unlockAudio().then(() => setReady(audioReady()));
@@ -77,6 +77,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     // Sound is on from the start. A browser may hold it until one press: a click or any remote key releases it.
     release();
     window.addEventListener("pointerdown", unlock);
+    window.addEventListener("pointerup", unlock);
     window.addEventListener("keydown", unlock);
     preloadCardArt();
     return () => {
@@ -84,6 +85,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
       window.clearInterval(poll);
       window.clearInterval(tick);
       window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("pointerup", unlock);
       window.removeEventListener("keydown", unlock);
     };
   }, [load]);
@@ -141,7 +143,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
 
   // The tap that switches locked audio on never mutes it.
   const sound = () => {
-    const next = ready ? !muted : false;
+    const next = mutedAfterPress(muted, ready);
     setMuted(next);
     setMutedState(next);
     void unlockAudio().then(() => setReady(audioReady()));
@@ -216,7 +218,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     <header className="ec-tv-head">
       {table ? <button type="button" className="ec-ghost" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}>ROOM {code}</button> : <span>LOBI TV</span>}
       <h1>Exploding Cat{table && <small>{editionLine(table)}</small>}</h1>
-      <button type="button" className={!muted && !ready ? "ec-ghost ec-tv-sound is-held" : "ec-ghost ec-tv-sound"} aria-pressed={!muted} aria-label={muted ? "Suara mati" : "Suara aktif"} title={!muted && !ready ? "Tekan sekali untuk membunyikan" : muted ? "Suara mati" : "Suara aktif"} data-sound onClick={sound}>
+      <button type="button" className={!muted && !ready ? "ec-ghost ec-tv-sound is-held" : "ec-ghost ec-tv-sound"} aria-pressed={!muted} aria-label={muted ? "Suara mati" : ready ? "Suara aktif" : "Suara aktif, tekan sekali untuk membunyikan"} title={!muted && !ready ? "Tekan sekali untuk membunyikan" : muted ? "Suara mati" : "Suara aktif"} data-sound onClick={sound}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d={muted ? "M17 9l5 6M22 9l-5 6" : "M17 8.5a5 5 0 010 7M19.5 6a9 9 0 010 12"} /></svg>
       </button>
     </header>
