@@ -60,7 +60,7 @@ export default function NineLivesSetup() {
   const [rules, setRules] = useState(false);
   const openRules = () => setRules(true);
 
-  return <LandingPage className="nine-lives-theme nl-setup" icon="nine-lives" name="Nine Lives" logo={<Logo />} links={NAV_LINKS}>
+  return <LandingPage className="nine-lives-theme nl-setup" name="Nine Lives" links={NAV_LINKS}>
     <LandingHero
       logo={<Logo />}
       title={<>Hitung sampai 9, <em>jangan sampai meledak!</em></>}

@@ -17,12 +17,13 @@ import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 export interface LandingLink { href: string; label: string }
 
 /** Nav, `<main>`, and footer. The play button stays outside the phone menu, so the room form is always one tap away. */
-export function LandingPage({ className, icon, name, logo, links, playLabel = "MAIN ONLINE", children }: { className: string; icon: string; name: string; logo?: ReactNode; links: readonly LandingLink[]; playLabel?: string; children: ReactNode }) {
+export function LandingPage({ className, name, links, playLabel = "MAIN ONLINE", children }: { className: string; name: string; links: readonly LandingLink[]; playLabel?: string; children: ReactNode }) {
   const [menu, setMenu] = useState(false);
   const close = () => setMenu(false);
   return <div className={`lp ${className}`}>
     <header className="lp-nav">
-      <Link className="lp-brand" href="/" title="Kembali ke katalog">{logo ?? <><BrandMark icon={icon} />{name}</>}</Link>
+      {/* The platform mark, not the game's: the hero right below already shows the game's lockup, and this link leaves for the catalog. */}
+      <Link className="lp-brand" href="/" title="Kembali ke katalog"><BrandMark /><span className="lp-brand-name">partyquest</span></Link>
       <button type="button" className="lp-menu" aria-expanded={menu} aria-controls="lp-links" onClick={() => setMenu(!menu)}>{menu ? "Tutup" : "Menu"}</button>
       <nav id="lp-links" className={menu ? "lp-links is-open" : "lp-links"} aria-label="Bagian halaman">
         {links.map((link) => <a key={link.href} href={link.href} onClick={close}>{link.label}</a>)}

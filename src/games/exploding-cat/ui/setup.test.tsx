@@ -16,7 +16,7 @@ describe("Exploding Cat landing page", () => {
   });
 
   it("shows the lockup, the room form, and Cara Bermain, with a target for every in-page link", () => {
-    expect(html.match(/src="\/icons\/exploding-cat\/logo.svg"/g)).toHaveLength(2);
+    expect(html.match(/src="\/icons\/exploding-cat\/logo.svg"/g)).toHaveLength(1);
     for (const id of ["ec-name", "ec-create", "ec-join", "cara-main"]) expect(html).toContain(`id="${id}"`);
     expect(html).toContain("2–10 pemain");
     for (const [, target] of html.matchAll(/href="#([^"]+)"/g)) expect(html).toContain(`id="${target}"`);

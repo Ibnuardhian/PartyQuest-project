@@ -8,8 +8,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 describe("Werewolf landing page", () => {
   const html = renderToStaticMarkup(<WerewolfSetup />);
 
-  it("shows the Werewolf lockup in the nav and hero, with the name as its alt text", () => {
-    expect(html.match(/<img class="lp-logo" src="\/icons\/werewolf\/logo-dark.svg"[^>]*alt="Werewolf"/g)).toHaveLength(2);
+  it("shows the Werewolf lockup once, in the hero, and the platform mark in the nav", () => {
+    expect(html.match(/<img class="lp-logo" src="\/icons\/werewolf\/logo-dark.svg"[^>]*alt="Werewolf"/g)).toHaveLength(1);
+    expect(html).toContain('<img class="brand-mark" src="/icons/partyquest/icon.svg"');
     expect(html).toMatch(/<h1 class="lp-h1" id="lp-title">/);
   });
 

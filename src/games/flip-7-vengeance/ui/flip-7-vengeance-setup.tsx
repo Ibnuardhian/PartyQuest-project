@@ -4,6 +4,7 @@ import "./landing.css";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { BrandMark } from "@/components/site/site-chrome";
 import { FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, GameField, GameTabs } from "@/components/ui/game-ui";
 import { SwapPanel } from "@/components/ui/swap-panel";
 import { TvDeviceSection } from "@/components/tv/tv-device-section";
@@ -21,7 +22,7 @@ export default function Flip7VengeanceSetup() {
   const [menu, setMenu] = useState(false);
   return <div className="f7l">
     <header className="f7l-nav">
-      <Link className="f7l-brand" href="/" title="Kembali ke katalog"><Logo /></Link>
+      <Link className="f7l-brand" href="/" title="Kembali ke katalog"><BrandMark />partyquest</Link>
       <button type="button" className="f7l-menu" aria-expanded={menu} aria-controls="f7l-links" onClick={() => setMenu(!menu)}>{menu ? "Tutup" : "Menu"}</button>
       <nav id="f7l-links" className={menu ? "f7l-links is-open" : "f7l-links"} aria-label="Bagian halaman">
         {NAV_LINKS.map((link) => <a key={link.href} href={link.href} onClick={() => setMenu(false)}>{link.label}</a>)}
