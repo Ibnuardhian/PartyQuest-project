@@ -505,5 +505,12 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-theme .ec-editor .toggle-row strong { color: var(--ek-text); font-size: 15px; font-weight: 600; line-height: 1.4; }
 .ec-theme .ec-editor .toggle-row small, .ec-theme .ec-editor .lb-hint { color: var(--ek-muted); font-size: 13px; line-height: 1.5; }
 .ec-theme .ec-editor .lb-hint { margin: 0; }
+.ec-theme .ec-editor .lb-hint.ec-deck-problem { color: var(--ek-text); font-weight: 600; }
+.ec-theme .ec-cardlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ec-theme .ec-qty { display: grid; grid-template-columns: minmax(0, 1fr) 44px 2ch 44px; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--ek-muted); font-size: 14px; }
+.ec-theme .ec-qty.is-in { border-color: var(--ek-muted); color: var(--ek-text); font-weight: 600; }
+.ec-theme .ec-qty output { text-align: center; font-variant-numeric: tabular-nums; }
+.ec-theme .ec-qty button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--ek-text); font: inherit; font-size: 20px; cursor: pointer; }
+.ec-theme .ec-qty button:disabled { opacity: .3; cursor: default; }
 @media (max-width: 520px) { .ec-theme .ec-editor .lb-set-grid { grid-template-columns: minmax(0, 1fr); } }
 .ec-theme { --nm-bg: var(--ek-surface); --nm-text: var(--ek-text); --nm-border: var(--ek-border); --nm-focus: var(--ek-primary); --nm-radius: var(--ek-radius); }

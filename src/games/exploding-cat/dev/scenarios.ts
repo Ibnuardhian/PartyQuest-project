@@ -93,6 +93,12 @@ const barking = (name: string, build: DevScenario["build"]): DevScenario => ({ n
 /** Zombie Kittens seats five at most; four leaves every expansion card in. */
 const zombie = (name: string, build: DevScenario["build"]): DevScenario => ({ name, players: 4, settings: { profile: "party-pack", imploding: false, streaking: false, barking: false, zombie: true }, build });
 
+/** Recipes for Disaster: the one recipe with several Imploding Cats and no Defuse. */
+const blackHole = (name: string, build: DevScenario["build"]): DevScenario => ({ name, players: 4, settings: { profile: "recipes", recipe: "black-hole", imploding: false, streaking: false, barking: false, zombie: false }, build });
+
+/** Recipes for Disaster with a host's own deck: all Imploding and Exploding Cats mixed, no Nope. */
+const ownDeck = (name: string, build: DevScenario["build"]): DevScenario => ({ name, players: 4, settings: { profile: "recipes", recipe: "custom", custom: { hand: 5, defuse: true, spareDefuses: 1, implodingCats: 1, cards: { skip: 4, attack: 4, "see-3": 4, streaking: 1, "cat-zombie": 4, "cat-feral": 4, reverse: 3 } }, imploding: false, streaking: false, barking: false, zombie: false }, build });
+
 /** The player at `index` draws a Cat with nothing to save them, through the adapter; the turn moves on. */
 function killed(fresh: AdapterSandbox, index: number): AdapterSandbox {
   const id = seat(fresh, index);
@@ -250,6 +256,8 @@ export const explodingCatScenarios: DevScenario[] = [
     });
     return { sandbox: patient(mustAct(ready, actor, { type: "play", actionId: "skenario", cardId })), viewerId: me };
   }),
+  ownDeck("Recipes: dek buatan sendiri", (fresh) => ({ sandbox: fresh, viewerId: seat(fresh, 0) })),
+  blackHole("Black Hole: Imploding terbuka di atas", (fresh) => holding(fresh, ["skip", "reverse"], (game) => implodingToTop(game, true))),
   zombie("Zombie: pilih yang dihidupkan", (fresh) => {
     const { sandbox, viewerId } = withDead(fresh, ["zombie"]);
     const ready = rig(sandbox, (game) => {

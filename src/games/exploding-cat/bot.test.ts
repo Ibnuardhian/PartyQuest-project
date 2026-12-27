@@ -4,8 +4,9 @@ import type { CardType, ProfileId } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "@/games/exploding-cat/contract";
 import { chooseBotMove } from "@/games/exploding-cat/bot";
 import { advance, drawCard, placeCharms, playCard, syncTable, type GameState, type LogEvent } from "@/games/exploding-cat/engine/engine";
-import { cardId, rig, seeded } from "@/games/exploding-cat/engine/testing";
-import { explodingInGame } from "@/games/exploding-cat/rules";
+import { cardId, randomCustomDeck, rig, seeded } from "@/games/exploding-cat/engine/testing";
+import { RECIPE_IDS, RECIPES, type CustomDeck, type RecipeChoice } from "@/games/exploding-cat/recipes";
+import { explodingCats } from "@/games/exploding-cat/rules";
 import { createExplodingCatOnline } from "@/games/exploding-cat/server/online";
 
 const gameOf = (session: StoredSession) => (session.secretState as { game: GameState }).game;
@@ -38,10 +39,10 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
 }
 
 /** A room of bots only, driven the way the view route does it: `advance` on every poll. */
-function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>, barking = false, zombie = false) {
+function autoplay(profile: ProfileId, count: number, seed: number, imploding = false, streaking = false, seen?: Set<string>, barking = false, zombie = false, recipe?: RecipeChoice, custom?: CustomDeck) {
   const server = createExplodingCatOnline(seeded(seed));
   const members = Array.from({ length: count }, (_, index) => ({ userId: `bot-${seed}-${index}`, displayName: `Bot ${index}`, isBot: true }));
-  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking, barking, zombie });
+  const round = server.createRound(members, { ...DEFAULT_SETTINGS, profile, imploding, streaking, barking, zombie, recipe, custom });
   let session: StoredSession = { publicState: round.publicState, secretState: round.secretState, settings: null };
   let now = gameOf(session).public.deadline! - 30_000;
   let moves = 0;
@@ -62,7 +63,7 @@ function autoplay(profile: ProfileId, count: number, seed: number, imploding = f
     const { public: table, secret } = game;
     if (table.phase !== "game-over") {
       const inPlay = [...secret.drawPile, ...Object.values(secret.hands).flat(), ...(secret.fuse ?? []).map((item) => item.card), ...(table.danger?.source === "bomb" ? [table.danger.bomb, ...(table.danger.also ?? [])] : []), ...(secret.held ? [secret.held] : [])];
-      expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - table.players.filter((player) => player.bomb?.type === "bomb").length);
+      expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingCats(table, count) - table.players.filter((player) => player.bomb?.type === "bomb").length);
       if (table.phase === "turn") expect(secret.drawPile.length).toBeGreaterThan(0);
     }
     for (const member of members) expectNoLeak(game, server.view(session, { userId: member.userId, isHost: false }) as ExplodingCatView);
@@ -122,6 +123,27 @@ describe("bots play whole games with Zombie Kittens", () => {
     const wanted = ["revive", "dig", "play:attack-dead", "play:shuffle-now", "play:feed-dead", "play:clone", "play:grave-robber", "play:dig-deeper", "play:clairvoyance", "nope"];
     expect(wanted.filter((kind) => !seen.has(kind))).toEqual([]);
   });
+});
+
+describe("bots play whole games of every recipe", () => {
+  const tables = RECIPE_IDS.flatMap((recipe) => Array.from({ length: RECIPES[recipe].maxPlayers - RECIPES[recipe].minPlayers + 1 }, (_, index) => [recipe, RECIPES[recipe].minPlayers + index] as const));
+
+  it.each(tables)("%s with %i players, 10 seeds, always ends, no stall and no leak", (recipe, count) => {
+    for (let seed = 1; seed <= 10; seed += 1) expect(autoplay("recipes", count, seed, false, false, undefined, false, false, recipe)).toBeGreaterThan(0);
+  }, 120_000);
+});
+
+describe("bots play whole games of random custom decks", () => {
+  it.each([2, 3, 4, 5])("%i players, 100 decks, always ends, no stall and no leak", (count) => {
+    for (let seed = 1; seed <= 100; seed += 1) {
+      const custom = randomCustomDeck(seeded(seed * 31 + count), count);
+      try {
+        expect(autoplay("recipes", count, seed, false, false, undefined, false, false, "custom", custom)).toBeGreaterThan(0);
+      } catch (cause) {
+        throw new Error(`seed ${seed}, deck ${JSON.stringify(custom)}: ${(cause as Error).message}`);
+      }
+    }
+  }, 180_000);
 });
 
 describe("bot decisions", () => {

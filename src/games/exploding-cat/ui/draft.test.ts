@@ -36,9 +36,9 @@ describe("draftOf and moveOf", () => {
   });
 
   it("never offers the bomb or the burnt charm to a triple", () => {
-    expect(requestable("good-vs-evil")).toContain("gold-charm");
-    expect(requestable("good-vs-evil")).not.toContain("bomb");
-    expect(requestable("good-vs-evil")).not.toContain("burnt-charm");
+    expect(requestable({ profile: "good-vs-evil" })).toContain("gold-charm");
+    expect(requestable({ profile: "good-vs-evil" })).not.toContain("bomb");
+    expect(requestable({ profile: "good-vs-evil" })).not.toContain("burnt-charm");
   });
 });
 
@@ -217,8 +217,8 @@ describe("Zombie Kittens drafts", () => {
   });
 
   it("lets a triple ask for the expansion's cards, not the Defuse left in the box", () => {
-    expect(requestable("party-pack", false, false, false, true)).toContain("zombie");
-    expect(requestable("party-pack", false, false, false, true)).not.toContain("defuse");
-    expect(requestable("party-pack")).not.toContain("zombie");
+    expect(requestable({ profile: "party-pack", zombie: true })).toContain("zombie");
+    expect(requestable({ profile: "party-pack", zombie: true })).not.toContain("defuse");
+    expect(requestable({ profile: "party-pack" })).not.toContain("zombie");
   });
 });

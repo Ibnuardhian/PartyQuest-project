@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
 import { QrCode } from "@/components/site/qr-code";
 import { ConnectionNote, SiteHeader } from "@/components/site/site-chrome";
+import { createOrder, patchSettings } from "@/components/lobby/room-sync";
 import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
@@ -50,6 +51,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Kept apart from `error`: a later successful load must not erase why an action was refused.
+  const [loadError, setLoadError] = useState("");
+  const [order] = useState(createOrder);
   const [connection, setConnection] = useState("Menghubungkan…");
   const [tvCode, setTvCode] = useState<{ code: string; minutes: number } | null>(null);
   const [tvOpen, setTvOpen] = useState(false);
@@ -72,34 +76,37 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const isMember = Boolean(room);
 
   const load = useCallback(async (redirect = true) => {
+    const claim = order.start(redirect);
     try {
       const response = await fetch(`/api/rooms/${code}${linkKeyQuery()}`, { cache: "no-store" });
       const payload = await response.json() as { data?: RoomData; error?: { message?: string; code?: string; gameKey?: string; preview?: RoomPreview } };
+      const follow = claim();
+      if (!follow) return;
       if (!response.ok || !payload.data) {
         setRoom(null);
         // The game key is public (anyone with the code can join), so the join form can wear the game's theme.
         if (payload.error?.gameKey) setGameKey(payload.error.gameKey);
         setPreview(payload.error?.preview ?? null);
         setRoomGone(payload.error?.code === "room_not_found" || payload.error?.code === "room_expired" || payload.error?.preview?.status === "abandoned");
-        if (payload.error?.code === "not_a_member") setError("");
-        else setError(payload.error?.message ?? "Room belum dapat dimuat.");
+        if (payload.error?.code === "not_a_member") setLoadError("");
+        else setLoadError(payload.error?.message ?? "Room belum dapat dimuat.");
         setConnection("Belum terhubung");
         return;
       }
       setRoom(payload.data);
       setGameKey(payload.data.room.gameKey);
-      setError("");
+      setLoadError("");
       // Members see the shareable address (with the invite token), so copying it from the address bar works like "Salin Tautan".
       const sharePath = invitePath(payload.data.room.code, payload.data.inviteKey);
       if (window.location.pathname + window.location.search !== sharePath) window.history.replaceState(null, "", sharePath);
-      if (redirect && payload.data.session?.status === "in_progress") router.replace(`/room/${code}/play?session=${payload.data.session.id}`);
+      if (follow.redirect && payload.data.session?.status === "in_progress") router.replace(`/room/${code}/play?session=${payload.data.session.id}`);
     } catch {
       setConnection("Menyambungkan ulang…");
     }
-  }, [code, router]);
+  }, [code, router, order]);
 
   useEffect(() => {
-    void ensureBrowserGuest().then(() => load()).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Sesi tamu belum siap."));
+    void ensureBrowserGuest().then(() => load()).catch((cause: unknown) => setLoadError(cause instanceof Error ? cause.message : "Sesi tamu belum siap."));
     // Slow fallback for networks that block streaming responses.
     const interval = window.setInterval(() => void load(), 15000);
     return () => window.clearInterval(interval);
@@ -153,12 +160,14 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
 
   async function saveSettings(settings: unknown) {
     setError("");
-    const response = await fetch(`/api/rooms/${code}/settings`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ settings }) });
-    const payload = await response.json() as { error?: { message?: string } };
-    if (!response.ok) {
-      const message = payload.error?.message ?? "Pengaturan belum tersimpan.";
-      setError(message);
-      throw new Error(message);
+    try {
+      const saved = await patchSettings(code, settings);
+      // Shown at once, so the editor never falls back to the old settings while the reload is slow or lost.
+      order.supersede();
+      setRoom((current) => current && { ...current, room: { ...current.room, settings: saved } });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Pengaturan belum tersimpan.");
+      throw cause;
     }
     await load(false);
   }
@@ -313,7 +322,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               <div className="lj-meta-row"><span className={`lj-pill ${pill.tone}`}>● {pill.text}</span>{modeLabel && <span className="lj-mode">{modeLabel}</span>}</div>
               <div className="lj-meta-row"><span className="lj-host">👑 Host: <b>{preview.hostName || "—"}</b></span><span className="lj-count">👥 <b>{preview.playerCount}/{preview.maxPlayers}</b> pemain</span></div>
             </div>}
-            {error && <p className="error-message" role="alert">{error}</p>}
+            {(error || loadError) && <p className="error-message" role="alert">{error || loadError}</p>}
             <form className="lj-form" onSubmit={joinRoom}>
               <label className="lj-label" htmlFor="lobby-name">Nama tampilan</label>
               <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={24} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
@@ -408,7 +417,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               </div>}
             </div>
             <div className="lb-leave-zone"><button type="button" className="lb-exit" disabled={busy} onClick={() => setLeaveOpen(true)}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>Keluar dari Room</button></div>
-            {error && <p className="error-message" role="alert">{error}</p>}
+            {(error || loadError) && <p className="error-message" role="alert">{error || loadError}</p>}
           </section>
         </div>}
     </section>

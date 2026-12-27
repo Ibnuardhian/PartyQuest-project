@@ -21,7 +21,7 @@ Kolom: O Original, PP Party Pack, Im Imploding, St Streaking, Ba Barking, Zo Zom
 | Targeted Attack (2x) | Targeted Attack (2x) | Attack ke target pilihan | - | 5 | 3 | - | - | - | 2 | 4 |
 | Alter the Future (3x) | Alter the Future (3x) | Lihat dan susun ulang 3 kartu teratas | - | 6 | 4 | - | - | - | - | 3 |
 | Draw from the Bottom | Draw from the Bottom | Akhiri giliran dengan tarik kartu terbawah | - | 7 | 4 | - | - | - | - | 3 |
-| Cat Cards | Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat | Tanpa efek; dipakai untuk kombo | 20 | 35 | - | - | - | 16 | 16 | 16 |
+| Cat Cards | Tacocat, Cattermelon, Hairy Potato Cat, Beard Cat, Rainbow-Ralphing Cat, Zombie Cat (hanya RfD) | Tanpa efek; dipakai untuk kombo | 20 | 35 | - | - | - | 16 | 16 | 16 |
 | Feral Cat | Feral Cat | Pengganti kartu kucing saja dalam kombo | - | 6 | 4 | - | - | - | 4 | 6 |
 | Imploding Kitten | Imploding Cat (usul) | Tarikan kedua gugur, tidak bisa diselamatkan | - | - | 1 | - | - | - | - | 4 |
 | Reverse | Reverse | Balik arah dan akhiri giliran | - | - | 4 | - | - | - | - | 5 |
@@ -122,6 +122,14 @@ Bukti Fase 4: satu ronde penuh di browser dengan dua pemain.
 
 - [x] Toggle lobby, setup, sembilan kartu, Cat tersimpan, kutukan, Garbage Collection, bot, log, aturan, skenario `/dev`. Bukti: `engine/streaking.test.ts`, `engine/conservation.test.ts`, `server/online.test.ts`, `bot.test.ts`, `dev/scenarios.test.ts`.
 - [ ] Cek di browser (320 px, desktop, kedua tema) dan satu ronde di HP.
+- [ ] Review subagent `reviewer`.
+
+## Rilis 4: Recipes for Disaster (menunggu cek visual dan review)
+
+- [x] Edisi `recipes` + 11 resep, setup, pemilih resep di lobi, baris edisi di navbar, teks aturan, bot, skenario `/dev` Black Hole. Bukti: `recipes.test.ts`, `engine/conservation.test.ts` dan `bot.test.ts` (tiap resep dan jumlah pemain).
+- [x] Kartu Zombie Cat (`cat-zombie`) menggantikan pengganti Hairy Potato di resep.
+- [x] "Buat sendiri": editor dek di lobi, validasi server, ringkasan baca saja, bot, skenario `/dev`. Bukti: `recipes.test.ts` dan dek acak di `engine/conservation.test.ts` serta `bot.test.ts` (2-5 pemain).
+- [ ] Cek di browser (390 px dan desktop, terang/gelap) dan satu ronde di HP.
 - [ ] Review subagent `reviewer`.
 
 ## Rilis berikutnya

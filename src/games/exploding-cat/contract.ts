@@ -5,10 +5,15 @@
 
 import type { Card, CardType, ProfileId } from "./cards";
 import type { Charm, Loss, PublicState, Receipt } from "./engine/engine";
+import type { CustomDeck, RecipeChoice } from "./recipes";
 import type { Combo } from "./rules";
 
 export interface ExplodingCatSettings {
   profile: ProfileId;
+  /** Recipes for Disaster only. */
+  recipe?: RecipeChoice;
+  /** Only with `recipe: "custom"`. */
+  custom?: CustomDeck;
   /** 2, 3, or 5. */
   nopeSeconds: number;
   /** 10-120. */
