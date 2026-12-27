@@ -114,7 +114,7 @@ export function createSaver<T>(io: { save(next: T): Promise<void>; show(draft: T
     while (next && !timer) {
       const { value } = next;
       next = null;
-      // A refusal is already shown by the lobby.
+      // The lobby shows why a save failed; the next draft, or the saved deck, takes its place.
       await io.save(value).catch(() => {});
     }
     running = false;

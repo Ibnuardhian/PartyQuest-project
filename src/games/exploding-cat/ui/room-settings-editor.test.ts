@@ -43,4 +43,25 @@ describe("createSaver", () => {
     expect([sent, shown, busy]).toEqual([[2, 3, 4], null, false]);
     vi.useRealTimers();
   });
+
+  it("sends the newer draft after a failed save, and lets go of the draft when the last one fails too", async () => {
+    const sent: number[] = [];
+    const fail: Array<() => void> = [];
+    let shown: number | null = null;
+    let busy = false;
+    const saver = createSaver<number>({
+      save: (next) => { sent.push(next); return new Promise<void>((_, reject) => { fail.push(() => reject(new Error("offline"))); }); },
+      show: (draft) => { shown = draft; },
+      pending: (value) => { busy = value; },
+    });
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    saver.push(1);
+    saver.push(2);
+    fail[0]!();
+    await settle();
+    expect([sent, shown, busy]).toEqual([[1, 2], 2, true]);
+    fail[1]!();
+    await settle();
+    expect([shown, busy]).toEqual([null, false]);
+  });
 });

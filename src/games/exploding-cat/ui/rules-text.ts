@@ -24,13 +24,14 @@ const ZOMBIE_SECTION: RuleSection = {
   ],
 };
 
-/** A deck without a Defuse ("Black Hole", or a host's own) has its own short rules. */
+/** A deck without a Defuse ("Black Hole"), or without an Exploding Cat to use it on, has its own short rules. */
 export function quickRules(recipe?: RecipeChoice, custom?: CustomDeck): readonly string[] {
   const own = recipe ? recipeFor(recipe, custom) : null;
-  if (!own || recipeHas(own, "defuse")) return QUICK_RULES;
+  if (!own || (recipeHas(own, "defuse") && recipeHas(own, "bomb"))) return QUICK_RULES;
   const exploding = recipeHas(own, "bomb") ? " Menarik Exploding Cat berarti gugur." : "";
   const imploding = recipeHas(own, "imploding") ? " Imploding Cat yang ditarik tertutup kamu selipkan lagi secara terbuka; yang menariknya saat terbuka gugur." : "";
-  return [QUICK_RULES[0], `Tidak ada Defuse.${exploding}${imploding}`, QUICK_RULES[3]];
+  const defuse = recipeHas(own, "defuse") ? "Tidak ada Exploding Cat, dan Defuse tidak bisa menjinakkan Imploding Cat." : `Tidak ada Defuse.${exploding}`;
+  return [QUICK_RULES[0], `${defuse}${imploding}`, QUICK_RULES[3]];
 }
 
 /** The rules a recipe's signature cards need beyond their own descriptions, picked out of the packs' sections. */
@@ -67,14 +68,20 @@ export function ruleSections(zombie = false, recipe?: RecipeChoice, custom?: Cus
 
 /** The turn and combo sections, without what this recipe's cards cannot do. */
 function recipeBasics(recipe: Recipe): RuleSection[] {
-  const cats = CARD_TYPES.filter((type) => type.startsWith("cat-") && recipeHas(recipe, type));
-  // "Feral Cat" stands in for any missing title, once per copy.
-  const titles = cats.reduce((sum, type) => sum + (type === "cat-feral" ? recipeCopies(recipe, type, recipe.minPlayers) : 1), 0);
+  // The most copies any table size holds: the sheet is not told how many are playing.
+  const copies = (type: CardType) => Math.max(...Array.from({ length: recipe.maxPlayers - recipe.minPlayers + 1 }, (_, index) => recipeCopies(recipe, type, recipe.minPlayers + index)));
+  const cats = CARD_TYPES.filter((type) => type.startsWith("cat-") && type !== "cat-feral" && recipeHas(recipe, type));
+  // "Feral Cat" stands in for any title, once per copy.
+  const feral = recipeHas(recipe, "cat-feral") ? copies("cat-feral") : 0;
+  const canTriple = feral >= 3 || cats.some((type) => copies(type) + feral >= 3);
+  const canFive = cats.length + feral >= 5;
+  const combos = [canTriple && "3", canFive && "5"].filter(Boolean).join(" dan ");
+  const titlesRule = `2 kartu kembar boleh kartu apa saja.${combos ? ` Kombo ${combos} hanya memakai kartu kucing${feral ? "; Feral Cat bisa jadi pengganti" : ""}.` : ""}`;
   return RULE_SECTIONS.flatMap((section) => {
     if (section.id === "giliran") return [{ ...section, items: recipeHas(recipe, "nope") ? section.items : section.items.filter((_, index) => index !== 1) }];
     if (section.id !== "kombo") return [];
-    const [steal, titlesRule, triple, five] = section.items as [string, string, string, string];
-    const items = [steal.replace(" (punggung Godcat berbeda)", ""), cats.length ? titlesRule.replace("Feral Cat dan Godcat bisa jadi pengganti", "Feral Cat bisa jadi pengganti") : "2 kartu kembar boleh kartu apa saja.", ...(cats.length ? [triple] : []), ...(titles >= 5 ? [five] : [])];
+    const [steal, , triple, five] = section.items as [string, string, string, string];
+    const items = [steal.replace(" (punggung Godcat berbeda)", ""), titlesRule, ...(canTriple ? [triple] : []), ...(canFive ? [five] : [])];
     return [{ ...section, items }];
   });
 }

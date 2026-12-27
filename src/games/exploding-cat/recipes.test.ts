@@ -134,6 +134,18 @@ describe("a recipe with no Nope", () => {
     expect(server.view(session as never, { userId: victim, isHost: false })).toMatchObject({ public: { phase: "pending" } });
   });
 
+  it("is closed by the server when the window ends, with no grace for a late Nope", () => {
+    const state = game("mind-games", 2);
+    const me = state.public.players[state.public.currentPlayerIndex]!.id;
+    state.secret.hands[me] = [{ id: "s1", type: "skip" }];
+    syncTable(state);
+    const played = playCard(state, me, "s1", {}, 1);
+    const server = createExplodingCatOnline(seeded());
+    const session = { publicState: {}, secretState: { game: played, names: {}, bots: [], actorId: null, actorSince: 0 } };
+    expect(server.advance(session as never, played.public.deadline! - 1)).toBeNull();
+    expect(server.advance(session as never, played.public.deadline!)).not.toBeNull();
+  });
+
   it("opens only a short window nobody can answer, and no rule or triple speaks of Nope holders", () => {
     const state = game("mind-games", 2);
     const me = state.public.players[state.public.currentPlayerIndex]!.id;
@@ -176,6 +188,26 @@ describe("recipe rules text", () => {
     expect(quickRules("black-hole").join(" ")).toContain("Tidak ada Defuse");
     expect(sections.map((section) => section.id)).toEqual(["giliran", "kombo", "resep", "kartu"]);
     expect(quickRules("classic")).toBe(quickRules());
+  });
+});
+
+describe("rules text that matches the deck", () => {
+  const combos = (recipe: RecipeId | "custom", custom?: CustomDeck) => ruleSections(false, recipe, custom).find((section) => section.id === "kombo")!.items.join(" ");
+  const own = (cards: CustomDeck["cards"], extra: Partial<CustomDeck> = {}): CustomDeck => ({ hand: 5, defuse: true, spareDefuses: 0, implodingCats: 0, cards, ...extra });
+
+  it("names Feral Cat and a combo only where the deck can make them", () => {
+    expect(combos("classic")).toContain("Kombo 3 hanya memakai kartu kucing.");
+    expect(combos("classic")).not.toMatch(/Feral|5 kartu/);
+    expect(combos("custom", own({ "cat-taco": 1 }))).not.toMatch(/Kombo|3 kartu|5 kartu|Feral/);
+    expect(combos("custom", own({ "cat-taco": 1, "cat-feral": 4 }))).toContain("Kombo 3 dan 5 hanya memakai kartu kucing; Feral Cat bisa jadi pengganti.");
+  });
+
+  it("does not promise a Defuse saves anyone when every Cat is Imploding", () => {
+    const text = quickRules("custom", own({ skip: 20 }, { implodingCats: 4 })).join(" ");
+    expect(text).toContain("Defuse tidak bisa menjinakkan Imploding Cat");
+    expect(text).not.toContain("Dengan Defuse, kamu selamat");
+    // Five players hold one Exploding Cat beyond the Imploding ones.
+    expect(quickRules("custom", own({ skip: 20 }, { implodingCats: 3 }))).toBe(quickRules());
   });
 });
 
