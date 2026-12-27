@@ -21,7 +21,7 @@ import { recipeFor } from "../recipes";
 import { announces, attackNotice, hitLine, hitStage, incomingHit, type Hit, onlyVoteChanged, comboLabel, defuseCards, drawRisk, describePending, forgetsPeek, lostNotice, nopeLine, receivedNotice, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen } from "./screen";
 import { PlayerName, withNames } from "./player-name";
 import { ReinsertSheet } from "./reinsert";
-import { quickRules, ruleSections } from "./rules-text";
+import { cardText, quickRules, ruleSections } from "./rules-text";
 import { isMuted, playOnce, playSound, setMuted, unlockAudio } from "./sfx";
 import { Armed, CloseIcon, Countdown, Sheet } from "./sheet";
 import { AttackBanner, CardBacks, CharmStrip, RiskGauge, TurnArrow } from "./table-bits";
@@ -572,7 +572,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     const one = picked.length === 1 ? picked[0]! : null;
     tray = <>
       <b className="ec-pick-name">{draft?.combo ? comboLabel(draft.combo) : one ? `${CARDS[one.type].name}${one.type === "clone" && draft?.type ? ` (${CARDS[draft.type].name})` : ""}` : `${picked.length} kartu`}</b>
-      <p className="ec-hint">{blocked ?? (one?.type === "bomb" ? "Tersimpan diam-diam. Kalau Streaking Cat lepas, Cat ini meledak." : me && !me.alive && one && !isNow(one.type) && one.type !== "nope" ? "Kamu gugur: hanya Nope dan kartu NOW yang bisa dimainkan." : one ? CARDS[one.type === "clone" && draft?.type ? draft.type : one.type].description : !myTurn && !offTurn ? "Kartu dan kombo hanya bisa dimainkan di giliranmu." : draft?.combo ? "" : "Kartu ini belum membentuk kombo.")}</p>
+      <p className="ec-hint">{blocked ?? (one?.type === "bomb" ? "Tersimpan diam-diam. Kalau Streaking Cat lepas, Cat ini meledak." : me && !me.alive && one && !isNow(one.type) && one.type !== "nope" ? "Kamu gugur: hanya Nope dan kartu NOW yang bisa dimainkan." : one ? cardText(one.type === "clone" && draft?.type ? draft.type : one.type, table.recipe, table.custom, table.players.length) : !myTurn && !offTurn ? "Kartu dan kombo hanya bisa dimainkan di giliranmu." : draft?.combo ? "" : "Kartu ini belum membentuk kombo.")}</p>
       {draft && (choosing ? pickButton : action(confirmLabel, move))}
       {giving && one && action(`Berikan ke ${nameOf(pending!.actorId)}`, { type: "give", cardId: one.id })}
       <button type="button" className="ec-ghost ec-cancel" onClick={clear}>Batal</button>
@@ -648,7 +648,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         <div className="ec-discard">
           {top ? <CardFace key={top.id} type={top.type} cardId={top.id} quiet button={{ type: "button", "aria-label": `Penjelasan ${CARDS[top.type].name}`, "aria-expanded": about === top.id, onClick: (event) => { event.currentTarget.focus(); setAbout(about === top.id ? null : top.id); }, onBlur: () => setAbout(null), onKeyDown: (event) => { if (event.key === "Escape") setAbout(null); } }} /> : <span className="ec-empty">Belum ada</span>}
           <span className="ec-pile-name"><span className="ec-sr">Buang: </span>{top ? CARDS[top.type].name : "Buang"}</span>
-          {top && about === top.id && <span role="status" className="ec-tip">{CARDS[top.type].description}</span>}
+          {top && about === top.id && <span role="status" className="ec-tip">{cardText(top.type, table.recipe, table.custom, table.players.length)}</span>}
         </div>
       </section>
 
@@ -872,6 +872,6 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {sheet === "panel" && panel === "log" && <Sheet title="Log permainan" onClose={() => setPanel(null)}>
       <ol className="ec-log" reversed>{[...table.log].reverse().map((event) => <li key={event.seq}>{line((name) => describeEvent(event, name))}</li>)}</ol>
     </Sheet>}
-    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={quickRules(table.recipe, table.custom)} sections={ruleSections(zombie, table.recipe, table.custom)} onClose={() => setPanel(null)} />}
+    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={quickRules(table.recipe, table.custom, table.players.length)} sections={ruleSections(zombie, table.recipe, table.custom, table.players.length)} onClose={() => setPanel(null)} />}
   </main>;
 }

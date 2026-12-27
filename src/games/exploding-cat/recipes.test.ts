@@ -8,7 +8,7 @@ import { drawRisk, inDeck, NOPELESS_WINDOW_MS, RuleError } from "./rules";
 import { requestable } from "./ui/draft";
 import { describeExplodingCatSettings } from "./ui/room-settings-editor";
 import { createExplodingCatOnline } from "./server/online";
-import { quickRules, ruleSections } from "./ui/rules-text";
+import { cardText, quickRules, ruleSections } from "./ui/rules-text";
 
 /** The "Total deck" rows of docs/research/recipes.md, from each recipe's smallest table up. */
 const TOTALS: Record<RecipeId, number[]> = {
@@ -202,12 +202,29 @@ describe("rules text that matches the deck", () => {
     expect(combos("custom", own({ "cat-taco": 1, "cat-feral": 4 }))).toContain("Kombo 3 dan 5 hanya memakai kartu kucing; Feral Cat bisa jadi pengganti.");
   });
 
-  it("does not promise a Defuse saves anyone when every Cat is Imploding", () => {
-    const text = quickRules("custom", own({ skip: 20 }, { implodingCats: 4 })).join(" ");
-    expect(text).toContain("Defuse tidak bisa menjinakkan Imploding Cat");
-    expect(text).not.toContain("Dengan Defuse, kamu selamat");
-    // Five players hold one Exploding Cat beyond the Imploding ones.
-    expect(quickRules("custom", own({ skip: 20 }, { implodingCats: 3 }))).toBe(quickRules());
+  it("does not promise a Defuse saves anyone at a table whose Cats are all Imploding", () => {
+    for (const [implodingCats, players] of [[1, 2], [2, 3], [3, 4], [4, 5]] as const) {
+      const custom = own({ skip: 20 }, { implodingCats });
+      const text = quickRules("custom", custom, players).join(" ");
+      expect(text).toContain("Defuse tidak bisa menjinakkan Imploding Cat");
+      expect(text).not.toContain("Dengan Defuse, kamu selamat");
+      expect(cardText("defuse", "custom", custom, players)).toBe("Tidak ada Exploding Cat di ronde ini, jadi Defuse tidak menjinakkan apa pun.");
+      expect(ruleSections(false, "custom", custom, players).at(-1)!.items.join(" ")).not.toContain("Exploding Cat: ");
+    }
+    // One player more than the Imploding Cats leaves an Exploding Cat to defuse.
+    const custom = own({ skip: 20 }, { implodingCats: 1 });
+    expect(quickRules("custom", custom, 3)).toBe(quickRules());
+    expect(cardText("defuse", "custom", custom, 3)).toContain("Jinakkan Exploding Cat");
+  });
+
+  it("says what a Defuse is still for when only Barking Kittens need it", () => {
+    expect(cardText("defuse", "custom", own({ barking: 2 }, { implodingCats: 1 }), 2)).toContain("dari Barking Kitten");
+  });
+
+  it("names no pack in a recipe, and keeps the name where packs exist", () => {
+    expect(cardText("imploding", "black-hole")).toBe("Tarikan pertama: selipkan lagi secara terbuka. Ditarik saat terbuka: gugur, tanpa Defuse atau Nope.");
+    expect(cardText("imploding")).toContain("(paket Imploding)");
+    for (const id of RECIPE_IDS) expect(ruleSections(false, id).at(-1)!.items.join(" ")).not.toContain("(paket");
   });
 });
 

@@ -21,17 +21,42 @@ describe("createOrder", () => {
     const order = createOrder();
     const first = order.start();
     const second = order.start();
-    expect(second()).toBe(true);
-    expect(first()).toBe(false);
+    expect(second()).toEqual({ redirect: false });
+    expect(first()).toBeNull();
   });
 
   it("accepts answers in order, and refuses one sent before a save", () => {
     const order = createOrder();
     const first = order.start();
     const second = order.start();
-    expect(first()).toBe(true);
+    expect(first()).not.toBeNull();
     order.supersede();
-    expect(second()).toBe(false);
-    expect(order.start()()).toBe(true);
+    expect(second()).toBeNull();
+    expect(order.start()()).not.toBeNull();
+  });
+
+  it("keeps the wish to follow a started game when a newer request overtakes it", () => {
+    const order = createOrder();
+    const poll = order.start(true);
+    const after = order.start();
+    expect(after()).toEqual({ redirect: true });
+    expect(poll()).toBeNull();
+    expect(order.start()()).toEqual({ redirect: false });
+  });
+
+  it("does not use up the wish on an answer that was sent before it", () => {
+    const order = createOrder();
+    const early = order.start();
+    const poll = order.start(true);
+    expect(early()).toEqual({ redirect: true });
+    expect(poll()).toEqual({ redirect: true });
+  });
+
+  it("keeps the wish of a request a save has outdated", () => {
+    const order = createOrder();
+    const poll = order.start(true);
+    order.supersede();
+    expect(poll()).toBeNull();
+    expect(order.start()()).toEqual({ redirect: true });
   });
 });

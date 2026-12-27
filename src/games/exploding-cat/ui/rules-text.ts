@@ -24,14 +24,28 @@ const ZOMBIE_SECTION: RuleSection = {
   ],
 };
 
-/** A deck without a Defuse ("Black Hole"), or without an Exploding Cat to use it on, has its own short rules. */
-export function quickRules(recipe?: RecipeChoice, custom?: CustomDeck): readonly string[] {
+/** Copies at this table's size; a size not given counts a card the recipe holds at any size. */
+const copiesAt = (recipe: Recipe, type: CardType, players?: number) => (players ? recipeCopies(recipe, type, players) : recipeHas(recipe, type) ? 1 : 0);
+
+/** A deck without a Defuse ("Black Hole"), or a table without an Exploding Cat to use it on, has its own short rules. */
+export function quickRules(recipe?: RecipeChoice, custom?: CustomDeck, players?: number): readonly string[] {
   const own = recipe ? recipeFor(recipe, custom) : null;
-  if (!own || (recipeHas(own, "defuse") && recipeHas(own, "bomb"))) return QUICK_RULES;
-  const exploding = recipeHas(own, "bomb") ? " Menarik Exploding Cat berarti gugur." : "";
-  const imploding = recipeHas(own, "imploding") ? " Imploding Cat yang ditarik tertutup kamu selipkan lagi secara terbuka; yang menariknya saat terbuka gugur." : "";
-  const defuse = recipeHas(own, "defuse") ? "Tidak ada Exploding Cat, dan Defuse tidak bisa menjinakkan Imploding Cat." : `Tidak ada Defuse.${exploding}`;
+  if (!own) return QUICK_RULES;
+  const bombs = copiesAt(own, "bomb", players) > 0;
+  if (recipeHas(own, "defuse") && bombs) return QUICK_RULES;
+  const imploding = copiesAt(own, "imploding", players) > 0 ? " Imploding Cat yang ditarik tertutup kamu selipkan lagi secara terbuka; yang menariknya saat terbuka gugur." : "";
+  const defuse = recipeHas(own, "defuse") ? "Tidak ada Exploding Cat, dan Defuse tidak bisa menjinakkan Imploding Cat." : `Tidak ada Defuse.${bombs ? " Menarik Exploding Cat berarti gugur." : ""}`;
   return [QUICK_RULES[0], `${defuse}${imploding}`, QUICK_RULES[3]];
+}
+
+/** A card's description at this table: a recipe has no packs to name, and may hold no Exploding Cat to defuse. */
+export function cardText(type: CardType, recipe?: RecipeChoice, custom?: CustomDeck, players?: number): string {
+  const own = recipe ? recipeFor(recipe, custom) : null;
+  if (!own) return CARDS[type].description;
+  if (type === "defuse" && copiesAt(own, "bomb", players) === 0) {
+    return recipeHas(own, "barking") ? "Selamatkan dirimu dari Barking Kitten. Tidak ada Exploding Cat di ronde ini." : "Tidak ada Exploding Cat di ronde ini, jadi Defuse tidak menjinakkan apa pun.";
+  }
+  return CARDS[type].description.replace(/ \(paket [^)]+\)/, "");
 }
 
 /** The rules a recipe's signature cards need beyond their own descriptions, picked out of the packs' sections. */
@@ -57,10 +71,10 @@ function recipeSection(recipe: Recipe): RuleSection {
 }
 
 /** The rules sheet of a running game: the Zombie expansion adds its section and its cards, a recipe shows only its own. */
-export function ruleSections(zombie = false, recipe?: RecipeChoice, custom?: CustomDeck): readonly RuleSection[] {
+export function ruleSections(zombie = false, recipe?: RecipeChoice, custom?: CustomDeck, players?: number): readonly RuleSection[] {
   const own = recipe ? recipeFor(recipe, custom) : null;
   if (own) {
-    return [...recipeBasics(own), recipeSection(own), cardList((type) => recipeHas(own, type))];
+    return [...recipeBasics(own), recipeSection(own), cardList((type) => recipeHas(own, type) && (type !== "bomb" || copiesAt(own, type, players) > 0), (type) => cardText(type, recipe, custom, players))];
   }
   if (!zombie) return RULE_SECTIONS;
   return [...RULE_SECTIONS.slice(0, -1), ZOMBIE_SECTION, cardList(inSomeEdition(true))];
@@ -88,8 +102,8 @@ function recipeBasics(recipe: Recipe): RuleSection[] {
 
 const inSomeEdition = (zombie: boolean) => (type: CardType) => PROFILE_IDS.some((profile) => copiesIn(profile, type, true, true, true, zombie && !zombieProblem(profile)) > 0);
 
-function cardList(listed: (type: CardType) => boolean): RuleSection {
-  return { id: "kartu", title: "Daftar kartu", labeled: true, items: CARD_TYPES.filter(listed).map((type) => `${CARDS[type].name}: ${CARDS[type].description}`) };
+function cardList(listed: (type: CardType) => boolean, text = (type: CardType) => CARDS[type].description): RuleSection {
+  return { id: "kartu", title: "Daftar kartu", labeled: true, items: CARD_TYPES.filter(listed).map((type) => `${CARDS[type].name}: ${text(type)}`) };
 }
 
 export const RULE_SECTIONS: readonly RuleSection[] = [

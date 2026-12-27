@@ -76,11 +76,12 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const isMember = Boolean(room);
 
   const load = useCallback(async (redirect = true) => {
-    const newest = order.start();
+    const claim = order.start(redirect);
     try {
       const response = await fetch(`/api/rooms/${code}${linkKeyQuery()}`, { cache: "no-store" });
       const payload = await response.json() as { data?: RoomData; error?: { message?: string; code?: string; gameKey?: string; preview?: RoomPreview } };
-      if (!newest()) return;
+      const follow = claim();
+      if (!follow) return;
       if (!response.ok || !payload.data) {
         setRoom(null);
         // The game key is public (anyone with the code can join), so the join form can wear the game's theme.
@@ -98,14 +99,14 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       // Members see the shareable address (with the invite token), so copying it from the address bar works like "Salin Tautan".
       const sharePath = invitePath(payload.data.room.code, payload.data.inviteKey);
       if (window.location.pathname + window.location.search !== sharePath) window.history.replaceState(null, "", sharePath);
-      if (redirect && payload.data.session?.status === "in_progress") router.replace(`/room/${code}/play?session=${payload.data.session.id}`);
+      if (follow.redirect && payload.data.session?.status === "in_progress") router.replace(`/room/${code}/play?session=${payload.data.session.id}`);
     } catch {
       setConnection("Menyambungkan ulang…");
     }
   }, [code, router, order]);
 
   useEffect(() => {
-    void ensureBrowserGuest().then(() => load()).catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "Sesi tamu belum siap."));
+    void ensureBrowserGuest().then(() => load()).catch((cause: unknown) => setLoadError(cause instanceof Error ? cause.message : "Sesi tamu belum siap."));
     // Slow fallback for networks that block streaming responses.
     const interval = window.setInterval(() => void load(), 15000);
     return () => window.clearInterval(interval);

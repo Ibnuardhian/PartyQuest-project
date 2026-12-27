@@ -17,19 +17,25 @@ export async function patchSettings(code: string, settings: unknown, send: typeo
 }
 
 /**
- * Room snapshots can answer out of order. Call `start` when a request leaves; the returned check says whether its
- * answer is still the newest, and claims that place. `supersede` outdates every request already on its way.
+ * Room snapshots can answer out of order. Call `start` when a request leaves; `claim` says whether its answer is
+ * still the newest (null: drop it). `supersede` outdates every request already on its way. A request that wanted to
+ * follow a started game hands that wish to the newer answer that overtook it.
  */
 export function createOrder() {
   let issued = 0;
   let applied = 0;
+  let wanted = 0;
   return {
-    start() {
+    start(redirect = false) {
       const mine = ++issued;
-      return () => {
-        if (mine < applied) return false;
+      if (redirect) wanted = mine;
+      return function claim() {
+        if (mine < applied) return null;
         applied = mine;
-        return true;
+        const follow = { redirect: wanted > 0 };
+        // An answer sent before the wish was made may not show the game yet, so the wish stays.
+        if (mine >= wanted) wanted = 0;
+        return follow;
       };
     },
     supersede() { applied = ++issued; },
