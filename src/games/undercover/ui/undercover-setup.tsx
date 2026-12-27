@@ -111,7 +111,7 @@ export default function UndercoverSetup() {
     window.history.replaceState(null, "", mode === "online" ? UNDERCOVER_ONLINE_SETUP_PATH : UNDERCOVER_SETUP_PATH);
   }
 
-  return <LandingPage className="undercover-theme uc-setup" icon="undercover" name="Undercover" logo={<Logo />} links={NAV_LINKS} playLabel="MAIN">
+  return <LandingPage className="undercover-theme uc-setup" name="Undercover" links={NAV_LINKS} playLabel="MAIN">
     <LandingHero
       logo={<Logo />}
       title={<>Seberapa jago<br />kamu <em>menyamar?</em></>}

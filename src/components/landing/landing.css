@@ -13,10 +13,9 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp-lead { margin: 0; max-width: 58ch; font-size: 17px; }
 
 .lp-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; max-width: 1200px; margin: 0 auto; padding: 14px 24px; }
-.lp-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; color: var(--lp-heading); font: var(--lp-weight, 800) 19px/1 var(--lp-display); text-decoration: none; }
+.lp-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; color: var(--lp-heading); font: 750 19px/1 var(--pq-font); letter-spacing: -.5px; text-decoration: none; }
 /* A game's own lockup, in place of the icon and name in the nav and above the hero heading. */
 .lp-logo { display: block; width: auto; max-width: 100%; height: auto; }
-.lp-brand .lp-logo { height: 44px; }
 .lp-hero-copy .lp-logo { height: clamp(72px, 10vw, 112px); }
 .lp-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 700; }
 .lp-links a, .lp-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
@@ -103,3 +102,5 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp-button { transition: none; }
   .lp-button:hover { transform: none; }
 }
+/* On the narrowest phones the wordmark would push Menu to a second row: the icon stays, the name is read only. */
+@media (max-width: 389px) { .lp-brand { min-width: 44px; } .lp-brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }

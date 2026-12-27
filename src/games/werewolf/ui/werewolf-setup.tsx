@@ -49,7 +49,7 @@ export default function WerewolfSetup({ showVoicePilot = false }: { showVoicePil
   const [rulesOpen, setRulesOpen] = useState(false);
   const openRules = () => setRulesOpen(true);
 
-  return <LandingPage className="werewolf-theme ww-setup" icon="werewolf" name="Werewolf" logo={<Logo />} links={NAV_LINKS}>
+  return <LandingPage className="werewolf-theme ww-setup" name="Werewolf" links={NAV_LINKS}>
     <LandingHero
       logo={<Logo />}
       title={<>Desa ini <em>menyimpan rahasia.</em></>}

@@ -8,8 +8,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
 describe("Nine Lives landing page", () => {
   const html = renderToStaticMarkup(<NineLivesSetup />);
 
-  it("shows the Nine Lives lockup in the nav and hero, with the name as its alt text", () => {
-    expect(html.match(/<img class="lp-logo" src="\/icons\/nine-lives\/logo.svg"[^>]*alt="Nine Lives"/g)).toHaveLength(2);
+  it("shows the Nine Lives lockup once, in the hero, and the platform mark in the nav", () => {
+    expect(html.match(/<img class="lp-logo" src="\/icons\/nine-lives\/logo.svg"[^>]*alt="Nine Lives"/g)).toHaveLength(1);
+    expect(html).toContain('<img class="brand-mark" src="/icons/partyquest/icon.svg"');
     expect(html).toMatch(/<h1 class="lp-h1" id="lp-title">/);
   });
 

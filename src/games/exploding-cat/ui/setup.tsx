@@ -36,7 +36,7 @@ export default function ExplodingCatSetup() {
   const [rules, setRules] = useState(false);
   const openRules = () => setRules(true);
 
-  return <LandingPage className="ec-theme ec-setup" icon="exploding-cat" name="Exploding Cat" logo={<Logo />} links={NAV_LINKS}>
+  return <LandingPage className="ec-theme ec-setup" name="Exploding Cat" links={NAV_LINKS}>
     <LandingHero
       logo={<Logo />}
       title={<>Tarik kartu, <em>jangan sampai meledak!</em></>}
