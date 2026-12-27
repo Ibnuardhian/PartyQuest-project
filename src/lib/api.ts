@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PLAYER_NAME_ERROR } from "@/lib/player-name";
 
 export function apiError(status: number, code: string, message: string, details?: Record<string, unknown>) {
   return NextResponse.json({ error: { code, message, ...details } }, { status, headers: { "Cache-Control": "no-store" } });
@@ -31,7 +32,7 @@ const KNOWN_ERRORS: Record<string, { status: number; message: string }> = {
   color_taken: { status: 409, message: "Warna itu sudah dipakai pemain lain." },
   invalid_color: { status: 400, message: "Warna tidak valid." },
   duplicate_name: { status: 409, message: "Nama pemain di room harus berbeda." },
-  invalid_name: { status: 400, message: "Nama tampilan harus 1–24 karakter." },
+  invalid_name: { status: 400, message: PLAYER_NAME_ERROR },
 };
 
 export function mapDatabaseError(message: string) {

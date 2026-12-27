@@ -4,6 +4,7 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { OnlineGameError } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { generateRoomCode } from "@/lib/room-code";
+import { PLAYER_NAME_ERROR } from "@/lib/player-name";
 import { displayNameSchema } from "@/lib/validation";
 import { assignFreeColor, createRoom } from "@/lib/rooms/repository";
 import { isDatabaseError } from "@/lib/db/pool";
@@ -20,6 +21,7 @@ export async function POST(request: Request) {
   const guest = await requireGuest();
   if (!guest) return apiError(401, "unauthorized", UNAUTHORIZED_MESSAGE);
   const body = createRoomSchema.safeParse(await request.json().catch(() => null));
+  if (body.error?.issues.some((issue) => issue.path[0] === "displayName")) return apiError(400, "invalid_name", PLAYER_NAME_ERROR);
   if (!body.success) return apiError(400, "invalid_input", "Nama atau pengaturan room tidak valid.");
   const game = getOnlineGame(body.data.gameKey);
   if (!game) return apiError(400, "unknown_game", "Game ini belum tersedia untuk Online Room.");

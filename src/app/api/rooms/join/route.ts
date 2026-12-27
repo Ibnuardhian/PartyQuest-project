@@ -3,6 +3,7 @@ import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } fro
 import { requireGuest } from "@/lib/auth/require-guest";
 import { ROOM_CODE_PATTERN } from "@/lib/room-code";
 import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
+import { PLAYER_NAME_ERROR } from "@/lib/player-name";
 import { displayNameSchema } from "@/lib/validation";
 import { getOnlineGame } from "@/games/online-registry";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
   if (!joinIpLimiter.allow(clientIpFromHeaders(request.headers))) return apiError(429, "rate_limited", "Terlalu banyak percobaan bergabung. Coba lagi sebentar.");
   if (!joinLimiter.allow(guest.userId)) return apiError(429, "rate_limited", "Terlalu banyak percobaan bergabung. Coba lagi sebentar.");
   const body = joinSchema.safeParse(await request.json().catch(() => null));
+  if (body.error?.issues.some((issue) => issue.path[0] === "displayName")) return apiError(400, "invalid_name", PLAYER_NAME_ERROR);
   if (!body.success) return apiError(400, "invalid_input", "Kode room atau nama pemain tidak valid.");
   try {
     // Typed codes go through the brute-force guard; the invite token of a link or QR always gets through.

@@ -19,6 +19,7 @@ import { ONUW_ROLE_INFO } from "@/games/werewolf/roles";
 import { loadVoiceConfig, Narrator, requestWakeLock } from "@/games/werewolf/voice/narrator";
 import { onuwVoice, type VoiceLine } from "@/games/werewolf/voice/templates";
 import { applyVoiceChoice, loadVoiceChoice } from "@/games/werewolf/voice/voice-choice";
+import { PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
 const TEAM_TONE: Record<OnuwTeam, TileTone> = { werewolf: "danger", village: "ally", tanner: "neutral" };
 const TEAM_LABEL: Record<OnuwTeam, string> = { werewolf: "Kubu Werewolf", village: "Kubu warga", tanner: "Tanner (sendiri)" };
@@ -252,8 +253,8 @@ export default function OnuwLocalGame() {
       {phase === "register" && <div className="ww-panel">
         <span className="section-kicker">PEMAIN {current + 1} DARI {playerCount}</span>
         <h2>Daftar &amp; pilih kartumu</h2>
-        <label className="ww-label" htmlFor="onuw-name">Nama</label>
-        <input id="onuw-name" className="ww-input" maxLength={24} value={draftName} onChange={(event) => setDraftName(event.target.value)} placeholder="Namamu" autoComplete="off" />
+        <label className="ww-label" htmlFor="onuw-name">Nama · {PLAYER_NAME_HINT}</label>
+        <input id="onuw-name" className="ww-input" maxLength={PLAYER_NAME_MAX} value={draftName} onChange={(event) => setDraftName(event.target.value)} placeholder="Namamu" autoComplete="off" />
         <p className="ww-muted">Ketuk kartu yang sama dengan kartu fisik di tanganmu. Semua kartu selalu ditampilkan.</p>
         {roleButtons}
         <button type="button" className="ww-button ww-primary" disabled={!draftName.trim() || !draftRole} onClick={confirmRegistration}>Simpan</button>

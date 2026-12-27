@@ -14,14 +14,20 @@ describe("displayNameSchema", () => {
   it("cleans an embedded tab/newline and still passes", () => {
     const tab = String.fromCharCode(0x09);
     const newline = String.fromCharCode(0x0a);
-    const result = displayNameSchema.safeParse(`Budi${tab}Santoso${newline}`);
+    const result = displayNameSchema.safeParse(`Budi${tab}Ani${newline}`);
     expect(result.success).toBe(true);
-    if (result.success) expect(result.data).toBe("BudiSantoso");
+    if (result.success) expect(result.data).toBe("BudiAni");
   });
 
   it("passes a normal name unchanged", () => {
-    const result = displayNameSchema.safeParse("Budi Santoso");
+    const result = displayNameSchema.safeParse("Budi Ani");
     expect(result.success).toBe(true);
-    if (result.success) expect(result.data).toBe("Budi Santoso");
+    if (result.success) expect(result.data).toBe("Budi Ani");
+  });
+
+  it("takes 3 to 10 characters, counted after trimming and collapsing spaces", () => {
+    const passes = (name: string) => displayNameSchema.safeParse(name).success;
+    expect(["Ed", "  Ed  ", "Budi Santoso", "Abcdefghijk"].filter(passes)).toEqual([]);
+    expect(["Eka", "Abcdefghij", "  Budi   Ani  "].every(passes)).toBe(true);
   });
 });

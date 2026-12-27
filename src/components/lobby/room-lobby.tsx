@@ -11,6 +11,7 @@ import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 import { invitePath } from "@/lib/room-code";
+import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
 interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; is_bot?: boolean; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
@@ -324,9 +325,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
             </div>}
             {(error || loadError) && <p className="error-message" role="alert">{error || loadError}</p>}
             <form className="lj-form" onSubmit={joinRoom}>
-              <label className="lj-label" htmlFor="lobby-name">Nama tampilan</label>
-              <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={24} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
-              <button className="lj-cta" disabled={busy || !displayName.trim() || !joinable}>{joinable ? "Gabung →" : preview?.status === "in_progress" ? "Permainan sedang berjalan" : "Room penuh"}</button>
+              <label className="lj-label" htmlFor="lobby-name">Nama tampilan · {PLAYER_NAME_HINT}</label>
+              <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={PLAYER_NAME_MAX} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
+              <button className="lj-cta" disabled={busy || !isPlayerName(displayName) || !joinable}>{joinable ? "Gabung →" : preview?.status === "in_progress" ? "Permainan sedang berjalan" : "Room penuh"}</button>
             </form>
           </>}
         </div>
@@ -367,9 +368,10 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               <span className="lb-avatar" style={colorOf(member.color) ? { background: colorOf(member.color), color: inkOn(colorOf(member.color)!) } : undefined}>{member.display_name.slice(0, 1).toUpperCase()}<i className={member.online ? "lb-online on" : "lb-online"} role="img" aria-label={member.online ? "Online" : "Offline"} /></span>
               {renaming?.userId === member.user_id
                 ? <form className="lb-rename" onSubmit={(event) => { event.preventDefault(); void renameMember(member.user_id, renaming.value); }}>
-                  <input className="lb-rename-input" value={renaming.value} maxLength={24} autoFocus aria-label={`Nama baru untuk ${member.display_name}`} onChange={(event) => setRenaming({ userId: member.user_id, value: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(null); }} />
-                  <button type="submit" className="lb-rename-save" disabled={busy || !renaming.value.trim() || renaming.value.trim() === member.display_name}>Simpan</button>
+                  <input className="lb-rename-input" value={renaming.value} maxLength={PLAYER_NAME_MAX} autoFocus aria-label={`Nama baru untuk ${member.display_name}`} onChange={(event) => setRenaming({ userId: member.user_id, value: event.target.value })} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(null); }} />
+                  <button type="submit" className="lb-rename-save" disabled={busy || !isPlayerName(renaming.value) || renaming.value.trim() === member.display_name}>Simpan</button>
                   <button type="button" className="lb-rename-cancel" disabled={busy} onClick={() => setRenaming(null)} aria-label="Batal ganti nama">✕</button>
+                  {!isPlayerName(renaming.value) && <small className="lb-rename-hint">{PLAYER_NAME_ERROR}</small>}
                 </form>
                 : <span className="lb-name">{member.display_name}{member.user_id === room.hostUserId && <small className="lb-chip host">♛ Host</small>}{member.is_bot && <small className="lb-chip">BOT</small>}</span>}
               {(room.onlyHostRenames ? room.isHost : member.user_id === room.currentUserId) && (status === "lobby" || status === "finished") && renaming?.userId !== member.user_id && <button type="button" className="lb-edit" disabled={busy} aria-label={`Ganti nama ${member.display_name}`} title="Ganti nama" onClick={() => setRenaming({ userId: member.user_id, value: member.display_name })}><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}
