@@ -809,7 +809,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {sheet === "decision" && depositing && <Sheet title={pending?.type === "potluck" || pending?.type === "feed-dead" || pending?.type === "grave-robber" ? CARDS[pending.type].name : "Garbage Collection"} deadline={bar}>
       {sheetError}
       <p>Pilih satu kartu untuk {pending?.type === "potluck" ? "ditaruh di atas tumpukan" : pending?.type === "feed-dead" ? <>diberikan ke {who(pending.targetId!)}</> : "masuk ke tumpukan"}.{timeLeft(` Waktumu ${seconds} dtk; kalau habis, dipilih acak.`)}</p>
-      {blind ? blindBacks(setChosenId) : <ul className="ec-choose" aria-label="Kartumu">{view.hand.filter((card) => pending?.type !== "feed-dead" || card.type !== "bomb").map((card) => <li key={card.id}>
+      {blind ? blindBacks(setChosenId) : <ul className="ec-choose" aria-label="Kartumu">{shownHand.filter((card) => pending?.type !== "feed-dead" || card.type !== "bomb").map((card) => <li key={card.id}>
         <CardFace type={card.type} cardId={card.id} small quiet selected={chosenId === card.id} marked={myMarks.has(card.id)} button={{ "aria-label": CARDS[card.type].name, onClick: () => setChosenId(card.id) }} />
         <span aria-hidden="true">{CARDS[card.type].name}</span>
       </li>)}</ul>}

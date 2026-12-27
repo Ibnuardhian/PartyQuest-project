@@ -49,6 +49,10 @@ describe("hand helpers", () => {
     expect(hand[0]!.type).toBe("cat-taco");
   });
 
+  it("puts the Zombie Kitten on the left, where the Defuse goes", () => {
+    expect(sortHand(cards("skip", "cat-taco", "zombie", "nope")).map((card) => card.type)).toEqual(["zombie", "nope", "skip", "cat-taco"]);
+  });
+
   it("raises only what can join a picked cat card", () => {
     const hand = cards("cat-taco", "cat-taco", "cat-feral", "gold-charm", "cat-melon", "skip");
     expect([...partnersOf([hand[0]!], hand)]).toEqual(["c1", "c2", "c3"]);
