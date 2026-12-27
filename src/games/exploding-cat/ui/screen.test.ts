@@ -5,7 +5,13 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { nopeConcernsMe, shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, riskStage, mutedAfterPress } from "./screen";
+import { nopeConcernsMe, shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen, riskStage, mutedAfterPress, outLabel } from "./screen";
+
+describe("outLabel", () => {
+  it("names what put the player out", () => {
+    expect([outLabel({ bomb: { type: "bomb" } }), outLabel({ bomb: { type: "imploding" } }), outLabel({ bomb: null })]).toEqual(["Exploded", "Imploded", "Gugur"]);
+  });
+});
 import { draftOf } from "./draft";
 
 describe("timerState", () => {

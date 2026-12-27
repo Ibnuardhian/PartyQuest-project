@@ -273,6 +273,9 @@ export const SHUFFLE_MS = 1600;
 /** The TV's sound button. While the browser still holds audio, the press that releases it never mutes. */
 export const mutedAfterPress = (muted: boolean, ready: boolean) => (ready ? !muted : false);
 
+/** What put a player out. A Barking Kitten or burnt charm loss carries no bomb card, so it stays "Gugur". */
+export const outLabel = ({ bomb }: { bomb?: { type: CardType } | null }) => (bomb ? (bomb.type === "imploding" ? "Imploded" : "Exploded") : "Gugur");
+
 /** The risk gauge in three stages. Each has its own word, so the colour is never the only sign. */
 export function riskStage(percent: number) {
   if (percent >= 50) return { key: "high", name: "Gawat" };

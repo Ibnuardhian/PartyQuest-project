@@ -358,6 +358,8 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-boom .ec-card { width: min(150px, 40vw); }
 /* The target picker sits in the middle of the screen, unlike the clocked sheets at the bottom. */
 .ec-backdrop.is-center { align-items: center; padding: 12px; }
+/* The note to an eliminated player is news, centred like the pop-ups. */
+p.ec-tray { text-align: center; }
 .is-center .ec-sheet { border-radius: 20px; }
 /* Out, and the winner: everything on the middle line. The title leaves the close button's width free on both sides. */
 .ec-sheet.is-announce { text-align: center; }
