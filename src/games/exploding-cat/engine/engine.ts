@@ -18,7 +18,7 @@
 
 import { CARDS, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
 import { recipeFor, recipeHas, type CustomDeck, type RecipeChoice } from "../recipes";
-import { CLAIRVOYANCE_HOLD_MS, mayTargetSelf, comboOf, deal, inDeck, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings, windowMs } from "../rules";
+import { AUTO_DRAW_MS, AUTO_DRAW_PEEK_MS, CLAIRVOYANCE_HOLD_MS, mayTargetSelf, comboOf, deal, inDeck, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings, windowMs } from "../rules";
 
 export type Phase = "turn" | "target" | "pending" | "pick" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "garbage" | "bury" | "dig" | "revive" | "game-over";
 export type Charm = "gold-charm" | "burnt-charm";
@@ -72,6 +72,8 @@ export type LogKind =
   | "explode" | "flip" | "mark" | "curse" | "lift" | "garbage" | "catomic" | "cats-back"
   /** A Skip or Reverse left its player with turns still owed (`count`). */
   | "owes"
+  /** A "Shuffle" or "Shuffle Now" went through. */
+  | "shuffle"
   /** Barking pack. `bark`: a Kitten waits face up; `barked`: its partner was found (`targetId` is in danger). */
   | "bark" | "barked" | "bury" | "share" | "crown" | "stash" | "take-that" | "potluck"
   /** Zombie Kittens: `revive`: `targetId` is back; `dig`: "Dig Deeper" passed over the top card. */
@@ -260,6 +262,19 @@ export function createGame(profile: ProfileId, playerIds: readonly string[], ran
     },
     secret: { staged: null, hands: Object.fromEntries(seats.map((id, index) => [id, hands[index]!])), drawPile, peek: null, held: null, duel: [], removed, stash, salt: randomInt(2 ** 31) },
   };
+}
+
+/**
+ * When an empty hand draws by itself, or null when the turn still has something to decide. It counts from the start of
+ * this turn (which holds the Zombie hold), not from when the player was first awaited: they may owe several turns.
+ */
+export function autoDrawAt(table: PublicState, peeking: boolean): number | null {
+  if (table.phase !== "turn" || table.deadline === null) return null;
+  const player = table.players[table.currentPlayerIndex];
+  if (!player || player.handCount > 0) return null;
+  // With the other Barking Kitten face up too, this one can still be played without a card in hand.
+  if (player.barking && table.players.some((other) => other !== player && other.alive && other.barking)) return null;
+  return table.deadline - table.settings.turnMs + (peeking ? AUTO_DRAW_PEEK_MS : AUTO_DRAW_MS);
 }
 
 export function currentPlayerId(state: GameState): string {
@@ -1059,6 +1074,7 @@ function resolve(next: GameState, randomInt: RandomInt) {
       case "shuffle":
       case "shuffle-now":
         setDrawPile(next, shuffle(next.secret.drawPile, randomInt));
+        log(next, "shuffle", actorId);
         return backToTurn(next);
       case "super-skip":
         // Every owed turn ends at once.

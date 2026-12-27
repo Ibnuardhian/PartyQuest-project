@@ -25,7 +25,7 @@ const STREAKING_NOTE = "Streaking Cat (menyimpan Exploding Cat diam-diam), satu 
 
 const BARKING_NOTE = "Barking Kitten, Bury, Personal Attack, Share the Future, Alter the Future Now, I'll Take That, Potluck, Tower of Power, Super Skip.";
 
-const ZOMBIE_NOTE = "Maksimal 5 pemain. Zombie Kitten menggantikan Defuse dan menghidupkan pemain yang gugur; Attack of the Dead, Grave Robber, Feed the Dead, Shuffle Now, Clone, Dig Deeper, Clairvoyance, Super Skip.";
+const ZOMBIE_NOTE = "Pemain yang gugur bisa dihidupkan lagi. Zombie Kitten menggantikan Defuse, ditambah kartu seperti Clone, Dig Deeper, dan Clairvoyance Now. Maksimal 5 pemain.";
 
 const seats = (profile: ProfileId, imploding?: boolean, zombie?: boolean, recipe?: RecipeChoice) => `${minPlayersFor(profile, recipe)}-${maxPlayersFor(profile, imploding, zombie, recipe)} pemain`;
 

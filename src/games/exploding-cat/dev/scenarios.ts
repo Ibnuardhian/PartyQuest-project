@@ -235,6 +235,10 @@ export const explodingCatScenarios: DevScenario[] = [
     return { sandbox: patient(resolved(mustAct(sandbox, viewerId, { type: "play", actionId: "skenario", cardId }))), viewerId };
   }),
   streaking("Streaking: Alter 5 di tangan", (fresh) => holding(fresh, ["alter-5", "see-5", "catomic", "curse", "swap-ends", "super-skip"])),
+  scenario("Tangan kosong (tarik otomatis)", (fresh) => {
+    const me = seat(fresh, 0);
+    return { sandbox: rig(fresh, (game) => { game.secret.drawPile.push(...game.secret.hands[me]!.splice(0)); }), viewerId: me };
+  }),
   barking("Barking: kartu baru di tangan", (fresh) => holding(fresh, ["bury", "personal-attack", "share-future", "tower", "take-that", "potluck", "alter-now"])),
   barking("Barking: dua Kitten di tangan", (fresh) => holding(fresh, ["barking", "barking"])),
   barking("Barking: diserang Kitten", (fresh) => {

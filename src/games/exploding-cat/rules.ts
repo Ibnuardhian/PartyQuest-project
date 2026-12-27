@@ -10,6 +10,10 @@ export const HAND_SIZE = 7;
 export const PEEK_SIZE = 3;
 /** How many cards a "See" or "Alter the Future" shows. */
 export const peekSize = (type: CardType) => (type === "see-5" || type === "alter-5" ? 5 : PEEK_SIZE);
+/** An empty hand leaves nothing to decide: the turn draws by itself after this long, so a NOW card still has a moment. */
+export const AUTO_DRAW_MS = 1500;
+/** The same, while the player is still reading what "See the Future" showed them. */
+export const AUTO_DRAW_PEEK_MS = 8000;
 /** Spare Defuses shuffled back in with the Streaking pack. */
 export const STREAKING_SPARE_DEFUSES = 2;
 /** Cards set aside under the crown of "Tower of Power". */

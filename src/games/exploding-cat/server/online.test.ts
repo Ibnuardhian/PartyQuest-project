@@ -1,4 +1,4 @@
-import { NOPE_GRACE_MS, timers, UNTIMED_MS } from "../rules";
+import { AUTO_DRAW_MS, AUTO_DRAW_PEEK_MS, NOPE_GRACE_MS, timers, UNTIMED_MS } from "../rules";
 import { describe, expect, it } from "vitest";
 import { act, createAdapterSandbox, isDevError, isFinished, skipTime, stepBots, type AdapterSandbox } from "@/dev/adapter-sandbox";
 import { OnlineGameError, type StoredSession } from "@/games/online-game";
@@ -675,5 +675,54 @@ describe("leaving to the lobby by majority", () => {
     const second = act(opened.sandbox, "p3", { type: "leave-vote", actionId: "y", proposal: 1, agree: true }, sandbox.version);
     expect([opened.error, second.error]).toEqual([undefined, undefined]);
     expect(isFinished(second.sandbox)).toBe(true);
+  });
+});
+
+describe("empty hand", () => {
+  it("draws by itself after a moment, and only on that player's turn", () => {
+    const { session } = table([[], ["skip"]], ["shuffle", "favor"]);
+    expect(server.advance(session, AUTO_DRAW_MS - 1)).toBeNull();
+    const done = gameOf(server.advance(session, AUTO_DRAW_MS)!);
+    expect(done.secret.hands.p1).toHaveLength(1);
+    expect(view({ ...session, ...server.advance(session, AUTO_DRAW_MS)! } as StoredSession, "p1")!.waitingOnId).toBe("p2");
+  });
+
+  it("waits again for every turn still owed", () => {
+    const { game, session } = table([[], ["skip"]], ["shuffle", "favor", "nope"]);
+    game.public.turnsOwed = 2;
+    const once = { ...session, ...server.advance(session, AUTO_DRAW_MS)! } as StoredSession;
+    // The first draw filled the hand; empty it again, as a Defuse or a taken card would.
+    gameOf(once).secret.hands.p1 = [];
+    gameOf(once).public.players[0]!.handCount = 0;
+    expect(server.advance(once, AUTO_DRAW_MS * 2 - 1)).toBeNull();
+    expect(server.advance(once, AUTO_DRAW_MS * 2)).not.toBeNull();
+  });
+
+  it("gives more time while a look at the pile is open", () => {
+    const { game, session } = table([[], ["skip"]], ["shuffle", "favor"]);
+    game.secret.peek = { playerId: "p1", cards: [...game.secret.drawPile] };
+    expect(server.advance(session, AUTO_DRAW_PEEK_MS - 1)).toBeNull();
+    expect(server.advance(session, AUTO_DRAW_PEEK_MS)).not.toBeNull();
+  });
+
+  it("leaves two face-up Barking Kittens to the player", () => {
+    const { game, session } = table([[], []], ["shuffle", "favor"]);
+    for (const player of game.public.players) player.barking = { id: `k-${player.id}`, type: "barking" };
+    expect(server.advance(session, AUTO_DRAW_MS * 2)).toBeNull();
+  });
+
+  it("leaves a turn with cards to the player", () => {
+    const { session } = table([["skip"], []], ["shuffle", "favor"]);
+    expect(server.advance(session, AUTO_DRAW_MS * 2)).toBeNull();
+  });
+});
+
+describe("shuffle", () => {
+  it("is logged once it goes through, for the screens to animate", () => {
+    const base = table([["shuffle"], ["skip"]], ["favor", "nope"]);
+    const played = apply(base.session, "p1", { type: "play", actionId: "a", cardId: cardId(base.game, "p1", "shuffle") });
+    expect(gameOf(played).public.log.map((event) => event.kind)).not.toContain("shuffle");
+    const done = gameOf(server.advance(played, 100 + 7000)!);
+    expect(done.public.log.at(-1)).toMatchObject({ kind: "shuffle", playerId: "p1" });
   });
 });

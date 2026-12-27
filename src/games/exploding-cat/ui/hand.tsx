@@ -117,15 +117,15 @@ export function Hand({ cards, moment, selected, partners, marked, tappedId, onTa
         const dragging = drag?.id === card.id;
         const popped = focusId === card.id;
         const chosen = selected.includes(card.id);
-        const lift = popped ? -26 : chosen ? -18 : partners.has(card.id) ? -8 : 0;
+        const lift = chosen ? -16 : popped ? -12 : partners.has(card.id) ? -8 : 0;
         const { row } = resting[index]!;
         const size = resting.filter((slot) => slot.row === row).length;
         const inRow = index - resting.findIndex((slot) => slot.row === row);
-        const angle = popped || chosen || dragging ? 0 : (inRow - (size - 1) / 2) * Math.min(2, 10 / Math.max(1, size - 1));
+        const angle = popped || chosen || dragging ? 0 : (inRow - (size - 1) / 2) * Math.min(1, 5 / Math.max(1, size - 1));
         const slot = from >= 0 ? resting[index]! : slots[index]!;
         return <CardFace key={card.id} type={card.type} cardId={card.id} selected={chosen} hint={partners.has(card.id)} marked={marked.has(card.id)} button={{
           className: `${popped ? "is-popped" : ""}${dragging ? " is-dragging" : ""}`,
-          style: { left: slot.left, bottom: (rows - 1 - slot.row) * FAN_ROW, width: cardWidth, zIndex: dragging || popped ? undefined : index, transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${lift}px) rotate(${angle}deg)` },
+          style: { left: slot.left, bottom: (rows - 1 - slot.row) * FAN_ROW, width: cardWidth, zIndex: dragging || popped ? undefined : index, transform: dragging ? `translate(${drag.dx}px, ${drag.dy}px)` : `translateY(${lift}px) scale(${popped ? 1.04 : 1}) rotate(${angle}deg)` },
           ...handlers(card.id),
           onClick: (event) => {
             if (skipClick.current) return void (skipClick.current = false);

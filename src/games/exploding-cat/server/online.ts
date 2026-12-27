@@ -13,6 +13,7 @@ import {
   createGame,
   defuse,
   digDeeper,
+  autoDrawAt,
   drawCard,
   giveCard,
   closeIfAnswered,
@@ -401,6 +402,8 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       else {
         game = playBot(state, now, randomInt);
         const { actorId, actorSince, bots } = state;
+        const drawsAt = autoDrawAt(table, state.game.secret.peek?.playerId === actorId);
+        if (!game && drawsAt !== null && now >= drawsAt) game = drawCard(state.game, actorId!, now);
         const gone = (userId: string) => !!presence && !bots.includes(userId) && now - Math.max(actorSince, presence.lastSeenAt[userId] ?? 0) >= OFFLINE_MS;
         // "Garbage Collection" waits for several players: it is cut short only once all of them are gone.
         const stalled = table.phase === "garbage" ? table.garbage!.waiting.every(gone) : !!actorId && gone(actorId);

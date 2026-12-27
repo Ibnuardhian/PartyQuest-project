@@ -190,11 +190,13 @@ describe("handLayout", () => {
     expect(handLayout(5, WIDE_HAND - 1).card).toBe(84);
     for (const [count, width] of [[5, WIDE_HAND], [20, 968], [30, 1140]] as const) {
       const { rows, card, height, slots } = handLayout(count, width);
-      expect({ rows, card, height }).toEqual({ rows: 1, card: WIDE_CARD, height: 168 });
+      expect({ rows, card, height }).toEqual({ rows: 1, card: WIDE_CARD, height: 146 });
       expect(slots[1]!.left - slots[0]!.left).toBeGreaterThanOrEqual(30);
       for (const slot of slots) expect(slot.left + card).toBeLessThanOrEqual(width + 1e-6);
     }
     expect(handLayout(30, WIDE_HAND).rows).toBe(2);
+    const [first, second] = handLayout(5, WIDE_HAND).slots;
+    expect(second!.left - first!.left).toBe(WIDE_CARD + 8);
   });
 
 });

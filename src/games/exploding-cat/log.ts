@@ -60,6 +60,8 @@ export function describeEvent(event: LogEvent, nameOf: (id: string) => string): 
       return `${who} mengutuk ${target}: kartunya tertutup.`;
     case "lift":
       return `${who} bebas dari kutukan.`;
+    case "shuffle":
+      return "Tumpukan tarik dikocok.";
     case "garbage":
       return "Semua setoran Garbage Collection masuk ke tumpukan, lalu dikocok.";
     case "grave-robber":
