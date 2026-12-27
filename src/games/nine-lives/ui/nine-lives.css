@@ -70,6 +70,9 @@ body:has(.nine-lives-theme) { background: var(--nl-canvas, #f8fafc); }
 .nl-rule summary:focus-visible { outline: 3px solid #7c3aed; outline-offset: -3px; border-radius: 12px; }
 .nl-rule > p, .nl-rule > ol, .nl-rule > ul { margin: 0; padding: 10px 14px 12px 32px; font-size: 14px; line-height: 1.5; color: var(--nl-text); display: grid; gap: 4px; }
 .nl-rule > p { padding-left: 14px; }
+.nl-rule > ul:not([class]) { list-style: disc; gap: 10px; }
+.nl-rule > ol:not([class]) { list-style: decimal; gap: 10px; }
+.nl-rule > :is(ul, ol):not([class]) li::marker { color: #6d28d9; font-weight: 800; }
 .nl-steal-head { background: linear-gradient(120deg, #4c1d95, #a16207); color: #fef3c7; border-radius: 20px 20px 0 0; }
 .nl-targets { display: grid; gap: 10px; margin-top: 12px; }
 .nl-target { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--nl-border); border-left: 6px solid var(--nl-player); background: #fff; font-size: 15px; cursor: pointer; }

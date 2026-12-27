@@ -280,8 +280,7 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 /* Every close button of this game is a red X (white on the primary red, AA in both themes). */
 .ec-theme .ec-close { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
 .ec-theme :is(.ec-close, .rs-close) { border-radius: var(--ek-radius); color: var(--ek-on-primary); background: var(--ek-primary); }
-/* A bullet per rule, so one paragraph is not read into the next. The card list has its bold names instead. */
-.ec-theme .rs-rule > ul:not(.rs-labeled) { list-style: disc; gap: 10px; }
+/* The shared sheet's bullets, in this theme's accent. */
 .ec-theme .rs-rule > ul:not(.rs-labeled) li::marker { color: var(--ek-accent); }
 .ec-theme :is(.ec-close, .rs-close):hover:not(:disabled) { background: var(--ek-hover); }
 .ec-groups { display: flex; flex-direction: column; gap: 8px; }
