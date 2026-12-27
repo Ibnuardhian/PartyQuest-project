@@ -65,12 +65,15 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const [qrOpen, setQrOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [settingsPending, setSettingsPending] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [hostNotice, setHostNotice] = useState(false);
   const [preview, setPreview] = useState<RoomPreview | null>(null);
   const [roomGone, setRoomGone] = useState(false);
   const [renaming, setRenaming] = useState<{ userId: string; value: string } | null>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const guardOn = useRef(true);
+  const sheetClose = useRef<HTMLButtonElement>(null);
+  const sheetRow = useRef<HTMLButtonElement>(null);
   const wasHost = useRef<boolean | null>(null);
   const returnSent = useRef<string | null>(null);
   const [returnRetry, setReturnRetry] = useState(0);
@@ -274,6 +277,19 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
 
   const game = gameKey ? getGameModule(gameKey) : null;
   useEffect(() => game?.preload?.(), [game]);
+
+  // The settings sheet takes focus once when it opens, closes on Escape from anywhere, and hands focus back.
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const row = sheetRow.current;
+    sheetClose.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setSettingsOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      row?.focus({ preventScroll: true });
+    };
+  }, [settingsOpen]);
   const showJoin = !room;
   useEffect(() => {
     // Desktop: ready to type straight away. Touch devices keep the keyboard closed until tapped.
@@ -303,6 +319,8 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const returnedCount = waitingMembers.filter((member) => member.returned).length;
   const settingsItems = room ? (game?.describeRoomSettings?.(room.room.settings) ?? []) : [];
   const editable = Boolean(room?.isHost && status === "lobby" && game?.RoomSettingsEditor);
+  // The phone's one-glance summary leaves out what is switched off and the long explanations.
+  const summaryItems = settingsItems.filter((item) => String(item.value) !== "Mati" && String(item.value).length <= 28);
 
   const themeClass = game?.themeClass ? ` ${game.themeClass}` : "";
   if (!room) {
@@ -347,14 +365,18 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       </section>}
       {!room ? null
         : <div className="lb-grid">
-          <section className="setup-card lb-card lb-settings" aria-label="Pengaturan ronde">
-            <div className="lb-card-head"><span className="section-kicker">{editable ? "PENGATURAN RONDE" : "ATURAN RONDE AKTIF"}</span>{!room.isHost && <span className="lb-badge">Diatur oleh Host</span>}</div>
+          {/* Phones: the editor is a bottom sheet opened from the row above the start button. It stays mounted, so a save in flight is not lost when it closes. */}
+          {editable && settingsOpen && <div className="lb-sheet-shade" aria-hidden="true" onClick={() => setSettingsOpen(false)} />}
+          <section className={`setup-card lb-card lb-settings${editable ? " is-sheet" : ""}${editable && settingsOpen ? " is-open" : ""}`} aria-label="Pengaturan ronde" role={settingsOpen ? "dialog" : undefined} aria-modal={settingsOpen || undefined}>
+            <div className="lb-card-head"><span className="section-kicker">{editable ? "PENGATURAN RONDE" : "ATURAN RONDE AKTIF"}</span>{!room.isHost && <span className="lb-badge">Diatur oleh Host</span>}{editable && <button type="button" className="secondary-button lb-sheet-close" ref={sheetClose} onClick={() => setSettingsOpen(false)}>Selesai</button>}</div>
             {editable && game?.RoomSettingsEditor
               ? <game.RoomSettingsEditor settings={room.room.settings} playerCount={room.members.length} disabled={busy} onSave={saveSettings} onPendingChange={setSettingsPending} />
               : <>
                 <div className="lb-stats">{settingsItems.map((item) => <div className="lb-stat" key={item.label}><small>{item.label}</small><strong>{item.value}</strong></div>)}</div>
                 {status === "finished" && room.isHost && <p className="lb-callout">Pengaturan bisa diubah setelah semua pemain yang online kembali ke lobi. Pemain offline tidak ditunggu, atau tekan Buka lobi sekarang.</p>}
               </>}
+            {/* The page's own error line sits behind the open sheet. */}
+            {settingsOpen && error && <p className="error-message lb-sheet-error" role="alert">{error}</p>}
             <p className="lb-note">Setiap pemain menerima informasi rahasia sendiri. Jangan bagikan layar saat kartu dibuka.</p>
           </section>
           <section className="setup-card lb-card lb-people" aria-label="Kode room dan daftar pemain">
@@ -392,6 +414,10 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               })}</div>
             </div>}
             <div className="lb-actions">
+              {editable && <button type="button" ref={sheetRow} className="lb-settings-row" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
+                <span className="lb-settings-sum"><b>Pengaturan game</b><small>{settingsPending ? "Menyimpan…" : summaryItems.map((item) => `${item.label}: ${item.value}`).join(" · ")}</small></span>
+                <span className="lb-settings-change">Ubah</span>
+              </button>}
               {status === "lobby" && (room.isHost && hostCanStart
                 ? <button className="lb-btn lb-start" disabled={busy} onClick={() => void startAsHost()}>MULAI PERMAINAN →</button>
                 : room.isHost && hostBlocker
