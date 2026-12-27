@@ -150,3 +150,34 @@ Tafsiran (tidak diatur jelas di sumber):
 - Setelah Cat diselipkan, giliran berikutnya ditahan 5 detik (ada atau tidak pemegang Clairvoyance): tidak bisa menarik atau main kartu giliran; kartu NOW dan Nope tetap bisa. Daftar Cat untuk Clairvoyance mulai baru di tiap Defuse.
 - Layar: pemain gugur tetap di daftar pemain (abu-abu, Cat di depannya, jumlah kartu) dan tidak bisa jadi sasaran selain Feed the Dead. Lembar berwaktu: pilih yang dihidupkan, Dig Deeper, setoran Feed the Dead / Grave Robber, selipkan berulang. Hasil Clairvoyance muncul sekali per penggunaan, tidak setelah muat ulang. Selama jeda 5 detik tarik dan kartu giliran mati di layar; kartu NOW dan Nope tetap aktif.
 - Waktu habis: Zombie Kitten dipakai otomatis, pemain yang dihidupkan acak, Dig Deeper menyimpan kartu teratas.
+
+## Recipes for Disaster
+
+Edisi `recipes` ("Recipes for Disaster") dengan pemilih resep `recipe` di lobi (absen = Classic Mode; edisi lain tidak menyimpan kuncinya). Resep menentukan seluruh isinya: toggle paket (Imploding, Streaking, Barking, Zombie) ditolak server dan tidak ditampilkan. Tabel data: `recipes.ts`. Sumber semua angka: `research/recipes.md`.
+
+- Sebelas resep: Classic Mode, Mind Games, Cat Fight, Black Hole, Eye for an Eye, Lightning Kittens, Meowsochist, Nope Sauce, Power Play, Sharing is Caring, Sticky Fingers. Yang CONFLICT (Card Hoarders, Attack of the Attacks, Danger Mode, The Purrrge) tidak dibuat, begitu juga "All-In". Selain resep, host bisa membuat dek sendiri (lihat "Buat sendiri").
+- Jumlah pemain mengikuti resep (paling banyak 5). Black Hole, Power Play, dan Sharing is Caring 3-5 (kolom 2 pemain hanya ada di halaman lama).
+- Setup: Cat dikeluarkan, tiap pemain dapat 1 Defuse, sisa Defuse dikocok ke dek **sebelum** kartu dibagikan (beda dengan edisi lain), lalu Cat dimasukkan. 5 pemain mendapat 5 kartu di Classic Mode, Black Hole, Nope Sauce, dan Sticky Fingers.
+- Black Hole: tanpa Defuse, 2-4 Imploding Cat. Masing-masing diselipkan terbuka pada tarikan pertama dan menggugurkan bila ditarik terbuka. Publik tetap hanya tahu ada yang terbuka (`implodingFaceUp`) dan apakah yang teratas terbuka (`implodingOnTop`); meteran 0% atau 100%.
+- Tanda paket di `public` (`imploding`, `streaking`, `barking`) diturunkan dari isi resep. Sharing is Caring punya Barking Kitten tanpa Tower of Power, jadi tidak ada Stash.
+
+Tafsiran:
+
+- "Zombie Cat" adalah kartu kucing sendiri (`cat-zombie`, beda dari Zombie Kitten), hanya ada di edisi ini. "Rainbow-Ralphing", "Beard", dan "Feral" memakai kartu yang sama namanya.
+- Aturan versi digital yang sudah ada tetap berlaku: kombo 3 dan 5 hanya kartu kucing (lembar resep menyebut kartu apa pun), Cat yang ditarik pemegang Streaking Cat disimpan otomatis.
+- Bot meminta lewat kembar 3 kartu pertama yang ada di dek resep: Zombie Kitten, Defuse, Nope, lalu Skip; kalau tidak ada satu pun, nama kartu kombo itu sendiri.
+
+Resep tanpa kartu Nope (Mind Games, Eye for an Eye, Meowsochist, Sharing is Caring, Sticky Fingers): tidak ada jendela Nope. Aksi tetap ditahan 2 detik tetap (tanpa tambahan waktu 1,5 detik) supaya sasarannya sempat melihat "Kamu terkena", lalu berjalan. Selama itu tidak ada tombol Nope, dan pengaturan serta aturan Nope tidak ditampilkan.
+
+### Buat sendiri
+
+`recipe: "custom"` dengan `custom: { hand, defuse, spareDefuses, implodingCats, cards }` (2-5 pemain). Pilihan ini terisi dari resep yang sedang dipilih. Dek diubah menjadi `Recipe` biasa (`customRecipe` di `recipes.ts`), jadi setup, tanda paket, kartu yang bisa diminta, aturan, navbar ("Recipes for Disaster: Buat sendiri"), dan bot mengikutinya.
+
+- Kartu dan jumlahnya sebatas isi kotak (`RECIPE_BOX`, 121 kartu); `cards` tidak memuat Exploding Cat, Imploding Cat, atau Defuse. 0 berarti tidak dipakai. Barking Kitten 0 atau 2. Server menolak kartu tak dikenal, tipe salah, melebihi kotak, dan kunci tambahan.
+- Cat otomatis: pemain dikurangi 1. `implodingCats` (0-4, paling banyak pemain - 1) di antaranya Imploding Cat.
+- **Dengan Streaking Cat, Cat = jumlah pemain** (seperti resep Streaking di kotak). Tanpa itu, pemegang Streaking Cat bisa menyimpan satu-satunya Cat dan permainan dua orang tidak pernah selesai.
+- `defuse`: satu Defuse jatah per pemain. `spareDefuses` (0-8) dikocok ke dek sebelum pembagian. Jatah + cadangan paling banyak 8.
+- Tangan awal `hand` 1-7. Dek harus cukup: pemain x `hand` paling banyak jumlah kartu selain Cat dan Defuse jatah. Pas diperbolehkan (tumpukan tarik hanya berisi Cat).
+- Penolakan karena jumlah pemain muncul saat ronde dimulai dan langsung di editor lobi (di bawah 2 pemain dihitung sebagai 2). Pemain selain host melihat daftar kartu dan jumlahnya.
+- Kartu lain (I'll Take That, Bury, Catomic Bomb, Mark, dan seterusnya) berdiri sendiri, tidak butuh syarat.
+- Meteran bahaya dengan beberapa Imploding Cat terbuka (dek buatan sendiri) hanya mengurangi satu kartu dari pembagi dan tidak menghitung Imploding Cat sebagai bahaya, sehingga persentasenya bisa jauh lebih rendah dari sebenarnya.

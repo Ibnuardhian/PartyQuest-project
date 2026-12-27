@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PROFILE_IDS } from "../cards";
+import { RECIPE_IDS, RECIPES, type RecipeId } from "../recipes";
 import { barkingProblem } from "../rules";
-import { explodingInGame, implodingProblem, maxPlayersFor, PROFILES, RuleError, shuffle, streakingProblem, zombieProblem, type RandomInt } from "../rules";
+import { explodingCats, implodingProblem, maxPlayersFor, minPlayersFor, RuleError, shuffle, streakingProblem, zombieProblem, type RandomInt } from "../rules";
 import {
   advance, answerDuel, digDeeper, revivePlayer, blindId, buryCard, charmChoices, chooseTarget, collectGarbage, createGame, currentPlayerId, defuse, drawCard, giveCard, giveUp, pickCard, placeCharms, placeHeld, playCard,
   playCombo, playNope, reinsertBomb, reorderTop, type Choice, type GameState,
 } from "./engine";
-import { allCards, seeded } from "./testing";
+import { allCards, randomCustomDeck, seeded } from "./testing";
 
 /** One random legal move: an action just before the deadline, or (one time in eight) the timeout. */
 function move(state: GameState, random: RandomInt): GameState {
@@ -122,13 +123,14 @@ function move(state: GameState, random: RandomInt): GameState {
 describe("random playouts", () => {
   const seen = new Set<string>();
 
-  const tables = PROFILE_IDS.flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).flatMap((imploding) => (streakingProblem(profile) ? [false] : [false, true]).flatMap((streaking) => (barkingProblem(profile) ? [false] : [false, true]).flatMap((barking) => (zombieProblem(profile) ? [false] : [false, true]).map((zombie) => ({ profile, imploding, streaking, barking, zombie }))))));
-  for (const { profile, imploding, streaking, barking, zombie } of tables) {
-    for (let count = PROFILES[profile].minPlayers; count <= maxPlayersFor(profile, imploding, zombie); count += 1) {
-      it(`${profile}${imploding ? " + Imploding" : ""}${streaking ? " + Streaking" : ""}${barking ? " + Barking" : ""}${zombie ? " + Zombie" : ""} with ${count} players keeps every card and finishes`, () => {
+  const editions = PROFILE_IDS.filter((profile) => profile !== "recipes").flatMap((profile) => (implodingProblem(profile) ? [false] : [false, true]).flatMap((imploding) => (streakingProblem(profile) ? [false] : [false, true]).flatMap((streaking) => (barkingProblem(profile) ? [false] : [false, true]).flatMap((barking) => (zombieProblem(profile) ? [false] : [false, true]).map((zombie) => ({ profile, recipe: undefined as RecipeId | undefined, imploding, streaking, barking, zombie }))))));
+  const recipes = RECIPE_IDS.map((recipe) => ({ profile: "recipes" as const, recipe: recipe as RecipeId | undefined, imploding: false, streaking: false, barking: false, zombie: false }));
+  for (const { profile, recipe, imploding, streaking, barking, zombie } of [...editions, ...recipes]) {
+    for (let count = minPlayersFor(profile, recipe); count <= maxPlayersFor(profile, imploding, zombie, recipe); count += 1) {
+      it(`${recipe ? RECIPES[recipe].name : profile}${imploding ? " + Imploding" : ""}${streaking ? " + Streaking" : ""}${barking ? " + Barking" : ""}${zombie ? " + Zombie" : ""} with ${count} players keeps every card and finishes`, () => {
         for (let seed = 1; seed <= 20; seed += 1) {
           const random = seeded(seed * 100 + count);
-          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { imploding, streaking, barking, zombie });
+          let state = createGame(profile, Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { recipe, imploding, streaking, barking, zombie });
           const expected = allCards(state).map((card) => card.id).sort();
           for (let moves = 0; state.public.phase !== "game-over"; moves += 1) {
             expect(moves).toBeLessThan(5000);
@@ -148,7 +150,7 @@ describe("random playouts", () => {
               // Only the Cat that eliminated somebody has left the game.
               const { danger, players } = state.public;
               const inPlay = [...state.secret.drawPile, ...Object.values(state.secret.hands).flat(), ...(state.secret.fuse ?? []).map((item) => item.card), ...(danger?.source === "bomb" ? [danger.bomb, ...(danger.also ?? [])] : []), ...(state.secret.held ? [state.secret.held] : [])];
-              expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingInGame(count, imploding, streaking) - players.filter((player) => player.bomb?.type === "bomb").length);
+              expect(inPlay.filter((card) => card.type === "bomb").length).toBe(explodingCats(state.public, count) - players.filter((player) => player.bomb?.type === "bomb").length);
             }
             // Outside a running play, only the Streaking Cat lets one Exploding Cat stay in a hand.
             if (phase === "turn") {
@@ -164,6 +166,27 @@ describe("random playouts", () => {
       }, 30_000); // 20 full games; can pass the 5 s default when the whole suite runs in parallel
     }
   }
+
+  it.each([2, 3, 4, 5])("random custom decks with %i players keep every card and finish", (count) => {
+    for (let seed = 1; seed <= 250; seed += 1) {
+      const random = seeded(seed * 100 + count);
+      const custom = randomCustomDeck(random, count);
+      const deck = JSON.stringify(custom);
+      let state = createGame("recipes", Array.from({ length: count }, (_, index) => `p${index}`), random, 0, { recipe: "custom", custom });
+      const expected = allCards(state).map((card) => card.id).sort();
+      try {
+        for (let moves = 0; state.public.phase !== "game-over"; moves += 1) {
+          expect(moves).toBeLessThan(5000);
+          state = move(state, random);
+          expect(allCards(state).map((card) => card.id).sort()).toEqual(expected);
+          if (state.public.phase === "turn") expect(state.secret.drawPile.length).toBeGreaterThan(0);
+        }
+        expect(state.public.players.filter((player) => player.alive).map((player) => player.id)).toEqual([state.public.winnerId]);
+      } catch (cause) {
+        throw new Error(`seed ${seed}, deck ${deck}: ${(cause as Error).message}`);
+      }
+    }
+  }, 120_000);
 
   it("reached the Zombie pack's paths", () => {
     expect(["revive", "dig", "timeout revive", "timeout dig", "clairvoyance", "feed-dead", "attack-dead", "grave-robber", "clone", "dead nope"].filter((name) => !seen.has(name))).toEqual([]);

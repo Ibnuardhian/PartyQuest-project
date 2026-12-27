@@ -5,11 +5,13 @@ import { allCards, seeded } from "./engine/testing";
 import { deal, poolCounts, PROFILES, RuleError } from "./rules";
 
 const sum = (counts: number[]) => counts.reduce((total, count) => total + count, 0);
+/** The box editions; a recipe has its own table and tests (recipes.test.ts). */
+const EDITIONS = PROFILE_IDS.filter((profile) => profile !== "recipes");
 const TOTALS = { original: 56, "party-pack": 120, "good-vs-evil": 55 } as const;
 
 describe("registry", () => {
   it("adds up to the box totals", () => {
-    for (const profile of PROFILE_IDS) expect(sum(CARD_TYPES.map((type) => copiesIn(profile, type)))).toBe(TOTALS[profile]);
+    for (const profile of EDITIONS) expect(sum(CARD_TYPES.map((type) => copiesIn(profile, type)))).toBe(TOTALS[profile]);
   });
 
   it("matches the card list of docs/TASKS.md and the research, card by card", () => {
@@ -18,7 +20,7 @@ describe("registry", () => {
       bomb: [4, 0, 9, 4], defuse: [6, 3, 7, 6], nope: [5, 4, 5, 5], attack: [4, 2, 3, 2], "targeted-attack": [0, 2, 3, 2],
       skip: [4, 4, 6, 0], favor: [4, 2, 4, 4], shuffle: [4, 2, 4, 2], "see-3": [5, 3, 3, 0], "alter-3": [0, 2, 4, 0],
       "draw-bottom": [0, 3, 4, 0], "cat-taco": [4, 3, 4, 4], "cat-melon": [4, 3, 4, 4], "cat-potato": [4, 3, 4, 4],
-      "cat-beard": [4, 3, 4, 4], "cat-rainbow": [4, 3, 4, 0], "cat-feral": [0, 2, 4, 4], armageddon: [0, 0, 0, 3],
+      "cat-beard": [4, 3, 4, 4], "cat-rainbow": [4, 3, 4, 0], "cat-zombie": [0, 0, 0, 0], "cat-feral": [0, 2, 4, 4], armageddon: [0, 0, 0, 3],
       "raising-heck": [0, 0, 0, 2], "reveal-3": [0, 0, 0, 3], "gold-charm": [0, 0, 0, 1], "burnt-charm": [0, 0, 0, 1],
     // Imploding pack only: see IMPLODING_PACK.
     reverse: [0, 0, 0, 0], imploding: [0, 0, 0, 0],
@@ -36,7 +38,7 @@ describe("registry", () => {
     for (const type of CARD_TYPES) {
       const [original, paw, plain, goodVsEvil] = table[type];
       expect({ type, counts: CARDS[type].counts }).toEqual({ type, counts: { original, partyPaw: paw, partyPlain: plain, goodVsEvil } });
-      expect([type, ...PROFILE_IDS.map((profile) => copiesIn(profile, type))]).toEqual([type, original, paw + plain, goodVsEvil]);
+      expect([type, ...EDITIONS.map((profile) => copiesIn(profile, type))]).toEqual([type, original, paw + plain, goodVsEvil]);
     }
   });
 
@@ -44,7 +46,7 @@ describe("registry", () => {
     expect(CARD_TYPES.map((type) => CARDS[type].name)).toEqual([
       "Exploding Cat", "Defuse", "Nope", "Attack (2x)", "Targeted Attack (2x)", "Skip", "Favor", "Shuffle", "See the Future (3x)",
       "Alter the Future (3x)", "Draw from the Bottom", "Tacocat", "Cattermelon", "Hairy Potato Cat",
-      "Beard Cat", "Rainbow-Ralphing Cat", "Feral Cat", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
+      "Beard Cat", "Rainbow-Ralphing Cat", "Zombie Cat", "Feral Cat", "Armageddon", "Raising Heck", "Reveal the Future (3x)",
       "Godcat", "Devilcat", "Reverse", "Imploding Cat",
       "Streaking Cat", "Super Skip", "See the Future (5x)", "Alter the Future (5x)", "Swap Top and Bottom", "Garbage Collection", "Catomic Bomb", "Mark", "Curse of the Cat Butt",
       "Barking Kitten", "Alter the Future (3x) Now", "Bury", "Personal Attack (3x)", "Share the Future (3x)", "Tower of Power", "I'll Take That", "Potluck",
@@ -72,7 +74,7 @@ describe("setup", () => {
     "good-vs-evil": { 2: 32, 3: 26, 4: 20, 5: 13 },
   };
 
-  for (const profile of PROFILE_IDS) {
+  for (const profile of EDITIONS) {
     for (const [players, size] of Object.entries(SIZES[profile])) {
       it(`${profile} with ${players} players`, () => {
         const count = Number(players);
@@ -103,7 +105,7 @@ describe("setup", () => {
   });
 
   it("rejects bad player lists", () => {
-    for (const profile of PROFILE_IDS) {
+    for (const profile of EDITIONS) {
       const { maxPlayers } = PROFILES[profile];
       expect(() => deal(profile, 1, seeded())).toThrow(RuleError);
       expect(() => deal(profile, maxPlayers + 1, seeded())).toThrow(RuleError);

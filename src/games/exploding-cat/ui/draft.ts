@@ -1,9 +1,9 @@
 /** Pure: what the selected hand cards would do, and the move they make once every choice is filled in. */
 
-import { CARDS, CARD_TYPES, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
+import { CARDS, CARD_TYPES, type Card, type CardType } from "../cards";
 import type { ExplodingCatMove, ExplodingCatView } from "../contract";
 import { choicesNeeded, clonedType, isNow, type Choice } from "../engine/engine";
-import { comboOf, type Combo } from "../rules";
+import { comboOf, inDeck, type Combo } from "../rules";
 
 export interface Draft {
   combo: Combo | null;
@@ -58,8 +58,8 @@ export function partnersOf(picked: readonly Card[], hand: readonly Card[]): Set<
 }
 
 /** Card names a triple may ask for in this edition. */
-export function requestable(profile: ProfileId, imploding = false, streaking = false, barking = false, zombie = false): CardType[] {
-  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && copiesIn(profile, type, imploding, streaking, barking, zombie) > 0);
+export function requestable(table: Parameters<typeof inDeck>[0]): CardType[] {
+  return CARD_TYPES.filter((type) => type !== "bomb" && type !== "imploding" && type !== "burnt-charm" && inDeck(table, type));
 }
 
 /** The one open card group: the tapped one, else the first. `null` means the player closed them all. */

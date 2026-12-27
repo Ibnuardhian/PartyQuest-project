@@ -1,6 +1,7 @@
 /** Test helpers: seeded randomness, hand-picked tables, and card accounting. */
 
 import type { Card, CardType, ProfileId } from "../cards";
+import { CUSTOM_CARDS, CUSTOM_MAX_HAND, customProblem, RECIPE_BOX, type CustomDeck } from "../recipes";
 import type { RandomInt } from "../rules";
 import { createGame, type GameState } from "./engine";
 
@@ -10,6 +11,25 @@ export function seeded(seed = 1): RandomInt {
     value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
     return Math.floor((value / 2 ** 32) * max);
   };
+}
+
+/** A random deck the server would accept and can deal to `players`, from the whole box down to a few cards. */
+export function randomCustomDeck(random: RandomInt, players: number): CustomDeck {
+  for (;;) {
+    // How much of the box goes in: thin decks find the corners, fat ones the card interactions.
+    const keep = 1 + random(9);
+    const deck: CustomDeck = {
+      hand: 1 + random(CUSTOM_MAX_HAND),
+      defuse: random(4) !== 0,
+      spareDefuses: random(3) === 0 ? random(RECIPE_BOX.defuse + 1) : random(3),
+      implodingCats: random(2) === 0 ? 0 : random(RECIPE_BOX.imploding + 1),
+      cards: Object.fromEntries(CUSTOM_CARDS.flatMap((type) => {
+        if (random(10) >= keep) return [];
+        return [[type, type === "barking" ? 2 : 1 + random(RECIPE_BOX[type])]];
+      })),
+    };
+    if (!customProblem(deck, players)) return deck;
+  }
 }
 
 export function allCards(state: GameState): Card[] {

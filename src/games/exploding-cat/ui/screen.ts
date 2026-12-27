@@ -217,8 +217,8 @@ export function hitStage(hit: Hit, { pending, phase, log }: Pick<PublicState, "p
 }
 
 /** What the hit means, or null when something else on screen already says so (a Favor, a card taken). */
-export function hitLine({ type, combo, named, stash }: Hit, stage: "pending" | "landed", actor: string, turns: number): string | null {
-  if (type === "attack" || type === "targeted-attack" || type === "attack-dead") return stage === "pending" ? `${actor} menyerangmu. Kalau tidak dibatalkan, kamu harus jalan ${turns} giliran.` : `${actor} menyerangmu. Kamu harus jalan ${turns} giliran.`;
+export function hitLine({ type, combo, named, stash }: Hit, stage: "pending" | "landed", actor: string, turns: number, nopeInDeck = true): string | null {
+  if (type === "attack" || type === "targeted-attack" || type === "attack-dead") return stage === "pending" && nopeInDeck ? `${actor} menyerangmu. Kalau tidak dibatalkan, kamu harus jalan ${turns} giliran.` : `${actor} menyerangmu. Kamu harus jalan ${turns} giliran.`;
   if (type === "mark") return stage === "pending" ? `${actor} mau menandai satu kartumu, sehingga semua pemain bisa melihatnya.` : "Satu kartumu sekarang terlihat oleh semua pemain.";
   if (type === "take-that") return stage === "pending" ? `${actor} mau memasang I'll Take That di depanmu.` : `Kartu yang kamu tarik berikutnya menjadi milik ${actor}.`;
   if (type === "curse") return stage === "pending" ? `${actor} mau mengutukmu. Kartumu akan tertutup, juga untukmu, sampai kamu berhasil menarik kartu.` : "Kartumu sekarang tertutup sampai kamu berhasil menarik kartu.";

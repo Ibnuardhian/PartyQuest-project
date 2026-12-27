@@ -1,6 +1,7 @@
 /** Profiles, player limits, and setup (docs/research A.2, B.2, goodevil 1.2). Randomness is always injected. */
 
 import { CARDS, CARD_TYPES, copiesIn, packCopies, ZOMBIE_PACK, type Card, type CardType, type ProfileId } from "./cards";
+import { customProblem, dealsDefuse, recipeCopies, recipeFor, recipeHand, recipeHas, type CustomDeck, type Recipe, type RecipeChoice } from "./recipes";
 
 /** Uniform integer in [0, maxExclusive). The server passes `crypto.randomInt`. */
 export type RandomInt = (maxExclusive: number) => number;
@@ -21,22 +22,21 @@ export const PROFILES: Record<ProfileId, { minPlayers: number; maxPlayers: numbe
   original: { minPlayers: 2, maxPlayers: 5, maxSpareDefuses: 2 },
   "party-pack": { minPlayers: 2, maxPlayers: 10, maxSpareDefuses: Infinity },
   "good-vs-evil": { minPlayers: 2, maxPlayers: 5, maxSpareDefuses: 2 },
+  // The widest of the recipes; each has its own range (recipes.ts).
+  recipes: { minPlayers: 2, maxPlayers: 5, maxSpareDefuses: Infinity },
 };
 
 export class RuleError extends Error {}
 
-/** The research supports the Imploding pack with the basic deck and Party Pack; Good vs Evil is not listed. */
-export function implodingProblem(profile: ProfileId): string | null {
-  return profile === "good-vs-evil" ? "Paket Imploding belum bisa dipakai dengan edisi Good vs Evil. Matikan Imploding atau pilih Original atau Party Pack." : null;
+/** The research supports the packs with the basic deck and Party Pack; Good vs Evil is not listed, and a recipe fixes its own cards. */
+function packProblem(pack: string, profile: ProfileId): string | null {
+  if (profile === "recipes") return `Isi Recipes for Disaster ditentukan resepnya: Paket ${pack} tidak bisa dinyalakan.`;
+  return profile === "good-vs-evil" ? `Paket ${pack} belum bisa dipakai dengan edisi Good vs Evil. Matikan ${pack} atau pilih Original atau Party Pack.` : null;
 }
 
-export function streakingProblem(profile: ProfileId): string | null {
-  return profile === "good-vs-evil" ? "Paket Streaking belum bisa dipakai dengan edisi Good vs Evil. Matikan Streaking atau pilih Original atau Party Pack." : null;
-}
-
-export function barkingProblem(profile: ProfileId): string | null {
-  return profile === "good-vs-evil" ? "Paket Barking belum bisa dipakai dengan edisi Good vs Evil. Matikan Barking atau pilih Original atau Party Pack." : null;
-}
+export const implodingProblem = (profile: ProfileId) => packProblem("Imploding", profile);
+export const streakingProblem = (profile: ProfileId) => packProblem("Streaking", profile);
+export const barkingProblem = (profile: ProfileId) => packProblem("Barking", profile);
 
 /** Zombie Kittens: how long the next turn waits after the Cats are slipped back ("Clairvoyance Now"). */
 export const CLAIRVOYANCE_HOLD_MS = 5000;
@@ -46,10 +46,39 @@ export function zombieProblem(profile: ProfileId): string | null {
   return profile === "original" || profile === "party-pack" ? null : "Paket Zombie hanya bisa dipakai dengan edisi Original atau Party Pack.";
 }
 
+const recipeOf = (profile: ProfileId, recipe?: RecipeChoice, custom?: CustomDeck) => (profile === "recipes" ? recipeFor(recipe ?? "classic", custom) : null);
+
+export const minPlayersFor = (profile: ProfileId, recipe?: RecipeChoice): number => recipeOf(profile, recipe)?.minPlayers ?? PROFILES[profile].minPlayers;
+
 /** Imploding lets the basic deck seat a sixth player; the Zombie expansion seats five at most (bigger tables are another product). */
-export function maxPlayersFor(profile: ProfileId, imploding = false, zombie = false): number {
+export function maxPlayersFor(profile: ProfileId, imploding = false, zombie = false, recipe?: RecipeChoice): number {
+  const own = recipeOf(profile, recipe);
+  if (own) return own.maxPlayers;
   const max = imploding && profile === "original" ? 6 : PROFILES[profile].maxPlayers;
   return zombie ? Math.min(max, 5) : max;
+}
+
+/** The cards a running game was built from. */
+interface DeckFacts {
+  profile?: ProfileId;
+  recipe?: RecipeChoice;
+  custom?: CustomDeck;
+  imploding?: boolean;
+  streaking?: boolean;
+  barking?: boolean;
+  zombie?: boolean;
+}
+
+/** Whether this game's deck holds the card at all. */
+export function inDeck({ profile = "party-pack", recipe, custom, imploding, streaking, barking, zombie }: DeckFacts, type: CardType): boolean {
+  const own = recipeOf(profile, recipe, custom);
+  return own ? recipeHas(own, type) : copiesIn(profile, type, imploding, streaking, barking, zombie) > 0;
+}
+
+/** Imploding Cats in the game: at most one, except in a recipe made of them. */
+export function implodingCats({ profile = "party-pack", recipe, custom, imploding }: DeckFacts, players: number): number {
+  const own = recipeOf(profile, recipe, custom);
+  return own ? recipeCopies(own, "imploding", players) : imploding ? 1 : 0;
 }
 
 /**
@@ -61,11 +90,15 @@ export function explodingInGame(players: number, imploding = false, streaking = 
   return imploding ? Math.max(1, players - 2) : players - 1;
 }
 
-interface BombFacts {
-  imploding?: boolean;
-  streaking?: boolean;
+interface BombFacts extends DeckFacts {
   players: ReadonlyArray<{ bomb: Card | null }>;
   danger: { source: "bomb"; bomb: Card; also?: Card[] } | { source: "burnt-charm" } | { source: "barking" } | null;
+}
+
+/** Exploding Cats (not Imploding) this table of `players` plays with. */
+export function explodingCats(table: DeckFacts, players: number): number {
+  const own = recipeOf(table.profile ?? "party-pack", table.recipe, table.custom);
+  return own ? recipeCopies(own, "bomb", players) : explodingInGame(players, table.imploding, table.streaking);
 }
 
 /**
@@ -77,7 +110,7 @@ export function bombsInPile(table: BombFacts, seen = 0): number {
   const gone = players.filter((player) => player.bomb && player.bomb.type !== "imploding").length;
   // A revived player's cards (`also`) wait to be put back too.
   const held = danger?.source === "bomb" ? [danger.bomb, ...(danger.also ?? [])].filter((card) => card?.type === "bomb").length : 0;
-  return Math.max(0, explodingInGame(players.length, table.imploding, table.streaking) - gone - held - seen);
+  return Math.max(0, explodingCats(table, players.length) - gone - held - seen);
 }
 
 /** The chance that the next draw is an Exploding Cat, in whole percent. */
@@ -87,7 +120,9 @@ export function dangerPercent(bombs: number, cards: number): number {
 
 /**
  * The chance that drawing the top card is deadly. A face-up Imploding Cat on top is certain death and is seen by
- * all; face up elsewhere, the top card is known not to be it; face down, drawing it does no harm yet.
+ * all; face up elsewhere, the top card is known not to be it; face down, drawing it does no harm yet. Only one
+ * face-up card is taken off, and none counts as a Cat in the meter: with several ("Black Hole", custom decks) face
+ * up it can read much lower than the truth.
  */
 export function drawRisk(table: BombFacts & { drawPileCount: number; implodingFaceUp?: boolean; implodingOnTop?: boolean; revealed?: readonly Card[] }, seen = 0): number {
   // Everyone knows the top card: the face-up Imploding Cat, or an Exploding Cat shown there ("Catomic Bomb").
@@ -111,6 +146,10 @@ export const UNTIMED_MS = 86_400_000;
 export interface Settings {
   nopeSeconds?: number;
   turnSeconds?: number;
+  /** Recipes for Disaster only; absent means "classic". */
+  recipe?: RecipeChoice;
+  /** The host's own deck, when `recipe` is "custom". */
+  custom?: CustomDeck;
   /** The Imploding pack; absent means off. */
   imploding?: boolean;
   /** The Streaking pack; absent means off. */
@@ -119,6 +158,14 @@ export interface Settings {
   barking?: boolean;
   /** The Zombie expansion; absent means off. */
   zombie?: boolean;
+}
+
+/** A deck without Nope still shows each play for a moment, so its target sees what is coming. */
+export const NOPELESS_WINDOW_MS = 2000;
+
+/** How long a play waits in phase "pending" before it runs. */
+export function windowMs(table: DeckFacts & { settings: { nopeMs: number } }): number {
+  return inDeck(table, "nope") ? table.settings.nopeMs : NOPELESS_WINDOW_MS;
 }
 
 export function timers({ nopeSeconds = 5, turnSeconds = 30 }: Settings): { nopeMs: number; turnMs: number } {
@@ -188,25 +235,51 @@ export interface Deal {
   stash: Card[];
 }
 
-export function deal(profile: ProfileId, playerCount: number, randomInt: RandomInt, imploding = false, streaking = false, barking = false, zombie = false): Deal {
-  const limits = PROFILES[profile];
-  if (!limits) throw new RuleError("Profil tidak dikenal.");
-  const problem = (imploding ? implodingProblem(profile) : null) ?? (streaking ? streakingProblem(profile) : null) ?? (barking ? barkingProblem(profile) : null) ?? (zombie ? zombieProblem(profile) : null);
-  if (problem) throw new RuleError(problem);
-  const maxPlayers = maxPlayersFor(profile, imploding, zombie);
-  if (!Number.isInteger(playerCount) || playerCount < limits.minPlayers || playerCount > maxPlayers) {
-    throw new RuleError(`Jumlah pemain harus ${limits.minPlayers}-${maxPlayers}.`);
-  }
-  const types = CARD_TYPES.flatMap((type) => Array<CardType>(copiesIn(profile, type, imploding, streaking, barking, zombie)).fill(type));
+/** The cards of a game, and a way to take some of one title out of them. */
+function box(copies: (type: CardType) => number, randomInt: RandomInt) {
+  const types = CARD_TYPES.flatMap((type) => Array<CardType>(copies(type)).fill(type));
   // Ids are random so that an id never tells which card it is.
   const numbers = shuffle(types.map((_, index) => index), randomInt);
   const unused: Card[] = types.map((type, index) => ({ id: `c${numbers[index]}`, type }));
-  const pool = poolCounts(profile, playerCount, imploding, streaking, barking, zombie);
-  const take = (type: CardType, count: number) => {
+  const take = (type: CardType, count = Infinity) => {
     const taken: Card[] = [];
     for (let i = unused.length - 1; i >= 0 && taken.length < count; i -= 1) if (unused[i]!.type === type) taken.push(...unused.splice(i, 1));
     return taken;
   };
+  return { unused, take };
+}
+
+/**
+ * The recipe sheet's setup: the Cats stay out, each player gets one Defuse (if the recipe has any), the spare Defuses
+ * go into the deck before the hands are dealt, and the Cats go back in afterwards.
+ */
+function dealRecipe(recipe: Recipe, playerCount: number, randomInt: RandomInt): Deal {
+  const { unused, take } = box((type) => recipeCopies(recipe, type, playerCount), randomInt);
+  const bombs = [...take("bomb"), ...take("imploding")];
+  const defuses = take("defuse", dealsDefuse(recipe) ? playerCount : 0);
+  const deck = shuffle(unused, randomInt);
+  const hands = Array.from({ length: playerCount }, () => [...defuses.splice(0, 1), ...deck.splice(0, recipeHand(recipe, playerCount))]);
+  return { hands, drawPile: shuffle([...deck, ...bombs], randomInt), playmat: [], removed: [], stash: [] };
+}
+
+export function deal(profile: ProfileId, playerCount: number, randomInt: RandomInt, imploding = false, streaking = false, barking = false, zombie = false, recipe?: RecipeChoice, custom?: CustomDeck): Deal {
+  const limits = PROFILES[profile];
+  if (!limits) throw new RuleError("Profil tidak dikenal.");
+  const problem = (imploding ? implodingProblem(profile) : null) ?? (streaking ? streakingProblem(profile) : null) ?? (barking ? barkingProblem(profile) : null) ?? (zombie ? zombieProblem(profile) : null);
+  if (problem) throw new RuleError(problem);
+  const minPlayers = minPlayersFor(profile, recipe);
+  const maxPlayers = maxPlayersFor(profile, imploding, zombie, recipe);
+  if (!Number.isInteger(playerCount) || playerCount < minPlayers || playerCount > maxPlayers) {
+    throw new RuleError(`Jumlah pemain harus ${minPlayers}-${maxPlayers}.`);
+  }
+  if (profile === "recipes") {
+    const own = recipeOf(profile, recipe, custom);
+    const short = own ? (recipe === "custom" ? customProblem(custom!, playerCount) : null) : "Dek buatan sendiri belum diisi.";
+    if (short) throw new RuleError(short);
+    return dealRecipe(own!, playerCount, randomInt);
+  }
+  const { unused, take } = box((type) => copiesIn(profile, type, imploding, streaking, barking, zombie), randomInt);
+  const pool = poolCounts(profile, playerCount, imploding, streaking, barking, zombie);
 
   const playmat = [...take("gold-charm", pool["gold-charm"]), ...take("burnt-charm", pool["burnt-charm"])];
   const bombs = [...take("bomb", explodingInGame(playerCount, imploding, streaking)), ...take("imploding", pool.imploding)];

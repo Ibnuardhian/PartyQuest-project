@@ -33,6 +33,7 @@ const ICONS: Record<CardType, ReactNode> = {
   "cat-potato": <>{CAT_HEAD}<path d="M9 6L8 2M12 6V1.500M15 6l1-4" /></>,
   "cat-beard": <>{CAT_HEAD}<path d="M7 18l1.500 4 1.500-2 2 3 2-3 1.500 2 1.500-4" /></>,
   "cat-rainbow": <>{CAT_HEAD}<path d="M8 19v4M12 20v3M16 19v4" /></>,
+  "cat-zombie": <>{CAT_HEAD}<path d="M9 17l2 2M11 17l-2 2M13 18h4M14 17v2M16 17v2" /></>,
   "cat-feral": <>{CAT_HEAD}<path d="M16 2l-3 6 3-1-2 5" /></>,
   armageddon: <path d="M4 3l13 13M7 17l-4 4M14 17l4-4M20 3L7 16M6 13l4 4M17 17l4 4" />,
   "raising-heck": <path d="M12 3v18M5 14l7 7 7-7M8 5l-3-2v5a7 7 0 004 1M16 5l3-2v5a7 7 0 01-4 1" />,

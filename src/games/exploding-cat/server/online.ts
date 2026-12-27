@@ -32,7 +32,8 @@ import {
   type GameState,
   type PublicState,
 } from "@/games/exploding-cat/engine/engine";
-import { barkingProblem, implodingProblem, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, zombieProblem, type RandomInt } from "@/games/exploding-cat/rules";
+import { CUSTOM_CARDS, CUSTOM_MAX_HAND, RECIPE_BOX, RECIPE_IDS } from "@/games/exploding-cat/recipes";
+import { barkingProblem, implodingProblem, inDeck, NOPE_GRACE_MS, NOPE_SECONDS, PROFILES, refusalsToCancel, RuleError, streakingProblem, windowMs, zombieProblem, type RandomInt } from "@/games/exploding-cat/rules";
 
 /**
  * Exploding Cat adapter for Online Room and `/dev`. The whole engine state stays in the secret state; a phone only
@@ -60,9 +61,23 @@ const cryptoRandomInt: RandomInt = (max) => {
   return word[0]! % max;
 };
 
+/** A host's own deck: only cards of the box, no more of each than it holds. Zeros are dropped. */
+const customSchema = z.strictObject({
+  hand: z.number().int().min(1).max(CUSTOM_MAX_HAND),
+  defuse: z.boolean(),
+  spareDefuses: z.number().int().min(0).max(RECIPE_BOX.defuse),
+  implodingCats: z.number().int().min(0).max(RECIPE_BOX.imploding),
+  cards: z.strictObject(Object.fromEntries(CUSTOM_CARDS.map((type) => [type, z.number().int().min(0).max(RECIPE_BOX[type]).optional()])))
+    // The two Barking Kittens answer each other.
+    .refine((cards) => cards.barking !== 1)
+    .transform((cards) => Object.fromEntries(Object.entries(cards).filter((entry): entry is [string, number] => !!entry[1]))),
+});
+
 const settingsSchema = z
   .object({
     profile: z.enum(PROFILE_IDS),
+    recipe: z.enum([...RECIPE_IDS, "custom"]).optional(),
+    custom: customSchema.optional(),
     nopeSeconds: z.number().refine((value) => (NOPE_SECONDS as readonly number[]).includes(value)),
     turnSeconds: z.number().int().max(120).refine((value) => value === 0 || value >= 10),
     imploding: z.boolean().default(false),
@@ -280,7 +295,7 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
 function playBot(state: Stored, now: number, randomInt: RandomInt): GameState | null {
   let passed: GameState | null = null;
   const table: PublicState = state.game.public;
-  const thinkingSince = table.deadline! - (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
+  const thinkingSince = table.deadline! - (table.phase === "pending" ? windowMs(table) : table.settings.turnMs);
   if (now < thinkingSince + BOT_THINK_MS) return null;
   for (const botId of state.bots) {
     // With Zombie Kittens the eliminated still Nope, give cards, and play their NOW cards.
@@ -316,7 +331,12 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       const problem = (parsed.data.imploding ? implodingProblem(parsed.data.profile) : null) ?? (parsed.data.streaking ? streakingProblem(parsed.data.profile) : null)
         ?? (parsed.data.barking ? barkingProblem(parsed.data.profile) : null) ?? (parsed.data.zombie ? zombieProblem(parsed.data.profile) : null);
       if (problem) throw new OnlineGameError(400, "invalid_settings", problem);
-      return parsed.data;
+      // Only the recipes edition keeps a recipe, and only a custom one its deck.
+      const { recipe = "classic", custom, ...rest } = parsed.data;
+      if (rest.profile !== "recipes") return rest;
+      if (recipe !== "custom") return { ...rest, recipe };
+      if (!custom) throw new OnlineGameError(400, "invalid_settings", "Dek buatan sendiri belum diisi.");
+      return { ...rest, recipe, custom };
     },
 
     defaultSettings: (): ExplodingCatSettings => DEFAULT_SETTINGS,
@@ -377,7 +397,7 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       if (table.deadline === null) return null;
       let game: GameState | null = null;
       // The window waits a moment past its end for an answer already on the way.
-      if (now >= table.deadline + (table.phase === "pending" ? NOPE_GRACE_MS : 0)) game = expire(state.game, now, randomInt);
+      if (now >= table.deadline + (table.phase === "pending" && inDeck(table, "nope") ? NOPE_GRACE_MS : 0)) game = expire(state.game, now, randomInt);
       else {
         game = playBot(state, now, randomInt);
         const { actorId, actorSince, bots } = state;

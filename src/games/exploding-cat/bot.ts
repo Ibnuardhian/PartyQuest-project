@@ -9,7 +9,7 @@
 import { CARDS, type Card, type CardType } from "./cards";
 import type { ExplodingCatMove, ExplodingCatView } from "./contract";
 import { seatAfter } from "./engine/engine";
-import { bombsInPile, dangerPercent } from "./rules";
+import { bombsInPile, dangerPercent, implodingCats, inDeck } from "./rules";
 
 /** A bot "thinks" this long before it moves, so people can follow what it does (and answer it). */
 export const BOT_THINK_MS = 1500;
@@ -191,7 +191,8 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   const risk = hides ? 0 : dangerPercent(bombsInPile(table, bombsSeen), table.drawPileCount - (table.implodingFaceUp ? 1 : 0));
   if (bombOnTop || (!top && risk >= 25)) {
     // The one card not seen is the Imploding Cat when it is still in the game and not among the others.
-    const unseenImploding = table.imploding && known.length === table.drawPileCount - 1 && !known.some((card) => card.type === "imploding")
+    // Only with a single one: several say nothing about which card is which.
+    const unseenImploding = implodingCats(table, table.players.length) === 1 && known.length === table.drawPileCount - 1 && !known.some((card) => card.type === "imploding")
       && !table.players.some((player) => player.bomb?.type === "imploding");
     // The last known card is the bottom one only when the whole pile is known.
     const bombBelow = known.length >= table.drawPileCount ? lethal(known.at(-1)) : unseenImploding ? table.implodingFaceUp : suspect.bottom;
@@ -261,7 +262,7 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
     const wild = cats.filter((card) => card.type === "cat-feral");
     for (const card of cats) {
       const same = card.type === "cat-feral" ? wild : [...cats.filter((other) => other.type === card.type), ...wild];
-      if (same.length >= 3) return { type: "combo", cardIds: same.slice(0, 3).map((other) => other.id), targetId: victim, named: table.zombie ? "zombie" : "defuse" };
+      if (same.length >= 3) return { type: "combo", cardIds: same.slice(0, 3).map((other) => other.id), targetId: victim, named: (["zombie", "defuse", "nope", "skip"] as const).find((type) => inDeck(table, type)) ?? card.type };
       if (same.length === 2) return { type: "combo", cardIds: same.map((other) => other.id), targetId: victim };
     }
     const favor = play("favor", { targetId: victim });
@@ -324,7 +325,7 @@ export function chooseBotMove(view: ExplodingCatView, seed = ""): ExplodingCatMo
   const me = table.players.find((player) => player.id === view.meId)!;
   if (table.phase === "pending") {
     const { id, nopes, actorId, lastNoperId } = table.pending!;
-    const asked = !view.passed && (lastNoperId ?? actorId) !== view.meId && (me.alive || table.zombie)
+    const asked = inDeck(table, "nope") && !view.passed && (lastNoperId ?? actorId) !== view.meId && (me.alive || table.zombie)
       && (view.blind ? view.blind.length > 0 : !!cardFor(view, "nope"));
     return answer(view, seed) ?? (asked ? { type: "nope-pass", playId: id, nopes } : null);
   }

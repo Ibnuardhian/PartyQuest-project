@@ -1,4 +1,5 @@
-import { CARDS, CARD_TYPES, copiesIn, PROFILE_IDS } from "../cards";
+import { CARDS, CARD_TYPES, copiesIn, PROFILE_IDS, type CardType } from "../cards";
+import { dealsDefuse, recipeCopies, recipeFor, recipeHas, type CustomDeck, type Recipe, type RecipeChoice } from "../recipes";
 import type { RuleSection } from "@/components/ui/rules-sheet";
 import { zombieProblem } from "../rules";
 
@@ -23,15 +24,65 @@ const ZOMBIE_SECTION: RuleSection = {
   ],
 };
 
-/** The rules sheet of a running game: the Zombie expansion adds its section and its cards. */
-export function ruleSections(zombie = false): readonly RuleSection[] {
-  if (!zombie) return RULE_SECTIONS;
-  return [...RULE_SECTIONS.slice(0, -1), ZOMBIE_SECTION, cardList(true)];
+/** A deck without a Defuse ("Black Hole", or a host's own) has its own short rules. */
+export function quickRules(recipe?: RecipeChoice, custom?: CustomDeck): readonly string[] {
+  const own = recipe ? recipeFor(recipe, custom) : null;
+  if (!own || recipeHas(own, "defuse")) return QUICK_RULES;
+  const exploding = recipeHas(own, "bomb") ? " Menarik Exploding Cat berarti gugur." : "";
+  const imploding = recipeHas(own, "imploding") ? " Imploding Cat yang ditarik tertutup kamu selipkan lagi secara terbuka; yang menariknya saat terbuka gugur." : "";
+  return [QUICK_RULES[0], `Tidak ada Defuse.${exploding}${imploding}`, QUICK_RULES[3]];
 }
 
-function cardList(zombie: boolean): RuleSection {
-  const inSomeDeck = CARD_TYPES.filter((type) => PROFILE_IDS.some((profile) => copiesIn(profile, type, true, true, true, zombie && !zombieProblem(profile)) > 0));
-  return { id: "kartu", title: "Daftar kartu", labeled: true, items: inSomeDeck.map((type) => `${CARDS[type].name}: ${CARDS[type].description}`) };
+/** The rules a recipe's signature cards need beyond their own descriptions, picked out of the packs' sections. */
+function recipeSection(recipe: Recipe): RuleSection {
+  const pack = (id: string, ...items: number[]) => items.map((item) => RULE_SECTIONS.find((section) => section.id === id)!.items[item]!);
+  // "Defuse" counts include the ones dealt, so spares exist only above one per player.
+  const spare = !dealsDefuse(recipe)
+    ? (recipeHas(recipe, "defuse") ? ["Tidak ada Defuse jatah awal: semua Defuse dikocok ke dek sebelum kartu dibagikan."] : [])
+    : recipeCopies(recipe, "defuse", recipe.minPlayers) > recipe.minPlayers ? ["Tiap pemain dapat satu Defuse; sisanya dikocok ke dek sebelum kartu dibagikan, jadi bisa saja kamu mendapat lebih."] : [];
+  const hand = `${recipe.hand} kartu${recipe.handAtFive ? ` (5 pemain: ${recipe.handAtFive})` : ""}${dealsDefuse(recipe) ? " + 1 Defuse" : ""}`;
+  return {
+    id: "resep",
+    title: `Resep: ${recipe.name}`,
+    items: [
+      `${recipe.note} ${recipe.minPlayers}-${recipe.maxPlayers} pemain, tangan awal ${hand}.`,
+      ...spare,
+      ...(recipeHas(recipe, "imploding") ? pack("imploding", 2, 3) : []),
+      ...(recipeHas(recipe, "reverse") ? pack("imploding", 4) : []),
+      ...(recipeHas(recipe, "streaking") ? pack("streaking", 1, 2) : []),
+      ...(recipeHas(recipe, "barking") ? pack("barking", 1) : []),
+    ],
+  };
+}
+
+/** The rules sheet of a running game: the Zombie expansion adds its section and its cards, a recipe shows only its own. */
+export function ruleSections(zombie = false, recipe?: RecipeChoice, custom?: CustomDeck): readonly RuleSection[] {
+  const own = recipe ? recipeFor(recipe, custom) : null;
+  if (own) {
+    return [...recipeBasics(own), recipeSection(own), cardList((type) => recipeHas(own, type))];
+  }
+  if (!zombie) return RULE_SECTIONS;
+  return [...RULE_SECTIONS.slice(0, -1), ZOMBIE_SECTION, cardList(inSomeEdition(true))];
+}
+
+/** The turn and combo sections, without what this recipe's cards cannot do. */
+function recipeBasics(recipe: Recipe): RuleSection[] {
+  const cats = CARD_TYPES.filter((type) => type.startsWith("cat-") && recipeHas(recipe, type));
+  // "Feral Cat" stands in for any missing title, once per copy.
+  const titles = cats.reduce((sum, type) => sum + (type === "cat-feral" ? recipeCopies(recipe, type, recipe.minPlayers) : 1), 0);
+  return RULE_SECTIONS.flatMap((section) => {
+    if (section.id === "giliran") return [{ ...section, items: recipeHas(recipe, "nope") ? section.items : section.items.filter((_, index) => index !== 1) }];
+    if (section.id !== "kombo") return [];
+    const [steal, titlesRule, triple, five] = section.items as [string, string, string, string];
+    const items = [steal.replace(" (punggung Godcat berbeda)", ""), cats.length ? titlesRule.replace("Feral Cat dan Godcat bisa jadi pengganti", "Feral Cat bisa jadi pengganti") : "2 kartu kembar boleh kartu apa saja.", ...(cats.length ? [triple] : []), ...(titles >= 5 ? [five] : [])];
+    return [{ ...section, items }];
+  });
+}
+
+const inSomeEdition = (zombie: boolean) => (type: CardType) => PROFILE_IDS.some((profile) => copiesIn(profile, type, true, true, true, zombie && !zombieProblem(profile)) > 0);
+
+function cardList(listed: (type: CardType) => boolean): RuleSection {
+  return { id: "kartu", title: "Daftar kartu", labeled: true, items: CARD_TYPES.filter(listed).map((type) => `${CARDS[type].name}: ${CARDS[type].description}`) };
 }
 
 export const RULE_SECTIONS: readonly RuleSection[] = [
@@ -95,5 +146,5 @@ export const RULE_SECTIONS: readonly RuleSection[] = [
       "Potluck: semua pemain yang punya kartu menaruh satu di atas tumpukan, mengikuti arah giliran. Giliranmu berlanjut.",
     ],
   },
-  cardList(false),
+  cardList(inSomeEdition(false)),
 ];

@@ -231,6 +231,12 @@ describe("a play aimed at this player", () => {
     expect(hitStage(hit, table({}, { phase: "turn", pending: null, log: [{ seq: 60, kind: "draw" }] }))).toBe("off");
   });
 
+  it("promises no way to cancel in a deck without Nope", () => {
+    const hit = incomingHit(table({ type: "attack", targetId: null }), "b")!;
+    expect(hitLine(hit, "pending", "Ayu", 2)).toContain("Kalau tidak dibatalkan");
+    expect(hitLine(hit, "pending", "Ayu", 2, false)).toBe("Ayu menyerangmu. Kamu harus jalan 2 giliran.");
+  });
+
   it("says nothing after landing when the screen already shows it", () => {
     const hit = incomingHit(table({ type: "favor" }), "b")!;
     expect(hitLine(hit, "pending", "Ayu", 2)).toContain("meminta satu kartu");

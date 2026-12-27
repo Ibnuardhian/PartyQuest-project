@@ -8,7 +8,7 @@ import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import { RulesSheet } from "@/components/ui/rules-sheet";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import { CARDS, type Card, type CardType, type ProfileId } from "../cards";
-import { mayTargetSelf, NOPE_GRACE_MS, refusalsToCancel, UNTIMED_MS } from "../rules";
+import { inDeck, mayTargetSelf, NOPE_GRACE_MS, refusalsToCancel, UNTIMED_MS } from "../rules";
 import type { ExplodingCatLeaveMove, ExplodingCatMove, ExplodingCatView } from "../contract";
 import { charmChoices, isNow, type Choice } from "../engine/engine";
 import { describeEvent } from "../log";
@@ -17,10 +17,11 @@ import { DuelPlace, DuelSlots, DuelReveal, type Duel } from "./duel";
 import { draftOf, gestureKey, groupCards, isDoubleTap, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, type Draft, type Tap } from "./draft";
 import { FutureSheet } from "./future";
 import { Hand } from "./hand";
+import { recipeFor } from "../recipes";
 import { announces, attackNotice, hitLine, hitStage, incomingHit, type Hit, onlyVoteChanged, comboLabel, defuseCards, drawRisk, describePending, forgetsPeek, lostNotice, nopeLine, receivedNotice, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen } from "./screen";
 import { PlayerName, withNames } from "./player-name";
 import { ReinsertSheet } from "./reinsert";
-import { QUICK_RULES, ruleSections } from "./rules-text";
+import { quickRules, ruleSections } from "./rules-text";
 import { isMuted, playOnce, playSound, setMuted, unlockAudio } from "./sfx";
 import { Armed, CloseIcon, Countdown, Sheet } from "./sheet";
 import { AttackBanner, CardBacks, CharmStrip, RiskGauge, TurnArrow } from "./table-bits";
@@ -29,7 +30,7 @@ type Payload = ExplodingCatView & { stateVersion: number; serverNow?: number };
 interface ApiPayload { data?: Payload; error?: { message?: string; code?: string } }
 
 const POLL_MS = 1500;
-const EDITION_NAMES: Record<ProfileId, string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil" };
+const EDITION_NAMES: Record<ProfileId, string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil", recipes: "Recipes for Disaster" };
 const RECEIVED_MS = 4000;
 /** A sentence to read, so it stays a little longer than a card notice. */
 const HIT_NOTE_MS = 6000;
@@ -245,7 +246,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
 
   // Ask again the moment a deadline passes, so expiry does not wait for the next poll.
   const deadline = view?.public.deadline ?? null;
-  const grace = view?.public.phase === "pending" ? NOPE_GRACE_MS : 0;
+  const grace = view?.public.phase === "pending" && inDeck(view.public, "nope") ? NOPE_GRACE_MS : 0;
   useEffect(() => {
     if (deadline === null) return;
     const due = window.setTimeout(() => void load(), Math.max(0, deadline + grace - skew - Date.now()) + 100);
@@ -365,7 +366,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const nopeKey = pending ? `${pending.id}.${pending.nopes}` : "";
   // Cursed: no card is known, so any of them may be tried as a Nope.
   const blind = view.blind;
-  const canNope = phase === "pending" && !!pending && acting && (blind ? blind.length > 0 : !!nope) && (pending.lastNoperId ?? pending.actorId) !== view.meId && !view.passed;
+  const hasNope = inDeck(table, "nope");
+  const canNope = hasNope && phase === "pending" && !!pending && acting && (blind ? blind.length > 0 : !!nope) && (pending.lastNoperId ?? pending.actorId) !== view.meId && !view.passed;
   const pass = canNope ? { type: "nope-pass" as const, playId: pending!.id, nopes: pending!.nopes } : null;
   const myMarks = new Set(view.marked.filter((item) => item.playerId === view.meId).map((item) => item.card.id));
   const chosenAt = blind?.findIndex((card) => card.id === chosenId) ?? -1;
@@ -394,7 +396,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     const card = view.hand.find((other) => other.id === cardId);
     if (!card) return { ok: false, text: "" };
     if (giving) return { ok: true, text: `Lepas untuk memberi ke ${nameOf(pending!.actorId)}` };
-    if (phase === "pending") return canNope && card.id === nope?.id ? { ok: true, text: "Lepas untuk memainkan Nope" } : { ok: false, text: "Hanya Nope yang bisa dimainkan sekarang" };
+    if (phase === "pending") return canNope && card.id === nope?.id ? { ok: true, text: "Lepas untuk memainkan Nope" } : { ok: false, text: hasNope ? "Hanya Nope yang bisa dimainkan sekarang" : "Tunggu aksi berjalan" };
     if (staged) return { ok: true, text: "Lepas untuk memilih sasaran" };
     if (!myTurn && !(nowPlayer && isNow(card.type))) return { ok: false, text: me && !me.alive ? "Kamu gugur: hanya Nope dan kartu NOW" : "Tunggu giliranmu" };
     const cards = cardsOf(myTurn ? playSet(view.hand, selected, cardId, aim, under) : [cardId]);
@@ -469,7 +471,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     setHit(incoming);
   } else if (incoming && incoming.playId !== hit?.playId) setHit(incoming);
   const hitKey = hit && stage === "pending" ? `${hit.playId}.${table.pending!.nopes}` : "";
-  const hitText = hit && stage === "pending" ? hitLine(hit, "pending", nameOf(hit.actorId), attackTurns(table, hit.type)) : null;
+  const hitText = hit && stage === "pending" ? hitLine(hit, "pending", nameOf(hit.actorId), attackTurns(table, hit.type), hasNope) : null;
   const over = phase === "game-over";
   // The confirmation is held back while something on a clock is open, so its button waits too.
   const lobbyFits = topSheet({ phase, mine, nope: canNope, peek: false, panel: true }) === "panel";
@@ -489,7 +491,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const verdictOf = (name: (id: string) => string) => (table.winnerId ? `${name(table.winnerId)} menang!` : "Permainan dihentikan");
   const verdict = line(verdictOf);
   const statusOf = (name: (id: string) => string) => over ? verdictOf(name)
-    : phase === "pending" ? (pending!.nopes % 2 === 1 ? "Aksi sedang dibatalkan" : "Jendela Nope")
+    : phase === "pending" ? (pending!.nopes % 2 === 1 ? "Aksi sedang dibatalkan" : hasNope ? "Jendela Nope" : "Aksi berjalan")
       : mine ? (phase === "turn" ? "Giliranmu" : "Keputusanmu")
         : phase === "garbage" ? `Menunggu ${table.garbage!.waiting.length} setoran`
         : phase === "reinsert" && (imploding || zombie) && table.danger?.source === "bomb" ? `${name(view.waitingOnId!)} sedang menyelipkan ${CARDS[table.danger.bomb.type].name}`
@@ -526,7 +528,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         <span>{player.handCount} kartu</span>
       </button>
     </li>)}</ul>}
-    {needs.includes("named") && grouped("Kartu yang diminta", requestable(table.profile, table.imploding, table.streaking, table.barking, table.zombie).map((type) => ({ type, key: type })), choice.named, (named) => setChoice((current) => ({ ...current, named: named as CardType })))}
+    {needs.includes("named") && grouped("Kartu yang diminta", requestable(table).map((type) => ({ type, key: type })), choice.named, (named) => setChoice((current) => ({ ...current, named: named as CardType })))}
     {needs.includes("discardId") && grouped("Ambil dari tumpukan buang", onePerType(table.discardPile.filter((card) => card.type !== "bomb")).map((card) => ({ type: card.type, key: card.id })), choice.discardId, (discardId) => setChoice((current) => ({ ...current, discardId })))}
   </>;
   const action = (label: string, request: ExplodingCatMove | ExplodingCatLeaveMove | null, secondary = false) => <button type="button" className={secondary ? "ec-ghost" : "ec-button"} disabled={busy || !request} onClick={() => request && void send(request)}>{label}</button>;
@@ -583,7 +585,9 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
   const handLabel = hidden ? `Tampilkan kartu (${view.hand.length})` : "Sembunyikan kartu";
 
   const packs = [table.imploding && "Imploding", table.streaking && "Streaking", table.barking && "Barking", table.zombie && "Zombie"].filter((name): name is string => !!name);
-  const edition = EDITION_NAMES[table.profile] + (packs.length > 0 ? `: ${packs.join(" + ")}` : "");
+  // A recipe names itself; what it holds is in its rules.
+  const contents = table.recipe ? recipeFor(table.recipe, table.custom)!.name : packs.join(" + ");
+  const edition = EDITION_NAMES[table.profile] + (contents ? `: ${contents}` : "");
 
   return <main className={reveal ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
     <header className="ec-nav">
@@ -868,6 +872,6 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     {sheet === "panel" && panel === "log" && <Sheet title="Log permainan" onClose={() => setPanel(null)}>
       <ol className="ec-log" reversed>{[...table.log].reverse().map((event) => <li key={event.seq}>{line((name) => describeEvent(event, name))}</li>)}</ol>
     </Sheet>}
-    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={QUICK_RULES} sections={ruleSections(zombie)} onClose={() => setPanel(null)} />}
+    {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={quickRules(table.recipe, table.custom)} sections={ruleSections(zombie, table.recipe, table.custom)} onClose={() => setPanel(null)} />}
   </main>;
 }

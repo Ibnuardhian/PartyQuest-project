@@ -17,7 +17,8 @@
  */
 
 import { CARDS, copiesIn, type Card, type CardType, type ProfileId } from "../cards";
-import { CLAIRVOYANCE_HOLD_MS, mayTargetSelf, comboOf, deal, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings } from "../rules";
+import { recipeFor, recipeHas, type CustomDeck, type RecipeChoice } from "../recipes";
+import { CLAIRVOYANCE_HOLD_MS, mayTargetSelf, comboOf, deal, inDeck, peekSize, RuleError, shuffle, timers, type Combo, type RandomInt, type Settings, windowMs } from "../rules";
 
 export type Phase = "turn" | "target" | "pending" | "pick" | "favor" | "alter" | "heck" | "duel-place" | "duel-swap" | "defuse" | "reinsert" | "garbage" | "bury" | "dig" | "revive" | "game-over";
 export type Charm = "gold-charm" | "burnt-charm";
@@ -97,6 +98,10 @@ export interface LogEvent {
 
 export interface PublicState {
   profile: ProfileId;
+  /** Recipes for Disaster: which recipe. Its cards decide the three pack marks below. */
+  recipe?: RecipeChoice;
+  /** The host's own deck, when `recipe` is "custom": public like the lobby settings it came from. */
+  custom?: CustomDeck;
   /** The Imploding pack is in this game (absent in rounds stored before it existed, like `direction`). */
   imploding: boolean;
   /** The Streaking pack is in this game (absent in older rounds). */
@@ -211,15 +216,21 @@ function fail(message: string): never {
 export function createGame(profile: ProfileId, playerIds: readonly string[], randomInt: RandomInt, now: number, settings: Settings = {}): GameState {
   const clock = timers(settings);
   if (new Set(playerIds).size !== playerIds.length) fail("Pemain ganda.");
-  const imploding = settings.imploding === true;
-  const streaking = settings.streaking === true;
-  const barking = settings.barking === true;
+  const recipe = profile === "recipes" ? (settings.recipe ?? "classic") : undefined;
+  const custom = recipe === "custom" ? settings.custom : undefined;
   const zombie = settings.zombie === true;
-  const { hands, drawPile, playmat, removed, stash } = deal(profile, playerIds.length, randomInt, imploding, streaking, barking, zombie);
+  const { hands, drawPile, playmat, removed, stash } = deal(profile, playerIds.length, randomInt, settings.imploding === true, settings.streaking === true, settings.barking === true, zombie, recipe, custom);
+  // A pack is in the game when its toggle is on, or when the recipe holds its signature card.
+  const holds = (type: CardType, toggle?: boolean) => (recipe ? recipeHas(recipeFor(recipe, custom)!, type) : toggle === true);
+  const imploding = holds("imploding", settings.imploding);
+  const streaking = holds("streaking", settings.streaking);
+  const barking = holds("barking", settings.barking);
   const seats = shuffle(playerIds, randomInt);
   return {
     public: {
       profile,
+      ...(recipe && { recipe }),
+      ...(custom && { custom }),
       imploding,
       streaking,
       barking,
@@ -277,7 +288,7 @@ function step(state: GameState, now: number, change: (next: GameState) => void):
   if (table.phase === "garbage" && state.public.phase === "garbage") return next;
   // A held turn starts its clock when the hold ends.
   const from = table.phase === "turn" ? Math.max(now, table.holdUntil ?? 0) : now;
-  table.deadline = table.phase === "game-over" ? null : from + (table.phase === "pending" ? table.settings.nopeMs : table.settings.turnMs);
+  table.deadline = table.phase === "game-over" ? null : from + (table.phase === "pending" ? windowMs(table) : table.settings.turnMs);
   return next;
 }
 
@@ -679,7 +690,7 @@ function commit(state: GameState, staged: Staged, choice: Choice) {
   if (type === "take-that" && targetId && seatOf(state, targetId).takeThat) fail("Sudah ada I'll Take That di depan pemain itu.");
   if (type === "mark" && targetId && !state.secret.hands[targetId]!.some((card) => !card.marked)) fail("Tidak ada kartu pemain itu yang bisa ditandai.");
   const { named: asked, discardId } = choice;
-  if (asked !== undefined && (asked === "bomb" || asked === "imploding" || asked === "burnt-charm" || !CARDS[asked] || copiesIn(state.public.profile, asked, state.public.imploding, state.public.streaking, state.public.barking, state.public.zombie) === 0)) fail("Kartu itu tidak bisa diminta.");
+  if (asked !== undefined && (asked === "bomb" || asked === "imploding" || asked === "burnt-charm" || !CARDS[asked] || !inDeck(state.public, asked))) fail("Kartu itu tidak bisa diminta.");
   if (discardId !== undefined && !state.public.discardPile.some((card) => card.id === discardId)) fail("Kartu itu tidak ada di tumpukan buang.");
   // A Clone paired with a cat goes on top of it, so the next Clone finds a Clone there.
   const played = cardIds.map((cardId) => removeFromHand(state, actorId, cardId)).sort((a, b) => Number(a.type === "clone") - Number(b.type === "clone"));
@@ -874,6 +885,7 @@ export function chooseTarget(state: GameState, playerId: string, choice: Choice,
 /** Any living player holding a Nope may answer the play, or the latest Nope, while the window is open. */
 export function playNope(state: GameState, playerId: string, cardId: string, now: number): GameState {
   requirePhase(state, "pending");
+  if (!inDeck(state.public, "nope")) fail("Dek ini tidak punya Nope.");
   const { actorId, lastNoperId } = state.public.pending!;
   const card = named(state, playerId, cardId);
   const cursed = isCursed(state, playerId);
@@ -913,7 +925,7 @@ export function hasPassed({ public: { pending }, secret }: GameState, playerId: 
 function mayPass(state: GameState, playerId: string): boolean {
   const { phase, pending } = state.public;
   const hand = state.secret.hands[playerId] ?? [];
-  return phase === "pending" && !!pending && (pending.lastNoperId ?? pending.actorId) !== playerId && !hasPassed(state, playerId)
+  return phase === "pending" && inDeck(state.public, "nope") && !!pending && (pending.lastNoperId ?? pending.actorId) !== playerId && !hasPassed(state, playerId)
     // The dead of other editions hold nothing; those of Zombie Kittens may still Nope.
     && (isCursed(state, playerId) ? hand.length > 0 : hand.some((card) => actsAsNope(state, playerId, card)));
 }

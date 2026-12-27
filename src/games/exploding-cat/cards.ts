@@ -1,11 +1,11 @@
 /** Card registry for Release 1. Source of counts: docs/research (base-original-party.md, goodevil-zombie.md §1). */
 
-export const PROFILE_IDS = ["original", "party-pack", "good-vs-evil"] as const;
+export const PROFILE_IDS = ["original", "party-pack", "good-vs-evil", "recipes"] as const;
 export type ProfileId = (typeof PROFILE_IDS)[number];
 
 export const CARD_TYPES = [
   "bomb", "defuse", "nope", "attack", "targeted-attack", "skip", "favor", "shuffle", "see-3", "alter-3", "draw-bottom",
-  "cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow", "cat-feral",
+  "cat-taco", "cat-melon", "cat-potato", "cat-beard", "cat-rainbow", "cat-zombie", "cat-feral",
   "armageddon", "raising-heck", "reveal-3", "gold-charm", "burnt-charm", "reverse", "imploding",
   "streaking", "super-skip", "see-5", "alter-5", "swap-ends", "garbage", "catomic", "mark", "curse",
   "barking", "alter-now", "bury", "personal-attack", "share-future", "tower", "take-that", "potluck",
@@ -79,6 +79,8 @@ export const CARDS: Record<CardType, CardDefinition> = {
   "cat-potato": card("Hairy Potato Cat", CAT_TEXT, [4, 3, 4, 4], "combo"),
   "cat-beard": card("Beard Cat", CAT_TEXT, [4, 3, 4, 4], "combo"),
   "cat-rainbow": card("Rainbow-Ralphing Cat", CAT_TEXT, [4, 3, 4, 0], "combo"),
+  // Recipes for Disaster only.
+  "cat-zombie": card("Zombie Cat", CAT_TEXT, [0, 0, 0, 0], "combo"),
   "cat-feral": card("Feral Cat", "Bisa menjadi kucing jenis apa saja dalam kombo.", [0, 2, 4, 4], "combo"),
   armageddon: card("Armageddon", "Adu Godcat lawan Devilcat dengan satu pemain. Giliranmu selesai.", [0, 0, 0, 3], "turn", { needsTarget: true }),
   "raising-heck": card("Raising Heck", "Ambil kartu paling bawah, simpan atau taruh di atas. Giliranmu selesai.", [0, 0, 0, 2], "turn"),
@@ -153,5 +155,7 @@ function baseCopies(profile: ProfileId, type: CardType): number {
   const { counts } = CARDS[type];
   if (profile === "original") return counts.original;
   if (profile === "good-vs-evil") return counts.goodVsEvil;
+  // A recipe's deck is its own table (recipes.ts).
+  if (profile === "recipes") return 0;
   return counts.partyPaw + counts.partyPlain;
 }

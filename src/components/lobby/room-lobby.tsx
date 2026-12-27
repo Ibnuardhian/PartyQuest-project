@@ -146,8 +146,9 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       if (path === "leave") { router.push("/"); return; }
       await load(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Aksi belum berhasil.");
+      // Reload first: a successful load clears the message.
       await load(false);
+      setError(cause instanceof Error ? cause.message : "Aksi belum berhasil.");
     } finally { setBusy(false); }
   }
 
