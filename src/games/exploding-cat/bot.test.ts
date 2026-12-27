@@ -323,6 +323,34 @@ describe("smarter bot", () => {
     for (let seed = 0; seed < 20; seed += 1) expect(chooseBotMove(seat(game, "p1"), `${seed}`)).toMatchObject({ type: "nope-pass" });
   });
 
+  it("goes after the Godcat with a pair, and follows it when somebody else takes it", () => {
+    const moves = (...events: Array<Omit<LogEvent, "seq">>) => {
+      const game = after(rig("good-vs-evil", [["cat-taco", "cat-taco"], ["favor"], ["gold-charm", "defuse"]], ["shuffle", "nope", "favor"]), ...events);
+      game.public.playmat = game.public.playmat.filter((card) => card.type !== "gold-charm");
+      return Array.from({ length: 40 }, (_, seed) => chooseBotMove(seat(game, "p1"), `${seed}`)!);
+    };
+    const aimedAt = (list: ReturnType<typeof moves>, id: string) => list.filter((move) => move.type === "combo" && move.cardIds.length === 2 && move.targetId === id).length;
+    const duel: Omit<LogEvent, "seq"> = { kind: "duel", playerId: "p2", targetId: "p3" };
+    expect(aimedAt(moves(duel), "p3")).toBeGreaterThan(20);
+    expect(aimedAt(moves(duel, { kind: "take", playerId: "p2", targetId: "p3" }), "p2")).toBeGreaterThan(20);
+    // A card asked for by name is not the Godcat, so it stays where it was.
+    expect(aimedAt(moves(duel, { kind: "take", playerId: "p2", targetId: "p3", cards: ["nope"] }), "p3")).toBeGreaterThan(20);
+  });
+
+  it("plays dead in some Zombie rounds only, and never when that would end the game", () => {
+    const moves = (players: number, zombie: boolean) => {
+      const game = rig("party-pack", [[zombie ? "zombie" : "defuse"], [], []].slice(0, players) as CardType[][], ["shuffle", "bomb"], false, false, false, zombie);
+      game.public.phase = "defuse";
+      game.public.danger = { playerId: "p1", source: "bomb", bomb: game.secret.drawPile[1]! };
+      return Array.from({ length: 200 }, (_, seed) => chooseBotMove(seat(game, "p1"), `${seed * 7919}.${seed}`)!.type);
+    };
+    const gaveUp = (list: string[]) => list.filter((type) => type === "give-up").length;
+    expect(gaveUp(moves(3, true))).toBeGreaterThan(20);
+    expect(gaveUp(moves(3, true))).toBeLessThan(90);
+    expect(gaveUp(moves(2, true))).toBe(0);
+    expect(gaveUp(moves(3, false))).toBe(0);
+  });
+
   it("picks the gold charm by its back, and gives away a lone cat before a pair", () => {
     const game = rig("good-vs-evil", [["cat-taco", "cat-taco"], ["defuse", "gold-charm"]], ["shuffle"]);
     game.public.phase = "pick";

@@ -60,7 +60,7 @@ Bacaan aturan yang dipilih untuk versi digital:
 
 Ditambah host untuk mengisi slot atau tes sendiri. Hanya memakai informasi publik (jumlah kartu, status, riwayat, kartu terlihat); tidak membaca tangan, tumpukan, atau siapa yang memegang Defuse. PRD menyarankan level (Casual, Strategic) dengan probabilitas yang bisa diuji.
 
-Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log publik untuk mencurigai Exploding Cat yang baru diselipkan di atas atau dasar tumpukan (sampai ada tarikan atau Shuffle), menghindarinya, memilih tempat selip dengan sengaja (tidak di kartu yang akan ditariknya sendiri), memasang jebakan dengan Alter the Future bila bisa lolos, dan menahan Defuse.
+Nama bot: ilmuwan A-Z ("Bot Arrhenius" sampai "Bot Zeeman"). Bot membaca log publik untuk mencurigai Exploding Cat yang baru diselipkan di atas atau dasar tumpukan (sampai ada tarikan atau Shuffle), menghindarinya, memilih tempat selip dengan sengaja (tidak di kartu yang akan ditariknya sendiri), memasang jebakan dengan Alter the Future bila bisa lolos, dan menahan Defuse. Bot mengincar pemegang Godcat dengan kombo 2 (3 dari 4 kali), hanya dari kejadian publik: Armageddon menyebut pemegangnya, lalu curian berikutnya diikuti. Zombie Kittens: 1 dari 4 bot per ronde (acak, bisa saja tidak ada) berani pura-pura mati, yaitu menyerah walau bisa menjinakkan supaya dihidupkan lagi; sekali saja, dan hanya selama minimal 2 pemain lain masih hidup.
 
 ## UI HP
 
