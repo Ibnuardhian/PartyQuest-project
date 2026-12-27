@@ -22,6 +22,9 @@
 .ec-tv-pile { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 0.6); width: calc(var(--u) * 14); text-align: center; font-weight: 700; }
 .ec-tv-card { position: relative; display: block; width: calc(var(--u) * 13); aspect-ratio: 5 / 7; }
 .ec-tv-card > .ec-card { width: 100%; }
+/* Slot, gap, and the distance the keyframes travel grow with the card, or the two cards overlap on a large screen. */
+.ec-tv .ec-duel { --ec-duel-step: calc(var(--u) * 7); gap: var(--u); }
+.ec-tv .ec-duel-slot { width: calc(var(--u) * 6); }
 .ec-tv .ec-duel .ec-card, .ec-tv .ec-duel-card { width: calc(var(--u) * 6); }
 .ec-tv .ec-reveal { max-width: calc(var(--u) * 40); max-height: none; }
 .ec-tv-side > p, .ec-tv-marks > p { font-weight: 700; }

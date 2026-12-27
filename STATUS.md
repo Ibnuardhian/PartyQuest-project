@@ -6,7 +6,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2026-12-27 (UTC+7) by Claude Code
 
 ## Current Focus
-Branch `exploding-cat-tv` (PR terbuka, menunggu review; juga batas nama 3-10): TV Exploding Cat (HP jadi kontroler) dan panel pengaturan host di lobi HP. Tes UI/server/lib, typecheck, lint, build lolos; review model lain berjalan. Belum: TV/HP asli, satu ronde nyata. PR #60 (logo navbar) masih menunggu.
+Branch `exploding-cat-tv` (PR #61 sudah direview, belum di-merge; juga batas nama 3-10): TV Exploding Cat (HP jadi kontroler) dan panel pengaturan host di lobi HP. Tes UI/server/lib, typecheck, lint, build lolos; review model lain berjalan. Belum: TV/HP asli, satu ronde nyata. PR #60 (logo navbar) masih menunggu.
 PR #58 (Exploding Cat: Nope otomatis lewat, tumpukan selipkan, aturan Zombie, tarik otomatis, kocok, modal Bury) di-merge ke `main` 27 Des. Branch `rules-bullets`: bullet/nomor di lembar aturan semua game (Flip 7 sudah bernomor); user yang merge.
 Tata letak ulang layar main: permukaan meja penuh, daftar pemain, bar giliran, kartu 104px, dialog Nope melayang. Sudah direview dan diperbaiki; tes UI, typecheck, lint, build lolos; dicek di sandbox pada 375x553 sampai 1918x822. Belum: HP asli, pemain terkutuk saat jendela Nope, 1920x1080, ronde nyata.
 Recipes for Disaster (#57) dan Zombie Kittens (#56) di-merge ke `main` 27 Des (deploy production): 11 resep, "Buat sendiri", toggle Zombie. Sudah direview. Belum dicek: desktop, tema terang, HP asli, pengalihan lobi saat dua muat ulang bertumpuk. Kecil: Classic 2 pemain masih mencantumkan Zombie Cat (0 lembar) di daftar kartu; satu komentar usang di `rules-text.ts`.

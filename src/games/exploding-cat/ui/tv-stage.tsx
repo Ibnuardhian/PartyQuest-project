@@ -68,7 +68,11 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 1500);
     const tick = window.setInterval(() => setNow(Date.now()), 250);
-    const unlock = () => void unlockAudio().then(() => setReady(audioReady()));
+    // The sound button unlocks by itself: unlocking on its press first would make the click that follows mute.
+    const unlock = (event: PointerEvent) => {
+      if ((event.target as Element).closest?.("[data-sound]")) return;
+      void unlockAudio().then(() => setReady(audioReady()));
+    };
     window.addEventListener("pointerdown", unlock);
     preloadCardArt();
     return () => {
@@ -207,7 +211,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     <header className="ec-tv-head">
       {table ? <button type="button" className="ec-ghost" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}>ROOM {code}</button> : <span>LOBI TV</span>}
       <h1>Exploding Cat{table && <small>{editionLine(table)}</small>}</h1>
-      <button type="button" className="ec-ghost" aria-pressed={!muted && ready} onClick={sound}>{muted ? "Suara mati" : ready ? "Suara aktif" : "Aktifkan suara"}</button>
+      <button type="button" className="ec-ghost" aria-pressed={!muted && ready} data-sound onClick={sound}>{muted ? "Suara mati" : ready ? "Suara aktif" : "Aktifkan suara"}</button>
     </header>
     {board ?? <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? PROFILES["party-pack"].minPlayers} maxPlayers={data?.room.maxPlayers ?? PROFILES["party-pack"].maxPlayers} />}
     {error && <p className="ec-error" role="alert">{error}</p>}
