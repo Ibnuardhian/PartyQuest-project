@@ -269,6 +269,13 @@ export function hitLine({ type, combo, named, stash }: Hit, stage: "pending" | "
 const SHUFFLES: ReadonlyArray<LogKind> = ["shuffle", "garbage", "grave-robber", "catomic", "cats-back"];
 /** How long the pile is seen shuffling; the recording is about this long. */
 export const SHUFFLE_MS = 1600;
+
+/** The risk gauge in three stages. Each has its own word, so the colour is never the only sign. */
+export function riskStage(percent: number) {
+  if (percent >= 50) return { key: "high", name: "Gawat" };
+  if (percent >= 25) return { key: "mid", name: "Deg-degan" };
+  return { key: "low", name: "Santai" };
+}
 export const shuffledSince = (log: ReadonlyArray<LogEvent>, seq: number) => log.findLast((event) => event.seq > seq && SHUFFLES.includes(event.kind))?.seq ?? null;
 
 const EDITION_NAMES: Record<PublicState["profile"], string> = { original: "Original", "party-pack": "Party Pack", "good-vs-evil": "Good vs Evil", recipes: "Recipes for Disaster" };

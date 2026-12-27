@@ -10,7 +10,7 @@ import { CARDS } from "../cards";
 import type { ExplodingCatTvView } from "../contract";
 import { describeEvent } from "../log";
 import { PROFILES, UNTIMED_MS } from "../rules";
-import { CardBack, CardFace, CardIcon, preloadCardArt } from "./card";
+import { CardBack, CardFace, preloadCardArt } from "./card";
 import { DuelReveal, DuelSlots, type Duel } from "./duel";
 import { PlayerName, withNames } from "./player-name";
 import { announces, attackNotice, describePending, drawRisk, editionLine, eventSound, shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
@@ -68,18 +68,23 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     const first = window.setTimeout(() => void load(), 0);
     const poll = window.setInterval(() => void load(), 1500);
     const tick = window.setInterval(() => setNow(Date.now()), 250);
+    const release = () => void unlockAudio().then(() => setReady(audioReady()));
     // The sound button unlocks by itself: unlocking on its press first would make the click that follows mute.
-    const unlock = (event: PointerEvent) => {
+    const unlock = (event: Event) => {
       if ((event.target as Element).closest?.("[data-sound]")) return;
-      void unlockAudio().then(() => setReady(audioReady()));
+      release();
     };
+    // Sound is on from the start. A browser may hold it until one press: a click or any remote key releases it.
+    release();
     window.addEventListener("pointerdown", unlock);
+    window.addEventListener("keydown", unlock);
     preloadCardArt();
     return () => {
       window.clearTimeout(first);
       window.clearInterval(poll);
       window.clearInterval(tick);
       window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
     };
   }, [load]);
 
@@ -158,7 +163,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
         <ul>{table.players.map((player) => <li key={player.id} aria-current={player.id === view.waitingOnId || undefined}>
           <span className={`ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${player.alive ? "" : " is-dead"}`}>
             <b data-seat={seatOf(player.id)}><i className="ec-swatch" aria-hidden="true" />{who(player.id)}</b>
-            {!player.alive && <span className="ec-dead-cat">{player.bomb && <CardIcon type={player.bomb.type} size={14} />}Gugur</span>}
+            {!player.alive && <span className="ec-dead-cat">Gugur</span>}
             <span>{player.handCount} kartu{player.cursed ? ", terkutuk" : ""}{table.stash?.ownerId === player.id ? `, mahkota (${table.stash.count})` : ""}{player.barking ? ", Barking Kitten" : ""}{player.takeThat ? ", I'll Take That" : ""}</span>
           </span>
         </li>)}</ul>
@@ -172,6 +177,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
         </section>
 
         <section className="ec-tv-table" aria-label="Meja">
+          {attack && <AttackBanner notice={attack} mine={false} who={who} />}
           <div className="ec-tv-risk">
             <RiskGauge percent={drawRisk(table)} label={table.imploding ? "Risiko tarikan maut" : "Risiko menarik Exploding Cat"} />
             <p><b>{table.drawPileCount}</b> kartu</p>
@@ -189,7 +195,6 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
           </div>
         </section>
 
-        {attack && <AttackBanner notice={attack} mine={false} who={who} />}
         {duelists && <DuelSlots motion={table.phase === "duel-place" ? "wait" : "deal"} slots={[{ name: who(duelists[0]!), face: null }, { name: who(duelists[1]!), face: null }]} />}
         {table.implodingFaceUp && <p className="ec-hint">{CARDS.imploding.name} terbuka ada di tumpukan. Yang menariknya gugur.</p>}
         {bombsOnTop > 0 && <p className="ec-hint">Semua tahu: {bombsOnTop} kartu teratas adalah {CARDS.bomb.name}.</p>}
@@ -211,7 +216,9 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     <header className="ec-tv-head">
       {table ? <button type="button" className="ec-ghost" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}>ROOM {code}</button> : <span>LOBI TV</span>}
       <h1>Exploding Cat{table && <small>{editionLine(table)}</small>}</h1>
-      <button type="button" className="ec-ghost" aria-pressed={!muted && ready} data-sound onClick={sound}>{muted ? "Suara mati" : ready ? "Suara aktif" : "Aktifkan suara"}</button>
+      <button type="button" className={!muted && !ready ? "ec-ghost ec-tv-sound is-held" : "ec-ghost ec-tv-sound"} aria-pressed={!muted} aria-label={muted ? "Suara mati" : "Suara aktif"} title={!muted && !ready ? "Tekan sekali untuk membunyikan" : muted ? "Suara mati" : "Suara aktif"} data-sound onClick={sound}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d={muted ? "M17 9l5 6M22 9l-5 6" : "M17 8.5a5 5 0 010 7M19.5 6a9 9 0 010 12"} /></svg>
+      </button>
     </header>
     {board ?? <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? PROFILES["party-pack"].minPlayers} maxPlayers={data?.room.maxPlayers ?? PROFILES["party-pack"].maxPlayers} />}
     {error && <p className="ec-error" role="alert">{error}</p>}

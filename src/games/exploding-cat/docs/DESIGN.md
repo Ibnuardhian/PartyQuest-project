@@ -18,7 +18,7 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 
 - Tumpukan tarik dan buang sama besar (ukuran kartu, 5:7). Semua ukuran kartu 5:7.
 - Navbar: judul, satu baris teks edisi dan paket ("Party Pack: Imploding + Streaking"), lalu menu hamburger.
-- Di desktop meja ada di kolom tengah dari tiga kolom: pemberitahuan serangan di kiri, Godcat/Devilcat (tegak) dan kartu bertanda di kanan, sehingga posisi meja tidak pernah bergeser; ketiganya ada di satu permukaan meja (mulai 768px, maksimal 1200px, radius 22px) yang mengambil semua tinggi sisa. Di HP pemberitahuan serangan ada tepat di atas meja.
+- Di desktop meja ada di kolom tengah dari tiga kolom: Godcat/Devilcat (tegak) dan kartu bertanda di kanan, sehingga posisi meja tidak pernah bergeser; semuanya ada di satu permukaan meja (mulai 768px, maksimal 1200px, radius 22px) yang mengambil semua tinggi sisa. Pemberitahuan serangan menempati jalur tetap di dalam meja, di atas gauge risiko (HP, desktop, dan TV).
 - Tombol dan item nama pemain: kotak bersudut `--ek-radius` (4px) dengan isian penuh (`--ek-fill`), tanpa garis tipis. Satu merah (`--ek-primary`) untuk judul, tumpukan dan punggung kartu, tombol utama, bar waktu di sheet, dan garis terpilih. Waktu giliran dan jendela Nope: bar warna teks, lalu oranye, lalu merah dengan angka di kotak merah (`timerState`). Ikon tombol berwarna tetap per aksi. Batal selalu paling kanan.
 - Desktop (mulai 1024px, kecuali di bingkai HP `/dev`): pemain jadi daftar vertikal di kiri (panah giliran menunjuk turun atau naik), meja di tengah, dan tangan selebar layar di bawah dengan kartu 104px (miring paling banyak 2,5 derajat). Pemain yang sedang jalan: garis merah dan latar `soft`.
 - Jendela Nope: dialog kecil melayang di atas meja (maksimal 680px) dengan bayangan tipis; meja tidak bergeser, tangan tetap terang dan bisa dimainkan.
@@ -29,7 +29,7 @@ Judul, folder, branch, kunci game, dan URL: Exploding Cat (`exploding-cat`), nam
 - Kotak centang "Nope untukku saja" ada di samping tombol lipat kartu, bisa diubah kapan saja. Disimpan per HP; bila aktif, jendela yang bukan tentang pemain itu tidak memunculkan pertanyaan dan menjawab "Tidak" sesudah 1 detik. Dialog Nope tidak pernah bisa di-scroll.
 - Kocok: enam punggung kartu di atas tumpukan tarik terbelah dua lalu menyatu, dua kali dalam 1,6 detik, bersama suara `sfx/shuffle.mp3` (potongan 1,6 detik dari rekaman kiriman pemilik, ujungnya dipudarkan). Reduced motion: hanya suara dan baris log.
 - "Bury" di HP: kartu 56px dengan nama di sampingnya, supaya tumpukan dan tombol tetap terlihat.
-- Pemberitahuan serangan (`AttackBanner`): api SVG + CSS dengan angka giliran yang terutang, mulai dari 1, tiga tingkat (`--ec-out` / `--ec-in`); judul 16px atau lebih, lebih tenang bila yang diserang orang lain.
+- Pemberitahuan serangan (`AttackBanner`): api SVG + CSS dengan angka giliran yang terutang, mulai dari 1, tiga tingkat (`--ec-out` / `--ec-in`); judul 15px di meja, lebih tenang bila yang diserang orang lain.
 - Area tangan di bawah tembus pandang; hanya bagian tengah halaman yang bergulir, jadi meja tidak lewat di belakang kartu.
 - Pop-up pemenang di tengah layar dengan suara kemenangan (`sfx/win.m4a`, sekali per ronde, mengikuti tombol suara).
 - Hasil Armageddon adalah lapisan di atas layar yang bisa ditembus ketukan (4,5 detik); sheet di bawahnya dipendekkan supaya timernya tetap terlihat.

@@ -12,7 +12,7 @@ import { inDeck, mayTargetSelf, NOPE_GRACE_MS, refusalsToCancel, UNTIMED_MS } fr
 import type { ExplodingCatLeaveMove, ExplodingCatMove, ExplodingCatView } from "../contract";
 import { autoDrawAt, charmChoices, isNow, type Choice } from "../engine/engine";
 import { describeEvent } from "../log";
-import { CardFace, CardIcon } from "./card";
+import { CardFace } from "./card";
 import { DuelPlace, DuelSlots, DuelReveal, type Duel } from "./duel";
 import { draftOf, gestureKey, groupCards, isDoubleTap, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, type Draft, type Tap } from "./draft";
 import { FutureSheet } from "./future";
@@ -655,7 +655,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       <ul className="ec-players" aria-label="Urutan pemain">{table.players.filter((player) => player.alive || zombie).map((player) => <li key={player.id} aria-current={player.id === view.waitingOnId || undefined}>
         <span className={`ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${targetId === player.id ? " is-target" : ""}${player.alive ? "" : " is-dead"}`}>
           <b data-seat={seatOf(player.id)}><i className="ec-swatch" aria-hidden="true" />{who(player.id)}</b>
-          {!player.alive && <span className="ec-dead-cat">{player.bomb && <CardIcon type={player.bomb.type} size={14} />}Gugur{player.bomb ? `: ${CARDS[player.bomb.type].name}` : ""}{player.kittens?.length ? `: ${player.kittens.length} Barking Kitten` : ""}</span>}
+          {!player.alive && <span className="ec-dead-cat">Gugur</span>}
           <span>{player.handCount} kartu{player.cursed ? ", terkutuk" : ""}{table.stash?.ownerId === player.id ? `, mahkota (${table.stash.count})` : ""}{player.barking ? ", Barking Kitten" : ""}{player.takeThat ? ", I'll Take That" : ""}</span>
         </span>
       </li>)}</ul>
@@ -678,15 +678,14 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {/* Said once, when an attack lands on this player; the count is in the notice. */}
       <p className="ec-sr" aria-live="polite">{attackedBy ? `${nameOf(attackedBy)} menyerangmu.` : ""}</p>
       {onTv && <div className="ec-remote">
-        <button type="button" className="ec-button ec-remote-draw" disabled={!myTurn || busy || held} onClick={() => void send({ type: "draw" })}>Tarik Kartu</button>
         <p><b>{table.drawPileCount}</b> kartu di tumpukan, risiko <b>{danger}%</b><br />Buangan teratas: <b>{top ? CARDS[top.type].name : "belum ada"}</b></p>
       </div>}
       {me?.takeThat && onTv && <p className="ec-hint">I&apos;ll Take That di depanmu: kartu yang kamu tarik berikutnya menjadi milik {who(me.takeThat.by)}.</p>}
       {/* The TV leaves out a cursed player's marks, so the others still see them here. */}
       {onTv && marks(view.marked.filter(({ playerId }) => playerId !== view.meId && table.players.some((player) => player.id === playerId && player.cursed)))}
       {!onTv && <div className="ec-board">
-      {attack && <AttackBanner notice={attack} mine={attack.victimId === view.meId} who={who} />}
       <section className="ec-table" aria-label="Meja">
+        {attack && <AttackBanner notice={attack} mine={attack.victimId === view.meId} who={who} />}
         {/* Left of the pile: the risk and the count, so the pile card carries no number and the table gains no row. */}
         <div className="ec-side">
           <RiskGauge percent={danger} label={table.imploding ? "Risiko tarikan maut" : "Risiko menarik Exploding Cat"} />
@@ -779,7 +778,8 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       </section>}
       {tray && <section className="ec-tray is-pick">{tray}</section>}
       {me && !me.alive && phase !== "game-over" && <p className="ec-tray">{zombie ? "Kamu gugur. Nope dan kartu NOW masih bisa kamu mainkan, dan Zombie Kitten bisa menghidupkanmu." : "Kamu gugur. Tonton sampai selesai."}</p>}
-      {(view.hand.length > 0 || nopeSetting) && <div className="ec-hand-bar">
+      {((me?.alive && !over) || view.hand.length > 0 || nopeSetting) && <div className="ec-hand-bar">
+        {me?.alive && !over && <button type="button" className={onTv ? "ec-button ec-bar-draw is-remote" : "ec-button ec-bar-draw"} disabled={!myTurn || busy || held} onClick={() => void send({ type: "draw" })}>Tarik Kartu</button>}
         {view.hand.length > 0 && <button type="button" className="ec-ghost ec-toggle" aria-expanded={!hidden} aria-label={handLabel} title={handLabel} disabled={giving} onClick={() => { if (!hidden) clear(); setHandHidden(!hidden); }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={hidden ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7"} /></svg>
           {hidden && <b aria-hidden="true">{view.hand.length}</b>}

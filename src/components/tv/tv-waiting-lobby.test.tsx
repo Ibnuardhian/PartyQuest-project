@@ -15,7 +15,7 @@ describe("TV waiting lobby", () => {
 
   it("names what still blocks the start: players, then readiness, then the host's button", () => {
     expect(lobbyStatus([member("Ayu", { isHost: true })], 2)).toEqual({ tone: "wait", text: "Butuh 1 pemain lagi untuk mulai" });
-    expect(lobbyStatus([member("Ayu", { isHost: true, ready: true }), member("Budi")], 2)).toEqual({ tone: "wait", text: "Menunggu semua pemain menekan Tandai Siap (1/2 siap)" });
+    expect(lobbyStatus([member("Ayu", { isHost: true, ready: true }), member("Budi")], 2)).toEqual({ tone: "wait", text: "Menunggu semua pemain menekan Siap (1/2 siap)" });
     expect(lobbyStatus([member("Ayu", { isHost: true, ready: true }), member("Budi", { ready: true })], 2)).toEqual({ tone: "ready", text: "Siap dimulai. Ayu tinggal menekan Mulai Permainan di HP-nya." });
   });
 

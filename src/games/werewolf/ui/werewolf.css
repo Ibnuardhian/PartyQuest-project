@@ -370,7 +370,6 @@ body:has(.ww-is-night) { background: #000; }
 
 /* A pass the player chose (e.g. the Witch keeping her potions) lights up in yellow (Witch and every other role). */
 .ww-button.is-selected { border-color: #facc15; box-shadow: inset 0 0 0 1px #facc15; color: #fef08a; }
-.werewolf-theme .lb-card .lb-ready.on { background: transparent; color: #e2e8f0; border: 1px solid rgba(255, 255, 255, .3); }
 
 /* Mute / unmute icon button (TV header and the host's phone). */
 .ww-sound { display: inline-grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--ww-accent, rgba(14, 165, 233, .35)); background: transparent; color: var(--ww-text, #94a3b8); cursor: pointer; transition: background-color .2s, color .2s, border-color .2s; }

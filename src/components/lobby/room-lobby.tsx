@@ -11,6 +11,7 @@ import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
 import { invitePath } from "@/lib/room-code";
+import { countsAsReady } from "@/lib/lobby-ready";
 import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
 interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; is_bot?: boolean; }
@@ -303,12 +304,13 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   const inkOn = (hex: string) => { const [r, g, b] = [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16)); return (r! * 299 + g! * 587 + b! * 114) / 1000 > 150 ? "#0f172a" : "#ffffff"; };
   // Per game and stored on the room (Nine Lives plays with 2); older rooms fall back to 3.
   const minPlayers = room?.room.minPlayers ?? 3;
-  const readyCount = room?.members.filter((member) => member.is_ready).length ?? 0;
+  const isReady = (member: Member) => countsAsReady(member, room?.hostUserId ?? "");
+  const notReady = room?.members.filter((member) => !isReady(member)) ?? [];
+  const readyTally = room ? `${room.members.length - notReady.length}/${room.members.length}` : "";
   const status = room?.room.status;
-  // One button for the host: ready toggle until everyone else is ready, then it starts the game (readying the host first).
-  const othersReady = room ? room.members.filter((member) => member.user_id !== room.currentUserId).every((member) => member.is_ready) : false;
+  // The database wants every member ready, so starting marks the host ready first.
   const hostBlocker = !room ? "" : settingsPending ? "MENYIMPAN PENGATURAN…" : room.members.length < minPlayers ? `BUTUH MINIMAL ${minPlayers} PEMAIN (${room.members.length}/${minPlayers})` : "";
-  const hostCanStart = Boolean(room) && !hostBlocker && othersReady;
+  const hostCanStart = Boolean(room) && !hostBlocker && notReady.length === 0;
   async function startAsHost() {
     if (!me?.is_ready) await roomAction("ready", { ready: true });
     await roomAction("start");
@@ -359,7 +361,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
       {!room || status !== "lobby" ? null : <section className="setup-card lb-card lb-guide" aria-labelledby="lb-guide-title">
         <div>
           <h2 id="lb-guide-title">Baru di sini?</h2>
-          <p className="lb-note">Bagikan kode atau tautan room, lalu setiap teman bergabung dari HP masing-masing dan menekan Tandai Siap. {room.isHost ? "Setelah semua siap, tekan Mulai Permainan." : "Host memulai permainan setelah semua siap."}</p>
+          <p className="lb-note">Bagikan kode atau tautan room, lalu setiap teman bergabung dari HP masing-masing dan menekan Siap. {room.isHost ? "Setelah semua siap, tekan Mulai Permainan." : "Host memulai permainan setelah semua siap."}</p>
         </div>
         {game && <a href={`${game.setupHref}#cara-main`} target="_blank" rel="noreferrer" aria-label={`Cara Main ${game.title} (tab baru)`}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7" /><path d="M12 17h.01" /></svg>Cara Main</a>}
       </section>}
@@ -401,7 +403,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
               {room.scores && <span className="lb-score" aria-label={`Skor ${room.scores[member.user_id] ?? 0}`}>🏆 {room.scores[member.user_id] ?? 0}</span>}
               {status === "finished"
                 ? <span className={member.returned ? "lb-pill ready" : "lb-pill"}>{member.returned ? "Di lobi ✓" : member.online ? "Belum kembali" : "Offline"}</span>
-                : <span className={member.is_ready ? "lb-pill ready" : "lb-pill"}>{member.is_ready ? "Siap ✓" : "Belum siap"}</span>}
+                : <span className={isReady(member) ? "lb-pill ready" : "lb-pill"}>{isReady(member) ? "Siap ✓" : "Belum siap"}</span>}
             </div>)}
             {room.members.length < minPlayers && Array.from({ length: Math.min(2, minPlayers - room.members.length) }, (_, index) => <div className="lb-row lb-empty" key={`empty-${index}`}>Menunggu pemain lain…</div>)}</div>
             {room.isHost && room.botsSupported && (status === "lobby" || status === "finished") && room.members.length < room.room.maxPlayers && <button type="button" className="secondary-wide" disabled={busy} onClick={() => void roomAction("bots")}>+ Tambah bot</button>}
@@ -418,12 +420,12 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
                 <span className="lb-settings-sum"><b>Pengaturan game</b><small>{settingsPending ? "Menyimpan…" : summaryItems.map((item) => `${item.label}: ${item.value}`).join(" · ")}</small></span>
                 <span className="lb-settings-change">Ubah</span>
               </button>}
-              {status === "lobby" && (room.isHost && hostCanStart
+              {status === "lobby" && !room.isHost && <button className={me?.is_ready ? "lb-btn lb-ready on" : "lb-btn lb-ready"} disabled={busy} onClick={() => void roomAction("ready", { ready: !me?.is_ready })}>{me?.is_ready ? "BATAL SIAP" : "SIAP"}</button>}
+              {status === "lobby" && room.isHost && (hostCanStart
                 ? <button className="lb-btn lb-start" disabled={busy} onClick={() => void startAsHost()}>MULAI PERMAINAN →</button>
-                : room.isHost && hostBlocker
+                : hostBlocker
                   ? <button className="lb-btn lb-start" disabled>{hostBlocker}</button>
-                  : <button className={me?.is_ready ? "lb-btn lb-ready on" : "lb-btn lb-ready"} disabled={busy} onClick={() => void roomAction("ready", { ready: !me?.is_ready })}>{me?.is_ready ? "BATAL SIAP" : "TANDAI SIAP"}</button>)}
-              {room.isHost && status === "lobby" && !hostCanStart && !hostBlocker && <p className="status-note">Menunggu pemain lain siap ({readyCount}/{room.members.length}). Tombol berubah jadi MULAI saat semua siap.</p>}
+                  : <p className="status-note" role="status">{notReady.length === 1 ? `${notReady[0]!.display_name} belum siap (${readyTally})` : `${readyTally} pemain siap`}</p>)}
               {status === "finished" && room.isHost && <>
                 <button className="lb-btn lb-start" disabled>{`MENUNGGU SEMUA KEMBALI KE LOBI (${returnedCount}/${waitingMembers.length})`}</button>
                 <button type="button" className="secondary-wide" disabled={busy} onClick={() => void roomAction("return", { force: true })}>Buka lobi sekarang</button>
