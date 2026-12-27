@@ -22,9 +22,8 @@ body:has(.f7l) { background: #FFF2D5; }
 .f7l .is-navy a:focus-visible, .f7l .is-navy button:focus-visible, .f7l .f7l-footer a:focus-visible { outline-color: var(--yellow); }
 
 .f7l-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; max-width: 1200px; margin: 0 auto; padding: 14px 24px; }
-.f7l-brand { display: inline-flex; align-items: center; min-height: 44px; }
+.f7l-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; font: 750 19px/1 var(--pq-font); letter-spacing: -.5px; text-decoration: none; }
 .f7l-logo { display: block; width: auto; height: auto; }
-.f7l-brand .f7l-logo { height: 44px; }
 .f7l-hero-copy .f7l-logo { height: clamp(72px, 10vw, 112px); }
 .f7l-links { display: flex; align-items: center; gap: 22px; font-size: 14px; font-weight: 800; }
 .f7l-links > a:not(.f7l-button), .f7l-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
