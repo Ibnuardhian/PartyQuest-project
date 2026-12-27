@@ -13,7 +13,7 @@ import { PROFILES, UNTIMED_MS } from "../rules";
 import { CardBack, CardFace, preloadCardArt } from "./card";
 import { DuelReveal, DuelSlots, type Duel } from "./duel";
 import { PlayerName, withNames } from "./player-name";
-import { mutedAfterPress, announces, attackNotice, describePending, drawRisk, editionLine, eventSound, outLabel,shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
+import { mutedAfterPress, announces, attackNotice, describePending, drawRisk, editionLine, eventSound, outLabel, shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
 import { Countdown } from "./sheet";
 import { audioReady, isMuted, playOnce, playSound, setMuted, unlockAudio } from "./sfx";
 import { AttackBanner, CharmStrip, RiskGauge, ShufflingPile, TurnArrow } from "./table-bits";

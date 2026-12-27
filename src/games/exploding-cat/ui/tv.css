@@ -21,6 +21,10 @@
 /* Name left, details right; long details take their own line under it. Ten players, some of them out, still fit one screen. */
 .ec-tv-people .ec-player { flex-flow: row wrap; justify-content: flex-start; align-content: center; align-items: center; column-gap: calc(var(--u) * 0.8); min-height: calc(var(--u) * 4); padding: calc(var(--u) * 0.2) calc(var(--u) * 0.8); font-size: inherit; line-height: 1.25; white-space: normal; }
 .ec-tv-people .ec-player b { max-width: 100%; }
+/* Nine or ten seats: tighter rows, or the last ones fall off the bottom. */
+.ec-tv-people ul:has(li:nth-child(9)) { gap: calc(var(--u) * 0.3); }
+.ec-tv-people ul:has(li:nth-child(9)) .ec-player { min-height: calc(var(--u) * 2.8); padding-block: 0; line-height: 1.1; }
+.ec-tv-people ul:has(li:nth-child(9)) .ec-player > b + span { font-size: 0.9em; }
 .ec-tv-people .ec-player > b + span { margin-left: auto; text-align: right; }
 .ec-tv-center { align-items: center; gap: calc(var(--u) * 0.6); }
 .ec-tv-status { grid-column: 1 / -1; justify-self: center; box-sizing: border-box; width: calc(var(--u) * 56); max-width: 100%; padding: calc(var(--u) * 0.9) calc(var(--u) * 1.8); border: 1px solid var(--ek-border); border-radius: 12px; text-align: center; background: var(--ek-surface); }

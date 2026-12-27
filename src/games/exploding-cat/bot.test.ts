@@ -338,17 +338,22 @@ describe("smarter bot", () => {
   });
 
   it("plays dead in some Zombie rounds only, and never when that would end the game", () => {
-    const moves = (players: number, zombie: boolean) => {
+    const moves = (players: number, zombie: boolean, used = 0, playedDead = false) => {
       const game = rig("party-pack", [[zombie ? "zombie" : "defuse"], [], []].slice(0, players) as CardType[][], ["shuffle", "bomb"], false, false, false, zombie);
       game.public.phase = "defuse";
       game.public.danger = { playerId: "p1", source: "bomb", bomb: game.secret.drawPile[1]! };
-      return Array.from({ length: 200 }, (_, seed) => chooseBotMove(seat(game, "p1"), `${seed * 7919}.${seed}`)!.type);
+      game.public.discardPile = Array.from({ length: used }, (_, index) => ({ id: `used${index}`, type: "zombie" as const }));
+      return Array.from({ length: 200 }, (_, seed) => chooseBotMove(seat(game, "p1"), `${seed * 7919}.${seed}`, playedDead)!.type);
     };
     const gaveUp = (list: string[]) => list.filter((type) => type === "give-up").length;
     expect(gaveUp(moves(3, true))).toBeGreaterThan(20);
     expect(gaveUp(moves(3, true))).toBeLessThan(90);
     expect(gaveUp(moves(2, true))).toBe(0);
     expect(gaveUp(moves(3, false))).toBe(0);
+    // Both other players' Kittens are used up, so nobody could bring it back.
+    expect(gaveUp(moves(3, true, 2))).toBe(0);
+    // Once per round, also after the log has forgotten it.
+    expect(gaveUp(moves(3, true, 0, true))).toBe(0);
   });
 
   it("picks the gold charm by its back, and gives away a lone cat before a pair", () => {
