@@ -24,6 +24,8 @@ Sumber: PRD, TASKS, REVIEW_FINDINGS, RESEARCH_FIRST, dan CHANGELOG v1.2 (25 Dese
 - Timeout tidak pernah membuang kartu dari tangan (kecuali K8). Semua timeout dicatat di log.
 - House rule ditandai dan punya tes sendiri.
 
+Tangan kosong: bila pemain yang giliran tidak memegang kartu, kartu ditarik otomatis setelah 1,5 detik (`AUTO_DRAW_MS`), tanpa klik. Jeda itu memberi pemain lain kesempatan memainkan kartu NOW dan berlaku lagi di tiap giliran yang masih terutang; jeda 5 detik Zombie tetap berlaku lebih dulu. Selama hasil "See the Future" masih terbuka jedanya 8 detik (`AUTO_DRAW_PEEK_MS`). Tidak berlaku bila pemain itu dan pemain lain sama-sama punya Barking Kitten terbuka, karena Kitten itu masih bisa dimainkan.
+
 ## Paket Imploding
 
 Toggle `imploding` di lobby (default mati; setelan lama tanpa kunci ini berarti mati), bukan edisi baru. Aturan dan sumber: `research/expansions.md` §1.

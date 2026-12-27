@@ -144,10 +144,10 @@ export const fanCardWidth = (count: number) => (count > 14 ? 64 : count > 9 ? 72
 
 /**
  * Left edge of each card of a fan that always fits `width` (later cards lie on top). With `focus` set, the cards
- * after it start where it ends, so it shows completely.
+ * after it start where it ends, so it shows completely. `gap` is the space between cards that need no overlap.
  */
-export function fanLayout(count: number, width: number, card: number, focus: number | null = null): number[] {
-  const step = count > 1 ? Math.min(card + 4, (width - card) / (count - 1)) : 0;
+export function fanLayout(count: number, width: number, card: number, focus: number | null = null, gap = 4): number[] {
+  const step = count > 1 ? Math.min(card + gap, (width - card) / (count - 1)) : 0;
   const left = (width - card - step * (count - 1)) / 2;
   const base = Array.from({ length: count }, (_, index) => left + index * step);
   if (focus === null || focus < 0 || focus >= count - 1 || step >= card) return base;
@@ -155,8 +155,8 @@ export function fanLayout(count: number, width: number, card: number, focus: num
   const tight = Math.min(step, Math.max(0, width - 2 * card) / Math.max(1, count - 2));
   const at = Math.max(focus * tight, Math.min(base[focus]!, width - 2 * card - (after - 1) * tight));
   const start = at + card;
-  const gap = after > 1 ? Math.min(step, (width - card - start) / (after - 1)) : 0;
-  return base.map((_, index) => (index <= focus ? (focus ? (index * at) / focus : at) : start + (index - focus - 1) * gap));
+  const strip = after > 1 ? Math.min(step, (width - card - start) / (after - 1)) : 0;
+  return base.map((_, index) => (index <= focus ? (focus ? (index * at) / focus : at) : start + (index - focus - 1) * strip));
 }
 
 /** How far the front row of a two-row hand sits below the back one; what stays visible of the back row. */
@@ -164,7 +164,8 @@ export const FAN_ROW = 62;
 const ONE_ROW_MAX = 11;
 /** From this hand width (a desktop) the cards are larger and share one row while each keeps `WIDE_STRIP` showing. */
 export const WIDE_HAND = 700;
-export const WIDE_CARD = 120;
+export const WIDE_CARD = 104;
+const WIDE_GAP = 8;
 const WIDE_STRIP = 30;
 
 /** A card's place in the hand: row 0 is the top (back) row. */
@@ -182,7 +183,7 @@ export function handLayout(count: number, width: number, focus: number | null = 
   const slots = [first, count - first].slice(0, rows).flatMap((size, row) => {
     const offset = row * first;
     const within = focus !== null && focus >= offset && focus < offset + size ? focus - offset : null;
-    return fanLayout(size, width, card, within).map((left) => ({ row, left }));
+    return fanLayout(size, width, card, within, wide ? WIDE_GAP : undefined).map((left) => ({ row, left }));
   });
   // Every card is 5:7, like its art.
   return { card, rows, height: Math.ceil((card * 7) / 5) + (rows - 1) * FAN_ROW, slots };

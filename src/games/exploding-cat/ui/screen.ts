@@ -3,7 +3,7 @@
 import { CARDS, type Card, type CardType } from "../cards";
 import type { ExplodingCatView } from "../contract";
 import { cardActsAsNope, cardSaves, seatAfter } from "../engine/engine";
-import type { Loss, Phase, PublicState, Receipt } from "../engine/engine";
+import type { LogEvent, LogKind, Loss, Phase, PublicState, Receipt } from "../engine/engine";
 import type { Draft } from "./draft";
 
 /** Decisions that open their own sheet for the player they wait on. */
@@ -21,6 +21,11 @@ export function topSheet({ phase, mine, nope, peek, panel }: { phase: Phase; min
   return peek ? "peek" : panel ? "panel" : null;
 }
 
+/** The Nope dialog: not while the "Kamu terkena" pop-up asks the same, nor while this player's answer is on its way. */
+export function nopeDialogOpen({ canNope, hitOpen, answering }: { canNope: boolean; hitOpen: boolean; answering: boolean }): boolean {
+  return canNope && !hitOpen && !answering;
+}
+
 /** The "you are out" pop-up: it waits for any other sheet, a leave vote, and the Nope button of a dead player. */
 export function outOpen({ boom, over, out, leave, sheet, nope }: { boom: boolean; over: boolean; out: boolean; leave: boolean; sheet: TopSheet; nope: boolean }): boolean {
   return boom && !over && out && !leave && !nope && sheet === null;
@@ -34,6 +39,12 @@ export function defuseCards(hand: readonly Card[], under?: CardType, ownTurn = f
 /** The card that answers a Nope window: a Nope, else a Clone lying over one on its holder's own turn. */
 export function nopeCard(hand: readonly Card[], under: CardType | undefined, ownTurn: boolean): Card | undefined {
   return hand.find((card) => card.type === "nope") ?? hand.find((card) => cardActsAsNope(card.type, under, ownTurn));
+}
+
+/** How urgent a visible countdown looks. A Nope window lasts only seconds, so it turns critical later. */
+export function timerState(seconds: number, nopeWindow: boolean): "" | "is-warn" | "is-critical" {
+  if (seconds <= (nopeWindow ? 1 : 5)) return "is-critical";
+  return seconds <= (nopeWindow ? 3 : 10) ? "is-warn" : "";
 }
 
 /** Milliseconds the turn is still held after a Zombie Kitten put the Cats back. */
@@ -229,3 +240,9 @@ export function hitLine({ type, combo, named, stash }: Hit, stage: "pending" | "
   if (combo === "triple" && named) return `${actor} meminta ${CARDS[named].name} darimu.`;
   return `${actor} mengarahkan kartu ini kepadamu.`;
 }
+
+/** The draw pile was mixed up: the animation and the sound go with these lines of the log. */
+const SHUFFLES: ReadonlyArray<LogKind> = ["shuffle", "garbage", "grave-robber", "catomic", "cats-back"];
+/** How long the pile is seen shuffling; the recording is about this long. */
+export const SHUFFLE_MS = 1600;
+export const shuffledSince = (log: ReadonlyArray<LogEvent>, seq: number) => log.findLast((event) => event.seq > seq && SHUFFLES.includes(event.kind))?.seq ?? null;

@@ -63,7 +63,6 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-button { width: 100%; font-size: 16px; color: var(--ek-on-primary); background: var(--ek-primary); box-shadow: var(--ek-shadow-sm); }
 .ec-button:hover:not(:disabled) { background: var(--ek-hover); }
 .ec-ghost { padding: 0 12px; }
-.ec-tray.is-nope .ec-ghost { font-size: 16px; }
 .ec-ghost:hover:not(:disabled), .ec-chip:hover:not([aria-pressed="true"]) { background: var(--ek-fill-hover); }
 :is(.ec-button, .ec-ghost, .ec-chip):active:not(:disabled) { transform: scale(.98); }
 .ec-chip { padding: 0 14px; }
@@ -120,7 +119,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-title { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; }
 .ec-title p { font-size: 11px; font-weight: 600; line-height: 1.2; color: var(--ek-muted); }
 .ec-theme .ec-nav h1 { font-size: 19px; line-height: 1.15; color: var(--ek-primary); }
-.ec-hand-bar .ec-toggle svg { color: var(--ek-p3); }
+.ec-hand-bar .ec-toggle:enabled svg { color: var(--ek-p3); }
 
 /* Names: bold, in the seat's colour, everywhere a player is mentioned. */
 .ec-name { font-weight: 700; color: var(--ec-seat); }
@@ -140,9 +139,16 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-player.is-target .ec-name { color: inherit; }
 
 .ec-players { display: flex; flex: none; gap: 8px; margin: 0; padding: 6px; overflow-x: auto; list-style: none; }
+/* The strip on top still scrolls sideways, without a bar; the desktop list keeps its own. */
+.dev-frame .ec-players { scrollbar-width: none; }
+.dev-frame .ec-players::-webkit-scrollbar { display: none; }
+@media (max-width: 1023px) {
+  .ec-players { scrollbar-width: none; }
+  .ec-players::-webkit-scrollbar { display: none; }
+}
 .ec-player { display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; min-width: 84px; min-height: 52px; padding: 4px 10px; border: 2px solid transparent; border-radius: var(--ek-radius); font: inherit; font-size: 13px; text-align: left; white-space: nowrap; color: var(--ek-text); background: var(--ek-surface); }
 .ec-player b { overflow: hidden; max-width: 110px; text-overflow: ellipsis; }
-.ec-player.is-turn { border-color: var(--ek-primary); box-shadow: inset 0 -4px 0 var(--ek-primary); }
+.ec-player.is-turn { border-color: var(--ek-primary); background: var(--ek-soft); box-shadow: inset 0 -4px 0 var(--ek-primary); }
 .ec-player.is-pickable { background: var(--ek-control); cursor: pointer; }
 .ec-player.is-pickable:hover:not(:disabled, .is-target) { background: var(--ek-fill); }
 .ec-player.is-target { border-color: var(--ek-text); color: var(--ek-surface); background: var(--ek-text); }
@@ -161,6 +167,13 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-countdown { display: block; height: 6px; margin: 4px 0; overflow: hidden; border-radius: 999px; background: var(--ek-border); }
 .ec-countdown i { display: block; height: 100%; background: var(--ek-primary); transform-origin: left; animation: ec-shrink linear forwards; }
 @keyframes ec-shrink { to { transform: scaleX(0); } }
+.ec-countdown.is-idle { visibility: hidden; }
+/* The turn clock: ink, then orange, then red with the seconds on a filled badge, so colour is not the only sign. */
+.ec-status .ec-countdown i, .ec-nope .ec-countdown i { background: var(--ek-text); }
+.is-warn .ec-seconds { color: var(--ek-warn); }
+:is(.ec-status, .ec-nope).is-warn .ec-countdown i { background: var(--ek-gold); }
+.is-critical .ec-seconds { padding: 0 8px; border-radius: var(--ek-radius); color: var(--ek-on-primary); background: var(--ek-primary); }
+:is(.ec-status, .ec-nope).is-critical .ec-countdown i { background: var(--ek-primary); }
 
 /* One shape everywhere, sized by its width; what comes and goes (fire, charms) is placed, so nothing jumps. */
 .ec-table { position: relative; container-type: inline-size; display: flex; justify-content: center; align-items: center; gap: 4%; box-sizing: border-box; width: 100%; max-width: 360px; aspect-ratio: 3 / 2; margin-inline: auto; padding: 24px 10px 20px; border: 1px solid var(--ek-border); border-radius: 16px; background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); }
@@ -175,7 +188,18 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 /* The face-up Imploding Cat: the pile is that card, on the same plain face as every other card. */
 .ec-deck.is-face-up, .ec-deck.is-face-up:enabled:hover { padding: 0; color: var(--ek-text); background: none; }
 .ec-deck.is-face-up .ec-card { width: 100%; height: 100%; }
-.ec-draw { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
+.ec-draw { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
+/* "Shuffle": six backs over the pile split to both sides and fall back in turn. Two riffles in SHUFFLE_MS. */
+.ec-shuffle { position: absolute; top: 0; left: 50%; z-index: 2; aspect-ratio: 5 / 7; translate: -50% 0; pointer-events: none; }
+.ec-shuffle i { position: absolute; inset: 0; box-sizing: border-box; border: 2px solid var(--ek-gold); border-radius: 12px; background: var(--ek-deck) url("/icons/exploding-cat/icon.svg") center / 60% no-repeat; box-shadow: var(--ek-shadow-sm); animation: ec-riffle .8s ease-in-out 2 both; }
+.ec-shuffle i:nth-child(even) { --ec-side: -1; }
+.ec-shuffle i:nth-child(n+3) { animation-delay: .05s; }
+.ec-shuffle i:nth-child(n+5) { animation-delay: .1s; }
+@keyframes ec-riffle {
+  0%, 100% { transform: none; }
+  45% { transform: translate(calc(var(--ec-side, 1) * 62%), -6%) rotate(calc(var(--ec-side, 1) * 11deg)); }
+}
+@media (prefers-reduced-motion: reduce) { .ec-shuffle { display: none; } }
 .ec-side { display: flex; width: 22cqw; height: 35cqw; margin-bottom: 21px; flex-direction: column; justify-content: space-between; align-items: center; }
 .ec-count { margin: 0; font-size: 13px; color: var(--ek-muted); white-space: nowrap; }
 .ec-count b { font-family: var(--ek-display); font-size: 30px; font-weight: 700; line-height: 1; color: var(--ek-text); font-variant-numeric: tabular-nums; }
@@ -194,7 +218,7 @@ body:has(> .ec-theme) { background: var(--ek-bg); }
 .ec-tip { position: absolute; z-index: 5; bottom: 100%; left: 50%; width: 148px; margin-bottom: 4px; translate: -50% 0; padding: 8px 10px; border: 1px solid var(--ek-strong); border-radius: 8px; color: var(--ek-text); background: var(--ek-surface); box-shadow: var(--ek-shadow-sm); font-size: 13px; line-height: 1.35; text-align: center; pointer-events: none; }
 /* The name under each pile keeps two lines, so both piles stay level whatever is on top; it may be wider than the
    card without pushing the columns apart. */
-.ec-table :is(.ec-draw, .ec-discard) { width: 25cqw; }
+.ec-table :is(.ec-draw, .ec-discard, .ec-shuffle) { width: 25cqw; }
 .ec-draw > span, .ec-pile-name { display: block; width: 30cqw; min-height: 2.4em; font-size: 12px; line-height: 1.2; text-align: center; }
 .ec-card-name { font-weight: 700; text-align: center; }
 /* "Mark": said in words on the card, never by colour alone. */
@@ -243,9 +267,9 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-tray > .ec-button { position: sticky; bottom: 0; }
 .ec-tray-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ec-hand-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding-top: 6px; }
-.ec-hand-bar .ec-toggle { position: relative; grid-column: 2; display: inline-grid; place-items: center; width: 112px; height: 32px; min-height: 32px; padding: 0; }
+.ec-hand-bar .ec-toggle { position: relative; grid-column: 2; display: inline-grid; place-items: center; width: 52px; height: 40px; min-height: 40px; padding: 0; }
 /* Lower than 44px to look at, not to touch. */
-.ec-toggle::after { content: ""; position: absolute; inset: -7px 0; }
+.ec-toggle::after { content: ""; position: absolute; inset: -2px 0; }
 .ec-toggle b { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; line-height: 18px; color: var(--ek-surface); background: var(--ek-text); }
 /* Every close button of this game is a red X (white on the primary red, AA in both themes). */
 .ec-theme .ec-close { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
@@ -258,7 +282,7 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-groups-label { font-family: var(--ek-display); font-size: 18px; font-weight: 700; }
 /* Cards are placed by `handLayout`, so the hand always fits; a lifted card may leave it on top of the page. */
 .ec-hand-area { position: relative; }
-.ec-hand { position: relative; height: 118px; margin: 30px 8px 12px; }
+.ec-hand { position: relative; height: 118px; margin: 24px 8px 10px; }
 .ec-hand button.ec-card { position: absolute; bottom: 0; transform-origin: bottom center; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; transition: left .15s ease, bottom .15s ease, transform .15s ease; }
 .ec-hand button.ec-card.is-popped { z-index: 100; }
 .ec-hand button.ec-card.is-dragging { z-index: 101; cursor: grabbing; transition: left .15s ease; }
@@ -286,6 +310,27 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-chips-label { flex-basis: 100%; font-size: 14px; font-weight: 600; }
 
 .ec-vote { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* The Nope question, placed from .ec-bottom, so it moves with that block and nothing moves for it. It lies over
+   everything there (a popped card is 100); the shade lies under it all, so the hand stays bright and playable.
+   In `bottom`, 100% is the height of .ec-bottom: the dialog sits right above it, or lower when the screen is too short
+   for both. `cqh` is the /dev frame there and the viewport everywhere else. */
+.ec-nope-layer { display: contents; --ec-nope-h: 200px; --ec-nope-edge: 20px; }
+.ec-nope-layer::before { content: ""; position: fixed; z-index: -1; inset: 0; background: #100d0f52; pointer-events: none; }
+.ec-nope { position: absolute; z-index: 110; bottom: min(100% + 8px, 100cqh - var(--ec-nope-h) - var(--ec-nope-edge)); left: 50%; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(680px, 100% - 8px); max-height: var(--ec-nope-h); overflow: hidden auto; padding: 14px 16px 16px; border: 1px solid var(--ek-strong); border-radius: 18px; background: var(--ek-surface); box-shadow: 0 18px 48px #0000004d; translate: -50% 0; animation: ec-rise .2s ease-out; }
+.ec-nope > * { flex: none; }
+/* The answers stay in view when an error makes the text long. */
+.ec-nope > :last-child { position: sticky; bottom: 0; background: var(--ek-surface); }
+/* While a card is dragged, the place to drop it shows over the question. */
+.ec-bottom:has(.ec-nope) .ec-drop { z-index: 111; }
+.ec-bottom:has(.ec-nope) .ec-hand button.ec-card.is-dragging { z-index: 112; }
+.ec-nope:focus { outline: none; }
+.ec-nope .ec-countdown { margin: -14px -16px 0; border-radius: 0; }
+.ec-nope-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 16px; font-weight: 600; line-height: 1.35; }
+.ec-nope-head p { min-width: 0; overflow-wrap: anywhere; }
+.ec-nope-head .ec-seconds { font-size: 24px; }
+.ec-nope .ec-vote { gap: 12px; }
+.ec-nope .ec-vote button { min-height: 50px; font-size: 16px; }
+@media (max-width: 339px) { .ec-nope .ec-vote { grid-template-columns: 1fr; } }
 .ec-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: #100d0fa6; }
 .ec-sheet { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; max-width: 480px; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; padding: 16px; border: 1px solid var(--ek-border); border-radius: 20px 20px 0 0; background: var(--ek-surface); box-shadow: var(--ek-shadow); animation: ec-rise .2s ease-out; }
 /* The title and close button stay while a long sheet scrolls. */
@@ -293,6 +338,14 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-sheet > .ec-card { align-self: center; width: min(120px, 32vw); }
 /* By class, never every span: a card face and the countdown bar are spans too and need their boxes. */
 .ec-sheet > .ec-sheet-wrap { display: contents; }
+/* "Bury": the card just looked at, over its name; on a phone smaller and beside it, so the pile and button stay in sight. */
+.ec-bury { display: flex; flex: none; flex-direction: column; align-items: center; gap: 10px; }
+.ec-bury .ec-card { width: min(120px, 32vw); }
+@media (max-width: 767px) {
+  .ec-bury { flex-direction: row; justify-content: center; }
+  .ec-bury .ec-card { width: 56px; }
+  .ec-bury .ec-card-name { font-size: 14px; }
+}
 .ec-boom { display: grid; place-items: center; animation: ec-shake .5s ease-in-out 2; }
 .ec-boom .ec-card { width: min(150px, 40vw); }
 /* The target picker sits in the middle of the screen, unlike the clocked sheets at the bottom. */
@@ -415,67 +468,136 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes ec-flicker { to { transform: scale(.92, 1.1) skewX(3deg); } }
 
-/* Desktop: players down the left, the table beside them, the hand across the bottom. The /dev bench draws the game
-   inside a phone frame on a wide screen, so it keeps the phone layout there. */
+/* Wide screens. The /dev bench draws the game inside a phone frame on a wide screen, so it keeps the phone layout there.
+   From a tablet up the board is the table surface: it takes all the height the header and the hand leave, with the
+   piles on a panel in its middle. */
 .ec-main { display: contents; }
+@media (min-width: 768px) {
+  .ec-theme.ec-game:not(.dev-frame *) { gap: 12px; max-width: 1568px; padding: 0 16px 4px; }
+  .ec-game:not(.dev-frame *) .ec-nav { min-height: 68px; padding-inline: 16px; }
+  .ec-game:not(.dev-frame *) .ec-nav h1 { font-size: 24px; }
+  .ec-game:not(.dev-frame *) .ec-title p { font-size: 13px; }
+  .ec-game:not(.dev-frame *) .ec-nav .nm-button { justify-content: center; min-width: 116px; min-height: 52px; font-size: 16px; }
+
+  /* The side and bottom padding is room for the board's shadow, taken back by the margins. */
+  .ec-game:not(.dev-frame *) .ec-main { gap: 12px; min-width: 0; margin: 0 -12px -12px; padding: 0 12px 12px; }
+  .ec-game:not(.dev-frame *) .ec-main > :not(button, .ec-sr) { box-sizing: border-box; width: 100%; max-width: 1200px; margin-inline: auto; }
+  .ec-game:not(.dev-frame *) .ec-main > button { align-self: center; padding: 0 24px; }
+  .ec-game:not(.dev-frame *) .ec-status { padding-inline: 4px; line-height: 1.3; }
+  .ec-game:not(.dev-frame *) .ec-status p { align-items: center; font-size: 17px; }
+  .ec-game:not(.dev-frame *) .ec-status :is(b, .ec-seconds) { font-size: 26px; }
+  .ec-game:not(.dev-frame *) .ec-status .ec-countdown { height: 8px; margin: 6px 0; }
+
+  /* The panel sits in the middle of three columns, the sides always equal, so nothing beside it can move it. */
+  .ec-theme.ec-game:not(.dev-frame *) { --ec-table-w: 380px; }
+  .ec-game:not(.dev-frame *) .ec-board { display: grid; flex: 1 0 auto; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr; align-items: center; gap: 8px 12px; padding: 12px; border: 1px solid var(--ek-border); border-radius: 22px; background: var(--ek-surface); box-shadow: 0 4px 14px #2721261f; }
+  .ec-game:not(.dev-frame *) .ec-board > .ec-table { grid-area: 1 / 2; gap: 28px; width: var(--ec-table-w); max-width: none; min-height: 210px; margin: 0; padding: 12px 10px; aspect-ratio: auto; background: var(--ek-bg); box-shadow: none; }
+  .ec-game:not(.dev-frame *) .ec-table :is(.ec-deck, .ec-empty, .ec-discard .ec-card), .ec-game:not(.dev-frame *) .ec-table :is(.ec-draw, .ec-discard, .ec-shuffle) { width: 84px; }
+  .ec-game:not(.dev-frame *) :is(.ec-draw > span, .ec-pile-name) { width: 108px; }
+  .ec-game:not(.dev-frame *) .ec-side { width: 72px; height: 118px; margin-bottom: 33px; }
+  .ec-game:not(.dev-frame *) .ec-gauge b { margin-top: -22px; }
+  /* Beside the panel, not over it: there is no room above it in a low window. */
+  .ec-game:not(.dev-frame *) .ec-tip { top: 0; bottom: auto; left: calc(100% + 16px); width: clamp(150px, 14vw, 200px); margin: 0; translate: none; }
+  .ec-game:not(.dev-frame *) .ec-board > .ec-attack { grid-area: 1 / 1; justify-self: center; min-width: 0; }
+  .ec-game:not(.dev-frame *) .ec-attack:not(.is-mine) { background: var(--ek-control); }
+  .ec-game:not(.dev-frame *) .ec-board > .ec-hint { grid-column: 1 / -1; text-align: center; }
+  /* Right of the panel: the two charms stand upright there, the marked cards under them. */
+  .ec-game:not(.dev-frame *) .ec-aside { display: flex; grid-area: 1 / 3; flex-direction: column; align-items: center; gap: 12px; min-width: 0; }
+  .ec-game:not(.dev-frame *) .ec-charms { margin: 0; }
+  .ec-game:not(.dev-frame *) .ec-charm-slot { width: 72px; height: 101px; }
+  .ec-game:not(.dev-frame *) .ec-charm-slot .ec-card { position: static; width: 72px; height: 101px; transform: none; }
+
+  .ec-game:not(.dev-frame *) .ec-nope-layer { --ec-nope-h: 168px; --ec-nope-edge: 8px; }
+  .ec-game:not(.dev-frame *) .ec-nope { padding-inline: 20px; }
+  .ec-game:not(.dev-frame *) .ec-nope .ec-countdown { margin-inline: -20px; }
+
+  .ec-game:not(.dev-frame *) .ec-hand-bar { padding-top: 0; }
+  .ec-game:not(.dev-frame *) .ec-hand { margin: 22px 8px 6px; }
+  .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray { width: 100%; max-width: 760px; margin-inline: auto; box-sizing: border-box; gap: 4px; padding: 8px 12px; }
+  .ec-game:not(.dev-frame *) .ec-tray .ec-button { display: block; width: 100%; max-width: 320px; margin-inline: auto; }
+  /* The picked cards' tray lies flat (name, text, button, and Batal in one row) over the free strip under the piles, so
+     picking a card leaves the table where it is. */
+  .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray.is-pick { position: absolute; right: 0; bottom: 100%; left: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 2px 16px; max-width: 1000px; line-height: 1.3; }
+  /* Something under the board (the peek button, a steal being watched): then it takes its own room and hides nothing. */
+  .ec-game:not(.dev-frame *):has(.ec-board ~ *) .ec-bottom > .ec-tray.is-pick { position: static; }
+  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-pick-name { grid-area: 1 / 1; }
+  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-hint { grid-area: 1 / 2; }
+  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-drag-hint { grid-area: 2 / 2; }
+  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-button { grid-area: 1 / 3 / span 2; width: auto; min-width: 180px; margin: 0; }
+  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-cancel { grid-area: 1 / 4 / span 2; margin: 0; }
+}
+@media (min-width: 768px) and (min-height: 960px) {
+  .ec-theme.ec-game:not(.dev-frame *) .ec-board > .ec-table { min-height: 230px; }
+  .ec-game:not(.dev-frame *) .ec-table :is(.ec-deck, .ec-empty, .ec-discard .ec-card), .ec-game:not(.dev-frame *) .ec-table :is(.ec-draw, .ec-discard, .ec-shuffle) { width: 90px; }
+  .ec-game:not(.dev-frame *) .ec-side { width: 76px; height: 126px; }
+  .ec-game:not(.dev-frame *) .ec-gauge b { margin-top: -24px; }
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ec-game:not(.dev-frame *) .ec-board > .ec-attack { flex-direction: column; text-align: center; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .ec-game:not(.dev-frame *) .ec-players .ec-player b { max-width: none; }
+  .ec-game:not(.dev-frame *) .ec-nope { bottom: min(100% + clamp(8px, 12cqh, 140px), 100cqh - var(--ec-nope-h) - var(--ec-nope-edge)); }
+}
+/* Desktop: players down the left, the table beside them, the hand across the whole width. */
 @media (min-width: 1024px) {
-  .ec-theme.ec-game:not(.dev-frame *) { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: auto minmax(150px, 1fr) auto; grid-template-areas: "nav nav" "order main" "bottom bottom"; column-gap: 16px; max-width: 1180px; }
-  .ec-game:not(.dev-frame *) .ec-nav { grid-area: nav; }
+  .ec-theme.ec-game:not(.dev-frame *) { --ec-rail: 220px; --ec-gap: 16px; --ec-left: calc(var(--ec-rail) + var(--ec-gap)); --ec-frame: 186px; display: grid; grid-template-columns: var(--ec-rail) minmax(0, 1fr); grid-template-rows: auto minmax(150px, 1fr) auto; grid-template-areas: "nav nav" "order main" "bottom bottom"; gap: 12px var(--ec-gap); padding-inline: 24px; }
+  .ec-game:not(.dev-frame *) .ec-nav { grid-area: nav; padding-inline: 8px; }
   /* The list takes the height the table leaves and scrolls, so many players never push the hand off the screen. */
   .ec-game:not(.dev-frame *) .ec-order { grid-area: order; flex-direction: column; height: 0; min-height: 100%; }
   .ec-game:not(.dev-frame *) .ec-arrow { rotate: 90deg; }
-  .ec-game:not(.dev-frame *) .ec-players { flex: 1; flex-direction: column; align-self: stretch; min-height: 0; overflow-y: auto; gap: 6px; }
+  .ec-game:not(.dev-frame *) .ec-players { flex: 1; flex-direction: column; align-self: stretch; gap: 4px; min-height: 0; padding: 2px; overflow: hidden auto; }
   .ec-game:not(.dev-frame *) .ec-players li { flex: none; }
-  .ec-game:not(.dev-frame *) .ec-players .ec-player { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
-  .ec-game:not(.dev-frame *) .ec-players b { min-width: 0; max-width: none; }
-  .ec-game:not(.dev-frame *) .ec-main { grid-area: main; min-width: 0; min-height: 0; }
-  .ec-game:not(.dev-frame *) .ec-main > button { align-self: center; padding: 0 24px; }
-  /* The table sits in the middle of three columns, the sides always equal, so nothing beside it can move it. */
-  .ec-theme.ec-game:not(.dev-frame *) { --ec-table-w: 390px; }
-  .ec-game:not(.dev-frame *) .ec-main { scrollbar-gutter: stable both-edges; }
-  .ec-game:not(.dev-frame *) .ec-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--ec-table-w)) minmax(0, 1fr); align-items: start; column-gap: 16px; }
-  .ec-game:not(.dev-frame *) .ec-board > .ec-table { grid-area: 1 / 2; max-width: none; margin: 0; }
-  .ec-game:not(.dev-frame *) .ec-board > .ec-attack { grid-area: 1 / 1; justify-self: end; min-width: 0; }
-  .ec-game:not(.dev-frame *) .ec-board > .ec-hint { grid-column: 2; }
-  /* Right of the table: the two charms stand upright there, the marked cards under them. */
-  .ec-game:not(.dev-frame *) .ec-aside { display: flex; grid-area: 1 / 3; flex-direction: column; gap: 12px; min-width: 0; }
-  .ec-game:not(.dev-frame *) .ec-charms { justify-content: flex-start; margin: 0; }
-  .ec-game:not(.dev-frame *) .ec-charm-slot { width: 72px; height: 101px; }
-  .ec-game:not(.dev-frame *) .ec-charm-slot .ec-card { position: static; width: 72px; height: 101px; transform: none; }
+  /* A long name or status takes a second line instead of being cut. */
+  .ec-game:not(.dev-frame *) .ec-players .ec-player { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 8px; width: 100%; min-height: 38px; padding: 2px 12px; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+  .ec-game:not(.dev-frame *) .ec-players b { min-width: 0; max-width: 100%; overflow: visible; font-size: 16px; }
+  .ec-game:not(.dev-frame *) .ec-players .is-turn { box-shadow: inset 4px 0 0 var(--ek-primary); }
+  .ec-game:not(.dev-frame *) .ec-main { grid-area: main; min-height: 0; }
   .ec-game:not(.dev-frame *) .ec-bottom { grid-area: bottom; }
-  .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray { width: 100%; max-width: 720px; margin-inline: auto; box-sizing: border-box; gap: 4px; padding-block: 8px; }
-  .ec-game:not(.dev-frame *) .ec-tray .ec-button { display: block; width: 100%; max-width: 320px; margin-inline: auto; }
-  /* The picked cards' tray lies flat, so it costs little height. */
-  .ec-game:not(.dev-frame *) .ec-tray.is-pick { flex-direction: row; column-gap: 16px; }
-  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-pick-name { flex: none; }
-  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-hint { flex: 1 1 200px; }
-  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-drag-hint { flex-basis: 100%; }
-  .ec-game:not(.dev-frame *) .ec-tray.is-pick > .ec-button { flex: none; width: auto; min-width: 220px; margin: 0; }
+  /* The floating tray stays beside the player list, not over it. */
+  .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray.is-pick { left: var(--ec-left); width: auto; }
+  /* The middle of the board: `--ec-frame` is the header, turn bar, and gaps above and around it. */
+  .ec-game:not(.dev-frame *) .ec-nope { bottom: calc(100% + 12px + (100cqh - var(--ec-frame) - 100%) / 2); left: calc((100% + var(--ec-left)) / 2); width: min(680px, 100% - var(--ec-left) - 32px); translate: -50% 50%; }
 }
-/* Low windows: shorter player rows, and two columns from seven players, so ten fit without scrolling. */
-@media (min-width: 1024px) and (max-height: 800px) {
-  .ec-game:not(.dev-frame *) .ec-players { gap: 3px; padding-block: 2px; }
-  .ec-game:not(.dev-frame *) .ec-players .ec-player { min-height: 28px; padding-block: 0; font-size: 13px; }
-  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(7)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
-  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(7)) .ec-player { flex-direction: column; align-items: flex-start; gap: 0; width: 100%; box-sizing: border-box; padding-inline: 6px; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
+@media (min-width: 1200px) {
+  .ec-theme.ec-game:not(.dev-frame *) { --ec-table-w: 420px; --ec-gap: 20px; padding-inline: 32px; }
+  .ec-game:not(.dev-frame *) .ec-nav { padding-inline: 0; }
+  .ec-game:not(.dev-frame *) .ec-board { column-gap: 16px; padding: 16px 20px; }
 }
-/* Very low windows: a wider, lower table, so it stays whole above the hand. */
-@media (min-width: 1024px) and (max-height: 640px) {
-  .ec-game:not(.dev-frame *) .ec-table { aspect-ratio: 2 / 1; padding-block: 8px; }
-  .ec-game:not(.dev-frame *) .ec-table :is(.ec-deck, .ec-empty, .ec-discard .ec-card) { width: 19cqw; }
-  .ec-game:not(.dev-frame *) .ec-side { height: 31cqw; }
-  .ec-game:not(.dev-frame *) .ec-main { gap: 6px; }
-  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(7)) .ec-player.is-turn { box-shadow: none; }
+@media (min-width: 1440px) {
+  .ec-theme.ec-game:not(.dev-frame *) { --ec-rail: 264px; --ec-gap: 24px; padding-inline: 40px; }
+  .ec-game:not(.dev-frame *) .ec-players { gap: 6px; }
+  .ec-game:not(.dev-frame *) .ec-players b { font-size: 17px; }
 }
-/* A short laptop window: the middle row may shrink to nothing and scroll, so the bottom never lies over it, and the
-   table and the Nope tray are made low enough to stay in view. */
-@media (min-width: 1024px) and (max-height: 760px) {
+/* A short window: the middle row may shrink to nothing and scroll, so the bottom never lies over it, and seven players
+   or more take two columns, so ten fit without scrolling. */
+@media (min-width: 1024px) and (max-height: 759px) {
   .ec-theme.ec-game:not(.dev-frame *) { grid-template-rows: auto minmax(0, 1fr) auto; }
-  .ec-theme.ec-game:not(.dev-frame *) { --ec-table-w: clamp(280px, calc((100dvh - 460px) * 1.5), 390px); }
-  .ec-game:not(.dev-frame *) .ec-count b { font-size: 22px; }
-  .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray.is-nope { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 16px; }
-  .ec-game:not(.dev-frame *) .ec-tray.is-nope .ec-countdown { order: -1; width: 100%; margin: 0; }
-  .ec-game:not(.dev-frame *) .ec-tray.is-nope .ec-button { width: auto; min-width: 220px; }
+  .ec-game:not(.dev-frame *) .ec-players { gap: 3px; }
+  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(7)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(7)) .ec-player { flex-flow: column; align-items: flex-start; justify-content: center; gap: 0; height: 100%; padding-inline: 8px; font-size: 12px; }
+  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(7)) b { font-size: 13px; }
+}
+/* A very low window (a laptop at 150% scaling): a lower header, and the turn bar on one line, so the panel stays whole. */
+@media (min-width: 768px) and (max-height: 640px) {
+  .ec-game:not(.dev-frame *) .ec-nav { min-height: 48px; }
+  .ec-game:not(.dev-frame *) .ec-nav h1 { font-size: 20px; }
+  .ec-game:not(.dev-frame *) .ec-nav .nm-button { min-width: 104px; min-height: 44px; }
+  .ec-game:not(.dev-frame *) .ec-bottom > .ec-tray.is-pick { padding-block: 4px; }
+}
+@media (min-width: 1024px) and (max-height: 640px) {
+  .ec-theme.ec-game:not(.dev-frame *) { --ec-frame: 116px; row-gap: 8px; }
+  .ec-game:not(.dev-frame *) .ec-players:has(li:nth-child(6)):not(:has(li:nth-child(7))) .ec-player { min-height: 33px; }
+  .ec-game:not(.dev-frame *) .ec-main { gap: 8px; }
+  .ec-game:not(.dev-frame *) .ec-status { display: grid; grid-template-columns: fit-content(60%) minmax(0, 1fr) auto; align-items: center; column-gap: 16px; line-height: 1.2; }
+  .ec-game:not(.dev-frame *) .ec-status > p:first-child { display: contents; }
+  .ec-game:not(.dev-frame *) .ec-status > p { grid-area: 1 / 2; font-size: 16px; }
+  .ec-game:not(.dev-frame *) .ec-status b { grid-area: 1 / 1; }
+  .ec-game:not(.dev-frame *) .ec-status .ec-seconds { grid-area: 1 / 3; }
+  .ec-game:not(.dev-frame *) .ec-status :is(b, .ec-seconds) { font-size: 22px; }
+  .ec-game:not(.dev-frame *) .ec-status .ec-countdown { grid-area: 2 / 1 / auto / -1; margin: 4px 0 2px; }
+  .ec-game:not(.dev-frame *) .ec-board { padding-block: 8px; }
+  .ec-game:not(.dev-frame *) .ec-board > .ec-table { min-height: 0; padding-block: 8px; }
 }
 
 /* Catalog card: a flat deep red banner in both themes;

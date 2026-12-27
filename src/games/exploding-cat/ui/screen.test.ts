@@ -5,8 +5,25 @@ import { chooseBotMove } from "../bot";
 import { DEFAULT_SETTINGS, type ExplodingCatView } from "../contract";
 import type { GameState } from "../engine/engine";
 import { cardId, rig } from "../engine/testing";
-import { announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen } from "./screen";
+import { shuffledSince, announces, attackNotice, hitLine, hitStage, incomingHit, bombsInPile, dangerPercent, duelLine, fireLevel, forgetsPeek, gapAt, lostNotice, nopeLine, positionLabel, receivedLine, receivedNotice, defuseCards, describePending, onlyVoteChanged, topSheet, attackTurns, holdLeft, nopeCard, playBlocked, sightLine, outOpen, timerState, nopeDialogOpen } from "./screen";
 import { draftOf } from "./draft";
+
+describe("timerState", () => {
+  it("warns before it turns critical, later in a Nope window", () => {
+    expect([11, 10, 6, 5, 0].map((seconds) => timerState(seconds, false))).toEqual(["", "is-warn", "is-warn", "is-critical", "is-critical"]);
+    expect([4, 3, 2, 1].map((seconds) => timerState(seconds, true))).toEqual(["", "is-warn", "is-warn", "is-critical"]);
+  });
+});
+
+describe("nopeDialogOpen", () => {
+  it("shows once per question: not under the pop-up, not after an answer, and again when the answer failed", () => {
+    const open = { canNope: true, hitOpen: false, answering: false };
+    expect(nopeDialogOpen(open)).toBe(true);
+    expect(nopeDialogOpen({ ...open, canNope: false })).toBe(false);
+    expect(nopeDialogOpen({ ...open, hitOpen: true })).toBe(false);
+    expect(nopeDialogOpen({ ...open, answering: true })).toBe(false);
+  });
+});
 
 const quiet = { mine: false, nope: false, peek: false, panel: false };
 
@@ -301,5 +318,13 @@ describe("outOpen", () => {
   it("never covers the Nope button of a player who is out", () => {
     expect(outOpen(out)).toBe(true);
     expect(outOpen({ ...out, nope: true })).toBe(false);
+  });
+});
+
+describe("shuffledSince", () => {
+  const log = [{ seq: 1, kind: "shuffle" as const, playerId: "p1" }, { seq: 2, kind: "draw" as const, playerId: "p1" }, { seq: 3, kind: "garbage" as const, playerId: "p2" }];
+  it("finds the newest shuffle after what was already seen, and none otherwise", () => {
+    expect(shuffledSince(log, 0)).toBe(3);
+    expect(shuffledSince(log.slice(0, 2), 1)).toBeNull();
   });
 });

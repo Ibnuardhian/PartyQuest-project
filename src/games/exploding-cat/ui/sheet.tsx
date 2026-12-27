@@ -41,6 +41,36 @@ export function Sheet({ title, aside, onClose, deadline, center, children }: { a
   </div>;
 }
 
+/**
+ * The Nope question, floating over the table so nothing under it moves. Not modal: a Nope can also be played from the
+ * hand, and a cursed player picks a face-down card there, so the hand stays above the backdrop and in the Tab order.
+ */
+export function NopeDialog({ text, seconds, state, deadline, children }: { text: ReactNode; seconds: number; state: string; deadline: ReactNode; children: ReactNode }) {
+  const textId = useId();
+  const dialogRef = useRef<HTMLElement>(null);
+  // Not modal, so it never takes focus from the hand, face-down cards, or an open menu, and gives it back only when
+  // nothing else has it by then.
+  useEffect(() => {
+    const dialog = dialogRef.current!;
+    const before = document.activeElement as HTMLElement | null;
+    if (!before?.closest(".ec-hand, .ec-curse, .nm") && !document.querySelector('.nm-button[aria-expanded="true"]')) dialog.focus({ preventScroll: true });
+    return () => {
+      const now = document.activeElement;
+      if (!now || now === document.body || dialog.contains(now)) before?.focus({ preventScroll: true });
+    };
+  }, []);
+  return <div className="ec-nope-layer">
+    <section ref={dialogRef} tabIndex={-1} className={`ec-nope ${state}`} role="dialog" aria-labelledby={textId}>
+      {deadline}
+      <div className="ec-nope-head">
+        <p id={textId}>{text}</p>
+        <span className="ec-seconds">{seconds} dtk</span>
+      </div>
+      {children}
+    </section>
+  </div>;
+}
+
 /** Ignores taps for a moment: for a button that appears unasked, right where a finger may be. */
 export function Armed({ children }: { children: ReactNode }) {
   const [armed, setArmed] = useState(false);

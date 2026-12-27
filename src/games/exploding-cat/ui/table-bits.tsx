@@ -12,6 +12,11 @@ export function TurnArrow({ direction }: { direction: 1 | -1 }) {
   </svg>;
 }
 
+/** The draw pile being shuffled: two halves riffled into each other, twice. Its sound and log line say the same. */
+export function ShufflingPile() {
+  return <span className="ec-shuffle" aria-hidden="true">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</span>;
+}
+
 /**
  * A hand face down. With `onPick` a tap takes (or, with `selected`, picks) a card; without, it is only a picture of how
  * many there are. `marks`: marked positions, with the card where this viewer may see it.
