@@ -1,0 +1,33 @@
+/* Loading and dead-end screens. Each game sets --st-* in its theme; the fallbacks follow the site theme. */
+.st { flex: 1; box-sizing: border-box; width: 100%; min-height: 60dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 20px; text-align: center; color: var(--st-ink, var(--pq-heading)); font-family: var(--st-sans, var(--pq-font)); }
+.st.is-full { min-height: 100dvh; background: var(--st-bg, var(--pq-canvas)); }
+.st .st-title { margin: 0; max-width: 18ch; font-family: var(--st-display, var(--pq-font)); font-size: clamp(24px, 5vw, 34px); font-weight: 700; line-height: 1.15; letter-spacing: 0; color: inherit; text-wrap: balance; }
+.st .st-text { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.55; color: var(--st-muted, var(--pq-muted)); text-wrap: pretty; }
+
+.st-cards { position: relative; width: 148px; height: 112px; margin-bottom: 10px; }
+.st-card { position: absolute; left: 42px; top: 8px; box-sizing: border-box; width: 64px; height: 92px; display: grid; place-items: center; border: 2px solid var(--st-line, var(--pq-control-border)); border-radius: 8px; background: var(--st-card, var(--pq-surface)); transform-origin: 50% 100%; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%); }
+/* The fold itself, in the accent. */
+.st-card::after { content: ""; position: absolute; top: -2px; right: -2px; width: 19px; height: 19px; background: var(--st-accent, var(--pq-accent)); clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.st-card:nth-child(1) { transform: translateX(-30px) rotate(-14deg); }
+.st-card:nth-child(2) { transform: translateX(30px) rotate(14deg); }
+.st-card .brand-mark { width: 40px; height: 40px; }
+.st-card b { font-size: 34px; font-weight: 700; color: var(--st-muted, var(--pq-muted)); }
+.st-cards.is-missing .st-card:nth-child(3) { border-style: dashed; }
+
+/* The deck opening and closing says the screen is still working. */
+.st-cards:not(.is-missing) .st-card:nth-child(1) { animation: st-left 1.4s ease-in-out infinite alternate; }
+.st-cards:not(.is-missing) .st-card:nth-child(2) { animation: st-right 1.4s ease-in-out infinite alternate; }
+.st-cards:not(.is-missing) .st-card:nth-child(3) { animation: st-lift 1.4s ease-in-out infinite alternate; }
+@keyframes st-left { from { transform: translateX(-4px) rotate(-2deg); } to { transform: translateX(-36px) rotate(-17deg); } }
+@keyframes st-right { from { transform: translateX(4px) rotate(2deg); } to { transform: translateX(36px) rotate(17deg); } }
+@keyframes st-lift { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .st-cards .st-card { animation: none !important; } }
+
+.st-actions { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.st .st-button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 12px; background: var(--st-accent, var(--pq-accent)); color: var(--st-accent-ink, var(--pq-accent-ink)); font-family: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.st .st-button.is-quiet { border-color: var(--st-line, var(--pq-control-border)); background: transparent; color: var(--st-ink, var(--pq-heading)); }
+.st .st-button:focus-visible { outline: 3px solid var(--st-ink, var(--pq-heading)); outline-offset: 2px; }
+
+@media (min-width: 640px) {
+  .st .st-title { max-width: 24ch; }
+}

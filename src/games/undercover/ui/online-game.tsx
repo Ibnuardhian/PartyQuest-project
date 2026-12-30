@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { LoadingScreen } from "@/components/ui/status-screen";
 import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import "./undercover.css";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -133,7 +134,7 @@ export default function OnlineGame({ roomCode, sessionId }: { roomCode: string; 
   const whiteTurn = phase === "mr-white-guess" && viewerId === state?.public.eliminatedPlayerId;
 
   return <main className="page-shell undercover-theme"><header className="topbar"><Link className="brand" href="/"><BrandMark icon="undercover" />partyquest</Link><div className="topbar-actions"><span className="topbar-note"><span className="live-dot" />{connection}</span><NavMenu><button type="button" onClick={() => router.push(`/room/${roomCode}`)}>← Kembali ke lobi</button><CatalogLink className="" /></NavMenu></div></header><section className="game-wrap"><div className="game-topline"><span>ROOM {roomCode} · RONDE {snapshot?.round ?? "—"}</span></div><div className="game-card">
-    {!snapshot ? <><span className="section-kicker">MEMUAT PERMAINAN</span><h2>Menyiapkan <em>meja…</em></h2><p className="muted-copy">{connection}</p></> : <>
+    {!snapshot ? <LoadingScreen icon="undercover" title="Menyiapkan meja…" hint={connection} /> : <>
       {showOutcome && outPlayer && <p className="white-callout" role="status"><b>{outPlayer.name}</b> dikeluarkan dari permainan lewat voting.{viewerId === outPlayer.id ? " Kamu sudah keluar; ikuti jalannya game sebagai penonton." : ""}</p>}
       {showOutcome && !outPlayer && state?.public.lastRoundTied && <p className="white-callout" role="status">Suara seri lagi, jadi tidak ada yang dikeluarkan. Ronde berlanjut.</p>}
       {phase === "reveal" && state?.private && intro === "done" && <><span className="section-kicker">KARTU PRIVAT</span><h2>Kata rahasiamu</h2><div className="secret-card"><p>KATA RAHASIA</p><strong>{state.private.word ?? "Kamu Mr. White"}</strong><small>Jangan perlihatkan layar ini. Setelah mengingat kartu, tandai siap agar fase petunjuk dimulai.</small><button className="primary-button" disabled={busy || state.public.revealedPlayerIds.includes(viewerId ?? "")} onClick={() => void perform({ type: "confirm-reveal" })}>{state.public.revealedPlayerIds.includes(viewerId ?? "") ? "Sudah siap · menunggu pemain lain" : "Saya sudah mengingat kata"}<span>✓</span></button></div></>}

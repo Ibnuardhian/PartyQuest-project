@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./exploding-cat.css";
 import { useRouter } from "next/navigation";
@@ -338,7 +339,9 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     }
   }, [sessionId, apply, load, clear]);
 
-  if (!view) return <main className="ec-theme ec-game"><p role="status">{offline ?? "Memuat permainan..."}</p></main>;
+  if (!view) return <main className="ec-theme ec-game">{offline
+    ? <StatusScreen full title="Permainan belum terbuka" text={offline}><a className="st-button" href={`/room/${roomCode}`}>Kembali ke lobi</a></StatusScreen>
+    : <LoadingScreen full icon="exploding-cat" title="Menyiapkan meja…" />}</main>;
 
   const table = view.public;
   const { phase, pending } = table;

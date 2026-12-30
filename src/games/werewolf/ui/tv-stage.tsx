@@ -5,6 +5,7 @@ import "./tv.css";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site/site-chrome";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { TvWaitingLobby, type TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import type { ClassicRole } from "@/games/werewolf/contract";
 import { WEREWOLF_TV_PATH } from "@/games/werewolf/paths";
@@ -160,7 +161,10 @@ export default function WerewolfTvStage({ code, dev }: { code: string; dev?: { d
     {/* Always exactly three grid rows (header / main / narration), whatever the phase, so `.tv-stage` can give the
         flexible middle row a definite height instead of growing with however many banners or panels a phase has. */}
     <section className="tv-stage">
-      {error && !data && <div className="tv-panel"><p className="ww-alert" role="alert">{error}</p><Link className="ww-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</Link></div>}
+      {!data && <span />}
+      {!data && <div className="tv-main">{error
+      ? <StatusScreen title="TV belum bisa membuka room" text={error}><a className="st-button" href={WEREWOLF_TV_PATH}>Hubungkan ulang</a></StatusScreen>
+      : <LoadingScreen icon="werewolf" title="Membuka room…" />}</div>}
       {data && <>
         {view ? <header className="tv-top">
           <span className="tv-code">{data.room.code}</span>

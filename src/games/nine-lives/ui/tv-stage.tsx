@@ -3,6 +3,8 @@
 import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
+import { NINE_LIVES_TV_PATH } from "@/games/nine-lives/paths";
 import { EffectBurst, LootScene, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
 import { totalZone } from "@/games/nine-lives/theme";
@@ -79,8 +81,10 @@ export default function NineLivesTvStage({ code }: { code: string }) {
     {pub && <EffectBurst pub={pub} viewerId={null} />}
     {pub && <LootScene pub={pub} viewerId={null} />}
     {pub && <PlayDrawFlight pub={pub} scope={rootRef} />}
-    {pub ? <TvBoard pub={pub} now={now} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
-    {error && <p className="nl-error" role="alert">{error}</p>}
+    {!data ? error
+      ? <StatusScreen title="TV belum bisa membuka room" text={error}><a className="st-button" href={NINE_LIVES_TV_PATH}>Hubungkan ulang</a></StatusScreen>
+      : <LoadingScreen icon="nine-lives" title="Membuka room…" /> : pub ? <TvBoard pub={pub} now={now} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? 2} maxPlayers={data?.room.maxPlayers ?? 8} />}
+    {data && error && <p className="nl-error" role="alert">{error}</p>}
     {rules && <RulesSheet onClose={() => setRules(false)} />}
     {qr && <div className="nl-sheet-backdrop is-center" onClick={() => setQr(false)}>
       <section className="nl-tv-qr-modal" role="dialog" aria-modal="true" aria-label="Kode QR untuk bergabung" onClick={(event) => event.stopPropagation()}>

@@ -4,6 +4,8 @@ import "./exploding-cat.css";
 import "./tv.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
+import { EXPLODING_CAT_TV_PATH } from "@/games/exploding-cat/paths";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import { CARDS } from "../cards";
@@ -225,8 +227,10 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d={muted ? "M17 9l5 6M22 9l-5 6" : "M17 8.5a5 5 0 010 7M19.5 6a9 9 0 010 12"} /></svg>
       </button>
     </header>
-    {board ?? <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? PROFILES["party-pack"].minPlayers} maxPlayers={data?.room.maxPlayers ?? PROFILES["party-pack"].maxPlayers} />}
-    {error && <p className="ec-error" role="alert">{error}</p>}
+    {!data ? error
+      ? <StatusScreen title="TV belum bisa membuka room" text={error}><a className="st-button" href={EXPLODING_CAT_TV_PATH}>Hubungkan ulang</a></StatusScreen>
+      : <LoadingScreen icon="exploding-cat" title="Membuka room…" /> : board ?? <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? PROFILES["party-pack"].minPlayers} maxPlayers={data?.room.maxPlayers ?? PROFILES["party-pack"].maxPlayers} />}
+    {data && error && <p className="ec-error" role="alert">{error}</p>}
     {table?.phase === "game-over" && <div className="ec-tv-winner" role="status">
       <p>{line((name) => tableStatus(table, null, name))}</p>
     </div>}

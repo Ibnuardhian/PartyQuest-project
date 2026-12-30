@@ -1,6 +1,8 @@
 "use client";
 
 import { TvQrScanner } from "@/components/tv/tv-qr-scanner";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
+import { QuickJoinRoom } from "@/components/catalog/quick-join-room";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CatalogLink } from "@/components/site/catalog-link";
@@ -329,27 +331,29 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     const joinable = preview ? preview.status !== "in_progress" && preview.playerCount < preview.maxPlayers : true;
     const pill = !preview ? null : preview.status === "in_progress" ? { tone: "warn", text: "Sedang bermain" } : preview.playerCount >= preview.maxPlayers ? { tone: "full", text: "Room penuh" } : preview.status === "finished" ? { tone: "ok", text: "Ronde selesai · bisa bergabung" } : { tone: "ok", text: "Menunggu di lobi" };
     const modeLabel = preview ? game?.roomModeLabel?.(preview.settings) ?? null : null;
+    // Until the first answer arrives there is nothing to join yet, so no form is shown.
+    if (!preview && !roomGone && !loadError) return <main className={`page-shell${themeClass || " catalog-page"}`}><SiteHeader icon={game?.key} /><LoadingScreen icon={game?.key} title={`Membuka room ${code}…`} hint={connection} /></main>;
+    // Platform colours here: the code form follows the site theme, which a one-theme game would clash with.
+    if (roomGone) return <main className="page-shell catalog-page"><SiteHeader />
+      <StatusScreen title="Room ini tidak ditemukan" text="Kodenya mungkin salah ketik, atau room sudah berakhir. Minta kode baru ke host.">
+        <QuickJoinRoom inline />
+        <CatalogLink className="st-button is-quiet">Kembali ke katalog</CatalogLink>
+      </StatusScreen></main>;
     return <main className={`page-shell${themeClass}`}><SiteHeader icon={game?.key}><ConnectionNote label={connection} /></SiteHeader>
       <section className="lj-page">
         <div className="lj-crumbs"><CatalogLink className="lj-back">← Kembali ke katalog</CatalogLink><span>ONLINE ROOM{game ? ` · ${game.title.toUpperCase()}` : ""}</span></div>
         <div className="lj-card">
-          {roomGone ? <>
-            <h1 className="lj-title">Room tidak ditemukan atau sudah berakhir</h1>
-            <p className="lj-sub">Periksa kembali kodenya, atau minta host membuat room baru.</p>
-            <CatalogLink className="lj-cta lj-cta-link">Kembali ke katalog</CatalogLink>
-          </> : <>
-            <h1 className="lj-title">Gabung Room <span className="lj-code">{code}</span></h1>
-            {preview && pill && <div className="lj-meta">
-              <div className="lj-meta-row"><span className={`lj-pill ${pill.tone}`}>● {pill.text}</span>{modeLabel && <span className="lj-mode">{modeLabel}</span>}</div>
-              <div className="lj-meta-row"><span className="lj-host">👑 Host: <b>{preview.hostName || "—"}</b></span><span className="lj-count">👥 <b>{preview.playerCount}/{preview.maxPlayers}</b> pemain</span></div>
-            </div>}
-            {(error || loadError) && <p className="error-message" role="alert">{error || loadError}</p>}
-            <form className="lj-form" onSubmit={joinRoom}>
-              <label className="lj-label" htmlFor="lobby-name">Nama tampilan · {PLAYER_NAME_HINT}</label>
-              <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={PLAYER_NAME_MAX} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
-              <button className="lj-cta" disabled={busy || !isPlayerName(displayName) || !joinable}>{joinable ? "Gabung →" : preview?.status === "in_progress" ? "Permainan sedang berjalan" : "Room penuh"}</button>
-            </form>
-          </>}
+          <h1 className="lj-title">Gabung Room <span className="lj-code">{code}</span></h1>
+          {preview && pill && <div className="lj-meta">
+            <div className="lj-meta-row"><span className={`lj-pill ${pill.tone}`}>● {pill.text}</span>{modeLabel && <span className="lj-mode">{modeLabel}</span>}</div>
+            <div className="lj-meta-row"><span className="lj-host">👑 Host: <b>{preview.hostName || "—"}</b></span><span className="lj-count">👥 <b>{preview.playerCount}/{preview.maxPlayers}</b> pemain</span></div>
+          </div>}
+          {(error || loadError) && <p className="error-message" role="alert">{error || loadError}</p>}
+          <form className="lj-form" onSubmit={joinRoom}>
+            <label className="lj-label" htmlFor="lobby-name">Nama tampilan · {PLAYER_NAME_HINT}</label>
+            <input id="lobby-name" ref={nameInput} className="lj-input" maxLength={PLAYER_NAME_MAX} autoComplete="nickname" value={displayName} disabled={!joinable} onChange={(event) => setDisplayName(event.target.value)} placeholder="Nama yang dilihat teman" />
+            <button className="lj-cta" disabled={busy || !isPlayerName(displayName) || !joinable}>{joinable ? "Gabung →" : preview?.status === "in_progress" ? "Permainan sedang berjalan" : "Room penuh"}</button>
+          </form>
         </div>
       </section></main>;
   }

@@ -3,6 +3,8 @@
 import "./flip-7-vengeance.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QrCode } from "@/components/site/qr-code";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
+import { FLIP_7_VENGEANCE_TV_PATH } from "@/games/flip-7-vengeance/paths";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import { MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState } from "@/games/flip-7-vengeance/contract";
@@ -79,9 +81,11 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
         <SoundIcon off={sound.muted || !sound.ready} />{sound.muted ? "Bisu" : sound.ready ? "Suara aktif" : "Aktifkan suara"}
       </button>
     </header>
-    {frame ? <TvBoard pub={frame.pub} motion={frame} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? MIN_PLAYERS} maxPlayers={data?.room.maxPlayers ?? MAX_PLAYERS} />}
+    {!data ? error
+      ? <StatusScreen title="TV belum bisa membuka room" text={error}><a className="st-button" href={FLIP_7_VENGEANCE_TV_PATH}>Hubungkan ulang</a></StatusScreen>
+      : <LoadingScreen icon="flip-7-vengeance" title="Membuka room…" /> : frame ? <TvBoard pub={frame.pub} motion={frame} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? MIN_PLAYERS} maxPlayers={data?.room.maxPlayers ?? MAX_PLAYERS} />}
     {frame && <CardFlights frame={frame} scope={screenRef} now={clock.now} size="tv-small" />}
-    {error && <p className="f7v-error" role="alert">{error}</p>}
+    {data && error && <p className="f7v-error" role="alert">{error}</p>}
     {qr && <div className="f7v-sheet-backdrop is-center" onClick={() => setQr(false)}>
       <section className="f7v-tv-qr-modal" role="dialog" aria-modal="true" aria-label="Kode QR untuk bergabung" onClick={(event) => event.stopPropagation()}>
         <div className="f7v-tv-qr"><QrCode path={`/room/${code}`} label="Pindai untuk bergabung" /></div>

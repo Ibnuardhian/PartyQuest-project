@@ -660,3 +660,7 @@ p.ec-tray { text-align: center; }
 .ec-remote { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 0; text-align: center; }
 .ec-remote p { font-size: 14px; color: var(--ek-muted); }
 .ec-remote b { color: var(--ek-text); }
+
+.ec-theme { --st-bg: var(--ek-bg); --st-card: var(--ek-surface); --st-ink: var(--ek-text); --st-muted: var(--ek-muted); --st-line: var(--ek-strong); --st-accent: var(--ek-primary); --st-accent-ink: var(--ek-on-primary); --st-display: var(--ek-display); --st-sans: var(--ek-sans); }
+/* The loading screen fills the fixed-height game box instead of adding its own window height. */
+.ec-theme.ec-game > .st { flex: 1 1 0; min-height: 0; }

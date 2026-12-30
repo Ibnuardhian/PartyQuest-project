@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import "./flip-7-vengeance.css";
@@ -128,8 +129,8 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
   // The play route adds no theme wrapper, so every state of this screen carries `f7v-theme` itself.
   if (!view || !frame) return <div className="f7v-screen f7v-theme">{error
-    ? <p className="f7v-state f7v-state-error" role="alert">{error}</p>
-    : <p className="f7v-state" role="status">Memuat permainan Flip 7: Vengeance...</p>}</div>;
+    ? <StatusScreen full title="Permainan belum terbuka" text={error}><a className="st-button" href={`/room/${roomCode}`}>Kembali ke lobi</a></StatusScreen>
+    : <LoadingScreen full icon="flip-7-vengeance" title="Menyiapkan meja…" />}</div>;
 
   const { meId, isHost, tvConnected } = view;
   const pub = frame.pub;

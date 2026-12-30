@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { LoadingScreen } from "@/components/ui/status-screen";
 import "./undercover.css";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -132,14 +133,7 @@ export default function UndercoverLocalGame() {
         </div>
       </SiteHeader>
       {!game ? (
-        <section className="game-wrap">
-          <div className="game-card">
-            <span className="section-kicker">MEMUAT PERMAINAN</span>
-            <h2>
-              Menyiapkan <em>meja…</em>
-            </h2>
-          </div>
-        </section>
+        <LoadingScreen icon="undercover" title="Menyiapkan meja…" />
       ) : (
         <section className="game-wrap">
           <div className="game-topline">

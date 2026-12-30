@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { LoadingScreen } from "@/components/ui/status-screen";
 import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
@@ -247,7 +248,7 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     </header>
     <div className="nl-sub"><span>NINE LIVES · ROOM {roomCode}</span></div>
 
-    {!snapshot || !pub ? <section className="nl-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan meja…</h2><p className="nl-muted">{connection}</p>{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
+    {!snapshot || !pub ? <section><LoadingScreen icon="nine-lives" title="Menyiapkan meja…" hint={connection} />{error && <p className="nl-error" role="alert">{error}</p>}</section> : <div className="nl-body">
       {!tvMode && <EffectBurst pub={pub} viewerId={snapshot.playerId} />}
       {!tvMode && <LootScene pub={pub} viewerId={snapshot.playerId} />}
       {pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}

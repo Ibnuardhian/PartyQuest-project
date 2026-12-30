@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { SiteHeader } from "@/components/site/site-chrome";
+import { StatusScreen } from "@/components/ui/status-screen";
 import type { Metadata } from "next";
 import { cache } from "react";
 import { getGameModule } from "@/games/registry";
@@ -9,7 +12,11 @@ import { gameTitle } from "@/lib/site-icons";
 export const dynamic = "force-dynamic";
 
 function Missing({ code, message }: { code: string; message: string }) {
-  return <main className="page-shell"><section className="game-wrap"><div className="game-card"><h2>{message}</h2><a className="text-button" href={`/room/${code}`}>Kembali ke lobi</a></div></section></main>;
+  return <main className="page-shell catalog-page"><SiteHeader />
+    <StatusScreen title={message} text="Buka lagi dari lobi room. Kalau room sudah berakhir, minta kode baru ke host.">
+      <a className="st-button" href={`/room/${code}`}>Kembali ke lobi</a>
+      <Link className="st-button is-quiet" href="/">Kembali ke katalog</Link>
+    </StatusScreen></main>;
 }
 
 /** The room, only for an active member (cached per request, shared by the metadata and the page). */
