@@ -81,8 +81,9 @@ const isCurrent = (view: ExplodingCatView) => view.public.players[view.public.cu
 const cardFor = (view: ExplodingCatView, type: CardType): Card | undefined =>
   view.hand.find((card) => card.type === type) ?? (isCurrent(view) && under(view) === type ? view.hand.find((card) => card.type === "clone") : undefined);
 
-/** The top cards this seat knows, top first: its own look, or what everyone was shown. */
-const knownTop = (view: ExplodingCatView): Card[] => view.peek ?? view.public.revealed;
+/** The top cards this seat knows, top first: its own look (also what is left of it after draws), or what everyone was shown. */
+const knownTop = (view: ExplodingCatView): Card[] =>
+  view.peek ?? ((view.recall?.length ?? 0) > view.public.revealed.length ? view.recall! : view.public.revealed);
 
 /**
  * Whether the public log says a bomb slipped back into the pile may still be at the top or the bottom. Draws and a
@@ -325,15 +326,14 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
 }
 
 /**
- * "Alter the Future": bombs go on top as a trap when it can get out of every turn it owes and has a way back if
- * that is stopped (a Nope or something to defuse with; only a Nope against the face-up Imploding Cat, which nothing
- * defuses); otherwise they go to the back.
+ * "Alter the Future": safe cards on top for the turns it owes, then the bombs, so it just draws and the next player
+ * meets the first one. No Skip or Attack is spent. With too few safe cards it draws those and gets out later.
+ * Off turn ("Alter the Future Now") the turns owed are another player's, so the bombs go straight to them.
  */
 function arrangeTop(view: ExplodingCatView): string[] {
-  const has = (...types: CardType[]) => view.hand.filter((card) => types.includes(card.type)).length;
-  const trap = (has("attack", "targeted-attack") > 0 || has("skip", "reverse") >= view.public.turnsOwed) && (view.peek!.some((card) => card.faceUp) ? has("nope") : has("nope", "defuse", "gold-charm", "zombie")) > 0;
-  const rank = (card: Card) => Number(lethal(card)) * (trap ? -1 : 1);
-  return [...view.peek!].sort((a, b) => rank(a) - rank(b)).map((card) => card.id);
+  const safe = view.peek!.filter((card) => !lethal(card));
+  const owed = isCurrent(view) ? view.public.turnsOwed : 0;
+  return [...safe.slice(0, owed), ...view.peek!.filter(lethal), ...safe.slice(owed)].map((card) => card.id);
 }
 
 /**

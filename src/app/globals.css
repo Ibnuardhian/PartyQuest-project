@@ -267,12 +267,12 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
 .lb-row:has(.lb-rename) .lb-pill, .lb-row:has(.lb-rename) .lb-score { display: none; }
 
 /* Theme switch (light / dark / system) in the catalog header: one segmented control, 44px targets. */
-.theme-switch { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--pq-control-border); border-radius: 12px; background: var(--pq-control); color: var(--pq-muted); font-size: 12px; font-weight: 650; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.theme-switch { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; width: 104px; height: 44px; padding: 0 14px; border: 1px solid var(--pq-control-border); border-radius: 12px; background: var(--pq-control); color: var(--pq-muted); font-size: 12px; font-weight: 650; cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .theme-switch-label { white-space: nowrap; }
 .theme-switch svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .theme-switch:hover { color: var(--pq-strong); background: var(--pq-control-hover); }
 .theme-switch:focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 2px; }
-@media (max-width: 480px) { .catalog-page .topbar-actions { gap: 10px; } .theme-switch { padding: 0 12px; } .theme-switch-label { display: none; } }
+@media (max-width: 480px) { .catalog-page .topbar-actions { gap: 10px; } .theme-switch { width: 44px; padding: 0; } .theme-switch-label { display: none; } }
 @media (prefers-reduced-motion: reduce) { .theme-switch { transition: none; } }
 
 /* Host lobby: link a TV that shows its own code (device-code pairing). Colours follow the game theme via currentColor. */

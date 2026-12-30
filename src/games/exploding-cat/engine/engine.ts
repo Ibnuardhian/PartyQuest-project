@@ -186,6 +186,8 @@ export interface SecretState {
   stash?: Card[];
   /** What one player currently knows of the top of the pile ("See the Future", "Alter the Future"). */
   peek: { playerId: string; cards: Card[]; sharedWith?: string } | null;
+  /** What is left of a look after cards were drawn off it: the looker saw these, so their bot may still use them. */
+  recall?: { playerId: string; cards: Card[] } | null;
   /** The card taken by "Raising Heck" or "Bury", not yet put anywhere. */
   held: Card | null;
   /** The two charms during a duel: actor's card first, target's second. */
@@ -408,6 +410,7 @@ function spend(state: GameState, card: Card) {
 function setDrawPile(state: GameState, drawPile: Card[]) {
   state.secret.drawPile = drawPile;
   state.secret.peek = null;
+  state.secret.recall = null;
   state.secret.buried = null;
   state.public.revealed = [];
 }
@@ -659,8 +662,10 @@ function takeTop(state: GameState): Card {
   if (!card) fail("Tumpukan tarik kosong.");
   // Everyone saw what lay under the card just taken; after "Share the Future" its two players did.
   const { revealed } = state.public;
-  const { peek } = state.secret;
+  const { peek, recall } = state.secret;
   setDrawPile(state, rest);
+  const seen = peek ?? recall;
+  if (seen && seen.cards.length > 1) state.secret.recall = { playerId: seen.playerId, cards: seen.cards.slice(1) };
   state.public.revealed = revealed.slice(1);
   if (peek?.sharedWith && peek.cards.length > 1) state.secret.peek = { ...peek, cards: peek.cards.slice(1) };
   return card;

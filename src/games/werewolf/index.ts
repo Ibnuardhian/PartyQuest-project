@@ -10,6 +10,7 @@ import { WerewolfRoomSettingsEditor } from "@/games/werewolf/ui/room-settings-ed
 export const werewolfModule: GameModule = {
   key: "werewolf",
   title: "Werewolf",
+  keywords: "deduksi sosial narator suara peran",
   setupHref: WEREWOLF_SETUP_PATH,
   themeClass: "werewolf-theme",
   tvSetupHref: WEREWOLF_TV_PATH,

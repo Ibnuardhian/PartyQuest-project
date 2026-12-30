@@ -17,6 +17,8 @@ export interface RoomSettingsEditorProps {
 export interface GameModule {
   key: string;
   title: string;
+  /** Extra words the catalog search finds this game by (genre, play style), besides its title. */
+  keywords: string;
   /** Catalog card only, not playable yet: the footer does not list it as available. */
   comingSoon?: boolean;
   /** Setup page for the game (e.g. /games/<key>). */

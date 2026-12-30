@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import { searchGames } from "@/components/catalog/search";
+import { gameModules } from "@/games/registry";
+
+const keys = (query: string) => searchGames(gameModules, query).map((game) => game.key);
+
+describe("catalog search", () => {
+  it("lists every game for an empty query", () => {
+    expect(keys("  ")).toEqual(gameModules.map((game) => game.key));
+  });
+
+  it("finds a game by part of its title, ignoring case and spaces", () => {
+    expect(keys("WERE")).toEqual(["werewolf"]);
+    expect(keys("flip7")).toEqual(["flip-7-vengeance"]);
+    expect(keys("ninelives")).toEqual(["nine-lives"]);
+  });
+
+  it("needs every word, from the title or the keywords", () => {
+    expect(keys("kartu kucing")).toEqual(["exploding-cat"]);
+    expect(keys("tebak kata")).toEqual(["undercover"]);
+    expect(keys("catur")).toEqual([]);
+  });
+});
