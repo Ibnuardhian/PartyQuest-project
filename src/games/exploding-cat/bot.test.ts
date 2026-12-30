@@ -309,6 +309,15 @@ describe("smarter bot", () => {
     expect(alter(3)).toBe(2);
   });
 
+  it("gives the bomb to the player whose turn it is when it arranges off turn", () => {
+    const game = rig("party-pack", [["skip"], []], ["skip", "bomb", "favor", "nope"]);
+    game.public.phase = "alter";
+    game.public.currentPlayerIndex = 1;
+    game.public.pending = { id: 1, actorId: "p1", type: "alter-now", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
+    game.secret.peek = { playerId: "p1", cards: game.secret.drawPile.slice(0, 3) };
+    expect((chooseBotMove(seat(game, "p1")) as { cardIds: string[] }).cardIds.indexOf(game.secret.drawPile[1]!.id)).toBe(0);
+  });
+
   it("remembers the rest of its look after drawing, until the pile changes", () => {
     let game = rig("party-pack", [["skip"], ["skip"]], ["favor", "nope", "bomb", "shuffle"]);
     game.public.turnsOwed = 2;

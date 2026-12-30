@@ -328,10 +328,11 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
 /**
  * "Alter the Future": safe cards on top for the turns it owes, then the bombs, so it just draws and the next player
  * meets the first one. No Skip or Attack is spent. With too few safe cards it draws those and gets out later.
+ * Off turn ("Alter the Future Now") the turns owed are another player's, so the bombs go straight to them.
  */
 function arrangeTop(view: ExplodingCatView): string[] {
   const safe = view.peek!.filter((card) => !lethal(card));
-  const owed = view.public.turnsOwed;
+  const owed = isCurrent(view) ? view.public.turnsOwed : 0;
   return [...safe.slice(0, owed), ...view.peek!.filter(lethal), ...safe.slice(owed)].map((card) => card.id);
 }
 
