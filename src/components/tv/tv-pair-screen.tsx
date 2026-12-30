@@ -203,7 +203,7 @@ function ManualPairForm({ tvPath, onBack }: { tvPath: string; onBack: () => void
       <li>Ketik kode room dan kode TV yang muncul di HP itu.</li>
     </ol>
     <GameField label="Kode room" htmlFor="tvp-room">
-      <FilledInput ref={roomInput} id="tvp-room" code className="tvp-code" maxLength={PAIR_CODE_LENGTH} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" value={roomCode} onChange={(event) => changeRoom(event.target.value)} placeholder="ABC234" aria-describedby="tvp-keys" />
+      <FilledInput ref={roomInput} id="tvp-room" code className="tvp-code" maxLength={PAIR_CODE_LENGTH} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" value={roomCode} onChange={(event) => changeRoom(event.target.value)} placeholder="ABC123" aria-describedby="tvp-keys" />
     </GameField>
     <GameField label="Kode TV (6 angka)" htmlFor="tvp-pair">
       <FilledInput ref={pairInput} id="tvp-pair" code className="tvp-code" inputMode="numeric" maxLength={PAIR_CODE_LENGTH} autoComplete="one-time-code" enterKeyHint="go" value={pairingCode} onChange={(event) => changePairing(event.target.value)} placeholder="123456" aria-describedby="tvp-keys" />

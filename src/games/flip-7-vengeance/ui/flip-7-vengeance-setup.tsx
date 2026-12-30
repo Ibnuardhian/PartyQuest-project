@@ -14,6 +14,7 @@ import { CardBack, CardFace, cardDescription } from "@/games/flip-7-vengeance/ui
 import { ACTION_MOMENTS, FAN, LOOP, NAV_LINKS, SHOWCASE } from "@/games/flip-7-vengeance/ui/landing-content";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
+import { cleanRoomInput } from "@/lib/room-code";
 
 /**
  * Flip 7's landing and setup page: a retro arcade poster with its own fixed cream/navy identity (it does not follow
@@ -185,7 +186,7 @@ function RoomSection() {
             </form>
             : <form className="gx-stack" onSubmit={(event) => void submit(event, "join")}>
               <GameField label="Kode room" htmlFor="f7v-code">
-                <FilledInput id="f7v-code" code maxLength={6} autoCapitalize="characters" autoComplete="off" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setMessage(""); }} placeholder="ABC234" />
+                <FilledInput id="f7v-code" code maxLength={6} autoCapitalize="characters" autoComplete="off" value={code} onChange={(event) => { setCode(cleanRoomInput(event.target.value)); setMessage(""); }} placeholder="ABC123" />
               </GameField>
               <GameButton variant="primary" wide disabled={!ready || working}>Gabung ke Room</GameButton>
             </form>}

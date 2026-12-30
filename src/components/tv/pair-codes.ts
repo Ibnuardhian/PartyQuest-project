@@ -1,9 +1,11 @@
+import { cleanRoomInput } from "@/lib/room-code";
+
 /** Room codes and TV pairing codes are both six characters long. */
 export const PAIR_CODE_LENGTH = 6;
 
-/** What a remote or keyboard typed into the room field: upper case, room alphabet only (no I, O, 0, 1), six at most. */
+/** What a remote or keyboard typed into the room field: upper case, letters and digits, six at most. */
 export function cleanRoomCode(value: string) {
-  return value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "").slice(0, PAIR_CODE_LENGTH);
+  return cleanRoomInput(value);
 }
 
 /** What was typed into the TV code field: digits only, six at most. */

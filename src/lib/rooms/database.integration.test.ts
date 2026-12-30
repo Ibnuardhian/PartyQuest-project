@@ -1,3 +1,4 @@
+import { generateRoomCode } from "@/lib/room-code";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
@@ -32,7 +33,7 @@ suite("PostgreSQL room functions", () => {
     return (await client.query<{ id: string }>("insert into guest_users default values returning id")).rows[0]!.id;
   }
 
-  const code = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
+  const code = () => generateRoomCode();
 
   async function roomWithPlayers(count = 3, gameKey = "undercover", maxPlayers = 12) {
     const ids = [await guest()];
