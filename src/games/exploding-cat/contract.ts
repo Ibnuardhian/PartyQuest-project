@@ -126,6 +126,8 @@ export interface ExplodingCatView extends Record<string, unknown> {
   marked: MarkedCard[];
   /** Top cards this player has looked at or was shown by "Share the Future" (also the cards to reorder in phase "alter"), top first. */
   peek: Card[] | null;
+  /** The rest of an earlier look, still where this player saw it. Screens do not show it; the bot uses it. */
+  recall?: Card[];
   /** This player's play that still needs a target (phase "target"). */
   staged: { cardIds: string[]; type: CardType | null; combo: Combo | null; aim?: boolean } | null;
   /**

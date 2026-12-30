@@ -24,6 +24,7 @@ function expectNoLeak(game: GameState, view: ExplodingCatView) {
     ...table.players.flatMap((player) => [...(player.bomb ? [player.bomb] : []), ...(player.kittens ?? [])]),
     ...(table.danger?.source === "bomb" ? [table.danger.bomb, ...(table.danger.also ?? [])] : []),
     ...(secret.peek?.playerId === me || secret.peek?.sharedWith === me ? secret.peek!.cards : []),
+    ...(secret.recall?.playerId === me ? secret.recall.cards : []),
     // "Mark" turns a card face up.
     ...Object.values(secret.hands).flat().filter((card) => card.marked),
     ...(secret.held && table.pending?.actorId === me ? [secret.held] : []),
@@ -292,9 +293,9 @@ describe("smarter bot", () => {
     }
   });
 
-  it("traps with Alter the Future only when it can get out, and keeps the trap", () => {
-    const alter = (hand: CardType[], turnsOwed = 1) => {
-      const game = rig("party-pack", [hand, []], ["skip", "bomb", "favor", "nope"]);
+  it("puts a bomb right under the cards it owes, so it draws without spending a Skip", () => {
+    const alter = (turnsOwed: number) => {
+      const game = rig("party-pack", [["skip", "nope"], []], ["skip", "bomb", "favor", "nope"]);
       game.public.phase = "alter";
       game.public.turnsOwed = turnsOwed;
       game.public.pending = { id: 1, actorId: "p1", type: "alter-3", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
@@ -302,11 +303,23 @@ describe("smarter bot", () => {
       const bomb = game.secret.drawPile[1]!.id;
       return (chooseBotMove(seat(game, "p1")) as { cardIds: string[] }).cardIds.indexOf(bomb);
     };
-    expect(alter(["skip", "defuse"])).toBe(0);
-    expect(alter(["attack", "nope"], 3)).toBe(0);
-    expect(alter(["skip", "defuse"], 2)).toBe(2);
-    expect(alter(["skip"])).toBe(2);
-    expect(alter(["defuse"])).toBe(2);
+    expect(alter(1)).toBe(1);
+    expect(alter(2)).toBe(2);
+    // Only two safe cards for three turns: both are drawn first, and it has to get out after them.
+    expect(alter(3)).toBe(2);
+  });
+
+  it("remembers the rest of its look after drawing, until the pile changes", () => {
+    let game = rig("party-pack", [["skip"], ["skip"]], ["favor", "nope", "bomb", "shuffle"]);
+    game.public.turnsOwed = 2;
+    game.secret.peek = { playerId: "p1", cards: game.secret.drawPile.slice(0, 3) };
+    game = drawCard(game, "p1", game.public.deadline! - 1);
+    expect(seat(game, "p1").peek).toBeNull();
+    expect(seat(game, "p1").recall?.map((card) => card.type)).toEqual(["nope", "bomb"]);
+    expect(seat(game, "p2").recall).toBeUndefined();
+    for (let salt = 0; salt < 20; salt += 1) expect(chooseBotMove(seat(game, "p1"), `${salt}`)).toEqual({ type: "draw" });
+    game = drawCard(game, "p1", game.public.deadline! - 1);
+    expect(seat(game, "p1").recall?.map((card) => card.type)).toEqual(["bomb"]);
   });
 
   it("Nopes whoever tries to get away from a bomb it knows is on top", () => {
@@ -425,14 +438,14 @@ describe("the face-up Imploding Cat out of sight", () => {
     expect(shuffled.move).toEqual({ type: "play", cardId: cardId(shuffled.game, "p1", "draw-bottom") });
   });
 
-  it("sets it as a trap with a Nope only, not with a Defuse", () => {
+  it("never leaves it on top of the card it draws itself", () => {
     const first = (hand: CardType[]) => {
       const built = move(hand, ["favor", "nope", "imploding"], 3, [], true);
       const top = (built.move as { cardIds: string[] }).cardIds[0];
       return built.game.secret.drawPile.find((card) => card.id === top)!.type;
     };
-    expect(first(["skip", "defuse"])).not.toBe("imploding");
-    expect(first(["skip", "nope"])).toBe("imploding");
+    expect(first(["skip", "defuse"])).toBe("favor");
+    expect(first(["skip", "nope"])).toBe("favor");
   });
 });
 

@@ -273,6 +273,7 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
     blind: cursed ? secret.hands[me]!.map((card, index) => ({ id: blindId(game, me, index), marked: !!card.marked })) : null,
     marked: table.players.flatMap((player) => (cursed && player.id === me ? [] : secret.hands[player.id]!.filter((card) => card.marked).map((card) => ({ playerId: player.id, card })))),
     peek: secret.peek && (secret.peek.playerId === me || secret.peek.sharedWith === me) ? secret.peek.cards : null,
+    ...(secret.recall?.playerId === me && { recall: secret.recall.cards }),
     staged: secret.staged?.actorId === me ? { cardIds: cursed ? [] : secret.staged.cardIds, type: secret.staged.type, combo: secret.staged.combo, ...(secret.staged.aim && { aim: true }) } : null,
     pick: victim === null ? null : {
       targetId: victim,
