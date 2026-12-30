@@ -55,6 +55,15 @@ export function swapFirst(pub: Flip7PublicState, meId: string | null, draft: Dra
 /** The row to show enlarged: the one whose cards or commit button are on offer. */
 export const openRowOf = (choices: readonly Choice[]): string | null => choices.find((choice) => choice.cardId || choice.action)?.playerId ?? null;
 
+/** The Brutal chooser's one button: +15 for themselves, or -15 for the opponent they tapped. */
+export function brutalBonus(pub: Flip7PublicState, meId: string | null, draft: Draft): { label: string; action: Record<string, unknown> } | null {
+  if (!meId || pub.pendingBrutalFlip7?.playerId !== meId) return null;
+  const target = pub.players.find((player) => player.id === draft.playerId && player.id !== meId);
+  return target
+    ? { label: `-15 ke ${target.name}`, action: { type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: target.id } }
+    : { label: "+15 untuk diri sendiri", action: { type: "choose-flip7-bonus", mode: "self" } };
+}
+
 /**
  * Everything the viewer may tap: a row to enlarge, and in the enlarged row either its cards or one commit button.
  * Covers a target player, a card pick, and the Brutal Flip 7 penalty.
@@ -66,13 +75,9 @@ export function choicesFor(pub: Flip7PublicState, meId: string | null, draft: Dr
 
   if (pub.pendingBrutalFlip7) {
     if (pub.pendingBrutalFlip7.playerId !== meId) return [];
-    return pub.players.filter((player) => player.id !== meId).map((player) => (player.id !== draft.playerId ? select(player.id) : {
-      id: player.id,
-      playerId: player.id,
-      action: { type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: player.id },
-      label: `-15 ke ${player.name}`,
-      risk: null,
-    }));
+    // A tap only aims the penalty (a second one takes the aim back); `brutalBonus` is the one button that sends.
+    return pub.players.filter((player) => player.id !== meId)
+      .map((player) => ({ ...select(player.id), next: { playerId: player.id === draft.playerId ? null : player.id, first: null } }));
   }
 
   const pending = pub.pendingAction;

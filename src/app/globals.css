@@ -216,9 +216,12 @@ body:has(.catalog-page) { background-color: var(--pq-canvas); color: var(--pq-te
   .lb-settings.is-sheet.is-open .lb-card-head { position: sticky; top: -20px; z-index: 1; margin: -20px -20px 0; padding: 12px 20px; background: inherit; }
   .lb-settings.is-sheet.is-open .lb-sheet-error { display: block; position: sticky; bottom: 0; }
   body:has(.lb-settings.is-open) { overflow: hidden; }
+  /* A small pill that keeps a 44px touch area around it. */
+  .page-shell .lb-card-head .lb-sheet-close { position: relative; width: auto; min-width: 0; min-height: 34px; height: 34px; margin: 0; padding: 0 14px; font-size: 13px; line-height: 1; }
+  .page-shell .lb-card-head .lb-sheet-close::after { content: ""; position: absolute; inset: -7px -6px; }
 }
 /* The QR and a six-letter code do not fit side by side on the narrowest phones. */
-@media (max-width: 360px) { .lb-invite { flex-wrap: wrap; } .lb-card { padding: 16px; } }
+@media (max-width: 360px) { .lb-invite { flex-wrap: wrap; } .lb-card { padding: 16px; } .lb-settings.is-sheet.is-open .lb-card-head { top: -16px; margin: -16px -16px 0; padding-inline: 16px; } }
 /* ...and the ready pill moves under the name, which would otherwise wrap after three letters. */
 @media (max-width: 360px) { .lb-row { flex-wrap: wrap; row-gap: 6px; } .lb-row .lb-name { flex-basis: calc(100% - 80px); } .lb-row .lb-pill { margin-left: auto; } }
 

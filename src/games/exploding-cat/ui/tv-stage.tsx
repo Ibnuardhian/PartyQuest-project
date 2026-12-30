@@ -16,7 +16,7 @@ import { PROFILES, UNTIMED_MS } from "../rules";
 import { preloadAssets } from "@/lib/asset-preload";
 import { explodingCatAssets } from "./assets";
 import { CardBack, CardFace } from "./card";
-import { DuelReveal, DuelSlots, type Duel } from "./duel";
+import { DuelBox, DuelReveal, type Duel } from "./duel";
 import { PlayerName, withNames } from "./player-name";
 import { mutedAfterPress, announces, attackNotice, describePending, drawRisk, editionLine, eventSound, outLabel, shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
 import { Countdown } from "./sheet";
@@ -142,6 +142,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
 
   const view = session?.view;
   const table = view?.public;
+  const duelists = table && (table.phase === "duel-place" || table.phase === "duel-swap") && table.pending?.targetId ? [table.pending.actorId, table.pending.targetId] as const : null;
   const nameOf = (id: string) => view?.players.find((player) => player.id === id)?.name ?? "Pemain";
   const seatOf = (id: string) => (table?.players.findIndex((player) => player.id === id) ?? 0) % 10 + 1;
   const who = (id: string) => <PlayerName seat={seatOf(id) - 1} name={nameOf(id)} />;
@@ -162,7 +163,6 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     const bar = table.deadline === null || (table.settings.turnMs === UNTIMED_MS && table.phase !== "pending") ? null : <Countdown key={table.deadline} milliseconds={remaining} />;
     const top = table.discardPile.at(-1);
     const attack = attackNotice(table);
-    const duelists = (table.phase === "duel-place" || table.phase === "duel-swap") && table.pending?.targetId ? [table.pending.actorId, table.pending.targetId] : null;
     const knownBombs = table.revealed.findIndex((card) => card.type !== "bomb");
     const bombsOnTop = table.revealed.length === 0 ? 0 : knownBombs < 0 ? table.revealed.length : knownBombs;
     board = <div className="ec-tv-body">
@@ -206,7 +206,6 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
           </div>
         </section>
 
-        {duelists && <DuelSlots motion={table.phase === "duel-place" ? "wait" : "deal"} slots={[{ name: who(duelists[0]!), face: null }, { name: who(duelists[1]!), face: null }]} />}
         {table.implodingFaceUp && <p className="ec-hint">{CARDS.imploding.name} terbuka ada di tumpukan. Yang menariknya gugur.</p>}
         {bombsOnTop > 0 && <p className="ec-hint">Semua tahu: {bombsOnTop} kartu teratas adalah {CARDS.bomb.name}.</p>}
         {table.profile === "good-vs-evil" && <CharmStrip playmat={table.playmat} />}
@@ -242,7 +241,9 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
       <p><b>Diperlihatkan ke semua.</b> Nomor 1 ditarik pertama.</p>
       <ol>{shown.cards.map((type, index) => <li key={index}><CardFace type={type} quiet /><span>{index + 1}. {CARDS[type].name}</span></li>)}</ol>
     </div>}
-    {duel && <DuelReveal duel={duel} who={who} />}
+    {duel ? <DuelReveal duel={duel} who={who} /> : duelists && <DuelBox waiting motion={table!.phase === "duel-place" ? "wait" : "deal"} slots={[{ name: who(duelists[0]), face: null }, { name: who(duelists[1]), face: null }]}>
+      {line((name) => (table!.phase === "duel-place" ? `${name(duelists[0])} mengatur Godcat dan Devilcat.` : `${name(duelists[1])} memilih tukar atau tidak.`))}
+    </DuelBox>}
     {qr && <div className="ec-tv-qr" onClick={() => setQr(false)}>
       <section role="dialog" aria-modal="true" aria-label="Kode QR untuk bergabung" onClick={(event) => event.stopPropagation()}>
         <QrCode path={`/room/${code}`} label="Pindai untuk bergabung" />

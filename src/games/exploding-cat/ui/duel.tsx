@@ -44,11 +44,16 @@ export function DuelPlace({ target, shown, busy, onPlace }: { target: string; sh
   </>;
 }
 
-/** Everyone watches the swap (or not), then both charms turn face up. Click-through. */
+/** The one box an Armageddon is watched in, from the placing to the result: it floats over the top, so the table never grows. Click-through. */
+export function DuelBox({ children, waiting, ...slots }: Parameters<typeof DuelSlots>[0] & { children: ReactNode; waiting?: boolean }) {
+  return <div className={waiting ? "ec-reveal is-waiting" : "ec-reveal"} role="status">
+    <DuelSlots {...slots} />
+    <p>{children}</p>
+  </div>;
+}
+
+/** Everyone watches the swap (or not), then both charms turn face up. */
 export function DuelReveal({ duel, who }: { duel: Duel; who: (id: string) => ReactNode }) {
   const slot = (id: string): Slot => ({ name: who(id), face: id === duel.goldHolderId ? "gold-charm" : "burnt-charm" });
-  return <div className="ec-reveal" role="status">
-    <DuelSlots slots={[slot(duel.actorId), slot(duel.targetId)]} motion={duel.swapped ? "swap" : null} flip />
-    <p>{withNames((nameOf) => duelLine(duel, nameOf), who)}</p>
-  </div>;
+  return <DuelBox slots={[slot(duel.actorId), slot(duel.targetId)]} motion={duel.swapped ? "swap" : null} flip>{withNames((nameOf) => duelLine(duel, nameOf), who)}</DuelBox>;
 }

@@ -332,7 +332,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
     const pill = !preview ? null : preview.status === "in_progress" ? { tone: "warn", text: "Sedang bermain" } : preview.playerCount >= preview.maxPlayers ? { tone: "full", text: "Room penuh" } : preview.status === "finished" ? { tone: "ok", text: "Ronde selesai · bisa bergabung" } : { tone: "ok", text: "Menunggu di lobi" };
     const modeLabel = preview ? game?.roomModeLabel?.(preview.settings) ?? null : null;
     // Until the first answer arrives there is nothing to join yet, so no form is shown.
-    if (!preview && !roomGone && !loadError) return <main className={`page-shell${themeClass || " catalog-page"}`}><SiteHeader icon={game?.key} /><LoadingScreen icon={game?.key} title={`Membuka room ${code}…`} hint={connection} /></main>;
+    if (!preview && !roomGone && !loadError) return <main className={`page-shell${themeClass || " catalog-page"}`}><SiteHeader icon={game?.key} /><LoadingScreen icon={game?.key} title={`Membuka room ${code}…`} hint={connection} back={{ href: "/", label: "Ke katalog" }} /></main>;
     // Platform colours here: the code form follows the site theme, which a one-theme game would clash with.
     if (roomGone) return <main className="page-shell catalog-page"><SiteHeader />
       <StatusScreen title="Room ini tidak ditemukan" text="Kodenya mungkin salah ketik, atau room sudah berakhir. Minta kode baru ke host.">
@@ -374,7 +374,7 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
           {/* Phones: the editor is a bottom sheet opened from the row above the start button. It stays mounted, so a save in flight is not lost when it closes. */}
           {editable && settingsOpen && <div className="lb-sheet-shade" aria-hidden="true" onClick={() => setSettingsOpen(false)} />}
           <section className={`setup-card lb-card lb-settings${editable ? " is-sheet" : ""}${editable && settingsOpen ? " is-open" : ""}`} aria-label="Pengaturan ronde" role={settingsOpen ? "dialog" : undefined} aria-modal={settingsOpen || undefined}>
-            <div className="lb-card-head"><span className="section-kicker">{editable ? "PENGATURAN RONDE" : "ATURAN RONDE AKTIF"}</span>{!room.isHost && <span className="lb-badge">Diatur oleh Host</span>}{editable && <button type="button" className="secondary-button lb-sheet-close" ref={sheetClose} onClick={() => setSettingsOpen(false)}>Selesai</button>}</div>
+            <div className="lb-card-head"><span className="section-kicker">{editable ? "PENGATURAN RONDE" : "ATURAN RONDE AKTIF"}</span>{!room.isHost && <span className="lb-badge">Diatur oleh Host</span>}{editable && <button type="button" className="secondary-button lb-sheet-close" ref={sheetClose} onClick={() => setSettingsOpen(false)}>Simpan</button>}</div>
             {editable && game?.RoomSettingsEditor
               ? <game.RoomSettingsEditor settings={room.room.settings} playerCount={room.members.length} disabled={busy} onSave={saveSettings} onPendingChange={setSettingsPending} />
               : <>

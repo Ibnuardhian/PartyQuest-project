@@ -15,7 +15,7 @@ import type { ExplodingCatLeaveMove, ExplodingCatMove, ExplodingCatView } from "
 import { autoDrawAt, charmChoices, isNow, type Choice } from "../engine/engine";
 import { describeEvent } from "../log";
 import { CardFace } from "./card";
-import { DuelPlace, DuelSlots, DuelReveal, type Duel } from "./duel";
+import { DuelBox, DuelPlace, DuelSlots, DuelReveal, type Duel } from "./duel";
 import { draftOf, gestureKey, groupCards, isDoubleTap, moveOf, onePerType, partnersOf, playSet, requestable, shownGroup, sortHand, type Draft, type Tap } from "./draft";
 import { FutureSheet } from "./future";
 import { Hand } from "./hand";
@@ -340,9 +340,10 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     }
   }, [sessionId, apply, load, clear]);
 
-  if (!view) return <main className="ec-theme ec-game">{offline
+  // Not `ec-game` yet: its desktop grid would put this screen in the narrow player column.
+  if (!view) return <main className="ec-theme">{offline
     ? <StatusScreen full title="Permainan belum terbuka" text={offline}><a className="st-button" href={`/room/${roomCode}`}>Kembali ke lobi</a></StatusScreen>
-    : <LoadingScreen full icon="exploding-cat" title="Menyiapkan meja…" />}</main>;
+    : <LoadingScreen icon="exploding-cat" title="Menyiapkan meja…" back={{ href: `/room/${roomCode}`, label: "Kembali ke lobi" }} />}</main>;
 
   const table = view.public;
   const { phase, pending } = table;
@@ -435,13 +436,12 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
 
   const notice = got && receivedNotice(got, nameOf);
   const taken = lost && lostNotice(lost, hidden, nameOf);
-  // Who the face-down cards of a steal belong to, and the two seats of an Armageddon.
-  const stealFrom = phase === "pick" ? table.players.find((player) => player.id === pending?.targetId) : undefined;
+  // The two seats of an Armageddon.
   const duelists = (phase === "duel-place" || phase === "duel-swap") && pending?.targetId ? [pending.actorId, pending.targetId] as const : null;
-  const duelSlots = duelists && <DuelSlots motion={phase === "duel-place" ? "wait" : "deal"} slots={[
-    { name: who(duelists[0]), face: view.duelKeep },
-    { name: who(duelists[1]), face: null },
-  ]} />;
+  const duelSeats = duelists && {
+    motion: phase === "duel-place" ? "wait" as const : "deal" as const,
+    slots: [{ name: who(duelists[0]), face: view.duelKeep }, { name: who(duelists[1]), face: null }] as Parameters<typeof DuelSlots>[0]["slots"],
+  };
   const out = table.players.filter((player) => !player.alive);
 
   const cardsOf = (ids: string[]) => ids.flatMap((id) => view.hand.filter((card) => card.id === id));
@@ -641,7 +641,10 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </li>)}</ul>
   </section>;
 
-  return <StandIns ids={view.standIns}><main className={reveal && !onTv ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
+  // Whoever has a sheet open about this Armageddon sees it there instead.
+  const watching = !onTv && !reveal && sheet !== "decision" ? duelSeats : null;
+
+  return <StandIns ids={view.standIns}><main className={(reveal && !onTv) || watching ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
     <header className="ec-nav">
       <div className="ec-title">
         <h1>Exploding Cat</h1>
@@ -720,14 +723,6 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
         {marks(view.marked)}
       </div>
       </div>}
-      {!onTv && stealFrom && !view.pick && <section className="ec-watch" aria-label="Pengambilan kartu">
-        <p>{who(pending!.actorId)} sedang memilih kartu dari {who(stealFrom.id)}.</p>
-        <CardBacks count={stealFrom.handCount} />
-      </section>}
-      {duelSlots && !onTv && <section className="ec-watch" aria-label="Armageddon">
-        <p>{line((name) => (phase === "duel-place" ? `${name(duelists![0])} mengatur Godcat dan Devilcat.` : `${name(duelists![1])} memilih tukar atau tidak.`))}</p>
-        {duelSlots}
-      </section>}
       {!onTv && over && out.length > 0 && <p className="ec-hint">Gugur: {line((name) => out.map((player) => name(player.id)).join(", "))}</p>}
       {peekKey && seenPeek === peekKey && <button type="button" className="ec-ghost" onClick={() => setSeenPeek("")}>Lihat intipanmu lagi</button>}
       {view.isHost && !over && !leave && cooldown > 0 && <p className="ec-hint">Ajakan tidak lolos. Coba lagi dalam {cooldown} dtk.</p>}
@@ -758,6 +753,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       </div>}
     </div>
     {reveal && !onTv && <DuelReveal duel={reveal} who={who} />}
+    {watching && <DuelBox waiting {...watching}>{line((name) => (phase === "duel-place" ? `${name(duelists![0])} mengatur Godcat dan Devilcat.` : `${name(duelists![1])} memilih tukar atau tidak.`))}</DuelBox>}
 
     <div className="ec-bottom">
       {!silent && nopeDialogOpen({ canNope, hitOpen, answering: answering !== "" && answering === nopeKey }) && <NopeDialog text={line((name) => nopeLine(pending!, view.meId, name))} seconds={seconds} state={urgency} deadline={bar}>
@@ -867,7 +863,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       save={{ busy, send: (cardIds) => { setSeenPeek(peekIds); void send({ type: "reorder", cardIds }); } }} />}
 
     {sheet === "peek" && sight && <Sheet center title={CARDS.clairvoyance.name} onClose={() => setSight(null)}>
-      <p>{sightLine(sight)}</p>
+      <p className="ec-lines">{sightLine(sight)}</p>
       <p className="ec-hint">Hanya kamu yang tahu, dan hanya seperti saat dilihat: tarikan atau kocokan mengubahnya.</p>
     </Sheet>}
     {sheet === "peek" && !sight && <FutureSheet title={table.log.at(-1)?.kind === "share" && (table.log.at(-1)!.targetId === view.meId || table.log.at(-1)!.playerId === view.meId) ? CARDS["share-future"].name : "Hanya kamu yang melihat"} cards={view.peek!} error={sheetError} hand={hidden ? null : shownHand} deadline={bar} seconds={mine && !untimed ? seconds : null} onClose={() => setSeenPeek(peekKey)} />}
@@ -889,7 +885,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
 
     {sheet === "decision" && phase === "duel-swap" && <Sheet title="Armageddon: tukar kartu?" deadline={bar}>
       {sheetError}
-      {duelSlots}
+      {duelSeats && <DuelSlots {...duelSeats} />}
       <p>Kartu di depanmu tertutup. Tukar dengan milik lawan?{timeLeft(` Waktumu ${seconds} dtk.`)}</p>
       {action("Tukar", { type: "answer-duel", swap: true })}
       {action("Biarkan", { type: "answer-duel", swap: false }, true)}

@@ -81,19 +81,21 @@ function PlayerTile({ pub, player, motion }: { pub: Flip7PublicState; player: Pl
   const showRound = pub.phase !== "GAME_OVER";
   const view = rowView(motion, player);
   const score = view.bust?.closed ? view.bust.score : scoreline(player, pub.phase, pub.brutalMode);
-  return <li data-f7v-row={player.id} className={`f7v-tv-player is-${player.status.toLowerCase()}${isTurn ? " is-turn" : ""}${highlight ? ` is-${highlight}` : ""}`}>
+  const flip7 = isFlip7(player.numberCards.filter((card): card is Extract<Card, { kind: "NUMBER" }> => card.kind === "NUMBER"));
+  return <li data-f7v-row={player.id} className={`f7v-tv-player is-${player.status.toLowerCase()}${flip7 ? " is-flip7" : ""}${isTurn ? " is-turn" : ""}${highlight ? ` is-${highlight}` : ""}`}>
     <div className="f7v-tv-player-head">
       <span className="f7v-tv-player-name">{player.name}<BotTag id={player.id} /></span>
       {view.modifiers.length > 0 && <div className="f7v-tv-player-mods" aria-label={`Modifier aktif ${player.name}`}>
         {view.modifiers.map((card) => <CardFace key={card.id} card={card} size="mini" mark={view.mark(card)} />)}
       </div>}
-      <span className="f7v-tv-player-status">{statusLabel(player.status)}</span>
+      <span className="f7v-tv-player-status">{flip7 ? "FLIP 7" : statusLabel(player.status)}</span>
     </div>
     <div className={`f7v-tv-player-cards f7c-row is-${player.status.toLowerCase()}`} aria-label={`Kartu angka ${player.name}`}>
       {view.numbers.length === 0 ? <span className="f7v-tv-empty">Belum ada kartu</span> : view.numbers.map((card) => (player.status === "BUST"
         ? <CardBack key={card.id} size={size} cardId={card.id} mark={view.mark(card)} />
         : <CardFace key={card.id} card={card} size={size} mark={view.mark(card)} />))}
       {player.status === "BUST" && <span className="f7c-stamp">BUST</span>}
+      {flip7 && <span className="f7c-stamp f7v-stamp-flip7">FLIP 7</span>}
     </div>
     <div className="f7v-tv-player-score">
       <b><TweenNumber value={score.total} /></b>

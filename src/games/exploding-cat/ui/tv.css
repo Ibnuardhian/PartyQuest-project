@@ -51,6 +51,9 @@
 .ec-tv .ec-duel-slot { width: calc(var(--u) * 6); }
 .ec-tv .ec-duel .ec-card, .ec-tv .ec-duel-card { width: calc(var(--u) * 6); }
 .ec-tv .ec-reveal { max-width: calc(var(--u) * 40); max-height: none; }
+/* While the duel is being decided the box sits over the table, so the turn and its clock stay readable. */
+.ec-tv .ec-reveal.is-waiting { top: 50%; translate: -50% -50%; }
+.ec-tv .ec-hint { text-align: center; }
 .ec-tv-side > p, .ec-tv-marks > p { font-weight: 700; }
 .ec-tv-side li { padding: calc(var(--u) * 0.6) calc(var(--u) * 0.8); border-radius: 8px; background: var(--ek-surface); overflow-wrap: anywhere; }
 .ec-tv-marks li { display: flex; align-items: center; gap: 8px; }

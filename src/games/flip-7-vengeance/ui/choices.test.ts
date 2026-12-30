@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Card, Flip7PublicState, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
 import { createGame } from "@/games/flip-7-vengeance/engine/engine";
 import { scoreline } from "@/games/flip-7-vengeance/rules";
-import { choicesFor, openRowOf, swapFirst, type Draft } from "@/games/flip-7-vengeance/ui/choices";
+import { brutalBonus, choicesFor, openRowOf, swapFirst, type Draft } from "@/games/flip-7-vengeance/ui/choices";
 
 const num = (value: number, id: string): Card => ({ kind: "NUMBER", id, value, special: null });
 const base = createGame([{ id: "a", name: "Ana" }, { id: "b", name: "Budi" }, { id: "c", name: "Cici" }]).public;
@@ -28,9 +28,13 @@ describe("choicesFor", () => {
   it("offers every opponent for the Brutal Flip 7 penalty", () => {
     const pub = table({}, { phase: "PENDING_BRUTAL_FLIP7_CHOICE", pendingBrutalFlip7: { playerId: "b" } });
     expect(choicesFor(pub, "b").map((choice) => [choice.playerId, choice.action])).toEqual([["a", undefined], ["c", undefined]]);
-    const open = choicesFor(pub, "b", { playerId: "c", first: null });
-    expect(open.map((choice) => [choice.playerId, choice.label])).toEqual([["a", undefined], ["c", "-15 ke Cici"]]);
-    expect(open[1]!.action).toEqual({ type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: "c" });
+    // Tapping opens no row: it aims the one button, and the same tap again takes the aim back.
+    const aimed = choicesFor(pub, "b", { playerId: "c", first: null });
+    expect(openRowOf(aimed)).toBeNull();
+    expect(aimed.map((choice) => choice.next?.playerId)).toEqual(["a", null]);
+    expect(brutalBonus(pub, "b", { playerId: null, first: null })).toEqual({ label: "+15 untuk diri sendiri", action: { type: "choose-flip7-bonus", mode: "self" } });
+    expect(brutalBonus(pub, "b", { playerId: "c", first: null })).toEqual({ label: "-15 ke Cici", action: { type: "choose-flip7-bonus", mode: "opponent", targetPlayerId: "c" } });
+    expect(brutalBonus(pub, "a", { playerId: "c", first: null })).toBeNull();
   });
 });
 

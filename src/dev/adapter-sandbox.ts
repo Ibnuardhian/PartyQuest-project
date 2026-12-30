@@ -108,6 +108,8 @@ export function tvPayload(sandbox: AdapterSandbox) {
 /** A game's ready-made situation for testers: it starts from a fresh round and returns it rigged. */
 export interface DevScenario {
   name: string;
+  /** Heading it is listed under in the sidebar. */
+  group?: string;
   /** Player count and settings (merged over the bench's) the situation needs; otherwise the bench's own are used. */
   players?: number;
   settings?: Record<string, unknown>;
