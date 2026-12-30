@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { BotTag } from "@/components/ui/bot-tag";
 import { BUST_ANIMATION_MS, BUST_LIMIT, type NineLivesPublicState } from "@/games/nine-lives/contract";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
 import { CardFace } from "@/games/nine-lives/ui/card-face";
@@ -61,7 +62,7 @@ function TurnTrack({ pub, viewerId, now }: { pub: NineLivesPublicState; viewerId
       return <li key={player.id} className="nl-track-item">
         <div data-nl-player={player.id} className={`nl-pcard${player.id === turnId ? " is-turn" : ""}${winner ? " is-winner" : ""}`} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties}>
           <span className="nl-pcard-bar" aria-hidden="true" />
-          <span className="nl-pcard-name"><span>{player.name}</span>{player.id === viewerId && <em className="nl-me">Kamu</em>}{top > 0 && player.scoreCount === top && <span className="nl-crown" title="Poin terbanyak"><CrownIcon /></span>}</span>
+          <span className="nl-pcard-name"><span>{player.name}</span><BotTag id={player.id} />{player.id === viewerId && <em className="nl-me">Kamu</em>}{top > 0 && player.scoreCount === top && <span className="nl-crown" title="Poin terbanyak"><CrownIcon /></span>}</span>
           <span className="nl-pcard-role">{role}{!pub.untimed && <small className={left < CLOCK_WARNING_MS ? "is-low" : ""}>Jam {formatClock(left)}</small>}</span>
           <span className="nl-pcard-stats"><span className="nl-pcard-hand" title="Kartu di tangan"><CardsIcon /> <b>{player.handCount}</b></span><span className="nl-pcard-score" title="Tumpukan Poin"><TrophyIcon /> <b><TweenNumber value={player.scoreCount} delay={900} /></b>{deltas[player.id] ? <DeltaPill value={deltas[player.id]!} /> : null}</span></span>
         </div>

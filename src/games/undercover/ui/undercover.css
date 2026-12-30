@@ -175,3 +175,8 @@ body:has(.undercover-theme) { background-color: #0a0a0a; color: #e5e0d8; }
 .uc-intro-close { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 1px solid rgba(20, 25, 35, .3); background: transparent; color: #141923; font-size: 14px; line-height: 1; cursor: pointer; }
 .uc-intro-close:hover { background: rgba(20, 25, 35, .1); }
 .undercover-theme { --nm-bg: #121110; --nm-text: #e5e0d8; --nm-border: #4a4640; --nm-focus: #e11d48; --nm-radius: 0px; }
+
+.undercover-theme { --st-bg: #0a0a0a; --st-card: #161413; --st-ink: #e5e0d8; --st-muted: #aca69d; --st-line: #4a4640; --st-accent: #e11d48; --st-accent-ink: #fff1f2; }
+
+/* Loading inside the paper game card. */
+.undercover-theme .game-card { --st-ink: #171513; --st-muted: #4a443c; --st-card: #f4f1ea; --st-line: #514a40; }

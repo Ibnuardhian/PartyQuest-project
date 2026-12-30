@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { LoadingScreen } from "@/components/ui/status-screen";
 import { AutoReturnNotice } from "@/components/lobby/auto-return-notice";
 import "./werewolf.css";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -156,7 +157,7 @@ export default function WerewolfOnlineGame({ roomCode, sessionId, dev }: { roomC
         <span>ROOM {roomCode}{view ? ` · ${view.public.dayNumber > 0 ? `HARI ${view.public.dayNumber}` : `MALAM ${Math.max(1, view.public.nightNumber)}`}` : ""}</span>
       </div>
 
-      {!view || !phase ? <div className="ww-panel"><span className="section-kicker">MEMUAT</span><h2>Menyiapkan desa…</h2>{error && <p className="ww-alert" role="alert">{error}</p>}</div> : <>
+      {!view || !phase ? <div><LoadingScreen icon="werewolf" title="Menyiapkan desa…" />{error && <p className="ww-alert" role="alert">{error}</p>}</div> : <>
         {phase !== "GAME_OVER" && <header className="ww-phase">
           <span className="section-kicker">{PHASE_LABELS[phase]}{view.public.activeNightRole && phase === "NIGHT_TURN" && ((view.you.isMyTurn && !actedEarly) || !view.you.alive) ? ` · ${roleName(view.public.activeNightRole)}` : ""}</span>
           {secondsLeft !== null && (narratorSpeaking

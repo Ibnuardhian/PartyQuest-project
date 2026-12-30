@@ -361,3 +361,6 @@ body:has(.f7v-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 
 @media (max-width: 900px) { .f7v-tv { height: auto; min-height: 100dvh; } .f7v-tv-head { grid-template-columns: 1fr; height: auto; padding: 8px 0; } .f7v-tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 @media (prefers-reduced-motion: reduce) { .f7v-tv *, .f7v-tv *::before, .f7v-tv *::after { animation: none !important; transition: none !important; } .f7v-tv .f7v-tv-reveal { animation: f7v-reveal-still 2s steps(1, end) !important; } }
 .f7v-theme { --nm-bg: var(--paper); --nm-text: var(--ink); --nm-border: var(--line); --nm-border-width: 2px; --nm-shadow: 2px 2px 0 var(--line); --nm-font: "Barlow Condensed", "Arial Narrow", sans-serif; --nm-size: 16px; }
+
+.f7v-theme { --st-bg: var(--cream); --st-card: var(--surface); --st-ink: var(--navy); --st-muted: #45547a; --st-line: var(--navy); --st-accent: var(--yellow); --st-accent-ink: var(--navy); --st-display: var(--display); }
+.f7v-screen > .st.is-full { min-height: calc(100dvh - 24px); }

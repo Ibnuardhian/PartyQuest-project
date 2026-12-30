@@ -1,6 +1,8 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { StandIns } from "@/components/ui/bot-tag";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import "./flip-7-vengeance.css";
@@ -32,7 +34,7 @@ import { useServerClock, useStagedTable } from "@/games/flip-7-vengeance/ui/use-
  * danger/bust, no section variety needed for a single always-visible screen, hover/active states only).
  */
 
-interface ViewPayload { stateVersion: number; public: Flip7PublicState; meId: string | null; isHost: boolean; tvConnected?: boolean; serverNow?: number }
+interface ViewPayload { stateVersion: number; public: Flip7PublicState; meId: string | null; isHost: boolean; tvConnected?: boolean; serverNow?: number; standIns?: string[] }
 interface ApiPayload { data?: ViewPayload & Record<string, unknown>; error?: { message?: string; code?: string } }
 
 const POLL_MS = 1500;
@@ -128,8 +130,8 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
 
   // The play route adds no theme wrapper, so every state of this screen carries `f7v-theme` itself.
   if (!view || !frame) return <div className="f7v-screen f7v-theme">{error
-    ? <p className="f7v-state f7v-state-error" role="alert">{error}</p>
-    : <p className="f7v-state" role="status">Memuat permainan Flip 7: Vengeance...</p>}</div>;
+    ? <StatusScreen full title="Permainan belum terbuka" text={error}><a className="st-button" href={`/room/${roomCode}`}>Kembali ke lobi</a></StatusScreen>
+    : <LoadingScreen full icon="flip-7-vengeance" title="Menyiapkan meja…" />}</div>;
 
   const { meId, isHost, tvConnected } = view;
   const pub = frame.pub;
@@ -208,7 +210,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     : pub.phase === "ROUND_OVER" ? "Ronde selesai. Siapa saja boleh melanjutkan."
     : pub.winnerId ? `${nameOf(pub.winnerId)} menang dengan ${pub.players.find((player) => player.id === pub.winnerId)?.totalScore} poin!` : "Permainan selesai.";
 
-  return <div ref={screenRef} className="f7v-screen f7v-theme" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
+  return <StandIns ids={view.standIns}><div ref={screenRef} className="f7v-screen f7v-theme" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="f7v-header">
       <div className="f7v-header-title">
         <div className="f7v-header-name"><h1>Flip 7</h1>{pub.brutalMode && <span className="f7v-brutal-tag">Brutal</span>}</div>
@@ -280,5 +282,5 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
           </div>}
       </section>
     </div>}
-  </div>;
+  </div></StandIns>;
 }

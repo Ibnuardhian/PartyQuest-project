@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef } from "react";
+import { BotTag } from "@/components/ui/bot-tag";
 import { GameButton } from "@/components/ui/game-ui";
 import { TweenNumber } from "@/components/ui/tween-number";
 import type { Card, Flip7PublicState, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
@@ -85,7 +86,7 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
 
   return <li ref={rowRef} data-f7v-row={player.id} aria-current={turn ? "true" : undefined} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}`}>
     <div className="f7v-player-head">
-      <span className="f7v-player-name">{mine && <span className="f7v-me-dot" role="img" aria-label="Kamu" />}{player.name}</span>
+      <span className="f7v-player-name">{mine && <span className="f7v-me-dot" role="img" aria-label="Kamu" />}{player.name}<BotTag id={player.id} /></span>
       <span className="f7v-player-score">
         <b aria-label={`Skor ${score.total}`}><TweenNumber value={score.total} /></b>
         <small>{score.round >= 0 ? "+" : ""}{score.round}<span className="f7v-round-label"> ronde ini</span></small>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OnlineGameError, type StoredSession } from "@/games/online-game";
+import { TAKEOVER_MS, OnlineGameError, type StoredSession } from "@/games/online-game";
 import { REVERSE_HOLD_MS, type NineLivesPublicState, type NineLivesSecretState } from "@/games/nine-lives/contract";
 import { nineLivesOnline, OFFLINE_TURN_MS, restoreState, seatColors, type NineLivesPlayerView } from "@/games/nine-lives/server/online";
 
@@ -169,5 +169,18 @@ describe("Nine Lives online adapter", () => {
     expect(pub(restarted).phase).toBe("GAME_OVER");
     expect(pub(restarted).endReason).toBe("host-restart");
     expect(nineLivesOnline.roundPoints?.({ ...restarted, publicState: restarted.publicState, secretState: restarted.secretState, settings: session.settings })).toEqual({});
+  });
+});
+
+describe("Nine Lives takeover of an absent player", () => {
+  it("plays their card at bot pace and leaves the seat theirs", () => {
+    const session = newSession();
+    const turnId = pub(session).clockPlayerId!;
+    const now = Date.parse(pub(session).clockStartedAt!) + 2_000;
+    const advanced = nineLivesOnline.advance(session, now, { lastSeenAt: { [turnId]: now - TAKEOVER_MS } })!;
+    const next = advanced.publicState as unknown as NineLivesPublicState;
+    expect(next.lastPlayedByPlayerId).toBe(turnId);
+    expect(next.players.every((player) => !player.bot)).toBe(true);
+    expect(nineLivesOnline.advance(session, now, { lastSeenAt: { [turnId]: now - 1_000 } })).toBeNull();
   });
 });

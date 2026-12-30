@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OnlineGameError, type ActionContext, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
+import { isAway, OnlineGameError, type ActionContext, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
 import { BOT_STYLES, DEFAULT_BRUTAL_MODE, DEFAULT_TARGET_SCORE, MAX_PLAYERS, MIN_PLAYERS, type Flip7PublicState, type Flip7Settings, type NumberCard } from "@/games/flip-7-vengeance/contract";
 import {
   Flip7RuleError,
@@ -97,6 +97,18 @@ function stampActor(prevPublic: Flip7PublicState | null, state: Flip7EngineState
   if (!next) return state.public.actorSince === null ? state : { ...state, public: { ...state.public, actorSince: null } };
   if (next.userId === prevUserId) return state;
   return { ...state, public: { ...state.public, actorSince: now } };
+}
+
+function flagSeats(state: Flip7EngineState, ids: ReadonlySet<string>, bot: boolean): Flip7EngineState {
+  if (ids.size === 0) return state;
+  const players = state.public.players.map((player) => {
+    if (!ids.has(player.id)) return player;
+    const seat = { ...player };
+    if (bot) seat.bot = true;
+    else delete seat.bot;
+    return seat;
+  });
+  return { ...state, public: { ...state.public, players } };
 }
 
 /** Gives the new log entry its shared start time, a moment ahead so every screen has it by then. */
@@ -243,13 +255,19 @@ export const flip7VengeanceOnline: OnlineGameServer = {
     const actor = responsibleActor(state.public);
     if (!actor) return null;
     const hitAt = autoHitAt(state.public);
-    const botAt = botTurnAt(state.public);
+    // Absent players are flagged as bots for this one step only, so they have their seat back the moment they return.
+    const away = new Set(state.public.players.filter((player) => !player.bot && isAway(presence, player.id, now)).map((player) => player.id));
+    const seated = flagSeats(state, away, true);
+    const botAt = botTurnAt(seated.public);
     let resolve: () => Flip7EngineState | null;
     // A bot is never "offline": it plays at its own pace, or not yet.
     if (botAt !== null) {
       if (now < botAt) return null;
       // Should the bot ever have no legal move, the safe offline rule plays it, so a room cannot stall on a bot.
-      resolve = () => playBotTurn(state) ?? autoResolveOfflineActor(state, actor);
+      resolve = () => {
+        const played = playBotTurn(seated) ?? autoResolveOfflineActor(seated, actor);
+        return played && flagSeats(played, away, false);
+      };
     } else if (hitAt !== null && now >= hitAt) resolve = () => hit(state, actor.userId);
     else {
       if (!presence) return null;

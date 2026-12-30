@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OnlineGameError, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
+import { isAway, OnlineGameError, type MemberPresence, type NewRound, type OnlineGameServer, type StoredSession } from "@/games/online-game";
 import { botTurnAt, isBotTurn, playBotTurn } from "@/games/nine-lives/bot";
 import {
   DEFAULT_PLAYER_SECONDS, UNTIMED_PLAYER_SECONDS, MAX_PLAYER_SECONDS, MAX_PLAYERS, MIN_PLAYER_SECONDS, MIN_PLAYERS, NineLivesRuleError,
@@ -83,6 +83,22 @@ function toAction(intent: NineLivesIntent, userId: string): NineLivesAction {
   return { type: "pick-steal-target", playerId: userId, targetPlayerId: intent.targetPlayerId };
 }
 
+const flagSeats = (state: NineLivesState, ids: ReadonlySet<string>, bot: boolean): NineLivesState => (ids.size === 0 ? state : {
+  ...state,
+  public: {
+    ...state.public,
+    players: state.public.players.map((player) => {
+      if (!ids.has(player.id)) return player;
+      const seat = { ...player };
+      if (bot) seat.bot = true;
+      else delete seat.bot;
+      return seat;
+    }),
+  },
+});
+const standIns = (state: NineLivesState, away: ReadonlySet<string>) => flagSeats(state, away, true);
+const handBack = (state: NineLivesState, away: ReadonlySet<string>) => flagSeats(state, away, false);
+
 /**
  * K6 offline rule: the current player has not been seen for OFFLINE_TURN_MS of their own turn, measured from the
  * later of the turn start and their last heartbeat (a player who was online until a moment ago gets the full 45 s).
@@ -141,19 +157,21 @@ export const nineLivesOnline: OnlineGameServer = {
     let changed = false;
     const due = advanceNineLives(state, { now });
     if (due) { state = due; changed = true; }
+    // Absent players are flagged as bots for this one step only, so they have their seat back the moment they return.
+    const away = new Set(state.public.players.filter((player) => !player.bot && isAway(presence, player.id, now)).map((player) => player.id));
     // One bot step per request, so people see each bot's card before the next one.
-    const botAt = botTurnAt(state.public);
+    const botAt = botTurnAt(standIns(state, away).public);
     if (botAt !== null && now >= botAt) {
       // A rule error here must never break the view route every phone polls; the clock still moves the bot on.
       try {
-        const played = playBotTurn(state, now);
-        if (played) { state = played; changed = true; }
+        const played = playBotTurn(standIns(state, away), now);
+        if (played) { state = handBack(played, away); changed = true; }
       } catch (cause) {
         if (!(cause instanceof NineLivesRuleError)) throw cause;
       }
     }
     // A bot is never "offline": it plays at its own pace, or not yet.
-    if (presence && !isBotTurn(state.public) && offlineTurnDue(state, now, presence)) {
+    if (presence && !isBotTurn(standIns(state, away).public) && offlineTurnDue(state, now, presence)) {
       const played = autoPlayCurrentTurn(state, { now });
       if (played) { state = played; changed = true; }
     }

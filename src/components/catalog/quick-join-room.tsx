@@ -11,7 +11,7 @@ import { normalizeRoomCode } from "@/lib/room-code";
  * The lobby already knows the game from the code, so no game-specific link is needed here. The code is
  * checked first so a typo shows a message here instead of an empty lobby.
  */
-export function QuickJoinRoom() {
+export function QuickJoinRoom({ inline }: { inline?: boolean } = {}) {
   const router = useRouter();
   const panelId = useId();
   const [open, setOpen] = useState(false);
@@ -62,19 +62,22 @@ export function QuickJoinRoom() {
     }
   }
 
+  const form = <form onSubmit={(event) => void submit(event)}>
+        <label className="qj-label" htmlFor={`${panelId}-code`}>Kode room</label>
+        <input id={`${panelId}-code`} ref={inputRef} className="qj-input" value={code} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC234" onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setError(""); }} />
+        <p className="qj-hint">Masukkan kode 6 karakter dari host. Gamenya dikenali otomatis.</p>
+        {error && <p className="qj-error" role="alert">{error}</p>}
+        <button className="qj-submit" disabled={busy || code.length !== 6}>{busy ? "Memeriksa…" : "Gabung"}<span aria-hidden="true">→</span></button>
+      </form>;
+  if (inline) return <div className="qj-inline">{form}</div>;
+
   return <div className="qj" ref={wrapperRef}>
     <button ref={buttonRef} type="button" className="qj-button" aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
       <svg className="qj-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" /><path d="M10 17l5-5-5-5" /><path d="M15 12H3" /></svg>
       Gabung Room
     </button>
     {open && <div className="qj-panel" id={panelId} role="dialog" aria-label="Gabung ke room">
-      <form onSubmit={(event) => void submit(event)}>
-        <label className="qj-label" htmlFor={`${panelId}-code`}>Kode room</label>
-        <input id={`${panelId}-code`} ref={inputRef} className="qj-input" value={code} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC234" onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setError(""); }} />
-        <p className="qj-hint">Masukkan kode 6 karakter dari host. Gamenya dikenali otomatis, bisa Undercover atau Werewolf.</p>
-        {error && <p className="qj-error" role="alert">{error}</p>}
-        <button className="qj-submit" disabled={busy || code.length !== 6}>{busy ? "Memeriksa…" : "Gabung"}<span aria-hidden="true">→</span></button>
-      </form>
+      {form}
     </div>}
   </div>;
 }

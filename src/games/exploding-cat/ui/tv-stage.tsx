@@ -3,7 +3,10 @@
 import "./exploding-cat.css";
 import "./tv.css";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { BotTag, StandIns } from "@/components/ui/bot-tag";
 import { QrCode } from "@/components/site/qr-code";
+import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
+import { EXPLODING_CAT_TV_PATH } from "@/games/exploding-cat/paths";
 import type { TvLobbyMember } from "@/components/tv/tv-waiting-lobby";
 import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import { CARDS } from "../cards";
@@ -20,6 +23,7 @@ import { AttackBanner, CharmStrip, RiskGauge, ShufflingPile, TurnArrow } from ".
 import { TvLobby } from "./tv-lobby";
 
 interface TvData {
+  standIns?: string[];
   room: { code: string; status: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
   members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; view: ExplodingCatTvView } | null;
@@ -169,7 +173,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
         <p className="ec-tv-label">Daftar pemain<TurnArrow direction={table.direction ?? 1} /></p>
         <ul>{table.players.map((player) => <li key={player.id} aria-current={player.id === view.waitingOnId || undefined}>
           <span className={`ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${player.alive ? "" : " is-dead"}`}>
-            <b data-seat={seatOf(player.id)}><i className="ec-swatch" aria-hidden="true" />{who(player.id)}</b>
+            <b data-seat={seatOf(player.id)}><i className="ec-swatch" aria-hidden="true" />{who(player.id)}<BotTag id={player.id} /></b>
             {/* Zombie Kittens: the eliminated still hold their cards, so their count stays. */}
             {!player.alive && <span className="ec-dead-cat">{table.zombie ? "Gugur" : outLabel(player)}</span>}
             {(player.alive || table.zombie) && <span>{player.handCount} kartu{player.cursed ? ", terkutuk" : ""}{table.stash?.ownerId === player.id ? `, mahkota (${table.stash.count})` : ""}{player.barking ? ", Barking Kitten" : ""}{player.takeThat ? ", I'll Take That" : ""}</span>}
@@ -217,7 +221,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     </div>;
   }
 
-  return <main className="ec-theme ec-tv">
+  return <StandIns ids={data?.standIns}><main className="ec-theme ec-tv">
     <header className="ec-tv-head">
       {table ? <button type="button" className="ec-ghost" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}>ROOM {code}</button> : <span>LOBI TV</span>}
       <h1>Exploding Cat{table && <small>{editionLine(table)}</small>}</h1>
@@ -225,8 +229,10 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" /><path d={muted ? "M17 9l5 6M22 9l-5 6" : "M17 8.5a5 5 0 010 7M19.5 6a9 9 0 010 12"} /></svg>
       </button>
     </header>
-    {board ?? <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? PROFILES["party-pack"].minPlayers} maxPlayers={data?.room.maxPlayers ?? PROFILES["party-pack"].maxPlayers} />}
-    {error && <p className="ec-error" role="alert">{error}</p>}
+    {!data ? error
+      ? <StatusScreen title="TV belum bisa membuka room" text={error}><a className="st-button" href={EXPLODING_CAT_TV_PATH}>Hubungkan ulang</a></StatusScreen>
+      : <LoadingScreen icon="exploding-cat" title="Membuka room…" /> : board ?? <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? PROFILES["party-pack"].minPlayers} maxPlayers={data?.room.maxPlayers ?? PROFILES["party-pack"].maxPlayers} />}
+    {data && error && <p className="ec-error" role="alert">{error}</p>}
     {table?.phase === "game-over" && <div className="ec-tv-winner" role="status">
       <p>{line((name) => tableStatus(table, null, name))}</p>
     </div>}
@@ -242,5 +248,5 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
         <button type="button" className="ec-ghost" autoFocus onClick={() => setQr(false)}>Tutup</button>
       </section>
     </div>}
-  </main>;
+  </main></StandIns>;
 }

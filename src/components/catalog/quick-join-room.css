@@ -16,3 +16,7 @@
 .qj-submit:hover:not(:disabled) { filter: brightness(1.1); }
 .qj-submit:disabled { opacity: .4; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { .qj-button, .qj-input, .qj-submit { transition: none; } }
+
+/* The same form, open on the "room not found" screen. */
+.qj-inline { text-align: left; }
+.qj-inline form { display: flex; flex-direction: column; gap: 10px; margin: 0; }

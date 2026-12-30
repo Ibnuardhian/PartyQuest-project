@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { BotTag } from "@/components/ui/bot-tag";
 import { BUST_ANIMATION_MS, BUST_LIMIT, type NineLivesPublicState, type PublicPlayer } from "@/games/nine-lives/contract";
 import { playerColorHex, TOTAL_ZONES, totalZone } from "@/games/nine-lives/theme";
 import { cardBackground } from "@/games/nine-lives/ui/card-face";
@@ -44,7 +45,7 @@ function PlayerRows({ pub, viewerId, now, delta, startsRoundId }: { pub: NineLiv
       return <li key={player.id} className="nl-row-wrap">
         <div className={`nl-row${player.id === turnId ? " is-turn" : ""}`} style={{ "--nl-player": playerColorHex(player.color) } as CSSProperties}>
           <span className="nl-row-who">
-            <span className="nl-row-name"><i className="nl-dot" style={{ background: playerColorHex(player.color) }} />{player.name}{player.id === viewerId && <em className="nl-me">Kamu</em>}</span>
+            <span className="nl-row-name"><i className="nl-dot" style={{ background: playerColorHex(player.color) }} />{player.name}<BotTag id={player.id} />{player.id === viewerId && <em className="nl-me">Kamu</em>}</span>
             <span className="nl-row-meta">{role(player)}{!pub.untimed && <small className={left < CLOCK_WARNING_MS ? "is-low" : ""}>{formatClock(left)}</small>}</span>
           </span>
           <span className="nl-row-stat" title="Kartu di tangan"><CardsIcon /><b>{player.handCount}</b></span>
@@ -134,7 +135,7 @@ function PlayerGrid({ pub, viewerId, delta, startsRoundId }: { pub: NineLivesPub
       const change = delta[player.id];
       const badge = startsRoundId === player.id ? "Babak Baru" : player.id === viewerId ? "Kamu" : `#${rank(player)}`;
       return <li key={player.id} data-nl-player={player.id} className={`nl-gcard${startsRoundId === player.id ? " is-start" : ""}`}>
-        <span className="nl-gcard-top"><span className="nl-gcard-name"><i className="nl-dot" style={{ background: playerColorHex(player.color) }} /><span>{player.name}</span></span><em className="nl-gcard-badge">{badge}</em></span>
+        <span className="nl-gcard-top"><span className="nl-gcard-name"><i className="nl-dot" style={{ background: playerColorHex(player.color) }} /><span>{player.name}</span><BotTag id={player.id} /></span><em className="nl-gcard-badge">{badge}</em></span>
         <span className="nl-gcard-bottom"><span className="nl-row-stat" title="Kartu di tangan"><CardsIcon /><b>{player.handCount}</b></span><span className="nl-row-stat" title="Tumpukan Poin"><TrophyIcon /><b><TweenNumber value={player.scoreCount} delay={900} /></b>{change ? <DeltaPill value={change} /> : null}</span></span>
       </li>;
     })}

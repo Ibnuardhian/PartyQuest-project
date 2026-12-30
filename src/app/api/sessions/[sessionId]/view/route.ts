@@ -2,6 +2,7 @@ import { apiError, apiSuccess } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
 import { applyGameAction, findSession, findSessionSecret, listMemberLastSeen, touchMember } from "@/lib/rooms/repository";
 import { loadMemberSession } from "@/lib/rooms/session-context";
+import { standInsOf } from "@/games/online-game";
 import { isTvConnected } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
@@ -18,9 +19,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ses
     let { session, stored } = loaded;
     // Presence heartbeat for AFK eligibility and online dots.
     await touchMember(room.id, guest.userId);
+    let standIns: string[] = [];
     if (session.status === "in_progress") {
       // Server-time deadlines advance through the same version-checked mutation as player actions.
       const presence = game.usesPresence ? { lastSeenAt: await listMemberLastSeen(room.id) } : undefined;
+      if (presence && game.supportsBots) standIns = standInsOf(presence, Date.now());
       const advanced = game.advance(stored, Date.now(), presence);
       if (advanced) {
         const mutation = await applyGameAction(session.id, guest.userId, session.state_version, advanced.publicState, advanced.secretState);
@@ -42,7 +45,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ ses
     if (!view) return apiError(403, "not_a_player", "Kamu tidak memiliki kursi di permainan ini.");
     // A connected TV becomes the single audio device; host phones stay silent then.
     const tvConnected = await isTvConnected(room.id);
-    return apiSuccess({ sessionId: session.id, roomId: room.id, roomCode: room.code, gameKey: room.game_key, stateVersion: session.state_version, status: session.status, serverNow: Date.now(), tvConnected, ...view });
+    return apiSuccess({ sessionId: session.id, roomId: room.id, roomCode: room.code, gameKey: room.game_key, stateVersion: session.state_version, status: session.status, serverNow: Date.now(), tvConnected, standIns, ...view });
   } catch {
     return apiError(503, "session_unavailable", "Permainan belum dapat dimuat.");
   }
