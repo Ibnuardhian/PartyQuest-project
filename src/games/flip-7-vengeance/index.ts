@@ -15,6 +15,7 @@ import { describeFlip7Settings, Flip7RoomSettingsEditor } from "@/games/flip-7-v
 export const flip7VengeanceModule: GameModule = {
   key: "flip-7-vengeance",
   title: "Flip 7: Vengeance",
+  keywords: "kartu taktis angka flip7",
   setupHref: FLIP_7_VENGEANCE_SETUP_PATH,
   themeClass: "f7v-theme",
   preload: preloadAssets,

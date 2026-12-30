@@ -9,6 +9,7 @@ import { describeExplodingCatSettings, ExplodingCatRoomSettingsEditor } from "@/
 export const explodingCatModule: GameModule = {
   key: "exploding-cat",
   title: "Exploding Cat",
+  keywords: "kartu taktis kucing meledak",
   setupHref: EXPLODING_CAT_SETUP_PATH,
   themeClass: "ec-theme",
   onlineSetupHref: EXPLODING_CAT_SETUP_PATH,

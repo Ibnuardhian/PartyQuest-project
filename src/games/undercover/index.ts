@@ -10,6 +10,7 @@ import { UndercoverRoomSettingsEditor } from "@/games/undercover/ui/room-setting
 export const undercoverModule: GameModule = {
   key: "undercover",
   title: "Undercover",
+  keywords: "tebak kata deduksi sosial pass and play online",
   setupHref: UNDERCOVER_SETUP_PATH,
   themeClass: "undercover-theme",
   onlineSetupHref: UNDERCOVER_ONLINE_SETUP_PATH,
