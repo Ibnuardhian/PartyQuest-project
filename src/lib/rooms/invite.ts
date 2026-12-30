@@ -1,9 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { getGuestSessionSecret } from "@/lib/auth/guest-token";
+import { INVITE_KEY_PATTERN } from "@/lib/room-code";
 
-/** 22 base64url characters: 132 bits of the HMAC, far beyond guessing even without the rate limit. */
-const KEY_LENGTH = 22;
-export const INVITE_KEY_PATTERN = /^[A-Za-z0-9_-]{22}$/;
+/** 10 base64url characters: 60 bits of the HMAC, short enough for a coarse QR code and still far beyond guessing. */
+const KEY_LENGTH = 10;
+export { INVITE_KEY_PATTERN };
 
 export interface InviteSource { id: string; invite_salt: string }
 

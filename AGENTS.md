@@ -100,6 +100,7 @@ Keep the role distribution and victory conditions in one authoritative rules mod
 - Keep private words in server-controlled private state.
 - Return only the information authorized for the requesting player.
 - Never send private words through NOTIFY or the SSE stream.
+- A room code is three letters then three digits (`generateRoomCode`; room-code fields use `cleanRoomInput` and keep any letter or digit), and the invite key in links and QR codes is 10 characters (`src/lib/rooms/invite.ts`).
 - Database access goes through server-only modules (`src/lib/db`, `src/lib/rooms`). The browser never connects to PostgreSQL; `DATABASE_URL` and `GUEST_SESSION_SECRET` stay server-only.
 - Migrations revoke `PUBLIC` privileges on tables and functions. Mutations run through PL/pgSQL functions that lock rows and re-validate host, membership, phase, and player counts.
 - Verify the guest cookie and active membership before reading private state or running a mutation.

@@ -4,7 +4,7 @@ import { cleanPairingCode, cleanRoomCode, formatLinkCode, linkCodeFromQr } from 
 describe("TV pairing input", () => {
   it("upper-cases a room code and drops characters outside the room alphabet", () => {
     expect(cleanRoomCode("abc 234")).toBe("ABC234");
-    expect(cleanRoomCode("io01xy")).toBe("XY");
+    expect(cleanRoomCode("io01-xy")).toBe("IO01XY");
   });
 
   it("keeps at most six characters of each code", () => {

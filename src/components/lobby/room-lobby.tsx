@@ -12,7 +12,7 @@ import { createOrder, patchSettings } from "@/components/lobby/room-sync";
 import { getGameModule } from "@/games/registry";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-events";
-import { invitePath } from "@/lib/room-code";
+import { inviteKeyFromSearch, invitePath } from "@/lib/room-code";
 import { countsAsReady } from "@/lib/lobby-ready";
 import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
 
@@ -38,9 +38,7 @@ interface RoomData {
 
 /** The invite token this page was opened with (`/room/<code>?k=...` from a link or QR), if any. */
 function linkKey() {
-  if (typeof window === "undefined") return null;
-  const key = new URLSearchParams(window.location.search).get("k");
-  return key && /^[A-Za-z0-9_-]{22}$/.test(key) ? key : null;
+  return typeof window === "undefined" ? null : inviteKeyFromSearch(window.location.search);
 }
 
 function linkKeyQuery() {

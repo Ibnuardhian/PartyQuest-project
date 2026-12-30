@@ -4,7 +4,7 @@ import "./quick-join-room.css";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
-import { normalizeRoomCode } from "@/lib/room-code";
+import { cleanRoomInput, normalizeRoomCode } from "@/lib/room-code";
 
 /**
  * Header action on the catalog: enter any room code and go to that room's lobby, whatever the game.
@@ -64,7 +64,7 @@ export function QuickJoinRoom({ inline }: { inline?: boolean } = {}) {
 
   const form = <form onSubmit={(event) => void submit(event)}>
         <label className="qj-label" htmlFor={`${panelId}-code`}>Kode room</label>
-        <input id={`${panelId}-code`} ref={inputRef} className="qj-input" value={code} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC234" onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setError(""); }} />
+        <input id={`${panelId}-code`} ref={inputRef} className="qj-input" value={code} maxLength={6} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="ABC123" onChange={(event) => { setCode(cleanRoomInput(event.target.value)); setError(""); }} />
         <p className="qj-hint">Masukkan kode 6 karakter dari host. Gamenya dikenali otomatis.</p>
         {error && <p className="qj-error" role="alert">{error}</p>}
         <button className="qj-submit" disabled={busy || code.length !== 6}>{busy ? "Memeriksa…" : "Gabung"}<span aria-hidden="true">→</span></button>

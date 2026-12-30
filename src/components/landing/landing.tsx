@@ -9,6 +9,7 @@ import { FilledInput, GameButton, GameCard, GameCardHeading, GameCardSection, Ga
 import { SwapPanel } from "@/components/ui/swap-panel";
 import { ensureBrowserGuest } from "@/lib/auth/browser-guest";
 import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
+import { cleanRoomInput } from "@/lib/room-code";
 
 /**
  * The shared skeleton of a game's landing and setup page: section order and interaction only. It holds no game rules
@@ -186,7 +187,7 @@ export function RoomForm({ gameKey, idPrefix, kicker, nameLabel, namePlaceholder
         </form>
         : <form className="gx-stack" onSubmit={(event) => void submit(event, "join")}>
           <GameField label="Kode room" htmlFor={`${idPrefix}-code`}>
-            <FilledInput id={`${idPrefix}-code`} code maxLength={6} autoCapitalize="characters" autoComplete="off" value={code} onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "")); setMessage(""); }} placeholder="ABC234" />
+            <FilledInput id={`${idPrefix}-code`} code maxLength={6} autoCapitalize="characters" autoComplete="off" value={code} onChange={(event) => { setCode(cleanRoomInput(event.target.value)); setMessage(""); }} placeholder="ABC123" />
           </GameField>
           <GameButton variant="primary" wide disabled={!ready || working}>Gabung ke Room</GameButton>
         </form>}

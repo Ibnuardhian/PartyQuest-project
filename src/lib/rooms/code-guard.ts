@@ -37,12 +37,18 @@ export async function findRoomForCode(code: string, options: RoomLookupOptions):
   const keys: Array<[RateLimiter, string]> = [];
   if (options.userId) keys.push([missesByGuest, `guest:${options.userId}`]);
   if (ip) keys.push([missesByIp, `ip:${ip}`]); // clientIpFromHeaders always returns a string ("local" when unknown), so this is never skipped
-  const limited = keys.some(([limiter, key]) => !limiter.peek(key));
-  const room = await findRoomByCode(code);
-  if (!room) {
-    for (const [limiter, key] of keys) limiter.allow(key);
-    return { error: limited ? RATE_LIMITED() : ROOM_NOT_FOUND() };
+  // Counted before the lookup and given back on a hit, so a burst of parallel guesses cannot all slip past.
+  const reserved = keys.map(([limiter, key]) => limiter.allow(key));
+  const limited = reserved.includes(false);
+  let room: RoomRow | null | undefined;
+  let missed = false;
+  try {
+    room = await findRoomByCode(code);
+    missed = !room;
+  } finally {
+    if (!missed) keys.forEach(([limiter, key], index) => { if (reserved[index]) limiter.release(key); });
   }
+  if (!room) return { error: limited ? RATE_LIMITED() : ROOM_NOT_FOUND() };
   if (limited) {
     const member = options.userId ? await isActiveMember(room.id, options.userId) : false;
     if (!member && !(await options.allow?.(room))) return { error: RATE_LIMITED() };

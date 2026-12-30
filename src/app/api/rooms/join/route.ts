@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { apiError, apiSuccess, databaseErrorResponse, UNAUTHORIZED_MESSAGE } from "@/lib/api";
 import { requireGuest } from "@/lib/auth/require-guest";
-import { ROOM_CODE_PATTERN } from "@/lib/room-code";
+import { normalizeRoomCode, ROOM_CODE_PATTERN } from "@/lib/room-code";
 import { clientIpFromHeaders, RateLimiter } from "@/lib/rate-limit";
 import { PLAYER_NAME_ERROR } from "@/lib/player-name";
 import { displayNameSchema } from "@/lib/validation";
@@ -12,7 +12,7 @@ import { assignFreeColor, joinRoom, touchMember } from "@/lib/rooms/repository";
 
 export const runtime = "nodejs";
 
-const joinSchema = z.object({ code: z.string().trim().toUpperCase().regex(ROOM_CODE_PATTERN), displayName: displayNameSchema, key: z.string().regex(INVITE_KEY_PATTERN).optional() }).strict();
+const joinSchema = z.object({ code: z.string().transform((value) => normalizeRoomCode(value) ?? "").pipe(z.string().regex(ROOM_CODE_PATTERN)), displayName: displayNameSchema, key: z.string().regex(INVITE_KEY_PATTERN).optional() }).strict();
 // Guessing a 6-char room code is cheap per attempt, so cap attempts per guest well below brute-force range.
 const joinLimiter = new RateLimiter(15, 60_000);
 // Second limiter keyed by IP: a fresh guest cookie alone (free to mint) must not reset the per-user limit above.
