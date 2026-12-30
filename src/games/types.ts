@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { AssetManifest } from "@/lib/asset-preload";
 
 /**
  * What a game folder (src/games/<game>/index.ts) exposes to the platform UI.
@@ -42,8 +43,8 @@ export interface GameModule {
    * shows a picker and tints each member's avatar with it.
    */
   memberColorOptions?: ReadonlyArray<{ key: string; label: string; hex: string }>;
-  /** Called in the lobby, so the game's fonts and sounds are on the device before the first round. */
-  preload?(): void;
+  /** Files the lobby and TV put on the device before the first round; the lobby waits for them (`lib/asset-preload.ts`). */
+  assets?(): AssetManifest;
   /** Human-readable room settings for the lobby. */
   describeRoomSettings?(settings: unknown): Array<{ label: string; value: string }>;
 }

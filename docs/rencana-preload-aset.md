@@ -1,6 +1,6 @@
 # Tasklist: muat aset di awal untuk semua pemain (preload)
 
-Status: usulan, belum ada kode. Untuk dikerjakan agen lain. Tujuan: sebelum ronde mulai, gambar, suara, dan font game sudah ada di setiap perangkat, supaya tidak ada gambar kosong atau kartu yang muncul terlambat.
+Status: dikerjakan 30 Des 2026 (`GameModule.assets`, `src/lib/asset-preload.ts`; TV tidak ditahan). Bagian di bawah adalah rencana awalnya. Untuk dikerjakan agen lain. Tujuan: sebelum ronde mulai, gambar, suara, dan font game sudah ada di setiap perangkat, supaya tidak ada gambar kosong atau kartu yang muncul terlambat.
 
 ## 1. Kondisi sekarang (dari kode `main`)
 

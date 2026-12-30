@@ -8,6 +8,8 @@ import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { NINE_LIVES_TV_PATH } from "@/games/nine-lives/paths";
 import { EffectBurst, LootScene, PlayDrawFlight } from "@/games/nine-lives/ui/fx";
 import { sfx, useSfxState } from "@/games/nine-lives/ui/sfx";
+import { nineLivesAssets } from "@/games/nine-lives/ui/assets";
+import { preloadAssets } from "@/lib/asset-preload";
 import { totalZone } from "@/games/nine-lives/theme";
 import { useHeartbeat, useTableSounds } from "@/games/nine-lives/ui/table-sounds";
 import { isOlderTvSession } from "@/games/nine-lives/ui/fresh-state";
@@ -53,6 +55,8 @@ export default function NineLivesTvStage({ code }: { code: string }) {
       setError("Koneksi terputus, mencoba lagi…");
     }
   }, [code]);
+
+  useEffect(() => { void preloadAssets(nineLivesAssets()); }, []);
 
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);

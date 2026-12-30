@@ -73,9 +73,8 @@ const BOMB_ARTS = 13;
 export const bombArt = (cardId: string) => `/cards/exploding-cat/bomb-${(Number(cardId.slice(1)) % BOMB_ARTS) + 1}.webp`;
 
 /** Every face at once, never by what a hand holds. */
-export function preloadCardArt() {
-  for (const type of Object.keys(CARDS) as CardType[]) new Image().src = cardArt(type);
-  for (let index = 0; index < BOMB_ARTS; index++) new Image().src = bombArt(`c${index}`);
+export function cardArtUrls() {
+  return [...(Object.keys(CARDS) as CardType[]).map(cardArt), ...Array.from({ length: BOMB_ARTS }, (_, index) => bombArt(`c${index}`))];
 }
 
 /** With `button` it is a pressable card carrying those attributes; without, a picture. `quiet`: the name is written beside it. */

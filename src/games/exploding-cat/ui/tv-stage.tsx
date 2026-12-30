@@ -13,7 +13,9 @@ import { CARDS } from "../cards";
 import type { ExplodingCatTvView } from "../contract";
 import { describeEvent } from "../log";
 import { PROFILES, UNTIMED_MS } from "../rules";
-import { CardBack, CardFace, preloadCardArt } from "./card";
+import { preloadAssets } from "@/lib/asset-preload";
+import { explodingCatAssets } from "./assets";
+import { CardBack, CardFace } from "./card";
 import { DuelReveal, DuelSlots, type Duel } from "./duel";
 import { PlayerName, withNames } from "./player-name";
 import { mutedAfterPress, announces, attackNotice, describePending, drawRisk, editionLine, eventSound, outLabel, shuffledSince, SHUFFLE_MS, tableStatus, timerState } from "./screen";
@@ -83,7 +85,7 @@ export default function ExplodingCatTvStage({ code }: { code: string }) {
     window.addEventListener("pointerdown", unlock);
     window.addEventListener("pointerup", unlock);
     window.addEventListener("keydown", unlock);
-    preloadCardArt();
+    void preloadAssets(explodingCatAssets());
     return () => {
       window.clearTimeout(first);
       window.clearInterval(poll);
