@@ -5,6 +5,7 @@ import { CLASSIC_ROLE_INFO } from "@/games/werewolf/roles";
 import { WerewolfCatalogCard } from "@/games/werewolf/ui/catalog-card";
 import WerewolfOnlineGame from "@/games/werewolf/ui/online-game";
 import { WerewolfRoomSettingsEditor } from "@/games/werewolf/ui/room-settings-editor";
+import { werewolfAssets } from "@/games/werewolf/ui/assets";
 
 /** Werewolf's entry point for the platform. Everything Werewolf-specific lives in this folder. */
 export const werewolfModule: GameModule = {
@@ -32,4 +33,5 @@ export const werewolfModule: GameModule = {
       { label: "Diskusi", value: `${Math.round((settings.dayDiscussionSeconds ?? 180) / 60)} menit` },
     ];
   },
+  assets: werewolfAssets,
 };

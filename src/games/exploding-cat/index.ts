@@ -1,6 +1,6 @@
 import type { GameModule } from "@/games/types";
 import { EXPLODING_CAT_SETUP_PATH, EXPLODING_CAT_TV_PATH } from "@/games/exploding-cat/paths";
-import { preloadCardArt } from "@/games/exploding-cat/ui/card";
+import { explodingCatAssets } from "@/games/exploding-cat/ui/assets";
 import { ExplodingCatCatalogCard } from "@/games/exploding-cat/ui/catalog-card";
 import ExplodingCatOnlineGame from "@/games/exploding-cat/ui/online-game";
 import { describeExplodingCatSettings, ExplodingCatRoomSettingsEditor } from "@/games/exploding-cat/ui/room-settings-editor";
@@ -18,5 +18,5 @@ export const explodingCatModule: GameModule = {
   tvSetupHref: EXPLODING_CAT_TV_PATH,
   RoomSettingsEditor: ExplodingCatRoomSettingsEditor,
   describeRoomSettings: describeExplodingCatSettings,
-  preload: preloadCardArt,
+  assets: explodingCatAssets,
 };

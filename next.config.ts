@@ -28,6 +28,11 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {
     return [
+      // Card art, sound effects, and fonts keep their names when replaced, so a day, not forever.
+      ...["/cards/:path*", "/audio/:game/sfx/:path*", "/fonts/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+      })),
       {
         source: "/:path*",
         headers: [

@@ -15,6 +15,7 @@ import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-eve
 import { inviteKeyFromSearch, invitePath } from "@/lib/room-code";
 import { countsAsReady } from "@/lib/lobby-ready";
 import { isPlayerName, PLAYER_NAME_ERROR, PLAYER_NAME_HINT, PLAYER_NAME_MAX } from "@/lib/player-name";
+import { useAssetPreload } from "@/components/lobby/use-asset-preload";
 
 interface Member { user_id: string; display_name: string; seat_no: number; is_ready: boolean; is_alive: boolean; online: boolean; returned: boolean; color?: string | null; is_bot?: boolean; }
 interface RoomPreview { code: string; hostName: string; playerCount: number; maxPlayers: number; status: string; settings: unknown }
@@ -277,7 +278,8 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
   }, [isMember]);
 
   const game = gameKey ? getGameModule(gameKey) : null;
-  useEffect(() => game?.preload?.(), [game]);
+  const assets = useAssetPreload(game);
+  const assetLabel = `MEMUAT ASET ${assets.done}/${assets.total}`;
 
   // The settings sheet takes focus once when it opens, closes on Escape from anywhere, and hands focus back.
   useEffect(() => {
@@ -422,12 +424,13 @@ export default function RoomLobby({ code, initialGameKey = null }: { code: strin
                 <span className="lb-settings-sum"><b>Pengaturan game</b><small>{settingsPending ? "Menyimpan…" : summaryItems.map((item) => `${item.label}: ${item.value}`).join(" · ")}</small></span>
                 <span className="lb-settings-change">Ubah</span>
               </button>}
-              {status === "lobby" && !room.isHost && <button className={me?.is_ready ? "lb-btn lb-ready on" : "lb-btn lb-ready"} disabled={busy} onClick={() => void roomAction("ready", { ready: !me?.is_ready })}>{me?.is_ready ? "BATAL SIAP" : "SIAP"}</button>}
+              {status === "lobby" && !room.isHost && <button className={me?.is_ready ? "lb-btn lb-ready on" : "lb-btn lb-ready"} disabled={busy || (!me?.is_ready && !assets.ready)} onClick={() => void roomAction("ready", { ready: !me?.is_ready })}>{me?.is_ready ? "BATAL SIAP" : assets.ready || !assets.total ? "SIAP" : assetLabel}</button>}
               {status === "lobby" && room.isHost && (hostCanStart
-                ? <button className="lb-btn lb-start" disabled={busy} onClick={() => void startAsHost()}>MULAI PERMAINAN →</button>
+                ? <button className="lb-btn lb-start" disabled={busy || !assets.ready} onClick={() => void startAsHost()}>{assets.ready || !assets.total ? "MULAI PERMAINAN →" : assetLabel}</button>
                 : hostBlocker
                   ? <button className="lb-btn lb-start" disabled>{hostBlocker}</button>
                   : <p className="status-note" role="status">{notReady.length === 1 ? `${notReady[0]!.display_name} belum siap (${readyTally})` : `${readyTally} pemain siap`}</p>)}
+              {status === "lobby" && assets.failed > 0 && <p className="status-note" role="status">Sebagian aset belum termuat. Permainan tetap bisa dimulai.</p>}
               {status === "finished" && room.isHost && <>
                 <button className="lb-btn lb-start" disabled>{`MENUNGGU SEMUA KEMBALI KE LOBI (${returnedCount}/${waitingMembers.length})`}</button>
                 <button type="button" className="secondary-wide" disabled={busy} onClick={() => void roomAction("return", { force: true })}>Buka lobi sekarang</button>

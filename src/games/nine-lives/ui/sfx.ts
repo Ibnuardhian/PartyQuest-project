@@ -10,6 +10,7 @@ export type SfxKey = (typeof SFX_KEYS)[number];
 const STORAGE_KEY = "pq-nine-lives-sound";
 const VOLUME = Object.fromEntries(pack.items.map((item) => [item.key, item.volume])) as Partial<Record<SfxKey, number>>;
 const srcOf = (key: SfxKey) => `/audio/nine-lives/sfx/${key}.mp3`;
+export const SFX_URLS = () => SFX_KEYS.map(srcOf);
 
 type Entry = AudioBuffer | "missing" | Promise<void>;
 
