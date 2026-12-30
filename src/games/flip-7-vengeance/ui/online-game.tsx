@@ -234,7 +234,7 @@ export default function Flip7OnlineGame({ roomCode, sessionId }: { roomCode: str
     <ul className={`f7v-players${rows.length >= 4 ? " is-grid" : ""}${rows.length >= 7 ? " is-crowded" : ""}`}>
       {rows.map((player) => <PlayerRow key={player.id} pub={pub} player={player} mine={player.id === meId} turn={pub.phase === "DRAWING" && !pending && current?.id === player.id}
         picking={picking && !tvConnected} choices={tableChoices.filter((choice) => choice.playerId === player.id)} onSelect={choose}
-        aimed={iAmBrutalChooser && draft.playerId === player.id}
+        aimed={iAmBrutalChooser ? draft.playerId === player.id : undefined}
         pickedId={first?.card.id} busy={busy} motion={frame} />)}
     </ul>
 

@@ -753,7 +753,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       </div>}
     </div>
     {reveal && !onTv && <DuelReveal duel={reveal} who={who} />}
-    {watching && <DuelBox waiting {...watching}>{line((name) => (phase === "duel-place" ? `${name(duelists![0])} mengatur Godcat dan Devilcat.` : `${name(duelists![1])} memilih tukar atau tidak.`))}</DuelBox>}
+    {watching && <DuelBox waiting {...watching}>{line((name) => (phase === "duel-place" ? `${name(duelists![0])} mengatur Godcat dan Devilcat.` : `${name(duelists![1])} memilih tukar atau tidak.`))}{bar}</DuelBox>}
 
     <div className="ec-bottom">
       {!silent && nopeDialogOpen({ canNope, hitOpen, answering: answering !== "" && answering === nopeKey }) && <NopeDialog text={line((name) => nopeLine(pending!, view.meId, name))} seconds={seconds} state={urgency} deadline={bar}>

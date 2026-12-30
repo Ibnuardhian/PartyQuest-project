@@ -21,6 +21,11 @@ describe("flip7Notice", () => {
     expect(flip7Notice(table({ lastAction }))?.text).toBe("Ayu memilih -15 poin untuk Budi");
   });
 
+  it("waits for the table to settle: a seventh card still in flight sits in an earlier phase", () => {
+    for (const phase of ["DRAWING", "PENDING_TARGET_PLAYER", "PENDING_TARGET_CARD"]) expect(flip7Notice(table({ phase }))).toBeNull();
+    expect(flip7Notice(table({ phase: "GAME_OVER", winnerId: "a" }))?.text).toBe("Flip 7! Skor Ayu +15");
+  });
+
   it("stays quiet while the choice is open, without a Flip 7, and after the host stops the game", () => {
     expect(flip7Notice(table({ phase: "PENDING_BRUTAL_FLIP7_CHOICE" }))).toBeNull();
     expect(flip7Notice(table({ players: [{ id: "a", name: "Ayu", numberCards: seven.slice(1) }] }))).toBeNull();
