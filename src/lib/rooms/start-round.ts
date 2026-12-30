@@ -4,7 +4,7 @@ import { requireGuest } from "@/lib/auth/require-guest";
 import { OnlineGameError } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
-import { listActiveMembers, startRound } from "@/lib/rooms/repository";
+import { dropAbsentMembers, listActiveMembers, startRound } from "@/lib/rooms/repository";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 
 /** Starts a round from the lobby (a finished room only becomes a lobby once everyone is back): host check, member checks, game deals the round, DB re-validates atomically. */
@@ -21,6 +21,7 @@ export async function handleStartRound(rawCode: string) {
     if (room.host_user_id !== guest.userId) return apiError(403, "host_required", "Hanya host yang dapat melakukan aksi ini.");
     const game = getOnlineGame(room.game_key);
     if (!game) return apiError(409, "unknown_game", "Game room ini tidak tersedia.");
+    if (game.supportsBots) await dropAbsentMembers(room.id);
     const members = await listActiveMembers(room.id);
     if (members.length < game.minPlayers || members.length > game.maxPlayers) return apiError(409, "invalid_player_count", `Permainan memerlukan ${game.minPlayers}–${game.maxPlayers} pemain aktif.`);
     if (new Set(members.map((member) => member.display_name.trim().toLocaleLowerCase("id-ID"))).size !== members.length) return apiError(409, "duplicate_name", "Nama pemain di room harus berbeda.");

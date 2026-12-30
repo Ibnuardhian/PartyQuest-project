@@ -9,6 +9,7 @@ import { describeStep } from "@/games/exploding-cat/dev/describe";
 import type { GameState } from "@/games/exploding-cat/engine/engine";
 import { cardId, rig } from "@/games/exploding-cat/engine/testing";
 import { refusalsToCancel } from "@/games/exploding-cat/rules";
+import { TAKEOVER_MS } from "@/games/online-game";
 import { explodingCatOnline as server, LEAVE_COOLDOWN_MS, LEAVE_VOTE_MS, OFFLINE_MS } from "@/games/exploding-cat/server/online";
 
 /** A hand-picked table as the platform would store it; seats are "p1".."pN" and the clock starts at 0. */
@@ -743,5 +744,17 @@ describe("the TV", () => {
     game.secret.hands.p2![0]!.marked = true;
     game.public.players[0]!.cursed = true;
     expect((server.publicView!(session) as ExplodingCatTvView).marked.map((item) => item.playerId)).toEqual(["p2"]);
+  });
+});
+
+describe("takeover of an absent player", () => {
+  it("draws for them at bot pace, and stops once they are back", () => {
+    const base = table([["skip"], ["skip"]], ["shuffle", "attack"]);
+    gameOf(base.session).public.deadline = 30_000 + TAKEOVER_MS;
+    const now = TAKEOVER_MS + 1;
+    expect(server.advance(base.session, now, { lastSeenAt: { p1: now, p2: now } })).toBeNull();
+    const next = gameOf(server.advance(base.session, now, { lastSeenAt: { p1: 1, p2: now } })!);
+    expect(next.secret.hands.p1).toHaveLength(gameOf(base.session).secret.hands.p1!.length + 1);
+    expect(next.public.log.length).toBeGreaterThan(gameOf(base.session).public.log.length);
   });
 });

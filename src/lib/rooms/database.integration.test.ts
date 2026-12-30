@@ -541,6 +541,86 @@ suite("PostgreSQL room functions", () => {
     });
   });
 
+  it("drops a player who was gone for the whole round end, and lets them back in", async () => {
+    await inRollback(async () => {
+      const { room, ids, session } = await startedSession(3);
+      await client.query("update game_sessions set status = 'finished', finished_at = now() where id = $1", [session.id]);
+      await client.query("update game_rooms set status = 'finished' where id = $1", [room.id]);
+      await client.query("update room_members set last_seen_at = now() where room_id = $1", [room.id]);
+      const drop = async () => (await client.query<{ n: number }>("select drop_absent_members($1) as n", [room.id])).rows[0]!.n;
+      expect(await drop()).toBe(0);
+      // The host has not been seen since before the round ended.
+      await client.query("update room_members set last_seen_at = now() - interval '2 minutes' where room_id = $1 and user_id = $2", [room.id, ids[0]]);
+      expect(await drop()).toBe(1);
+      const after = await client.query<{ host_user_id: string }>("select host_user_id from game_rooms where id = $1", [room.id]);
+      expect(after.rows[0]!.host_user_id).toBe(ids[1]);
+      await client.query("select restore_dropped_member($1, $2)", [room.id, ids[0]]);
+      const back = await client.query("select seat_no, dropped_at from room_members where room_id = $1 and user_id = $2 and left_at is null", [room.id, ids[0]]);
+      expect(back.rows).toEqual([{ seat_no: 1, dropped_at: null }]);
+    });
+  });
+
+  /** A finished three-player round in which the host has been gone for two minutes. */
+  async function roundWithAbsentHost() {
+    const { room, ids, session } = await startedSession(3);
+    await client.query("update game_sessions set status = 'finished', finished_at = now() where id = $1", [session.id]);
+    await client.query("update game_rooms set status = 'finished' where id = $1", [room.id]);
+    await client.query("update room_members set last_seen_at = now() where room_id = $1", [room.id]);
+    await client.query("update room_members set last_seen_at = now() - interval '2 minutes' where room_id = $1 and user_id = $2", [room.id, ids[0]]);
+    return { room, ids };
+  }
+
+  const offerFor = async (userId: string) => (await client.query("select room_code from find_return_offer($1)", [userId])).rows;
+
+  it("offers the way back only while the player sits in no room and this one has space", async () => {
+    await inRollback(async () => {
+      const { room, ids } = await roundWithAbsentHost();
+      await client.query("select drop_absent_members($1)", [room.id]);
+      expect(await offerFor(ids[0]!)).toEqual([{ room_code: room.code }]);
+      const newcomer = await guest();
+      await client.query("select join_room($1, $2, 'Baru')", [newcomer, room.code]);
+      await client.query("update game_rooms set max_players = 3 where id = $1", [room.id]);
+      expect(await offerFor(ids[0]!)).toEqual([]);
+      await client.query("select leave_room($1, $2)", [room.id, newcomer]);
+      expect(await offerFor(ids[0]!)).toEqual([{ room_code: room.code }]);
+      await client.query("select create_room($1, $2, 'Lain', $3::jsonb, 'undercover', 12)", [ids[0], code(), "{}"]);
+      expect(await offerFor(ids[0]!)).toEqual([]);
+    });
+  });
+
+  it("forgets the drop once the player joins again, so leaving on purpose offers nothing", async () => {
+    await inRollback(async () => {
+      const { room, ids } = await roundWithAbsentHost();
+      await client.query("select drop_absent_members($1)", [room.id]);
+      await client.query("select join_room($1, $2, 'Kembali')", [ids[0], room.code]);
+      await client.query("select leave_room($1, $2)", [room.id, ids[0]]);
+      expect(await offerFor(ids[0]!)).toEqual([]);
+    });
+  });
+
+  it("keeps someone who just joined, and hands the host role to a player who is still there", async () => {
+    await inRollback(async () => {
+      const { room, ids } = await roundWithAbsentHost();
+      // Seen when the round ended (so they stay), but not for a while.
+      await client.query("update room_members set last_seen_at = now() - interval '40 seconds' where room_id = $1 and user_id = $2", [room.id, ids[1]]);
+      const newcomer = await guest();
+      await client.query("select join_room($1, $2, 'Baru')", [newcomer, room.code]);
+      expect((await client.query<{ n: number }>("select drop_absent_members($1) as n", [room.id])).rows[0]!.n).toBe(1);
+      const host = await client.query<{ host_user_id: string }>("select host_user_id from game_rooms where id = $1", [room.id]);
+      expect(host.rows[0]!.host_user_id).toBe(ids[2]);
+    });
+  });
+
+  it("drops nobody when everyone is gone", async () => {
+    await inRollback(async () => {
+      const { room, session } = await startedSession(3);
+      await client.query("update game_sessions set status = 'finished', finished_at = now() where id = $1", [session.id]);
+      await client.query("update game_rooms set status = 'finished' where id = $1", [room.id]);
+      await client.query("update room_members set last_seen_at = now() - interval '2 minutes' where room_id = $1", [room.id]);
+      expect((await client.query<{ n: number }>("select drop_absent_members($1) as n", [room.id])).rows[0]!.n).toBe(0);
+    });
+  });
+
   it("ignores unknown ids without leaking a session", async () => {
     const result = await client.query("select ok, error_code from apply_game_action($1, $2, 0, '{}'::jsonb)", [randomUUID(), randomUUID()]);
     expect(result.rows[0]).toEqual({ ok: false, error_code: "session_not_found" });

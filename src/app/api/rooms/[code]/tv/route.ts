@@ -1,10 +1,11 @@
 import { cookies } from "next/headers";
 import { apiError, apiSuccess } from "@/lib/api";
+import { standInsOf } from "@/games/online-game";
 import { getOnlineGame } from "@/games/online-registry";
 import { normalizeRoomCode } from "@/lib/room-code";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 import { inviteKey } from "@/lib/rooms/invite";
-import { findLatestSession, findSession, findSessionSecret, listActiveMembers } from "@/lib/rooms/repository";
+import { findLatestSession, findSession, findSessionSecret, listActiveMembers, listMemberLastSeen } from "@/lib/rooms/repository";
 import { countsAsReady } from "@/lib/lobby-ready";
 import { TV_COOKIE_NAME, tvShowsLastRound, verifyTvToken } from "@/lib/rooms/tv";
 
@@ -33,11 +34,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
         session = { sessionId: full.id, stateVersion: full.state_version, status: full.status, view: game.publicView({ publicState: full.public_state, secretState, settings: room.settings }) };
       }
     }
+    const standIns = game?.supportsBots && session?.status === "in_progress" ? standInsOf({ lastSeenAt: await listMemberLastSeen(room.id) }, Date.now()) : [];
     return apiSuccess({
       // The TV lobby QR carries the invite token, so players scanning it join through the link.
       room: { code: room.code, status: room.status, gameKey: room.game_key, minPlayers: room.min_players, maxPlayers: room.max_players, inviteKey: inviteKey(room) },
       members: members.map((member) => ({ name: member.display_name, online: member.online, ready: countsAsReady(member, room.host_user_id), color: member.color, isHost: member.user_id === room.host_user_id })),
       session,
+      standIns,
       serverNow: Date.now(),
     });
   } catch {

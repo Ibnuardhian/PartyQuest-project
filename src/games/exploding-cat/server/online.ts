@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { OnlineGameError, type ActionContext, type MemberPresence, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
+import { isAway, OnlineGameError, type ActionContext, type MemberPresence, type OnlineGameServer, type StoredSession, type Viewer } from "@/games/online-game";
 import { BOT_THINK_MS, chooseBotMove } from "@/games/exploding-cat/bot";
 import { CARD_TYPES, PROFILE_IDS, type CardType } from "@/games/exploding-cat/cards";
 import { DEFAULT_SETTINGS, type ExplodingCatIntent, type ExplodingCatLeaveMove, type ExplodingCatMove, type ExplodingCatSettings, type ExplodingCatTvView, type ExplodingCatView } from "@/games/exploding-cat/contract";
@@ -294,17 +294,17 @@ function viewOf(state: Stored, viewer: Viewer): ExplodingCatView | null {
   };
 }
 
-/** The first bot that is due and has something to do. */
-function playBot(state: Stored, now: number, randomInt: RandomInt): GameState | null {
+/** The first bot that is due and has something to do. `away` are absent players a bot stands in for. */
+function playBot(state: Stored, now: number, randomInt: RandomInt, away: readonly string[]): GameState | null {
   let passed: GameState | null = null;
   const table: PublicState = state.game.public;
   const thinkingSince = table.deadline! - (table.phase === "pending" ? windowMs(table) : table.settings.turnMs);
   if (now < thinkingSince + BOT_THINK_MS) return null;
-  for (const botId of state.bots) {
+  for (const botId of [...state.bots, ...away]) {
     // With Zombie Kittens the eliminated still Nope, give cards, and play their NOW cards.
     if (!table.players.some((player) => player.id === botId && (player.alive || table.zombie))) continue;
     const game: GameState = passed ?? state.game;
-    const intent = chooseBotMove(viewOf({ ...state, game }, { userId: botId, isHost: false })!, state.botSeed, state.playedDead?.includes(botId));
+    const intent = chooseBotMove(viewOf({ ...state, game }, { userId: botId, isHost: false })!, state.botSeed, away.includes(botId) || state.playedDead?.includes(botId));
     if (!intent) continue;
     try {
       const next = perform(game, botId, intent, now, randomInt);
@@ -403,8 +403,10 @@ export function createExplodingCatOnline(randomInt: RandomInt): OnlineGameServer
       // The window waits a moment past its end for an answer already on the way.
       if (now >= table.deadline + (table.phase === "pending" && inDeck(table, "nope") ? NOPE_GRACE_MS : 0)) game = expire(state.game, now, randomInt);
       else {
-        game = playBot(state, now, randomInt);
         const { actorId, actorSince, bots } = state;
+        // Nobody gives up on an absent player's behalf, hence `away` counts as having bluffed already.
+        const away = table.players.map((player) => player.id).filter((id) => !bots.includes(id) && isAway(presence, id, now));
+        game = playBot(state, now, randomInt, away);
         const drawsAt = autoDrawAt(table, state.game.secret.peek?.playerId === actorId);
         if (!game && drawsAt !== null && now >= drawsAt) game = drawCard(state.game, actorId!, now);
         const gone = (userId: string) => !!presence && !bots.includes(userId) && now - Math.max(actorSince, presence.lastSeenAt[userId] ?? 0) >= OFFLINE_MS;

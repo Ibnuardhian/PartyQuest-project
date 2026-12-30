@@ -4,7 +4,7 @@ import { normalizeRoomCode } from "@/lib/room-code";
 import { getOnlineGame } from "@/games/online-registry";
 import { findRoomForCode } from "@/lib/rooms/code-guard";
 import { inviteKey, isValidInviteKey } from "@/lib/rooms/invite";
-import { findLatestSession, listFinishedSessions, findRoomByCode, isActiveMember, listActiveMembers, openLobbyIfReady, touchMember } from "@/lib/rooms/repository";
+import { dropAbsentMembers, findLatestSession, listFinishedSessions, findRoomByCode, isActiveMember, listActiveMembers, openLobbyIfReady, touchMember } from "@/lib/rooms/repository";
 import { isTvConnected } from "@/lib/rooms/tv";
 
 export const runtime = "nodejs";
@@ -21,6 +21,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
     if ("error" in found) return found.error;
     let room = found.room;
     if (room.expires_at.getTime() <= Date.now()) return apiError(410, "room_expired", "Room ini sudah kedaluwarsa.");
+    // Before anything else: someone who was away for the round is off the roster, the asker included.
+    if ((room.status === "finished" || room.status === "lobby") && getOnlineGame(room.game_key)?.supportsBots) {
+      await dropAbsentMembers(room.id);
+      room = (await findRoomByCode(code)) ?? room;
+    }
     if (!(await isActiveMember(room.id, guest.userId))) {
       // Invite preview for the join screen: public room facts only (no members' ids, no private state).
       const roster = await listActiveMembers(room.id);

@@ -2,6 +2,7 @@
 
 import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StandIns } from "@/components/ui/bot-tag";
 import { QrCode } from "@/components/site/qr-code";
 import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { NINE_LIVES_TV_PATH } from "@/games/nine-lives/paths";
@@ -20,6 +21,7 @@ import { useRoomEvents } from "@/lib/realtime/use-room-events";
 import { TvLobby } from "@/games/nine-lives/ui/tv-lobby";
 
 interface TvData {
+  standIns?: string[];
   room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
   members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; status: string; view: NineLivesTvView } | null;
@@ -66,7 +68,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
   useTableSounds(pub, { mode: "tv" });
   useHeartbeat(pub, { mode: "tv" });
 
-  return <main ref={rootRef} className="nine-lives-theme nl-tv">
+  return <StandIns ids={data?.standIns}><main ref={rootRef} className="nine-lives-theme nl-tv">
     {pub && pub.phase === "PLAYING" && totalZone(pub.currentTotal) !== "safe" && <div className={`nl-vignette is-${totalZone(pub.currentTotal)}`} aria-hidden="true" />}
     <header className="nl-tv-head">
       {!pub ? <span className="nl-tv-badge"><CardsIcon />PARTYQUEST · LOBI TV</span> : <button type="button" className="nl-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>ROOM {code}</button>}
@@ -94,7 +96,7 @@ export default function NineLivesTvStage({ code }: { code: string }) {
         <button type="button" className="nl-chip-button" autoFocus onClick={() => setQr(false)}>Tutup</button>
       </section>
     </div>}
-  </main>;
+  </main></StandIns>;
 }
 
 function CardsIcon() {

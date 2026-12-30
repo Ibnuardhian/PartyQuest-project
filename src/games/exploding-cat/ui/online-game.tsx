@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { BotTag, StandIns } from "@/components/ui/bot-tag";
 import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./exploding-cat.css";
@@ -27,7 +28,7 @@ import { isMuted, playOnce, playSound, setMuted, unlockAudio } from "./sfx";
 import { Armed, CloseIcon, Countdown, NopeDialog, Sheet } from "./sheet";
 import { AttackBanner, CardBacks, CharmStrip, RiskGauge, ShufflingPile, TurnArrow } from "./table-bits";
 
-type Payload = ExplodingCatView & { stateVersion: number; serverNow?: number; tvConnected?: boolean };
+type Payload = ExplodingCatView & { stateVersion: number; serverNow?: number; tvConnected?: boolean; standIns?: string[] };
 interface ApiPayload { data?: Payload; error?: { message?: string; code?: string } }
 
 const POLL_MS = 1500;
@@ -176,7 +177,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     pendingRef.current = next.public.pending;
     if (next.serverNow !== undefined) setSkew(next.serverNow - Date.now());
     // An action's answer has no `tvConnected`, so keep what the last view said.
-    const merged = { ...next, tvConnected: next.tvConnected ?? viewRef.current?.tvConnected };
+    const merged = { ...next, tvConnected: next.tvConnected ?? viewRef.current?.tvConnected, standIns: next.standIns ?? viewRef.current?.standIns };
     viewRef.current = merged;
     setView(merged);
   }, []);
@@ -640,7 +641,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
     </li>)}</ul>
   </section>;
 
-  return <main className={reveal && !onTv ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
+  return <StandIns ids={view.standIns}><main className={reveal && !onTv ? "ec-theme ec-game is-revealing" : "ec-theme ec-game"}>
     <header className="ec-nav">
       <div className="ec-title">
         <h1>Exploding Cat</h1>
@@ -659,7 +660,7 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       {/* Zombie Kittens: the eliminated may come back, so they keep their seat, greyed. */}
       <ul className="ec-players" aria-label="Urutan pemain">{table.players.filter((player) => player.alive || zombie).map((player) => <li key={player.id} aria-current={player.id === view.waitingOnId || undefined}>
         <span className={`ec-player${player.id === view.waitingOnId ? " is-turn" : ""}${targetId === player.id ? " is-target" : ""}${player.alive ? "" : " is-dead"}`}>
-          <b data-seat={seatOf(player.id)}><i className="ec-swatch" aria-hidden="true" />{who(player.id)}</b>
+          <b data-seat={seatOf(player.id)}><i className="ec-swatch" aria-hidden="true" />{who(player.id)}<BotTag id={player.id} /></b>
           {!player.alive && <span className="ec-dead-cat">Gugur</span>}
           <span>{player.handCount} kartu{player.cursed ? ", terkutuk" : ""}{table.stash?.ownerId === player.id ? `, mahkota (${table.stash.count})` : ""}{player.barking ? ", Barking Kitten" : ""}{player.takeThat ? ", I'll Take That" : ""}</span>
         </span>
@@ -929,5 +930,5 @@ export default function ExplodingCatOnlineGame({ roomCode, sessionId }: { roomCo
       <ol className="ec-log" reversed>{[...table.log].reverse().map((event) => <li key={event.seq}>{line((name) => describeEvent(event, name))}</li>)}</ol>
     </Sheet>}
     {sheet === "panel" && panel === "rules" && <RulesSheet gameName="Exploding Cat" quick={quickRules(table.recipe, table.custom, table.players.length)} sections={ruleSections(table.recipe, table.custom, table.players.length)} onClose={() => setPanel(null)} />}
-  </main>;
+  </main></StandIns>;
 }

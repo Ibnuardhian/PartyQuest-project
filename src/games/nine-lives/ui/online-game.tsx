@@ -1,6 +1,7 @@
 "use client";
 
 import { NavMenu } from "@/components/ui/nav-menu";
+import { BotTag, StandIns } from "@/components/ui/bot-tag";
 import { LoadingScreen } from "@/components/ui/status-screen";
 import "./nine-lives.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -27,6 +28,7 @@ import { useRoomEvents, type RoomEventStatus } from "@/lib/realtime/use-room-eve
 import { BrandMark } from "@/components/site/site-chrome";
 
 interface ViewResponse extends NineLivesPlayerView {
+  standIns?: string[];
   tvConnected?: boolean;
   stateVersion: number;
   status: string;
@@ -115,7 +117,9 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
   }, [deadlineAt, snapshot, load]);
 
   // A bot's turn is played by the server when someone asks, so ask when it is due.
-  const botAt = pub ? botTurnAt(pub) : null;
+  // A stand-in for an absent player is a bot too, so their turn is asked for at the same pace.
+  const standIns = snapshot?.standIns ?? [];
+  const botAt = pub ? botTurnAt({ ...pub, players: pub.players.map((player) => standIns.includes(player.id) ? { ...player, bot: true } : player) }) : null;
   useEffect(() => {
     if (botAt === null || !snapshot) return;
     const timer = window.setTimeout(() => void load(), Math.max(300, botAt - snapshot.serverNow + 100));
@@ -233,8 +237,8 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
     ? <p className="nl-turn is-mine" role="status"><i className="nl-blink" aria-hidden="true" /><span><b>GILIRAN KAMU</b> · Pilih 1 kartu untuk dimainkan</span>{!pub.untimed && <span className={`nl-turn-clock${myClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(myClock)}</span>}</p>
     : nextIsMe
     ? <p className="nl-turn" role="status"><span>Arah berbalik. Giliranmu sebentar lagi...</span></p>
-    : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>) : null;
-  return <main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
+    : <p className="nl-turn" role="status"><span>Menunggu giliran <b>{turnPlayer?.name}</b>{turnPlayer && <BotTag id={turnPlayer.id} />}...</span>{!pub.untimed && <span className={`nl-turn-clock${turnClock < CLOCK_WARNING_MS ? " is-low" : ""}`}>{formatClock(turnClock)}</span>}</p>) : null;
+  return <StandIns ids={snapshot?.standIns}><main ref={rootRef} className="nine-lives-theme nl-phone" onPointerDown={() => { if (!sound.muted && !sound.ready) void sfx().unlock(); }}>
     <header className="nl-nav">
       <Link className="brand" href="/"><BrandMark icon="nine-lives" />partyquest</Link>
       <span className="nl-nav-right">
@@ -334,5 +338,5 @@ export default function NineLivesOnlineGame({ roomCode, sessionId }: { roomCode:
         </section>
       </div>}
     </div>}
-  </main>;
+  </main></StandIns>;
 }

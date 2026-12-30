@@ -1,0 +1,2 @@
+/* Takes the surrounding text colour, so it reads in every game theme. */
+.bot-tag { display: inline-block; flex: none; margin-inline-start: .45em; padding: .1em .4em; border: 1.5px dashed currentColor; border-radius: 4px; font-size: max(10px, .7em); font-style: normal; font-weight: 700; line-height: 1.2; letter-spacing: .06em; text-transform: none; vertical-align: middle; white-space: nowrap; }

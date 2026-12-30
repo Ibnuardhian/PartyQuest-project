@@ -2,7 +2,7 @@ import { playBotTurn } from "@/games/flip-7-vengeance/bot";
 import type { Flip7PublicState, ModifierCard } from "@/games/flip-7-vengeance/contract";
 import { actorOf, botTurnAt } from "@/games/flip-7-vengeance/motion";
 import { describe, expect, it } from "vitest";
-import { OnlineGameError, type StoredSession } from "@/games/online-game";
+import { OnlineGameError, TAKEOVER_MS, type StoredSession } from "@/games/online-game";
 import type { Flip7EngineState } from "@/games/flip-7-vengeance/engine/engine";
 import { AUTO_HIT_MS, LEAD_MS } from "@/games/flip-7-vengeance/motion";
 import { OFFLINE_TURN_MS, flip7VengeanceOnline, type Flip7View } from "@/games/flip-7-vengeance/server/online";
@@ -317,7 +317,8 @@ describe("Flip 7: Vengeance online adapter", () => {
       const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
       const started = pub(session).actorSince!;
       const now = started + OFFLINE_TURN_MS;
-      const advanced = flip7VengeanceOnline.advance!(session, now, presenceAt(current, started - 1_000));
+      // 0 is "never seen": no bot stands in, the plain offline rule still moves the turn on.
+      const advanced = flip7VengeanceOnline.advance!(session, now, presenceAt(current, 0));
       expect(advanced).not.toBeNull();
       const next = { ...session, publicState: advanced!.publicState, secretState: advanced!.secretState ?? session.secretState };
       expect(pub(next).players.find((player) => player.id === current)!.status).toBe("STAY");
@@ -542,5 +543,24 @@ describe("Flip 7: Vengeance pick-targets (the whole choice at once)", () => {
     const resolved = apply(half, a, swap);
     expect(hand(resolved, c)).toEqual(["n7"]);
     expect(flip7VengeanceOnline.retryOnConflict!(swap)).toBe(false);
+  });
+});
+
+describe("Flip 7: Vengeance takeover of an absent player", () => {
+  it("plays their turn like a bot, without waiting out the turn again, and leaves the seat theirs", () => {
+    const session = withHands(newSession());
+    const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
+    const now = pub(session).actorSince! + 2_000;
+    const advanced = flip7VengeanceOnline.advance!(session, now, { lastSeenAt: { [current]: now - TAKEOVER_MS } })!;
+    const next = { ...session, publicState: advanced.publicState, secretState: advanced.secretState };
+    expect(pub(next)).not.toEqual(pub(session));
+    expect(pub(next).players.every((player) => !player.bot)).toBe(true);
+  });
+
+  it("leaves a player alone who was seen a moment ago", () => {
+    const session = withHands(newSession());
+    const current = pub(session).players[pub(session).currentPlayerIndex]!.id;
+    const now = pub(session).actorSince! + 2_000;
+    expect(flip7VengeanceOnline.advance!(session, now, { lastSeenAt: { [current]: now - 1_000 } })).toBeNull();
   });
 });

@@ -1,0 +1,11 @@
+/* "Kembali ke Room?": platform colours, above whichever game screen is open. */
+.ro { box-sizing: border-box; width: min(360px, calc(100vw - 32px)); margin: auto; padding: 24px; border: 1px solid var(--pq-control-border); border-radius: 16px; background: var(--pq-surface); color: var(--pq-heading); font-family: var(--pq-font); box-shadow: 0 24px 60px var(--pq-shadow-pop); }
+.ro[open] { display: flex; flex-direction: column; gap: 10px; }
+.ro::backdrop { background: #000000a6; }
+.ro .ro-title { margin: 0; color: inherit; font-family: var(--pq-font); font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: 0; text-transform: none; }
+.ro-text { margin: 0 0 6px; color: var(--pq-muted); font-size: 14px; line-height: 1.55; }
+.ro-error { margin: 0; color: var(--pq-error); font-size: 13px; }
+.ro .ro-button { min-height: 48px; border: 1px solid transparent; border-radius: 12px; background: var(--pq-accent); color: var(--pq-accent-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ro .ro-button.is-quiet { border-color: var(--pq-control-border); background: transparent; color: var(--pq-heading); }
+.ro .ro-button:disabled { opacity: .5; cursor: not-allowed; }
+.ro .ro-button:focus-visible { outline: 3px solid var(--pq-heading); outline-offset: 2px; }

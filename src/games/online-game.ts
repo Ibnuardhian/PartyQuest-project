@@ -22,6 +22,15 @@ export interface ActionContext extends Viewer {
 /** Last heartbeat (epoch ms) of each active member, keyed by user id. */
 export interface MemberPresence { lastSeenAt: Readonly<Record<string, number>> }
 
+/** A player unseen this long is played by a bot until they return (games with `supportsBots`). */
+export const TAKEOVER_MS = 45_000;
+export const isAway = (presence: MemberPresence | undefined, userId: string, now: number) => {
+  const seen = presence?.lastSeenAt[userId];
+  return !!seen && now - seen >= TAKEOVER_MS;
+};
+/** Everyone a bot is standing in for, so screens can say so. */
+export const standInsOf = (presence: MemberPresence, now: number) => Object.keys(presence.lastSeenAt).filter((userId) => isAway(presence, userId, now));
+
 export class OnlineGameError extends Error {
   constructor(readonly status: number, readonly code: string, message: string) {
     super(message);

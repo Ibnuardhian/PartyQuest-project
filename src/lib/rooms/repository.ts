@@ -196,3 +196,33 @@ export async function applyGameAction(sessionId: string, userId: string, expecte
   );
   return row ?? { ok: false, state_version: null, error_code: "action_unavailable" };
 }
+
+/** Takes players who dropped out of the last round off the roster (games where a bot played for them). */
+export function dropAbsentMembers(roomId: string) {
+  return query("select drop_absent_members($1)", [roomId]);
+}
+
+/** Rooms this guest may still be seated in, checked for absence before an offer to return is made. */
+export function listOpenRoomsOf(userId: string) {
+  return query<{ id: string; game_key: string }>(
+    `select r.id, r.game_key from room_members m join game_rooms r on r.id = m.room_id
+     where m.user_id = $1 and m.left_at is null and r.status in ('lobby', 'finished') and r.expires_at > now()`,
+    [userId],
+  );
+}
+
+/** The newest room that dropped this guest and can take them back now, or the named one. */
+export function findReturnOffer(userId: string, code: string | null = null) {
+  return queryOne<{ id: string; code: string }>("select room_id as id, room_code as code from find_return_offer($1, $2)", [userId, code]);
+}
+
+export function restoreDroppedMember(roomId: string, userId: string) {
+  return query("select restore_dropped_member($1, $2)", [roomId, userId]);
+}
+
+export function declineReturn(userId: string, code: string) {
+  return query(
+    "update room_members m set dropped_at = null from game_rooms r where r.id = m.room_id and m.user_id = $1 and r.code = $2",
+    [userId, code],
+  );
+}

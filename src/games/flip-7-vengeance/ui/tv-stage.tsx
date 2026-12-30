@@ -2,6 +2,7 @@
 
 import "./flip-7-vengeance.css";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { StandIns } from "@/components/ui/bot-tag";
 import { QrCode } from "@/components/site/qr-code";
 import { LoadingScreen, StatusScreen } from "@/components/ui/status-screen";
 import { FLIP_7_VENGEANCE_TV_PATH } from "@/games/flip-7-vengeance/paths";
@@ -18,6 +19,7 @@ import { CardFlights } from "@/games/flip-7-vengeance/ui/table-motion";
 import { useServerClock, useStagedTable } from "@/games/flip-7-vengeance/ui/use-staged-table";
 
 interface TvData {
+  standIns?: string[];
   room: { code: string; status: string; gameKey: string; minPlayers: number; maxPlayers: number; inviteKey?: string };
   members: TvLobbyMember[];
   session: { sessionId: string; stateVersion: number; status: string; view: { public: Flip7PublicState } } | null;
@@ -70,7 +72,7 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
   useTableSounds(pub, { mode: "tv" });
   useEffect(() => preloadAssets(), []);
 
-  return <main ref={screenRef} className="f7v-theme f7v-tv">
+  return <StandIns ids={data?.standIns}><main ref={screenRef} className="f7v-theme f7v-tv">
     <header className="f7v-tv-head">
       {!pub ? <span className="f7v-tv-badge">FLIP 7: VENGEANCE &middot; LOBI TV</span> : <button type="button" className="f7v-tv-room" onClick={() => setQr(true)} aria-label={`Tampilkan kode QR room ${code}`}>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" /></svg>
@@ -94,5 +96,5 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
         <button type="button" className="f7v-chip-button" autoFocus onClick={() => setQr(false)}>Tutup</button>
       </section>
     </div>}
-  </main>;
+  </main></StandIns>;
 }

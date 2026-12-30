@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { BotTag } from "@/components/ui/bot-tag";
 import type { Card, Flip7PublicState, PlayerPublicState, PlayerStatus } from "@/games/flip-7-vengeance/contract";
 import { isFlip7, scoreline } from "@/games/flip-7-vengeance/rules";
 import { TweenNumber } from "@/components/ui/tween-number";
@@ -82,7 +83,7 @@ function PlayerTile({ pub, player, motion }: { pub: Flip7PublicState; player: Pl
   const score = view.bust?.closed ? view.bust.score : scoreline(player, pub.phase, pub.brutalMode);
   return <li data-f7v-row={player.id} className={`f7v-tv-player is-${player.status.toLowerCase()}${isTurn ? " is-turn" : ""}${highlight ? ` is-${highlight}` : ""}`}>
     <div className="f7v-tv-player-head">
-      <span className="f7v-tv-player-name">{player.name}</span>
+      <span className="f7v-tv-player-name">{player.name}<BotTag id={player.id} /></span>
       {view.modifiers.length > 0 && <div className="f7v-tv-player-mods" aria-label={`Modifier aktif ${player.name}`}>
         {view.modifiers.map((card) => <CardFace key={card.id} card={card} size="mini" mark={view.mark(card)} />)}
       </div>}
