@@ -33,7 +33,7 @@ Penamaan: `lucky-7` adalah game induk (dan branch dasarnya); `lucky-7-v` adalah 
 - [x] 1.5 Ganti teks "Flip 7" yang terlihat: judul, bonus, cap, pop-up, lembar aturan, landing, kata kunci pencarian.
 - [x] 1.6 Buat ulang logo dan ikon (`docs/logo-flip7/build.py`).
 - [x] 1.7 Perbarui `AGENTS.md`, `README.md`, `STATUS.md`, dan dokumen game.
-- [ ] 1.8 Cek: seluruh tes, tsc, lint, build, migrasi pada database berisi room lama, satu ronde di `/dev`.
+- [x] 1.8 Cek: seluruh tes, tsc, lint, build, migrasi pada database berisi room lama, satu ronde di `/dev`.
 - [ ] 1.9 Review model lain, lalu merge setelah disetujui.
 
 ### Fase 2: fondasi dua mode (PR 2, branch `lucky-7-v`)
