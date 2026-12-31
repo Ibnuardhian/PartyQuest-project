@@ -121,7 +121,8 @@ function suspects({ public: table, meId }: ExplodingCatView): { top: boolean; bo
       case "reinsert":
         top ||= event.playerId !== meId || blown;
         ownOnTop = event.playerId === meId;
-        own ||= ownOnTop;
+        // The only Cat, slipped back by somebody else, has come out since (handed on by a trap, say).
+        own = ownOnTop || (own && !lone);
         if (event.playerId === meId) blown = false;
         bottom = true;
         hidden += 1;
@@ -369,13 +370,15 @@ function trapDepth(view: ExplodingCatView, seed: string): number {
  * "Alter the Future": safe cards on top for the turns it owes, then the bombs, so it just draws and the next player
  * meets the first one. No Skip or Attack is spent. With too few safe cards it draws those and gets out later.
  * Off turn ("Alter the Future Now") the turns owed are another player's, so the bombs go straight to them.
- * Now and then (one time in three) a bot with a Skip and one turn owed leaves the bombs on top instead and skips.
+ * Now and then (one time in three) a bot with a Skip and one turn owed leaves the bombs on top instead and skips,
+ * unless a free Streaking Cat would have it keep the Exploding Cat there rather than skip.
  */
 function arrangeTop(view: ExplodingCatView, seed: string): string[] {
   const safe = view.peek!.filter((card) => !lethal(card));
   const bombs = view.peek!.filter(lethal);
   const depth = trapDepth(view, seed);
-  const skips = bombs.length > 0 && isCurrent(view) && view.public.turnsOwed === 1 && depth === 0 && (!!cardFor(view, "skip") || (!!cardFor(view, "super-skip") && (["reverse", "attack", "targeted-attack"] as const).every((type) => !cardFor(view, type)))) && die(view, seed, "alter-skip", 3) === 0;
+  const keeps = bombs[0]?.type === "bomb" && view.hand.some((card) => card.type === "streaking") && !view.hand.some((card) => card.type === "bomb");
+  const skips = bombs.length > 0 && !keeps && isCurrent(view) && view.public.turnsOwed === 1 && depth === 0 && (!!cardFor(view, "skip") || (!!cardFor(view, "super-skip") && (["reverse", "attack", "targeted-attack"] as const).every((type) => !cardFor(view, type)))) && die(view, seed, "alter-skip", 3) === 0;
   // One safe card or two more when a Cat would come back through its own trap: the trapped draw then takes a safe one.
   const owed = skips ? 0 : (isCurrent(view) ? view.public.turnsOwed : 0) + (bombs.some((card) => card.type === "bomb") ? depth : 0);
   return [...safe.slice(0, owed), ...bombs, ...safe.slice(owed)].map((card) => card.id);

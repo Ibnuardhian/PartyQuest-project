@@ -393,6 +393,9 @@ describe("smarter bot", () => {
     // With two there is only one.
     const pair = after(rig("party-pack", [["take-that"], ["nope"]], ["favor", "nope", "shuffle", "attack"], false, false, true), own, { kind: "bomb", playerId: "p2" });
     expect(knowingSeeds.some((seed) => chooseBotMove(seat(pair, "p1"), seed)?.type === "play")).toBe(true);
+    // The only Cat left by somebody's trap, which logs no bomb, and they slipped it back.
+    pair.public.log = [{ seq: 1, ...own }, { seq: 2, kind: "take-that", playerId: "p2", targetId: "p1" }, { seq: 3, kind: "reinsert", playerId: "p2" }, { seq: 4, kind: "draw", playerId: "p2" }];
+    expect(knowingSeeds.some((seed) => chooseBotMove(seat(pair, "p1"), seed)?.type === "play")).toBe(true);
     expect(sets(seeds.filter((seed) => !knowsTakeThat("p1", seed)), own)).toBe(true);
   });
 
@@ -513,7 +516,7 @@ describe("smarter bot", () => {
     expect(orders(trapped, seeds.filter((seed) => !knowsTakeThat("p1", seed))).some((cardIds) => cardIds[0] === bomb)).toBe(true);
   });
 
-  it("leaves no Cat on top when only a Reverse would be played for the Super Skip", () => {
+  it("leaves no Cat on top when something else would be played for it than the Skip it counted on", () => {
     const tops = (hand: CardType[]) => {
       const game = rig("party-pack", [hand, ["favor"], ["favor"]], ["shuffle", "bomb", "favor", "nope"], true, true);
       game.public.phase = "alter";
@@ -523,7 +526,10 @@ describe("smarter bot", () => {
       return seeds.some((seed) => (chooseBotMove(seat(game, "p1"), seed) as { cardIds: string[] }).cardIds[0] === bomb);
     };
     expect(tops(["super-skip"])).toBe(true);
-    expect(tops(["super-skip", "reverse"])).toBe(false);
+    for (const other of ["reverse", "attack", "targeted-attack"] as const) expect(tops(["super-skip", other])).toBe(false);
+    // With a free Streaking Cat it would draw and keep the Cat instead of skipping.
+    expect(tops(["super-skip", "streaking"])).toBe(false);
+    expect(tops(["skip", "streaking"])).toBe(false);
   });
 
   it("does not hide a Cat where its own \"I'll Take That\" brings it back", () => {
