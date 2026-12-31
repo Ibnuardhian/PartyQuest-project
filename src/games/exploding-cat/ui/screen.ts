@@ -78,7 +78,7 @@ export function sightLine({ positions, count }: NonNullable<ExplodingCatView["si
   const places = [...positions].sort((a, b) => a - b).map((position) => position + 1);
   if (places.length === 0) return "Tidak ada Cat selipan yang tersisa di tumpukan.";
   const list = places.length === 1 ? `${places[0]}` : `${places.slice(0, -1).join(", ")} dan ${places.at(-1)}`;
-  return `Cat yang diselipkan ada di posisi ${list} dari ${count} kartu (1 = teratas).`;
+  return `Cat yang diselipkan ada di posisi ${list} dari ${count} kartu.\n(1 = teratas)`;
 }
 
 const COMBO_LABEL = { pair: "Kombo kembar 2", triple: "Kombo kembar 3", five: "Kombo 5 berbeda" } as const;

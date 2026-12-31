@@ -3,7 +3,7 @@ import { BotTag } from "@/components/ui/bot-tag";
 import { GameButton } from "@/components/ui/game-ui";
 import { TweenNumber } from "@/components/ui/tween-number";
 import type { Card, Flip7PublicState, PlayerPublicState } from "@/games/flip-7-vengeance/contract";
-import { hasZeroLock, scoreline } from "@/games/flip-7-vengeance/rules";
+import { hasZeroLock, isFlip7, scoreline } from "@/games/flip-7-vengeance/rules";
 import { CardBack, CardFace, cardLabel } from "@/games/flip-7-vengeance/ui/card-face";
 import type { Choice } from "@/games/flip-7-vengeance/ui/choices";
 import { rowView, still, type Frame } from "@/games/flip-7-vengeance/ui/staging";
@@ -32,7 +32,7 @@ function hintFor(pub: Flip7PublicState, cards: Choice[], picked: boolean): strin
  * pickable row becomes a button and the rest dims; the selected row enlarges, with its cards (or one commit button)
  * to tap.
  */
-export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect, pickedId, busy, motion }: {
+export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect, pickedId, aimed, busy, motion }: {
   pub: Flip7PublicState;
   player: PlayerPublicState;
   mine: boolean;
@@ -43,11 +43,14 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
   onSelect: (choice: Choice) => void;
   /** Swap's first card, marked wherever it lies. */
   pickedId?: string;
+  /** The Brutal -15 is aimed at this row. */
+  aimed?: boolean;
   busy?: boolean;
   /** Cards on the move and a bust being shown; absent when the table is at rest. */
   motion?: Frame;
 }) {
   const view = rowView(motion ?? still(pub), player);
+  const flip7 = isFlip7(player.numberCards.filter((item): item is Extract<Card, { kind: "NUMBER" }> => item.kind === "NUMBER"));
   const score = view.bust?.closed ? view.bust.score : scoreline(player, pub.phase, pub.brutalMode);
   const playerChoice = choices.find((choice) => !choice.cardId);
   const cardChoices = choices.filter((choice) => choice.cardId);
@@ -84,7 +87,7 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
       : <Fragment key={item.id}>{drawn}</Fragment>;
   };
 
-  return <li ref={rowRef} data-f7v-row={player.id} aria-current={turn ? "true" : undefined} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}`}>
+  return <li ref={rowRef} data-f7v-row={player.id} aria-current={turn ? "true" : undefined} className={`f7v-player f7v-player-${player.status.toLowerCase()}${mine ? " f7v-player-me" : ""}${turn ? " is-turn" : ""}${picking && choices.length === 0 ? " is-dimmed" : ""}${selector ? " is-pickable" : ""}${open ? " is-open" : ""}${aimed ? " is-aimed" : ""}`}>
     <div className="f7v-player-head">
       <span className="f7v-player-name">{mine && <span className="f7v-me-dot" role="img" aria-label="Kamu" />}{player.name}<BotTag id={player.id} /></span>
       <span className="f7v-player-score">
@@ -98,11 +101,12 @@ export function PlayerRow({ pub, player, mine, turn, picking, choices, onSelect,
       {view.numbers.map((item) => card(item, player.status !== "BUST"))}
       {view.modifiers.map((item) => card(item, true))}
       {view.held.map((item) => <CardFace key={item.id} card={item} size={size} mark={[view.mark(item), "is-held"].filter(Boolean).join(" ")} />)}
-      {player.status !== "ACTIVE" && <span className={`f7c-stamp${player.status === "STAY" ? " f7v-stamp-stay" : ""}`}>{player.status}</span>}
+      {flip7 ? <span className="f7c-stamp f7v-stamp-flip7">FLIP 7</span>
+        : player.status !== "ACTIVE" && <span className={`f7c-stamp${player.status === "STAY" ? " f7v-stamp-stay" : ""}`}>{player.status}</span>}
     </div>
     {view.bust && !view.bust.closed && view.bust.card.kind === "NUMBER" && <p className="f7v-bust-note" role="status">Angka {view.bust.card.value} kembar!</p>}
     {warning && <p className="f7v-mini-warning" role="status">{warning}</p>}
     {confirm && <div className="f7v-row-confirm"><GameButton wide variant="primary" disabled={busy} onClick={(event) => { if (event.detail <= 1) onSelect(confirm); }}>{confirm.label}</GameButton></div>}
-    {selector && <button type="button" className="f7v-row-pick" aria-label={`Pilih ${mine ? "dirimu" : player.name}`} onClick={() => onSelect(selector)}><span>Pilih<i> {mine ? "dirimu" : player.name}</i></span></button>}
+    {selector && <button type="button" className="f7v-row-pick" aria-label={`Pilih ${mine ? "dirimu" : player.name}`} aria-pressed={aimed} onClick={() => onSelect(selector)}><span>{aimed ? "Dipilih" : "Pilih"}<i> {mine ? "dirimu" : player.name}</i></span></button>}
   </li>;
 }

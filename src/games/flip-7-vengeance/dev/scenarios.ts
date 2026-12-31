@@ -49,7 +49,7 @@ function drawing(fresh: AdapterSandbox, rowSize: number, fits: (card: Card) => b
 
 const action = (kind: "SWAP" | "STEAL" | "DISCARD") => (card: Card) => card.kind === "ACTION" && card.action === kind;
 
-export const flip7Scenarios: DevScenario[] = [
+const situations: DevScenario[] = [
   { name: "Swap menunggu", build: (fresh) => drawing(fresh, 3, action("SWAP")) },
   { name: "Steal menunggu", build: (fresh) => drawing(fresh, 3, action("STEAL")) },
   { name: "Discard menunggu", build: (fresh) => drawing(fresh, 3, action("DISCARD")) },
@@ -94,3 +94,5 @@ export const flip7Scenarios: DevScenario[] = [
     },
   },
 ];
+
+export const flip7Scenarios = situations.map((item) => ({ ...item, group: item.name.endsWith("menunggu") ? "Kartu menunggu dipilih" : "Meja, risiko, dan bonus" }));

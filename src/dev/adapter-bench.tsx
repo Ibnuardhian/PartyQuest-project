@@ -227,8 +227,14 @@ export default function AdapterBench({ title, game, Screen, Tv, settings, bots, 
       {bots && <DevField label="Putar otomatis"><select value={autoPlay} onChange={(event) => setAutoPlay(event.target.value as AutoPlay)}>
         <option value="off">Mati</option><option value="slow">Pelan (4 dtk/langkah)</option><option value="fast">Cepat (1,2 dtk/langkah)</option>
       </select></DevField>}
+      {scenarios && <details className="dev-scenarios" open>
+        <summary>Skenario ({scenarios.length})</summary>
+        {[...Map.groupBy(scenarios, (scenario) => scenario.group ?? "Lainnya")].map(([group, items]) => <details key={group} className="dev-group">
+          <summary>{group} ({items.length})</summary>
+          <div>{items.map((scenario) => <DevButton key={scenario.name} onClick={() => jump(scenario)}>{scenario.name}</DevButton>)}</div>
+        </details>)}
+      </details>}
       <DevField label="Pengaturan ronde (JSON)"><textarea rows={3} cols={34} value={settingsText} onChange={(event) => setSettingsText(event.target.value)} /></DevField>
-      {scenarios && <div className="dev-scenarios"><span>Skenario:</span>{scenarios.map((scenario) => <DevButton key={scenario.name} onClick={() => jump(scenario)}>{scenario.name}</DevButton>)}</div>}
     </DevBar>
     {describe && <details className="dev-log" open>
       <summary>Log permainan ({log.length})</summary>

@@ -17,6 +17,7 @@ import { SoundIcon } from "@/games/flip-7-vengeance/ui/sound-icon";
 import { isOlderTvSession } from "@/games/flip-7-vengeance/ui/fresh-state";
 import { CardFlights } from "@/games/flip-7-vengeance/ui/table-motion";
 import { useServerClock, useStagedTable } from "@/games/flip-7-vengeance/ui/use-staged-table";
+import { Flip7Toast } from "@/games/flip-7-vengeance/ui/flip7-notice";
 
 interface TvData {
   standIns?: string[];
@@ -86,6 +87,7 @@ export default function Flip7VengeanceTvStage({ code }: { code: string }) {
     {!data ? error
       ? <StatusScreen title="TV belum bisa membuka room" text={error}><a className="st-button" href={FLIP_7_VENGEANCE_TV_PATH}>Hubungkan ulang</a></StatusScreen>
       : <LoadingScreen icon="flip-7-vengeance" title="Membuka room…" /> : frame ? <TvBoard pub={frame.pub} motion={frame} /> : <TvLobby code={code} inviteKey={data?.room.inviteKey} members={data?.members ?? []} minPlayers={data?.room.minPlayers ?? MIN_PLAYERS} maxPlayers={data?.room.maxPlayers ?? MAX_PLAYERS} />}
+    {frame && <Flip7Toast pub={frame.pub} />}
     {frame && <CardFlights frame={frame} scope={screenRef} now={clock.now} size="tv-small" />}
     {data && error && <p className="f7v-error" role="alert">{error}</p>}
     {qr && <div className="f7v-sheet-backdrop is-center" onClick={() => setQr(false)}>

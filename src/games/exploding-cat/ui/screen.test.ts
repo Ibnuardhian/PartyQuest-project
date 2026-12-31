@@ -313,7 +313,7 @@ describe("Zombie Kittens screen", () => {
   });
 
   it("says where Clairvoyance found the Cats, counted from the top", () => {
-    expect(sightLine({ seq: 1, positions: [4, 0], count: 9 })).toBe("Cat yang diselipkan ada di posisi 1 dan 5 dari 9 kartu (1 = teratas).");
+    expect(sightLine({ seq: 1, positions: [4, 0], count: 9 })).toBe("Cat yang diselipkan ada di posisi 1 dan 5 dari 9 kartu.\n(1 = teratas)");
     expect(sightLine({ seq: 1, positions: [], count: 9 })).toMatch(/Tidak ada/);
   });
 });

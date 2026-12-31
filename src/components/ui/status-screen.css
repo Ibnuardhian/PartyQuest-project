@@ -1,6 +1,7 @@
 /* Loading and dead-end screens. Each game sets --st-* in its theme; the fallbacks follow the site theme. */
 .st { flex: 1; box-sizing: border-box; width: 100%; min-height: 60dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 32px 20px; text-align: center; color: var(--st-ink, var(--pq-heading)); font-family: var(--st-sans, var(--pq-font)); }
 .st.is-full { min-height: 100dvh; background: var(--st-bg, var(--pq-canvas)); }
+.st.is-page { position: fixed; inset: 0; z-index: 30; min-height: 0; overflow-y: auto; justify-content: safe center; background: var(--st-bg, var(--pq-canvas)); }
 .st .st-title { margin: 0; max-width: 18ch; font-family: var(--st-display, var(--pq-font)); font-size: clamp(24px, 5vw, 34px); font-weight: 700; line-height: 1.15; letter-spacing: 0; color: inherit; text-wrap: balance; }
 .st .st-text { margin: 0; max-width: 42ch; font-size: 15px; line-height: 1.55; color: var(--st-muted, var(--pq-muted)); text-wrap: pretty; }
 

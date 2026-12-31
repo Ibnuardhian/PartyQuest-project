@@ -138,7 +138,20 @@ function duel(fresh: AdapterSandbox, actor: 0 | 1) {
   return { sandbox: patient(resolved(played)), viewerId: seat(fresh, 0) };
 }
 
-export const explodingCatScenarios: DevScenario[] = [
+/** Sidebar headings: the first pattern that matches the scenario's name wins; the rest are about cards in hand. */
+const GROUPS: Array<[string, RegExp]> = [
+  ["Imploding", /^(Imploding|Reverse|Black Hole)/],
+  ["Streaking", /^Streaking/],
+  ["Barking", /^Barking/],
+  ["Zombie", /^Zombie/],
+  ["Good vs Evil", /^(Armageddon|Reveal)/],
+  ["Recipes", /^Recipes/],
+  ["Serangan dan Nope", /Nope|Attack|Diserang/],
+  ["Kombo dan minta kartu", /Kucing|curian|5 kartu|Favor/],
+  ["Bom dan akhir game", /bom|Selipkan/],
+];
+
+const situations: DevScenario[] = [
   scenario("See the Future di tangan", (fresh) => holding(fresh, ["see-3"])),
   scenario("Alter the Future di tangan", (fresh) => holding(fresh, ["alter-3"])),
   scenario("Modal Alter terbuka", (fresh) => {
@@ -293,3 +306,5 @@ export const explodingCatScenarios: DevScenario[] = [
     return { ...built, sandbox: patient(mustAct(built.sandbox, seat(fresh, 1), { type: "place-charms", actionId: "skenario-2", keep: "burnt-charm" })) };
   }),
 ];
+
+export const explodingCatScenarios = situations.map((item) => ({ ...item, group: GROUPS.find(([, pattern]) => pattern.test(item.name))?.[0] ?? "Intip dan tangan" }));

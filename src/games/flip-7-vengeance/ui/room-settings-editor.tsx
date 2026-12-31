@@ -69,7 +69,7 @@ export function Flip7RoomSettingsEditor({ settings, disabled, onSave, onPendingC
   const label = saving ? "Menyimpan…" : status === "failed" ? "Gagal menyimpan; pengaturan dikembalikan, coba lagi" : dirty && edited ? "Menyimpan perubahan…" : status === "saved" ? "Tersimpan" : "Perubahan tersimpan otomatis";
 
   return <div className="lb-editor">
-    <div className="lb-set-grid">
+    <div className="f7v-set">
       <div className="form-field">
         <label className="field-label" htmlFor="f7v-target-score">Target skor</label>
         <select id="f7v-target-score" value={targetScore} disabled={disabled} onChange={(event) => { setTargetScore(Number(event.target.value)); setEdited(true); setStatus("idle"); }}>
@@ -81,8 +81,8 @@ export function Flip7RoomSettingsEditor({ settings, disabled, onSave, onPendingC
         <input type="checkbox" checked={brutalMode} disabled={disabled} onChange={(event) => { setBrutalMode(event.target.checked); setEdited(true); setStatus("idle"); }} />
         Brutal Mode
       </label>
-      <small className="lb-hint">Tanpa batas skor 0: Negative Modifier bisa menyasar pemain yang sudah BUST, dan bonus Flip 7 boleh dipakai untuk menyerang lawan (-15) selain diri sendiri (+15).</small>
+      <small className="lb-hint f7v-check-hint">Tanpa batas skor 0: Negative Modifier bisa menyasar pemain yang sudah BUST, dan bonus Flip 7 boleh dipakai untuk menyerang lawan (-15) selain diri sendiri (+15).</small>
     </div>
-    <p className={status === "saved" && !dirty && !saving ? "lb-saved on" : "lb-saved"} role="status">{label}</p>
+    <p className={status === "saved" && !dirty && !saving ? "f7v-saved lb-saved on" : "f7v-saved lb-saved"} role="status">{label}</p>
   </div>;
 }

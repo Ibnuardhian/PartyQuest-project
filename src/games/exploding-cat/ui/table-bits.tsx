@@ -18,20 +18,17 @@ export function ShufflingPile() {
 }
 
 /**
- * A hand face down. With `onPick` a tap takes (or, with `selected`, picks) a card; without, it is only a picture of how
- * many there are. `marks`: marked positions, with the card where this viewer may see it.
+ * A hand face down: a tap takes (or, with `selected`, picks) a card. `marks`: marked positions, with the card where this viewer may see it.
  */
-export function CardBacks({ count, charmAt = null, disabled, selected, marks = [], onPick }: { count: number; charmAt?: number | null; disabled?: boolean; selected?: number | null; marks?: ReadonlyArray<{ index: number; type?: CardType }>; onPick?: (index: number) => void }) {
-  return <ul className={onPick ? "ec-backs" : "ec-backs is-watch"} aria-label={onPick ? "Kartu tertutup" : undefined} aria-hidden={onPick ? undefined : true}>
+export function CardBacks({ count, charmAt = null, disabled, selected, marks = [], onPick }: { count: number; charmAt?: number | null; disabled?: boolean; selected?: number | null; marks?: ReadonlyArray<{ index: number; type?: CardType }>; onPick: (index: number) => void }) {
+  return <ul className="ec-backs" aria-label="Kartu tertutup">
     {Array.from({ length: count }, (_, index) => {
       const mark = marks.find((item) => item.index === index);
       const label = `Kartu ${index + 1}${index === charmAt ? " (Godcat)" : ""}${mark ? ` (bertanda${mark.type ? `: ${CARDS[mark.type].name}` : ""})` : ""}`;
-      return <li key={index}>{onPick
-        ? <button type="button" disabled={disabled} aria-label={label} aria-pressed={selected === undefined ? undefined : selected === index} onClick={() => onPick(index)}>
+      return <li key={index}><button type="button" disabled={disabled} aria-label={label} aria-pressed={selected === undefined ? undefined : selected === index} onClick={() => onPick(index)}>
           {mark?.type ? <CardFace type={mark.type} small quiet /> : <CardBack charm={index === charmAt} />}
           {mark && <span className="ec-card-mark">Tanda</span>}
-        </button>
-        : <CardBack />}</li>;
+        </button></li>;
     })}
   </ul>;
 }
