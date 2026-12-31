@@ -281,12 +281,15 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-autopass input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ek-primary); }
 .ec-toggle::after { content: ""; position: absolute; inset: -2px 0; }
 .ec-toggle b { position: absolute; top: -6px; right: -6px; min-width: 18px; padding: 0 4px; border-radius: 999px; font-size: 11px; line-height: 18px; color: var(--ek-surface); background: var(--ek-text); }
-/* Every close button of this game is a red X (white on the primary red, AA in both themes). */
-.ec-theme .ec-close { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; }
-.ec-theme :is(.ec-close, .rs-close) { border-radius: var(--ek-radius); color: var(--ek-on-primary); background: var(--ek-primary); }
+/* Every close button of this game is a bare grey X (the muted text colour, readable in both themes). */
+.ec-theme :is(.ec-close, .rs-close) { position: relative; flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; min-width: 0; min-height: 0; padding: 0; font-size: 18px; }
+/* Drawn small, still a 44px target. */
+.ec-theme :is(.ec-close, .rs-close)::after { content: ""; position: absolute; inset: -6px; }
+.ec-close svg { width: 20px; height: 20px; }
+.ec-theme :is(.ec-close, .rs-close) { border: 0; border-radius: var(--ek-radius); color: var(--ek-muted); background: none; }
 /* The shared sheet's bullets, in this theme's accent. */
 .ec-theme .rs-rule > ul:not(.rs-labeled) li::marker { color: var(--ek-accent); }
-.ec-theme :is(.ec-close, .rs-close):hover:not(:disabled) { background: var(--ek-hover); }
+.ec-theme :is(.ec-close, .rs-close):hover:not(:disabled) { color: var(--ek-text); background: none; }
 .ec-groups { display: flex; flex-direction: column; gap: 8px; }
 .ec-group { display: flex; flex-direction: column; gap: 8px; }
 .ec-theme .ec-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 8px 12px; border: 0; border-radius: var(--ek-radius); font: inherit; font-weight: 600; text-align: left; color: var(--ek-text); background: var(--ek-fill); cursor: pointer; }
@@ -314,7 +317,11 @@ button.ec-card.is-partner { transform: translateY(-8px); outline: 3px dashed var
 .ec-got.is-shown > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .ec-got.is-shown b { font-size: 16px; }
 .ec-got.is-shown .ec-future li { width: 68px; font-size: 11px; text-align: center; overflow-wrap: anywhere; }
-.ec-got .ec-close { flex: none; pointer-events: auto; }
+.ec-got.is-shown { position: relative; justify-content: center; text-align: center; }
+.ec-got.is-shown > div { align-items: center; }
+.ec-got.is-shown p { align-items: center; padding-inline: 36px; }
+.ec-got .ec-close { pointer-events: auto; }
+.ec-theme .ec-got .ec-close { position: absolute; top: 10px; right: 10px; }
 .ec-got p { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
 .ec-got b { font-family: var(--ek-display); font-size: 20px; font-weight: 700; }
 
@@ -366,7 +373,15 @@ p.ec-tray { text-align: center; }
 /* Out, and the winner: everything on the middle line. The title leaves the close button's width free on both sides. */
 .ec-sheet.is-announce { text-align: center; }
 .is-announce .ec-sheet-head h2 { flex: 1; min-width: 0; }
-.is-announce .ec-sheet-head:has(.ec-close) h2 { padding-left: 52px; }
+/* A sheet that can be closed is centred; its X sits outside the flow, with the same room kept on both sides. */
+.ec-sheet:has(.ec-close) { text-align: center; }
+.ec-sheet-head:has(.ec-close) { justify-content: center; min-height: 40px; padding-inline: 40px; }
+.ec-theme .ec-sheet-head .ec-close { position: absolute; top: 50%; right: 0; translate: 0 -50%; }
+.ec-sheet-head:has(.ec-close) .ec-pill { margin-left: 0; }
+.ec-sheet:has(.ec-close) .ec-log { padding-left: 0; list-style-position: inside; }
+.ec-sheet:has(.ec-close) .ec-future-hand { align-items: center; }
+.ec-theme .rs-head { padding-inline: 12px; }
+.ec-theme .rs-title { flex: 1; margin: 0; padding-left: 44px; text-align: center; }
 /* A long list of cards to ask for must not push the confirm button out of sight. */
 .is-center .ec-sheet > .ec-button { position: sticky; bottom: -16px; z-index: 3; flex: none; }
 .ec-targets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
