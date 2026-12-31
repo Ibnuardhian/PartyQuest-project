@@ -120,6 +120,7 @@ Toggle lobi `barking` (default mati), untuk Original atau Party Pack, boleh diga
 - Personal Attack: tiga giliran termasuk yang berjalan; di bawah Attack ditambahkan.
 - Bury: kartu teratas dilihat lalu diselipkan; Exploding Cat tidak meledak, Imploding Cat mempertahankan sisi terbuka/tertutup.
 - I'll Take That: berlaku untuk tarikan apa pun berikutnya. Exploding Cat harus dijinakkan pemasang (kecuali Streaking Cat menyimpannya).
+  - Bot tidak memasangnya pada pemain yang tarikannya bisa kena Exploding Cat yang ia tahu atau curigai, dan tidak menyelipkan Cat ke tarikan yang akan kembali kepadanya lewat kartu ini.
 - Potluck: semua memilih sekaligus (satu jendela waktu), lalu ditumpuk mengikuti arah giliran dari pemainnya; giliran berlanjut.
 - Tower of Power: Stash melindungi dari Favor, kembar 2, dan kembar 3 (ambil acak dari Stash); Mark tidak terhalang. Mahkota hanya sekali dipakai.
 - Keputusan untuk kasus yang tidak diatur aturan resmi (26 Des 2026):

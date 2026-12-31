@@ -331,6 +331,56 @@ describe("smarter bot", () => {
     expect(seat(game, "p1").recall?.map((card) => card.type)).toEqual(["bomb"]);
   });
 
+  it("draws under \"I'll Take That\" with an Exploding Cat on top, never an Imploding one", () => {
+    const trapped = (topCard: CardType) => {
+      const game = rig("party-pack", [["skip"], []], [topCard, "favor"], true);
+      game.public.players[0]!.takeThat = { by: "p2", card: { id: "trap", type: "take-that" } };
+      if (topCard === "imploding") game.secret.drawPile[0]!.faceUp = true;
+      game.public.implodingFaceUp = game.public.implodingOnTop = topCard === "imploding";
+      game.public.revealed = game.secret.drawPile.slice(0, 1);
+      return { game, move: chooseBotMove(seat(game, "p1")) };
+    };
+    expect(trapped("bomb").move).toEqual({ type: "draw" });
+    const imploding = trapped("imploding");
+    expect(imploding.move).toEqual(played(imploding.game, "skip"));
+  });
+
+  it("does not set \"I'll Take That\" on a player whose draws may reach a Cat it knows", () => {
+    /** Targets it traps over many seeds. */
+    const trapped = (hand: CardType[] = ["take-that"], extra: Partial<ExplodingCatView> = {}, events: Array<Omit<LogEvent, "seq">> = [], top: CardType = "favor") => {
+      const game = after(rig("party-pack", [hand, ["nope"], ["nope"]], [top, "nope", "shuffle", "attack"], false, hand.includes("streaking"), true), ...events);
+      if (top === "bomb") game.public.revealed = game.secret.drawPile.slice(0, 1);
+      const view = { ...seat(game, "p1"), ...extra };
+      const targets = Array.from({ length: 200 }, (_, seed) => chooseBotMove(view, `${seed}`))
+        .flatMap((move) => (move?.type === "play" && move.cardId === cardId(game, "p1", "take-that") ? [move.targetId] : []));
+      return [...new Set(targets)].sort();
+    };
+    expect(trapped()).toEqual(["p2", "p3"]);
+    // Somebody may have left a Cat on top, or it is plainly there and there is no way out of drawing it.
+    expect(trapped(["take-that"], {}, [reinsert])).toEqual([]);
+    expect(trapped(["take-that"], {}, [], "bomb")).toEqual([]);
+    // Seen third from the top: within p3's reach, beyond p2's.
+    expect(trapped(["take-that"], { sight: { seq: 0, count: 4, positions: [2] } })).toEqual(["p2"]);
+    // With a Streaking Cat it would simply keep the Cat.
+    expect(trapped(["take-that", "streaking"], {}, [reinsert])).toEqual(["p2", "p3"]);
+  });
+
+  it("does not hide a Cat where its own \"I'll Take That\" brings it back", () => {
+    const trap = (game: GameState) => { game.public.players[1]!.takeThat = { by: "p1", card: { id: "trap", type: "take-that" } }; return game; };
+    const defused = trap(rig("party-pack", [["defuse"], ["skip"], ["skip"]], ["favor", "nope", "shuffle", "attack"]));
+    defused.public.phase = "reinsert";
+    defused.public.danger = { playerId: "p1", source: "bomb", bomb: { id: "x", type: "bomb" } };
+    const view = seat(defused, "p1");
+    const chosen = Array.from({ length: 100 }, (_, seed) => (chooseBotMove(view, `${seed}`) as { position: number }).position);
+    expect(Math.min(...chosen)).toBe(1);
+
+    const altering = trap(rig("party-pack", [["skip"], ["skip"]], ["skip", "bomb", "favor", "nope"]));
+    altering.public.phase = "alter";
+    altering.public.pending = { id: 1, actorId: "p1", type: "alter-3", combo: null, targetId: null, named: null, discardId: null, nopes: 0, lastNoperId: null };
+    altering.secret.peek = { playerId: "p1", cards: altering.secret.drawPile.slice(0, 3) };
+    expect((chooseBotMove(seat(altering, "p1")) as { cardIds: string[] }).cardIds.indexOf(altering.secret.drawPile[1]!.id)).toBe(2);
+  });
+
   it("Nopes whoever tries to get away from a bomb it knows is on top", () => {
     const game = rig("original", [["nope"], ["skip"]], ["bomb", "favor"]);
     game.public.phase = "pending";

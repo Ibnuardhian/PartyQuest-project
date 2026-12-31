@@ -277,7 +277,16 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
     const tower = play("tower");
     if (tower) return tower;
   }
-  const open = opponents.filter((player) => !player.takeThat);
+  // "I'll Take That" sends a drawn Exploding Cat on to whoever set it, so not on somebody whose draws may reach a Cat
+  // it knows or suspects. With a free Streaking Cat the Cat is simply kept.
+  const catOnTop = !top && bombOnTop && !table.implodingOnTop;
+  const mayDrawCat = (targetId: string) => {
+    // Its own owed draws, then one for each seat up to the target's. Skips on the way only bring the Cat closer.
+    let reach = table.turnsOwed;
+    for (let id = nextAliveAfter(view, view.meId); id && id !== targetId && id !== view.meId; id = nextAliveAfter(view, id)) reach += 1;
+    return catOnTop || known.slice(0, reach + 1).some((card) => card.type === "bomb") || !!sight?.positions.some((position) => position <= reach);
+  };
+  const open = opponents.filter((player) => !player.takeThat && (hides || !mayDrawCat(player.id)));
   if (open.length > 0 && die(view, seed, "take", 3) === 0) {
     const trap = play("take-that", { targetId: open[die(view, seed, "trapped", open.length)]!.id });
     if (trap) return trap;
@@ -330,9 +339,16 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
  * meets the first one. No Skip or Attack is spent. With too few safe cards it draws those and gets out later.
  * Off turn ("Alter the Future Now") the turns owed are another player's, so the bombs go straight to them.
  */
+/** Whether the next draw after this seat's own lies under its own "I'll Take That": a Cat put there comes back. */
+function comesBack(view: ExplodingCatView): boolean {
+  const next = isCurrent(view) ? nextAliveAfter(view, view.meId) : view.public.players[view.public.currentPlayerIndex]!.id;
+  return view.public.players.find((player) => player.id === next)?.takeThat?.by === view.meId;
+}
+
 function arrangeTop(view: ExplodingCatView): string[] {
   const safe = view.peek!.filter((card) => !lethal(card));
-  const owed = isCurrent(view) ? view.public.turnsOwed : 0;
+  // One safe card more when a Cat would come back through its own trap: that draw springs the trap harmlessly.
+  const owed = (isCurrent(view) ? view.public.turnsOwed : 0) + (comesBack(view) && view.peek!.some((card) => card.type === "bomb") ? 1 : 0);
   return [...safe.slice(0, owed), ...view.peek!.filter(lethal), ...safe.slice(owed)].map((card) => card.id);
 }
 
@@ -344,7 +360,9 @@ function hideBomb(view: ExplodingCatView, seed: string): number {
   const { drawPileCount: count, turnsOwed, danger, players, currentPlayerIndex } = view.public;
   // A Cat that went off from the hand ended no turn: on its own turn every owed draw is still to come.
   const stillOwed = danger?.source === "bomb" && danger.fromHand && players[currentPlayerIndex]!.id === view.meId;
-  const first = Math.min(turnsOwed - (stillOwed ? 0 : 1), count);
+  // Under its own "I'll Take That" the next player's first draw comes back, so a Cat goes one card deeper.
+  const trapped = danger?.source === "bomb" && danger.bomb.type === "bomb" && comesBack(view);
+  const first = Math.min(turnsOwed - (stillOwed ? 0 : 1) + (trapped ? 1 : 0), count);
   const roll = die(view, seed, "gap", 10);
   return roll < 6 ? first : roll < 8 ? count : first + die(view, seed, "where", count - first + 1);
 }
@@ -419,7 +437,7 @@ export function chooseBotMove(view: ExplodingCatView, seed = "", playedDead = fa
     case "bury": {
       // A Cat goes under the turns this seat still owes, so it is the next player's first draw.
       const count = table.drawPileCount;
-      const owed = Math.min(table.turnsOwed - 1, count);
+      const owed = Math.min(table.turnsOwed - 1 + (view.held?.type === "bomb" && comesBack(view) ? 1 : 0), count);
       return { type: "bury", position: lethal(view.held ?? undefined) ? owed : die(view, seed, "bury", count + 1) };
     }
     default:
