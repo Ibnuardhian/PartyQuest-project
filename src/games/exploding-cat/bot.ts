@@ -9,7 +9,7 @@
 import { CARDS, type Card, type CardType } from "./cards";
 import type { ExplodingCatMove, ExplodingCatView } from "./contract";
 import { seatAfter } from "./engine/engine";
-import { bombsInPile, dangerPercent, implodingCats, inDeck } from "./rules";
+import { bombsInPile, dangerPercent, explodingCats, implodingCats, inDeck } from "./rules";
 
 /** A bot "thinks" this long before it moves, so people can follow what it does (and answer it). */
 export const BOT_THINK_MS = 1500;
@@ -35,6 +35,12 @@ function hashOf(text: string): number {
 function die(view: ExplodingCatView, seed: string, salt: string, sides: number): number {
   return hashOf(`${seed}|${view.meId}|${view.public.log.at(-1)?.seq ?? 0}|${view.public.drawPileCount}|${view.blind?.length ?? 0}|${salt}`) % sides;
 }
+
+/**
+ * Not every bot is sharp about "I'll Take That": one in two per round reckons with it. The others draw and put Cats back
+ * as if no trap lay anywhere, and set theirs on anybody.
+ */
+export const knowsTakeThat = (meId: string, seed: string): boolean => (hashOf(`${seed}|${meId}|take-that`) >>> 16) % 2 === 0;
 
 /**
  * Zombie Kittens: some bots have the nerve to play dead, keeping their cards and counting on somebody's Zombie Kitten
@@ -92,7 +98,10 @@ const knownTop = (view: ExplodingCatView): Card[] =>
  * which it may have chosen as a trap, is suspect from the start. A face-up Imploding Cat that is not on top may be at
  * the bottom until a shuffle (also when its reinsert has dropped off the log).
  */
-function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: ExplodingCatView): { top: boolean; bottom: boolean; hidden: number } {
+function suspects({ public: table, meId }: ExplodingCatView): { top: boolean; bottom: boolean; hidden: number; own: boolean } {
+  const { log, implodingFaceUp, implodingOnTop } = table;
+  /** With several Cats in the game, one coming out does not say it was this seat's. */
+  const lone = explodingCats(table, table.players.length) === 1;
   let implodingBelow = true;
   let top = false;
   let bottom = false;
@@ -102,6 +111,8 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
   let hidden = 0;
   /** Its own Cat went off from the hand, so the turn's draw was still owed when it put it back. */
   let blown = false;
+  /** A Cat this seat slipped back or buried itself (a buried card is not named, so any counts) and not seen since. */
+  let own = false;
   log.forEach((event, index) => {
     switch (event.kind) {
       case "explode":
@@ -110,6 +121,8 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
       case "reinsert":
         top ||= event.playerId !== meId || blown;
         ownOnTop = event.playerId === meId;
+        // The only Cat, slipped back by somebody else, has come out since (handed on by a trap, say).
+        own = ownOnTop || (own && !lone);
         if (event.playerId === meId) blown = false;
         bottom = true;
         hidden += 1;
@@ -126,7 +139,7 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
         const type = event.as ?? event.cards![0]!;
         // "Catomic Bomb" shows what it put on top, so nothing is left to suspect elsewhere.
         if (type === "shuffle" || type === "shuffle-now" || type === "garbage" || type === "grave-robber" || type === "catomic") {
-          top = bottom = ownOnTop = implodingBelow = false;
+          top = bottom = ownOnTop = implodingBelow = own = false;
           hidden = 0;
         }
         if (type === "swap-ends") [top, bottom, implodingBelow] = [bottom, top, true];
@@ -143,12 +156,14 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
       case "bury":
         top = ownOnTop = false;
         implodingBelow = true;
+        own ||= event.playerId === meId;
         break;
       case "draw":
       case "take-that":
       case "imploding":
       case "imploded":
       case "bomb":
+        if (event.kind === "bomb" && lone) own = false;
         // The only bomb slipped back has just come off the top, so it is not at the bottom.
         if (event.kind === "bomb" && !fromBottom && top && hidden === 1) {
           bottom = false;
@@ -165,7 +180,7 @@ function suspects({ public: { log, implodingFaceUp, implodingOnTop }, meId }: Ex
         break;
     }
   });
-  return { top, hidden, bottom: bottom || (implodingBelow && implodingFaceUp && !implodingOnTop) };
+  return { top, hidden, own, bottom: bottom || (implodingBelow && implodingFaceUp && !implodingOnTop) };
 }
 
 function answer(view: ExplodingCatView, seed: string): ExplodingCatMove | null {
@@ -181,8 +196,11 @@ function answer(view: ExplodingCatView, seed: string): ExplodingCatMove | null {
     ? me.alive && me.handCount > 0
     : (pending.targetId === view.meId && (pending.combo !== "triple" || holds(pending.named)))
       || ((pending.type === "attack" || pending.type === "attack-dead") && nextAliveAfter(view, pending.actorId) === view.meId);
+  // Under its own "I'll Take That" the Cat would come back to it from their draw, so they are welcome to get away.
+  // It is the player on turn who draws, whoever played the card.
+  const boomerang = knowsTakeThat(view.meId, seed) && !view.public.implodingOnTop && view.public.players[view.public.currentPlayerIndex]!.takeThat?.by === view.meId;
   // It knows a bomb is on top: whoever tries to get out of drawing it, or to move it away, is stopped.
-  const trap = (view.public.implodingOnTop || lethal(knownTop(view)[0])) && (["skip", "super-skip", "reverse", "attack", "targeted-attack", "draw-bottom", "shuffle", "swap-ends", "garbage", "bury", "potluck", "attack-dead", "dig-deeper", "shuffle-now", "grave-robber"] as (CardType | null)[]).includes(pending.type);
+  const trap = !boomerang && (view.public.implodingOnTop || lethal(knownTop(view)[0])) && (["skip", "super-skip", "reverse", "attack", "targeted-attack", "draw-bottom", "shuffle", "swap-ends", "garbage", "bury", "potluck", "attack-dead", "dig-deeper", "shuffle-now", "grave-robber"] as (CardType | null)[]).includes(pending.type);
   const wanted = pending.actorId === view.meId ? cancelled : !cancelled && (hurtsMe || trap);
   const must = trap || (hurtsMe && (pending.named === "defuse" || pending.named === "zombie"));
   if (!wanted || (!must && die(view, seed, `nope${pending.id}.${pending.nopes}`, 10) >= 6)) return null;
@@ -214,7 +232,8 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   // The next card is known to be harmless: take it before anything changes the pile.
   if (top && !table.implodingOnTop && (!lethal(top) || (hides && top.type === "bomb"))) return { type: "draw" };
   // Under "I'll Take That" whatever it draws goes to somebody else, an Exploding Cat included.
-  if (me.takeThat && !table.implodingOnTop && top?.type !== "imploding") return { type: "draw" };
+  const knows = knowsTakeThat(view.meId, seed);
+  if (knows && me.takeThat && !table.implodingOnTop && top?.type !== "imploding") return { type: "draw" };
   // Somebody else slipped Cats back with a Zombie Kitten: look where before drawing.
   const foresee = !top && !sight && view.foreseeable ? play("clairvoyance") : null;
   if (foresee) return foresee;
@@ -239,7 +258,7 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
   }
 
   // "Catomic Bomb" with one turn left hands every Cat to the next player.
-  if (table.turnsOwed === 1 && bombsInPile(table, bombsSeen) > 0 && die(view, seed, "catomic", 2) === 0) {
+  if (table.turnsOwed === 1 && trapDepth(view, seed) === 0 && bombsInPile(table, bombsSeen) > 0 && die(view, seed, "catomic", 2) === 0) {
     const catomic = play("catomic");
     if (catomic) return catomic;
   }
@@ -277,7 +296,17 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
     const tower = play("tower");
     if (tower) return tower;
   }
-  const open = opponents.filter((player) => !player.takeThat);
+  // "I'll Take That" sends a drawn Exploding Cat on to whoever set it, so a bot that knows better sets it neither while
+  // a Cat it put back is still in the pile nor on somebody whose draws may reach a Cat it knows or suspects. With a
+  // free Streaking Cat the Cat is simply kept.
+  const catOnTop = !top && bombOnTop && !table.implodingOnTop;
+  const mayDrawCat = (targetId: string) => {
+    // Its own owed draws, then one for each seat up to the target's. Skips on the way only bring the Cat closer.
+    let reach = table.turnsOwed;
+    for (let id = nextAliveAfter(view, view.meId); id && id !== targetId && id !== view.meId; id = nextAliveAfter(view, id)) reach += 1;
+    return catOnTop || known.slice(0, reach + 1).some((card) => card.type === "bomb") || !!sight?.positions.some((position) => position <= reach);
+  };
+  const open = opponents.filter((player) => !player.takeThat && (!knows || hides || (!suspect.own && !mayDrawCat(player.id))));
   if (open.length > 0 && die(view, seed, "take", 3) === 0) {
     const trap = play("take-that", { targetId: open[die(view, seed, "trapped", open.length)]!.id });
     if (trap) return trap;
@@ -326,14 +355,33 @@ function takeTurn(view: ExplodingCatView, seed: string): ExplodingCatMove {
 }
 
 /**
+ * How much deeper a Cat must go when the next draw after this seat's own lies under its own "I'll Take That" (one put
+ * there comes back). With nobody else in between the draw after the trapped one is this seat's again, so two deeper.
+ */
+function trapDepth(view: ExplodingCatView, seed: string): number {
+  const { players, currentPlayerIndex, turnsOwed } = view.public;
+  const mine = isCurrent(view);
+  const next = mine ? nextAliveAfter(view, view.meId)! : players[currentPlayerIndex]!.id;
+  if (!knowsTakeThat(view.meId, seed) || players.find((player) => player.id === next)?.takeThat?.by !== view.meId) return 0;
+  return nextAliveAfter(view, next) === view.meId && (mine || turnsOwed === 1) ? 2 : 1;
+}
+
+/**
  * "Alter the Future": safe cards on top for the turns it owes, then the bombs, so it just draws and the next player
  * meets the first one. No Skip or Attack is spent. With too few safe cards it draws those and gets out later.
  * Off turn ("Alter the Future Now") the turns owed are another player's, so the bombs go straight to them.
+ * Now and then (one time in three) a bot with a Skip and one turn owed leaves the bombs on top instead and skips,
+ * unless a free Streaking Cat would have it keep the Exploding Cat there rather than skip.
  */
-function arrangeTop(view: ExplodingCatView): string[] {
+function arrangeTop(view: ExplodingCatView, seed: string): string[] {
   const safe = view.peek!.filter((card) => !lethal(card));
-  const owed = isCurrent(view) ? view.public.turnsOwed : 0;
-  return [...safe.slice(0, owed), ...view.peek!.filter(lethal), ...safe.slice(owed)].map((card) => card.id);
+  const bombs = view.peek!.filter(lethal);
+  const depth = trapDepth(view, seed);
+  const keeps = bombs[0]?.type === "bomb" && view.hand.some((card) => card.type === "streaking") && !view.hand.some((card) => card.type === "bomb");
+  const skips = bombs.length > 0 && !keeps && isCurrent(view) && view.public.turnsOwed === 1 && depth === 0 && (!!cardFor(view, "skip") || (!!cardFor(view, "super-skip") && (["reverse", "attack", "targeted-attack"] as const).every((type) => !cardFor(view, type)))) && die(view, seed, "alter-skip", 3) === 0;
+  // One safe card or two more when a Cat would come back through its own trap: the trapped draw then takes a safe one.
+  const owed = skips ? 0 : (isCurrent(view) ? view.public.turnsOwed : 0) + (bombs.some((card) => card.type === "bomb") ? depth : 0);
+  return [...safe.slice(0, owed), ...bombs, ...safe.slice(owed)].map((card) => card.id);
 }
 
 /**
@@ -344,7 +392,11 @@ function hideBomb(view: ExplodingCatView, seed: string): number {
   const { drawPileCount: count, turnsOwed, danger, players, currentPlayerIndex } = view.public;
   // A Cat that went off from the hand ended no turn: on its own turn every owed draw is still to come.
   const stillOwed = danger?.source === "bomb" && danger.fromHand && players[currentPlayerIndex]!.id === view.meId;
-  const first = Math.min(turnsOwed - (stillOwed ? 0 : 1), count);
+  // Under its own "I'll Take That" the next player's first draw comes back, so a Cat goes deeper.
+  const depth = danger?.source === "bomb" && danger.bomb.type === "bomb" ? trapDepth(view, seed) : 0;
+  // Off turn under its own trap the turns owed are the trapped player's: only the trapped draws are skipped.
+  const mine = players[currentPlayerIndex]!.id !== view.meId && depth ? 0 : turnsOwed - (stillOwed ? 0 : 1);
+  const first = Math.min(mine + depth, count);
   const roll = die(view, seed, "gap", 10);
   return roll < 6 ? first : roll < 8 ? count : first + die(view, seed, "where", count - first + 1);
 }
@@ -395,7 +447,7 @@ export function chooseBotMove(view: ExplodingCatView, seed = "", playedDead = fa
     case "favor":
       return { type: "give", cardId: giveAway() };
     case "alter":
-      return { type: "reorder", cardIds: arrangeTop(view) };
+      return { type: "reorder", cardIds: arrangeTop(view, seed) };
     case "heck":
       return { type: "place-held", choice: "keep" };
     case "duel-place":
@@ -419,7 +471,7 @@ export function chooseBotMove(view: ExplodingCatView, seed = "", playedDead = fa
     case "bury": {
       // A Cat goes under the turns this seat still owes, so it is the next player's first draw.
       const count = table.drawPileCount;
-      const owed = Math.min(table.turnsOwed - 1, count);
+      const owed = Math.min(table.turnsOwed - 1 + (view.held?.type === "bomb" ? trapDepth(view, seed) : 0), count);
       return { type: "bury", position: lethal(view.held ?? undefined) ? owed : die(view, seed, "bury", count + 1) };
     }
     default:
