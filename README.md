@@ -6,19 +6,23 @@ PartyQuest adalah katalog permainan sosial berbahasa Indonesia. Tersedia saat in
 
 Persyaratan: Docker Desktop dengan engine Linux aktif dan Docker Compose v2.
 
+Sekali saja sebelum pertama kali menjalankan: salin `.env.example` ke `.env`, lalu isi `GUEST_SESSION_SECRET` dengan string acak minimal 32 karakter. Tanpa itu Compose menolak jalan.
+
 ```powershell
 docker compose up --build
 ```
 
 Buka [http://localhost:3100](http://localhost:3100). Container development memakai Node.js 24 Alpine dan memasang dependency di dalam Docker; Node.js/npm di host tidak diperlukan. Source di-mount untuk hot reload, sedangkan `node_modules` dan cache Next.js disimpan pada named volume. Service `web` menunggu PostgreSQL sehat, menjalankan `npm run db:migrate`, lalu `npm run dev`. Hentikan dengan `Ctrl+C` atau `docker compose down`.
 
+Dependency disimpan di volume yang hanya diisi saat pertama dibuat. Sesudah `package-lock.json` berubah, perbarui isinya: `docker compose run --rm --no-deps web npm ci`.
+
 Compose menjalankan PostgreSQL 17 pada `127.0.0.1:5432` (user/database default `partyquest`, password lokal `partyquest_dev_only`). Port hanya terikat ke localhost host. Data disimpan dalam volume `postgres_data`. Web terbuka di port host 3100 (di dalam container tetap 3000). Jika port 5432 atau 3100 sudah dipakai (atau diblokir Windows), atur `POSTGRES_PORT` dan `WEB_PORT` di `.env`, misalnya `POSTGRES_PORT=55432` dan `WEB_PORT=3200`.
 
-Compose membentuk `DATABASE_URL` dari nilai `POSTGRES_*` dan memakai `GUEST_SESSION_SECRET` dev bawaan bila `.env` kosong. Keduanya diteruskan sebagai environment runtime, bukan build argument, sehingga tidak masuk ke image.
+Compose membentuk `DATABASE_URL` dari nilai `POSTGRES_*` dan mengambil `GUEST_SESSION_SECRET` dari `.env` (tidak ada nilai bawaan). Keduanya diteruskan sebagai environment runtime, bukan build argument, sehingga tidak masuk ke image.
 
 ## Konfigurasi
 
-Salin `.env.example` ke `.env` bila perlu mengubah nilai default.
+Selain `GUEST_SESSION_SECRET`, ubah nilai di `.env` hanya bila perlu mengganti default.
 
 | Variabel | Keterangan |
 | --- | --- |

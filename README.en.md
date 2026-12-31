@@ -6,19 +6,23 @@ PartyQuest is a catalog of social party games. The Indonesian version of this do
 
 You need Docker Desktop with the Linux engine active, and Docker Compose v2.
 
+Once, before the first run: copy `.env.example` to `.env`, then set `GUEST_SESSION_SECRET` to a random string of at least 32 characters. Without it, Compose refuses to start.
+
 ```powershell
 docker compose up --build
 ```
 
 Open [http://localhost:3100](http://localhost:3100). The development container uses Node.js 24 Alpine and installs dependencies inside Docker. You do not need Node.js or npm on the host. Docker mounts the source code for hot reload. Docker stores `node_modules` and the Next.js cache in named volumes. The `web` service waits until PostgreSQL is healthy, then runs `npm run db:migrate`, then runs `npm run dev`. Stop the stack with `Ctrl+C`, or with `docker compose down`.
 
+Docker fills the dependency volume only when it creates it. After `package-lock.json` changes, refresh the volume: `docker compose run --rm --no-deps web npm ci`.
+
 Compose runs PostgreSQL 17 on `127.0.0.1:5432` (default user and database: `partyquest`, local password: `partyquest_dev_only`). The port binds to localhost only on the host. Compose stores data in the `postgres_data` volume. The web app opens on host port 3100 (inside the container, it stays on port 3000). If port 5432 or 3100 is already in use, or Windows blocks it, set `POSTGRES_PORT` and `WEB_PORT` in `.env`. For example, set `POSTGRES_PORT=55432` and `WEB_PORT=3200`.
 
-Compose builds `DATABASE_URL` from the `POSTGRES_*` values. If `.env` is empty, Compose uses a built-in development value for `GUEST_SESSION_SECRET`. Compose passes both as runtime environment values, not as build arguments, so they do not end up inside the image.
+Compose builds `DATABASE_URL` from the `POSTGRES_*` values. Compose reads `GUEST_SESSION_SECRET` from `.env` and has no built-in value. Compose passes both as runtime environment values, not as build arguments, so they do not end up inside the image.
 
 ## Configuration
 
-Copy `.env.example` to `.env` if you need to change a default value.
+Apart from `GUEST_SESSION_SECRET`, change a value in `.env` only to replace a default.
 
 | Variable | Description |
 | --- | --- |
