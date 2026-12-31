@@ -1,0 +1,393 @@
+/* Lucky 7 catalog card: navy arcade poster with a yellow burst and halftone, distinct from the other banners. */
+.l7-catalog-banner { background: radial-gradient(#ffffff1f 1.6px, transparent 2px) 0 0 / 12px 12px, #172B50; }
+.l7-catalog-art { position: relative; display: flex; isolation: isolate; }
+.l7-catalog-art::before { content: ""; position: absolute; z-index: -1; inset: -40px -36px; background: repeating-conic-gradient(#FFD447 0 8deg, transparent 8deg 20deg); border-radius: 50%; -webkit-mask: radial-gradient(closest-side, #000 40%, transparent); mask: radial-gradient(closest-side, #000 40%, transparent); }
+.l7-catalog-art > * { margin-left: -8px; transition: transform .2s ease; }
+.l7-catalog-art > :nth-child(1) { transform: rotate(-12deg) translateY(4px); }
+.l7-catalog-art > :nth-child(3) { transform: rotate(12deg) translateY(4px); }
+.gcc:hover .l7-catalog-art > :nth-child(2), .gcc:focus-within .l7-catalog-art > :nth-child(2) { transform: translateY(-4px) rotate(4deg); }
+@media (prefers-reduced-motion: reduce) { .l7-catalog-art > * { transition: none; } }
+
+/* Comic theme, same tokens as landing.css: cream paper, navy ink, thick borders, offset shadows, Barlow Condensed 800.
+   `.l7-theme` wraps the join page, lobby, phone, and TV. It overrides the platform, UI-kit, and site tokens, so the
+   screens stay light while the site theme is dark. The font's @font-face is in card-face.css. */
+.l7-theme {
+  --cream: #FFF2D5; --surface: #fffdf7; --navy: #172B50; --yellow: #FFD447; --teal: #20B9C5; --coral: #F06452; --purple: #62458D;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --ink: var(--navy); --muted: #45547a; --paper: var(--surface); --line: var(--navy); --green: var(--navy); --green-dark: #0d1b36; --mint: #ffe9a3;
+  --pq-surface: var(--surface); --pq-text: var(--navy); --pq-heading: var(--navy); --pq-muted: #45547a; --pq-line: var(--navy); --pq-strong: var(--navy);
+  --game-accent: var(--yellow); --game-accent-ink: var(--navy);
+  --gx-surface-1: var(--surface); --gx-surface-2: #fff; --gx-control: #fff; --gx-control-hover: var(--cream); --gx-border: var(--navy); --gx-border-control: var(--navy);
+  --gx-text: var(--navy); --gx-text-2: var(--navy); --gx-text-3: #34456b; --gx-text-4: #45547a;
+  color: var(--navy); color-scheme: light;
+}
+body:has(.l7-theme) { background: radial-gradient(#62458D1f 1.5px, transparent 2px) 0 0 / 14px 14px, #FFF2D5; color: #172B50; }
+.l7-theme :is(h1, h2, h3), .l7-theme .gx-card .gx-title { font-family: var(--display); font-weight: 800; letter-spacing: .01em; color: var(--navy); }
+.l7-theme :focus-visible { outline: 3px solid var(--purple); outline-offset: 3px; }
+
+/* UI-kit buttons and cards (phone, TV pairing). */
+.l7-theme .gx-button { border: 3px solid var(--navy); font: 800 18px/1.1 var(--display); letter-spacing: .02em; color: var(--navy); box-shadow: 3px 3px 0 var(--navy); }
+.l7-theme .gx-button-primary { background: var(--yellow); }
+.l7-theme .gx-button-secondary { background: var(--surface); }
+.l7-theme .gx-button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--navy); }
+.l7-theme .gx-button:disabled { opacity: .5; box-shadow: none; }
+.l7-theme .gx-card { border: 3px solid var(--navy); box-shadow: 8px 8px 0 var(--purple); }
+.l7-theme .gx-kicker { color: var(--purple); }
+
+/* Site header on the join page, lobby, and TV pairing. */
+.l7-theme .topbar { border-bottom: 3px solid var(--navy); }
+.l7-theme .brand, .l7-theme .topbar-note { color: var(--navy); }
+.l7-theme .footer { border-top-color: var(--navy); color: var(--muted); }
+
+/* Join page (/room/CODE). */
+.l7-theme .lj-crumbs { color: var(--muted); font-weight: 700; }
+.l7-theme .lj-back { display: inline-flex; align-items: center; min-height: 44px; color: var(--navy); font-weight: 700; }
+.l7-theme .lj-back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.l7-theme .lj-card { background: var(--surface); border: 3px solid var(--navy); border-radius: 18px; box-shadow: 8px 8px 0 var(--purple); }
+.l7-theme .lj-title { font: 800 34px/1.1 var(--display); }
+.l7-theme .lj-code { display: inline-block; padding: 0 8px; background: var(--yellow); border: 2px solid var(--navy); border-radius: 8px; font-family: var(--display); font-weight: 800; }
+.l7-theme .lj-sub { color: var(--muted); }
+.l7-theme .lj-meta { background: var(--cream); border: 2px solid var(--navy); border-radius: 12px; }
+.l7-theme .lj-pill.ok { color: #0a6b45; }.l7-theme .lj-pill.warn { color: #855100; }.l7-theme .lj-pill.full { color: #a82b1c; }
+.l7-theme .lj-mode { color: var(--purple); }
+.l7-theme .lj-label { color: var(--navy); }
+.l7-theme .lj-input { background: #fff; border: 2px solid var(--navy); border-radius: 10px; color: var(--navy); }
+.l7-theme .lj-input::placeholder { color: #6b769a; }
+.l7-theme .lj-input:disabled { opacity: .6; }
+.l7-theme .lj-cta { height: 52px; margin-top: 8px; background: var(--yellow); color: var(--navy); border: 3px solid var(--navy); border-radius: 12px; font: 800 22px/1 var(--display); box-shadow: 4px 4px 0 var(--navy); }
+.l7-theme .lj-cta:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--navy); }
+.l7-theme .lj-cta:disabled { background: #e9e4d6; color: #45547a; box-shadow: none; }
+
+/* Lobby. */
+.l7-theme .section-kicker { color: var(--purple); font-size: 11px; font-weight: 800; }
+.l7-theme .catalog-back { color: var(--navy); }
+.l7-theme .lb-state { font-weight: 700; }
+.l7-theme .setup-card { background: var(--surface); border: 3px solid var(--navy); border-radius: 16px; box-shadow: 6px 6px 0 var(--navy); }
+.l7-theme summary { font: 800 20px/1.2 var(--display); cursor: pointer; }
+.l7-theme :is(input:not([type="checkbox"]), select) { background: #fff; border: 2px solid var(--navy); color: var(--navy); }
+.l7-theme :is(input, select):focus { border-color: var(--purple); box-shadow: 0 0 0 3px #62458D55; }
+.l7-theme .field-label { color: var(--navy); }
+.l7-theme :is(.lb-badge, .lb-stat, .lb-row) { border: 2px solid var(--navy); }
+.l7-theme .lb-stat strong { font: 800 20px/1.1 var(--display); }
+.l7-theme .lb-callout { border-left: 4px solid var(--purple); }
+.l7-theme .lb-saved.on { color: #0a6b45; }
+.l7-theme :is(.lb-code, .lb-bar-code, .room-code) { font-family: var(--display); font-weight: 800; color: var(--navy); }
+.l7-theme .lb-code { align-self: flex-start; padding: 2px 10px; background: var(--yellow); border: 2px solid var(--navy); border-radius: 8px; font-size: 34px; }
+.l7-theme .lb-bar-code em { color: var(--navy); }
+.l7-theme .lb-qr { border: 3px solid var(--navy); border-radius: 10px; }
+.l7-theme .lb-qr::before, .l7-theme .lb-qr::after { display: none; }
+.l7-theme :is(.secondary-button, .secondary-wide) { min-height: 44px; border: 2px solid var(--navy); border-radius: 10px; background: var(--surface); color: var(--navy); font-weight: 700; }
+.l7-theme :is(.secondary-button, .secondary-wide):hover:not(:disabled) { background: var(--mint); }
+.l7-theme .lb-row { border-radius: 12px; background: #fff; }
+.l7-theme .lb-row.is-me { background: var(--mint); border-color: var(--navy); box-shadow: inset 6px 0 0 var(--purple); }
+.l7-theme .lb-row.lb-empty { border-style: dashed; }
+.l7-theme .lb-avatar { background: var(--navy); color: var(--cream); }
+.l7-theme .lb-online { background: #8a8f9c; }.l7-theme .lb-online.on { background: #0f9d63; }
+.l7-theme .lb-chip { border-color: var(--navy); color: var(--navy); font-weight: 700; }
+.l7-theme .lb-chip.host { background: var(--yellow); }
+.l7-theme .lb-pill { background: #eee7d6; color: var(--navy); }
+.l7-theme .lb-pill.ready { background: var(--teal); color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+.l7-theme .lb-btn { min-height: 48px; border: 3px solid var(--navy); border-radius: 12px; font: 800 19px/1.1 var(--display); letter-spacing: .03em; color: var(--navy); box-shadow: 3px 3px 0 var(--navy); }
+.l7-theme .lb-btn:disabled { box-shadow: none; background: #eee7d6; color: #45547a; }
+.l7-theme .lb-start:not(:disabled) { background: var(--yellow); }
+.l7-theme .lb-danger:not(:disabled) { background: #a82b1c; color: #fff; }
+.l7-theme .lb-exit { min-height: 44px; border: 2px solid #a82b1c; border-radius: 10px; background: #fde4df; color: #8a2313; }
+.l7-theme .lb-exit:hover:not(:disabled) { background: #a82b1c; color: #fff; }
+.l7-theme .lb-modal-card { background: var(--surface); border: 3px solid var(--navy); border-radius: 16px; color: var(--navy); }
+.l7-theme .lb-confirm h2 { font: 800 30px/1.1 var(--display); }
+.l7-theme .lb-confirm p { color: var(--navy); }
+.l7-theme .lb-host-icon { background: var(--yellow); color: var(--navy); box-shadow: 0 0 0 3px var(--navy); }
+.l7-theme .error-message { border: 2px solid #b4321f; background: #fde4df; color: #8a2313; font-size: 13px; font-weight: 700; }
+.l7-theme .tv-link-input { border: 2px solid var(--navy); font-family: var(--display); font-weight: 800; }
+.l7-theme :is(.tvp-big, .tvp-form .gx-input.tvp-code) { font-family: var(--display); font-weight: 800; }
+.l7-theme .tvp-form .gx-input.tvp-code:focus { box-shadow: 0 0 0 5px var(--purple); }
+.l7-theme .tvp-form .tvp-connect:focus-visible, .l7-theme .tvp-alt .gx-button:focus-visible { outline-color: var(--purple); }
+.l7-check { display: flex; gap: 8px; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.l7-check input { width: 20px; height: 20px; accent-color: #172B50; }
+/* Lobby round settings: target score on the left, Brutal Mode on the right, the checkbox level with the dropdown.
+   The field's wrapper steps out of the layout so both columns share the same rows. */
+.l7-set { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; align-items: start; }
+.l7-set .form-field { display: contents; }
+.l7-set .field-label { grid-area: 1 / 1; margin: 0; }
+.l7-set select { grid-area: 2 / 1; }
+.l7-set .form-field .lb-hint { grid-area: 3 / 1; margin: 0; }
+.l7-set .l7-check { grid-area: 2 / 2; align-self: center; }
+.l7-set .l7-check-hint { grid-area: 3 / 2; margin: 0; }
+@media (max-width: 520px) { .l7-set { grid-template-columns: minmax(0, 1fr); } .l7-set > *, .l7-set .form-field > * { grid-area: auto !important; } }
+/* The save state is a small badge; on a wide screen it sits in the card's top corner, level with the title. */
+.l7-theme .l7-saved { align-self: flex-end; margin: 0; padding: 4px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; line-height: 1.4; text-align: right; order: -1; }
+@media (min-width: 901px) {
+  .l7-theme .lb-settings { position: relative; }
+  .l7-theme .l7-saved { position: absolute; top: 16px; right: 20px; max-width: 60%; }
+}
+.l7-theme .lb-settings .lb-note { padding-top: 12px; border-top: 1px solid #172b5033; }
+
+/* Phone: header, table, then the action bar stuck to the bottom so HIT and STAY never need a scroll (docs/03 §2). */
+.l7-screen { display: flex; flex-direction: column; gap: 10px; min-height: 100dvh; max-width: 640px; margin: 0 auto; padding: 12px 12px 0; }
+.l7-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.l7-header-title { min-width: 0; }
+.l7-theme .l7-header h1 { margin: 0; font-size: 28px; line-height: 1; white-space: nowrap; }
+.l7-sub { margin: 2px 0 0; color: var(--muted); font-size: 12px; line-height: 1.3; }
+.l7-nowrap { white-space: nowrap; }
+.l7-header-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.l7-brutal-tag { padding: 2px 6px; font-size: 12px; line-height: 1.3; border-radius: 4px; background: var(--navy); color: var(--yellow); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.l7-chip-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: 800 16px/1 "Barlow Condensed", "Arial Narrow", sans-serif; box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
+.l7-chip-button:active { transform: translate(2px, 2px); box-shadow: none; }
+
+.l7-state { margin: 0; padding: 12px 16px; border: 2px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--muted); }
+.l7-state-error { border-color: #b4321f; color: #8a2313; background: #fde4df; }
+.l7-banner { margin: 0; padding: 10px 14px; border: 2px solid var(--navy); border-radius: 12px; background: #c9edf0; font-weight: 700; line-height: 1.4; text-align: center; }
+.l7-banner-win { background: var(--yellow); }
+
+/* One row per player. The scroll margins keep a row brought into view clear of the action bar. */
+.l7-players { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 4px 4px 4px 0; list-style: none; }
+.l7-player { position: relative; scroll-margin: 8px 0 100px; padding: 10px 12px; border: 2px solid var(--navy); border-radius: 14px; background: var(--surface); box-shadow: 3px 3px 0 var(--navy); transition: background-color .2s ease, opacity .2s ease; }
+.l7-player-me { border-width: 3px; box-shadow: 4px 4px 0 var(--purple); }
+.l7-player.is-turn { background: var(--mint); box-shadow: 0 0 0 4px var(--yellow), 4px 4px 0 4px var(--navy); }
+/* Status is never color-only: a stamp over the cards carries the word too. */
+.l7-player-stay { background: #dcf2f4; }
+.l7-player-bust { background: #fbd3cc; }
+/* STAY cards stay face up, so its stamp lets them show through, and moves aside while cards are being picked. */
+.l7-player-cards .l7-stamp-stay { background: #1f8f9e99; }
+.l7-player.is-open .l7-player-cards .l7-stamp-stay { top: auto; bottom: 2px; left: auto; right: 2px; transform: rotate(-8deg); }
+.l7-players.is-grid .l7-mini-warning { display: none; }
+/* Lucky 7 is stamped in gold, see-through so the seven cards stay readable. */
+.l7c-stamp.l7-stamp-lucky7 { background: #ffd447d9; color: #1d3576; text-shadow: none; white-space: nowrap; }
+.l7-tv-player.is-lucky7 .l7-tv-player-status { background: #ffd447; color: #1d3576; }
+/* The bonus pop-up: over the top, click-through, gone after six seconds. */
+.l7-toast { position: fixed; z-index: 60; top: 12px; left: 50%; box-sizing: border-box; width: max-content; max-width: calc(100% - 24px); margin: 0; padding: 12px 18px; border: 3px solid #172b50; border-radius: 16px; background: #ffd447; color: #172b50; box-shadow: 4px 4px 0 #172b50; font: 800 clamp(16px, 2.2vw, 28px)/1.25 var(--display); text-align: center; overflow-wrap: anywhere; translate: -50% 0; pointer-events: none; animation: l7-toast 6s ease forwards; }
+@keyframes l7-toast { 0% { opacity: 0; transform: translateY(-16px); } 5%, 92% { opacity: 1; transform: none; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes l7-toast-still { 0%, 99% { visibility: visible; } 100% { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .l7-toast { animation: l7-toast-still 6s forwards !important; } }
+.l7-action-bar .l7-bar-warning { margin: 0 0 8px; }
+.l7-player-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.l7-player-name { min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 800; }
+.l7-me-dot { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border: 1.5px solid var(--navy); border-radius: 50%; background: #2fbf5a; }
+.l7-player-score { display: grid; justify-items: end; margin-left: auto; font-variant-numeric: tabular-nums; }
+.l7-player-score b { font: 800 30px/1 var(--display); }
+.l7-player-score small { color: var(--muted); font-size: 11px; font-weight: 700; }
+.l7-player-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 62px; margin-top: 6px; }
+.l7-mini-empty { font-size: 13px; color: var(--muted); }
+.l7-mini-warning { margin: 8px 0 0; padding: 8px 10px; border: 2px solid var(--navy); border-radius: 10px; background: var(--yellow); font-size: 13px; font-weight: 700; line-height: 1.4; }
+
+/* From four players the rows stand in two columns; a row opened for a card pick takes the full width. */
+.l7-players.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+.l7-players.is-grid .l7-player { min-width: 0; padding: 8px; }
+.l7-players.is-grid .l7-player.is-open { grid-column: 1 / -1; }
+.l7-players.is-grid .l7-player-head { gap: 4px; }
+.l7-players.is-grid .l7-player-name { flex: 1 1 0; line-height: 1.2; }
+.l7-players.is-grid .l7-player:not(.is-open) .l7-round-label { display: none; }
+.l7-players.is-grid .l7-player-score b { font-size: 24px; }
+.l7-players.is-grid .l7-player-cards { gap: 4px; min-height: 54px; }
+.l7-players.is-grid .l7c-mini { --w: 38px; --h: 54px; }
+.l7-players.is-grid .l7c-mini .l7c-key b { font-size: 21px; }
+.l7-players.is-grid .l7c-mini.is-action .l7c-symbol { width: 24px; height: 24px; }
+.l7-players.is-grid .l7c-mini.is-action .l7c-ribbons span { font-size: 7px; }
+/* Seven to twelve players: three columns, so every name is on screen at once. */
+.l7-players.is-crowded { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.l7-players.is-crowded .l7-player { padding: 6px; }
+.l7-players.is-crowded .l7-player-me { padding: 5px 4px; }
+.l7-players.is-crowded .l7-player:not(.is-open) .l7-player-name { font-size: 12px; }
+.l7-players.is-crowded .l7-player:not(.is-open) .l7-player-score b { font-size: 18px; }
+.l7-players.is-crowded .l7-player:not(.is-open) .l7-player-score small { font-size: 10px; }
+.l7-players.is-crowded .l7-player-cards { gap: 2px; min-height: 42px; margin-top: 4px; }
+.l7-players.is-crowded .l7-mini-empty { font-size: 11px; }
+.l7-players.is-crowded .l7c-mini { --w: 28px; --h: 40px; --r: 4px; }
+.l7-players.is-crowded .l7c-mini .l7c-key b { font-size: 16px; }
+.l7-players.is-crowded .l7c-mini.is-number .l7c-key { padding-top: 7px; background: linear-gradient(var(--num) 0 10px, transparent 10px); }
+.l7-players.is-crowded .l7c-mini .l7c-icon { width: 9px; height: 9px; }
+.l7-players.is-crowded .l7c-mini.is-action .l7c-symbol { width: 18px; height: 18px; }
+.l7-players.is-crowded .l7c-mini.is-action .l7c-ribbons span { font-size: 5px; }
+.l7-players.is-crowded .l7c-stamp { padding: 2px 6px; font-size: 12px; }
+/* With many rows, the top of the screen gives up height: each pile's count sits beside its card. */
+.l7-screen:has(> .l7-players.is-grid) { gap: 8px; }
+.l7-screen:has(> .l7-players.is-grid) > .l7-banner { padding: 6px 10px; }
+.l7-screen:has(> .l7-players.is-grid) .l7-pile { grid-auto-flow: column; align-items: center; gap: 8px; }
+.l7-screen:has(> .l7-players.is-grid) .l7-table-center .l7c-mini { --w: 34px; --h: 48px; }
+
+/* A card in front of a player that does not count yet: an Action card in use, or a Modifier without a target. */
+.l7-player-cards .l7c.is-held { outline: 3px dashed var(--purple); outline-offset: 1px; }
+
+/* Picking on the table: what cannot be picked dims; a pickable row is one big button, a pickable card its own. */
+.l7-player.is-dimmed { opacity: .45; }
+.l7-player.is-pickable { box-shadow: 0 0 0 3px var(--purple); border-color: var(--purple); }
+.l7-player.is-aimed { background: var(--yellow); box-shadow: 0 0 0 4px var(--navy); border-color: var(--navy); }
+.l7-row-pick { position: absolute; z-index: 3; inset: 0; scroll-margin: 8px 0 170px; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; }
+.l7-row-pick span { position: absolute; top: -11px; right: 10px; max-width: calc(100% - 20px); overflow: hidden; padding: 2px 10px; border-radius: 999px; background: var(--purple); color: #fff; font: 800 14px/1.3 var(--display); text-overflow: ellipsis; white-space: nowrap; }
+.l7-row-pick i { font-style: normal; }
+/* Three narrow columns cut a name off mid-way; it is already printed right under the pill. */
+.l7-players.is-crowded .l7-row-pick i { display: none; }
+.l7-card-pick { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; width: min-content; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--navy); outline: 3px solid var(--purple); outline-offset: 1px; cursor: pointer; }
+.l7-card-risk, .l7-card-tag { align-self: stretch; padding: 3px; border-radius: 4px; background: #a82b1c; color: #fff; font-size: 11px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.l7-card-tag { background: var(--purple); }
+.l7-theme .l7c.is-picked { outline: 4px solid var(--purple); outline-offset: 1px; }
+/* The selected row: larger cards, and a scroll margin that clears the action bar with Swap's note in it. */
+.l7-player.is-open { scroll-margin-bottom: 170px; border-color: var(--purple); box-shadow: 0 0 0 4px var(--purple); }
+.l7-player.is-open .l7-player-cards { align-items: flex-start; gap: 14px 8px; margin-top: 10px; }
+.l7-pick-hint { margin: 8px 0 0; font-weight: 800; line-height: 1.4; }
+.l7-row-confirm { margin-top: 10px; }
+.l7-theme .l7-row-confirm .gx-button { min-height: 56px; font-size: 22px; overflow-wrap: anywhere; }
+.l7-first-pick { display: flex; align-items: center; gap: 10px; }
+.l7-action-bar .l7-first-pick { margin-bottom: 8px; }
+.l7-first-pick p { flex: 1; min-width: 0; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.l7-dialog:has(.l7-players) { padding: 14px; }
+.l7-dialog .l7-players { padding: 0; }
+.l7-theme .l7-card-pick:focus-visible { outline: 4px solid var(--navy); box-shadow: 0 0 0 7px var(--yellow); }
+
+.l7-action-bar { position: sticky; z-index: 10; bottom: 0; margin: auto -12px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-top: 3px solid var(--navy); background: var(--cream); }
+.l7-action-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.l7-theme .l7-action-bar .gx-button, .l7-theme .l7-action-pair .gx-button { min-height: 56px; font-size: 26px; }
+.l7-theme .gx-button.l7-stay { background: var(--teal); }
+.l7-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* The one modal of a pick. */
+.l7-dialog { width: min(480px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 24px)); margin: auto; overflow-y: auto; padding: 18px; border: 3px solid var(--navy); border-radius: 18px; background: var(--surface); color: var(--navy); box-shadow: 8px 8px 0 var(--purple); }
+.l7-dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+.l7-dialog::backdrop { background: #172B50b3; }
+.l7-dialog > * { flex: none; }
+.l7-choice-item small { display: block; font-size: 14px; font-weight: 600; }
+.l7-dialog > .l7-chip-button { min-height: 44px; }
+.l7-dialog-title { margin: 0; font: 800 28px/1.15 var(--display); text-align: center; text-wrap: balance; }
+.l7-choice-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.l7-choice-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid var(--navy); border-radius: 12px; background: #fff; color: var(--navy); font-size: 15px; font-weight: 700; text-align: left; cursor: pointer; }
+.l7-choice-item:hover:not(:disabled) { background: var(--mint); }
+.l7-choice-item:disabled { opacity: .6; cursor: not-allowed; }
+.l7-choice-item[aria-pressed="true"] { background: var(--yellow); box-shadow: 0 0 0 3px var(--navy); }
+
+/* Sheets: rules and host menu. */
+.l7-sheet-backdrop { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; background: #172B50b3; }
+.l7-sheet { width: min(640px, 100%); max-height: 80vh; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border: 3px solid var(--navy); border-bottom: 0; border-radius: 18px 18px 0 0; background: var(--paper); color: var(--ink); }
+.l7-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.l7-sheet-head b { font: 800 26px/1.1 "Barlow Condensed", "Arial Narrow", sans-serif; }
+.l7-sheet-head button { display: grid; place-items: center; width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+.l7-rule-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.l7-rule-list li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; }
+.l7-rule-badge { flex: 0 0 24px; display: grid; place-items: center; width: 24px; height: 24px; border: 2px solid #172B50; border-radius: 50%; background: #FFD447; color: #172B50; font-size: 12px; font-weight: 800; }
+
+/* The table's middle: draw pile, discard pile, and the card waiting for a target. */
+.l7-table-center { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.l7-piles { display: flex; align-items: flex-end; justify-content: center; gap: 16px; }
+.l7-pile { display: grid; justify-items: center; gap: 4px; font-size: 12px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.l7-pile > span:first-child { display: grid; }
+.l7-deck .l7c { box-shadow: 2px 2px 0 var(--navy), 5px 5px 0 var(--purple); }
+.l7-pile-empty { border-style: dashed; box-shadow: none; background: transparent; }
+
+/* Cards on the move (`CardFlights`), and what a row shows meanwhile. */
+.l7-flight-layer { position: fixed; inset: 0; z-index: 25; overflow: hidden; pointer-events: none; }
+.l7-flight-layer > span { position: absolute; display: grid; opacity: 0; will-change: transform, opacity; }
+.l7c.is-incoming, .l7c.is-leaving { visibility: hidden; }
+.l7c.is-open { animation: l7-open .25s ease-out; }
+@keyframes l7-open { from { scale: .08 1; } to { scale: 1 1; } }
+/* The duplicate that busts: lifted and ringed, with the words under the row. Not raised above its neighbours, so
+   the other values stay readable in an overlapped TV row. */
+.l7c.is-match { translate: 0 -3px; outline: 3px solid #a82b1c; outline-offset: 1px; }
+.l7-tv .l7c.is-match { translate: 0 -14px; outline-width: 4px; }
+.l7-bust-note { align-self: flex-start; width: fit-content; margin: 6px 0 0; padding: 3px 12px; border-radius: 999px; background: #a82b1c; color: #fff; font: 800 15px/1.3 var(--display); letter-spacing: .03em; }
+
+@media (prefers-reduced-motion: reduce) { .l7c.is-open { animation: none; } .l7c.is-leaving { visibility: visible; } .l7-player { transition: none; } }
+
+/* TV screen (docs/05 task 3.1, docs/03 §1), reusing the shared TvWaitingLobby/TvPairScreen for the lobby/pairing
+   shells and building the board grid fresh. Container units (cqw/cqh) fall back to the viewport outside the /dev
+   bench frame, same convention as Nine Lives' TV. */
+.l7-theme .tvl { --tvl-ink: #172B50; --tvl-sub: #45547a; --tvl-body: #172B50; --tvl-card: #fffdf7; --tvl-card-line: #172B50; --tvl-card-shadow: 3px 3px 0 #172B50; --tvl-empty-line: #62458D; --tvl-accent: #F06452; --tvl-frame: linear-gradient(135deg, #172B50, #62458D 40%, #F06452 70%, #FFD447); --tvl-qr-shadow: 8px 8px 0 #172B50; --tvl-capacity-bg: #FFD447; --tvl-capacity-ink: #172B50; --tvl-badge-bg: #eee7d6; --tvl-badge-ink: #172B50; --tvl-host-bg: #FFD447; --tvl-host-ink: #172B50; --tvl-ready-bg: #20B9C5; --tvl-ready-ink: #172B50; --tvl-wait-bg: #ffe9a3; --tvl-wait-ink: #172B50; --tvl-code-font: "Barlow Condensed", "Arial Narrow", sans-serif; }
+.l7-theme :is(.tvl-heading, .tvl-name) { font-family: var(--display); font-weight: 800; }
+
+/* Lobby decoration: two tilted playing-card silhouettes behind the QR, 7/13 corner badges on its frame. */
+.l7-tvl-card { position: absolute; width: 90px; height: 128px; border-radius: 12px; border: 3px solid #172B50; background: #20B9C5; box-shadow: 5px 5px 0 #172B50; z-index: 0; }
+.l7-tvl-card.is-a { top: -16px; left: -26px; transform: rotate(-14deg); }
+.l7-tvl-card.is-b { bottom: -18px; right: -22px; background: #F06452; transform: rotate(11deg); }
+.l7-tvl-corner { position: absolute; z-index: 2; font: 800 18px/1 "Barlow Condensed", "Arial Narrow", sans-serif; color: #172B50; background: #FFD447; border: 2px solid #172B50; border-radius: 8px; padding: 3px 8px; }
+.l7-tvl-corner.is-tl { top: 6px; left: 6px; }
+.l7-tvl-corner.is-br { bottom: 6px; right: 6px; }
+
+.l7-tv { height: 100cqh; min-height: 0; overflow: auto; padding: 0 2.2cqw 1.6cqh; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.2cqh; background: var(--cream); }
+.l7-tv-head { height: clamp(48px, 9cqh, 64px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; border-bottom: 3px solid var(--line); }
+.l7-tv-badge, .l7-tv-room { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 2px solid var(--navy); border-radius: 10px; color: var(--navy); font: 800 18px/1 var(--display); letter-spacing: .05em; }
+.l7-tv-badge { background: var(--yellow); }
+.l7-tv-room { background: var(--surface); box-shadow: 3px 3px 0 var(--navy); cursor: pointer; }
+.l7-tv-room:hover { background: var(--mint); }
+.l7-tv-title { justify-self: center; font: 800 clamp(20px, 2.2cqw, 34px)/1 var(--display); letter-spacing: .04em; white-space: nowrap; }
+.l7-tv-head .l7-chip-button, .l7-tv-sound { justify-self: end; min-height: 40px; padding: 0 14px; }
+.l7-tv-sound.is-locked { background: var(--yellow); }
+
+.l7-tv-board { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 1.2cqh; }
+.l7-tv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.l7-tv-meta .l7-piles { align-items: center; gap: 18px; margin-left: auto; padding-right: 8px; }
+.l7-tv-meta .l7-pile { grid-auto-flow: column; align-items: center; gap: 12px; font-size: clamp(12px, 1.1cqw, 18px); }
+.l7-tv-meta .l7c { --w: max(30px, min(52px, 3.2cqw)); --h: calc(var(--w) * 1.4); }
+.l7-tv-meta-chip { padding: 5px 14px; border-radius: 999px; background: var(--surface); border: 2px solid var(--navy); font-size: clamp(12px, 1.1cqw, 16px); font-weight: 800; }
+.l7-tv-brutal { background: var(--navy); color: var(--yellow); letter-spacing: .04em; }
+.l7-tv-board.is-brutal { padding: 6px; border: 6px solid; border-image: repeating-linear-gradient(45deg, #172B50 0 10px, #F06452 10px 20px) 6; }
+
+/* The pending card, shown briefly over the board. Hidden by default so it can never stay covering it. */
+.l7-tv-reveal { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; animation: l7-reveal 2s ease; }
+@keyframes l7-reveal { 0% { opacity: 0; visibility: visible; transform: scale(.9); } 12%, 80% { opacity: 1; visibility: visible; transform: none; } 100% { opacity: 0; visibility: visible; } }
+@keyframes l7-reveal-still { from, to { opacity: 1; visibility: visible; } }
+
+.l7-tv-banner-slot { min-height: clamp(32px, 5cqh, 48px); display: grid; gap: 6px; place-items: center; text-align: center; }
+.l7-tv-banner, .l7-tv-pending-banner { margin: 0; padding: 6px 18px; border: 2px solid var(--navy); border-radius: 999px; font-weight: 800; }
+.l7-tv-banner { background: var(--surface); box-shadow: 3px 3px 0 var(--navy); font-size: clamp(13px, 1.2cqw, 18px); }
+.l7-tv-pending-banner { background: var(--yellow); font-size: clamp(12px, 1.05cqw, 16px); }
+
+.l7-tv-grid { min-height: 0; margin: 0; padding: 14px 10px 10px 6px; list-style: none; display: grid; grid-template-columns: repeat(var(--l7-cols, 2), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 1.2cqw; overflow: auto; }
+.l7-tv-player { position: relative; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px 14px; border: 3px solid var(--navy); border-radius: 16px; background: var(--surface); box-shadow: 4px 4px 0 var(--navy); }
+.l7-tv-player.is-turn { background: var(--mint); box-shadow: 0 0 0 5px var(--yellow), 5px 5px 0 5px var(--navy); }
+.l7-tv-player.is-actor { border-color: var(--coral); box-shadow: 0 0 0 4px var(--coral); }
+.l7-tv-player.is-target { border-color: var(--purple); box-shadow: 0 0 0 4px var(--purple); }
+.l7-tv-player.is-bust { background: #fbd3cc; }
+.l7-tv-player.is-stay { background: #dcf2f4; }
+.l7-tv-player-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; }
+.l7-tv-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 clamp(18px, 1.5cqw, 26px)/1.1 var(--display); }
+/* Status is never color-only: the Indonesian word is always printed alongside the tile's colour cue. */
+.l7-tv-player-status { font-size: 13px; padding: 2px 8px; border: 2px solid var(--navy); border-radius: 999px; background: var(--surface); white-space: nowrap; }
+.l7-tv-player.is-bust .l7-tv-player-status { background: #a82b1c; color: #fff; }
+.l7-tv-player.is-stay .l7-tv-player-status { background: var(--navy); color: var(--yellow); }
+.l7-tv-empty { font-size: 13px; color: var(--muted); }
+/* docs/03 §2: poker-ratio (5:7) number-card row, overlapping 38% (each card after the first offset left 62% of
+   its width); card sizes come from the CardFace size class. */
+.l7-tv-player-cards { display: flex; flex-wrap: nowrap; }
+/* 7 slots must fit the tile: the visible step shrinks below 38% only when the tile is too narrow. */
+/* A short tile shrinks the cards (5:7 kept) instead of pushing the score line out of the box. */
+.l7-tv-player-cards { container-type: size; flex: 0 1 146px; min-height: 0; }
+.l7-tv-player-cards:has(.l7c-tv-small) { flex-basis: 112px; }
+.l7-tv-player-cards > .l7c { --h: max(48px, min(146px, 100cqh)); --w: calc(var(--h) * 5 / 7); }
+.l7-tv-player-cards > .l7c-tv-small { --h: max(48px, min(112px, 100cqh)); }
+.l7-tv-player-cards > .l7c:not(:first-child) { margin-left: calc(min(var(--w) * .38, (100cqi - var(--w)) / 6) - var(--w)); }
+.l7-tv-player-cards.is-stay > .l7c:nth-child(n+3) { margin-left: calc(min(var(--w) * .38, (100cqi - var(--w) * 2.4 - 6px) / 5) - var(--w)); }
+/* The sideways STAY card is wider than a slot, so its neighbour must not cover it. */
+.l7-tv-player-cards.is-stay > .l7c:nth-child(2) { margin-left: 2px; }
+/* Overlapped translucent backs: only the top one keeps its monogram (the stamp is the last child). */
+.l7-tv-player-cards > .l7c-back:not(:nth-last-child(2)) b { visibility: hidden; }
+
+/* Negative Modifiers: horizontal 52x36 badges in the tile header area, never a number-card slot. */
+/* Modifiers sit in the header row, so they take no height from the number cards. */
+.l7-tv-player-mods { display: flex; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; }
+.l7-tv-player-mods .l7c { --w: 52px; --h: 36px; }
+.l7-tv-player-mods .l7c-icon { display: none; }
+.l7-tv-player-score { flex: none; margin-top: auto; font-size: clamp(12px, 1cqw, 16px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.l7-tv-player-score b { font: 800 clamp(24px, 3.4cqh, 40px)/1 var(--display); }
+.l7-tv-turn-badge { position: absolute; top: -13px; right: 10px; padding: 2px 10px; border: 2px solid var(--navy); border-radius: 999px; background: var(--yellow); font: 800 14px/1.3 var(--display); letter-spacing: .05em; }
+.l7-tv-turn-badge-target { background: var(--purple); color: #fff; }
+
+.l7-tv-final { margin: 0; text-align: center; font: 800 clamp(24px, 3.4cqw, 44px)/1.2 var(--display); }
+
+.l7-sheet-backdrop.is-center { align-items: center; }
+.l7-tv-qr-modal { display: grid; justify-items: center; gap: 10px; padding: 24px 30px; border: 3px solid var(--navy); border-radius: 20px; background: var(--surface); box-shadow: 8px 8px 0 var(--purple); }
+.l7-tv-qr .qr-code { margin: 0; }
+.l7-tv-code { font: 800 clamp(40px, 6cqw, 72px)/1 var(--display); letter-spacing: .1em; }
+.l7-muted, .l7-error { margin: 0; font-size: 13px; color: var(--muted); }
+.l7-error { color: #8a2313; }
+
+/* A small TV browser (960x540) with many tiles: tighter tiles and smaller cards instead of cards over the score. */
+@media (max-height: 760px) {
+  .l7-tv-player { gap: 3px; padding: 5px 10px; }
+  .l7-tv-player-cards > .l7c { --h: max(28px, min(146px, 100cqh)); }
+  .l7-tv-player-cards > .l7c-tv-small { --h: max(28px, min(112px, 100cqh)); }
+  .l7-tv-player-score b { font-size: 22px; }
+}
+@media (max-width: 900px) { .l7-tv { height: auto; min-height: 100dvh; } .l7-tv-head { grid-template-columns: 1fr; height: auto; padding: 8px 0; } .l7-tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+@media (prefers-reduced-motion: reduce) { .l7-tv *, .l7-tv *::before, .l7-tv *::after { animation: none !important; transition: none !important; } .l7-tv .l7-tv-reveal { animation: l7-reveal-still 2s steps(1, end) !important; } }
+.l7-theme { --nm-bg: var(--paper); --nm-text: var(--ink); --nm-border: var(--line); --nm-border-width: 2px; --nm-shadow: 2px 2px 0 var(--line); --nm-font: "Barlow Condensed", "Arial Narrow", sans-serif; --nm-size: 16px; }
+
+.l7-theme { --st-bg: var(--cream); --st-card: var(--surface); --st-ink: var(--navy); --st-muted: #45547a; --st-line: var(--navy); --st-accent: var(--yellow); --st-accent-ink: var(--navy); --st-display: var(--display); }
+.l7-screen > .st.is-full { min-height: calc(100dvh - 24px); }

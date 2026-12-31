@@ -1,4 +1,4 @@
-"""Nine Lives, Werewolf and Undercover logo kit, in the Flip 7 family (platform tile + folded corner).
+"""Nine Lives, Werewolf and Undercover logo kit, in the Lucky 7 family (platform tile + folded corner).
 Run: python build.py  (needs only the logo-design skill's renderer for the PNGs; every SVG is path-only, no fonts).
 Colours and usage: README.md."""
 import base64
@@ -32,7 +32,7 @@ def svg(name, body, width=256, height=256, sized=False):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Platform signature, as in docs/logo-flip7/build.py: the tile with the smaller bottom-left corner, and a card with
+# Platform signature, as in docs/logo-lucky7/build.py: the tile with the smaller bottom-left corner, and a card with
 # its bottom-right corner folded back (60-unit notch, 52-unit flap = the corner mirrored on the fold).
 TILE = "M56 0H200A56 56 0 0 1 256 56V200A56 56 0 0 1 200 256H18A18 18 0 0 1 0 238V56A56 56 0 0 1 56 0Z"
 FULL = "M0 0H256V256H0Z"
@@ -278,7 +278,7 @@ def app_icon(key, scale, background=TILE):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Wordmarks: the constructed condensed capitals of docs/logo-flip7/build.py (100 units tall, stem 24, chamfer 14),
+# Wordmarks: the constructed condensed capitals of docs/logo-lucky7/build.py (100 units tall, stem 24, chamfer 14),
 # with the letters these three names add (D, O, R, S, U, W) built the same way.
 GLYPHS = {
     "A": (64, [[(17, 0), (47, 0), (64, 100), (40, 100), (37, 78), (27, 78), (24, 100), (0, 100)], [(30, 30), (34, 30), (35, 56), (29, 56)]]),
@@ -317,7 +317,7 @@ def word(text, y, scale, colour):
 
 
 def lockup(key, variant, ink):
-    """Flip 7's structure: two lines justified to one width, then the symbol at the height of the lettering."""
+    """Lucky 7's structure: two lines justified to one width, then the symbol at the height of the lettering."""
     game = GAMES[key]
     width, gap = 320, 20
     first, second = (width / natural_width(line) for line in game["lines"])
@@ -455,7 +455,7 @@ def build_preview(render):
 
 def build_favicons(render):
     """All four games at 16, 32 and 128 px on a light and a dark tab bar, plus the real 16 px pixels enlarged."""
-    keys = [*GAMES, "flip-7-vengeance", "partyquest"]
+    keys = [*GAMES, "lucky-7", "partyquest"]
     out = [rect(0, 0, 420, 770, "#DEE1E6"), rect(420, 0, 420, 770, "#202124")]
     with tempfile.TemporaryDirectory() as tmp:
         for row, key in enumerate(keys):

@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Dev only: let the HMR websocket connect when the app is opened as http://127.0.0.1:3000.
   allowedDevOrigins: ["127.0.0.1"],
+  // Lucky 7 was at this address before it was renamed; old links, QR codes, and TV bookmarks still arrive.
+  async redirects() {
+    return [{ source: "/games/flip-7-vengeance/:path*", destination: "/games/lucky-7/:path*", permanent: true }];
+  },
   async headers() {
     return [
       // Card art, sound effects, and fonts keep their names when replaced, so a day, not forever.

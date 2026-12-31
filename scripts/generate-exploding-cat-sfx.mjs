@@ -7,7 +7,7 @@
 //
 // Output: public/audio/exploding-cat/sfx/<key>.mp3 (committed, like the other SFX packs). Needs ELEVENLABS_API_KEY in the runtime env (.env); the key is never written
 // anywhere. Requests are spaced out and retried with backoff. Self-contained: mirrors
-// scripts/generate-flip-7-vengeance-sfx.mjs.
+// scripts/generate-lucky-7-sfx.mjs.
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 

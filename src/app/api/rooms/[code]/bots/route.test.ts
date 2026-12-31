@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DELETE, POST } from "@/app/api/rooms/[code]/bots/route";
 
-const mocks = vi.hoisted(() => ({ userId: "host", gameKey: "flip-7-vengeance", addBot: vi.fn(), removeBot: vi.fn() }));
+const mocks = vi.hoisted(() => ({ userId: "host", gameKey: "lucky-7", addBot: vi.fn(), removeBot: vi.fn() }));
 
 vi.mock("@/lib/auth/require-guest", () => ({ requireGuest: async () => ({ userId: mocks.userId }) }));
 vi.mock("@/lib/rooms/code-guard", () => ({ findRoomForCode: async () => ({ room: { id: "room-1", host_user_id: "host", game_key: mocks.gameKey } }) }));
@@ -13,7 +13,7 @@ const BOT = "0b6f3f9e-1111-4222-8333-444455556666";
 
 beforeEach(() => {
   mocks.userId = "host";
-  mocks.gameKey = "flip-7-vengeance";
+  mocks.gameKey = "lucky-7";
   mocks.addBot.mockReset().mockResolvedValue({});
   mocks.removeBot.mockReset().mockResolvedValue({});
 });
