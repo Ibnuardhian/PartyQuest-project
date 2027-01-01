@@ -13,7 +13,7 @@ export default function GameCatalog() {
       </div>
     </SiteHeader>
     <section className="catalog-wrap" id="beranda">
-      <div className="catalog-heading"><div className="eyebrow">PARTYQUEST · GAME BARENG</div><h1>Pilih game<br /><em>untuk dimainkan.</em></h1><p className="hero-description">Kumpulan permainan sosial untuk dimainkan bersama teman. Game baru akan ditambahkan di sini.</p></div>
+      <div className="catalog-heading"><h1>Pilih game <em>untuk dimainkan.</em></h1></div>
       <GameList />
     </section>
     <footer className="footer catalog-footer"><BrandMark /><span>PartyQuest · Main bareng, pilih game.</span></footer>

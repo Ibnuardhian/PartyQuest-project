@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import type { GameCategory } from "@/games/categories";
 import type { AssetManifest } from "@/lib/asset-preload";
 
 /**
@@ -18,7 +19,8 @@ export interface RoomSettingsEditorProps {
 export interface GameModule {
   key: string;
   title: string;
-  /** Extra words the catalog search finds this game by (genre, play style), besides its title. */
+  category: GameCategory;
+  /** Extra words the catalog search finds this game by (play style), besides its title and category. */
   keywords: string;
   /** Catalog card only, not playable yet: the footer does not list it as available. */
   comingSoon?: boolean;
@@ -29,7 +31,7 @@ export interface GameModule {
   /** Setup page opened in Online Room mode, when the game supports it. */
   onlineSetupHref?: string;
   /** The game's own catalog card, so each game keeps its visual identity. */
-  CatalogCard: ComponentType;
+  CatalogCard: ComponentType<{ category: GameCategory }>;
   /** In-game screen for Online Room. */
   OnlineGame?: ComponentType<{ roomCode: string; sessionId: string }>;
   /** Page a TV/laptop opens to pair as a shared screen (lobby shows a pairing code to the host). */

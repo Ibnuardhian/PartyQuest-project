@@ -1,12 +1,18 @@
-.gl-search { position: relative; display: block; max-width: 420px; margin-top: 30px; }
+.gl-search { position: relative; display: block; }
 .gl-search svg { position: absolute; left: 15px; top: 50%; translate: 0 -50%; width: 18px; height: 18px; fill: none; stroke: var(--pq-muted); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 /* 16px keeps iOS from zooming the page when the box is focused. */
 .gl-search input { width: 100%; height: 48px; padding: 0 14px 0 44px; border: 1px solid var(--pq-control-border); border-radius: 12px; background: var(--pq-control); color: var(--pq-strong); font: inherit; font-size: 16px; }
 .gl-search input::placeholder { color: var(--pq-muted); }
 .gl-search input:focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 2px; }
-.gl-status { margin: 10px 0 0; min-height: 18px; color: var(--pq-muted); font-size: 12px; }
-.gl-search ~ .gcc-grid { margin-top: 12px; }
-.gl-empty { margin-top: 12px; padding: 36px 20px; border: 1px dashed var(--pq-control-border); border-radius: 16px; text-align: center; color: var(--pq-text); overflow-wrap: anywhere; }
+.gl-categories { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.gl-categories button { min-height: 44px; padding: 0 14px; border: 1px solid var(--pq-control-border); border-radius: 12px; background: var(--pq-control); color: var(--pq-strong); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.gl-categories button:hover { border-color: var(--pq-muted); }
+.gl-categories button[aria-pressed="true"] { border-color: var(--pq-strong); background: var(--pq-strong); color: var(--pq-canvas); }
+.gl-categories button:focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 2px; }
+@media (max-width: 640px) { .gl-categories { margin-top: 0; } }
+.gl-status { margin: 0; min-height: 24px; line-height: 24px; color: var(--pq-muted); font-size: 12px; }
+.gl-search ~ .gcc-grid { margin-top: 0; }
+.gl-empty { margin-top: 0; padding: 36px 20px; border: 1px dashed var(--pq-control-border); border-radius: 16px; text-align: center; color: var(--pq-text); overflow-wrap: anywhere; }
 .gl-empty p { margin: 0 0 16px; }
 .gl-empty button { min-height: 44px; padding: 0 18px; border: 1px solid var(--pq-control-border); border-radius: 12px; background: var(--pq-control); color: var(--pq-strong); font: inherit; font-weight: 650; cursor: pointer; }
 .gl-empty button:focus-visible { outline: 2px solid var(--pq-accent); outline-offset: 2px; }

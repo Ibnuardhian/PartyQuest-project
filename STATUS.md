@@ -6,6 +6,7 @@ Living handoff memory. Every agent updates this file after each subtask, before 
 2027-01-01 (UTC+7) by Claude Code
 
 ## Current Focus
+1 Jan, branch `UI/UX`: header katalog diringkas (judul dan cari satu baris; label dan deskripsi dihapus), dan kartu punya kategori resmi dengan tombol filter serta bisa dicari. Di-commit dan dibuatkan PR, belum di-merge. PR #73 sudah di-merge dan ter-deploy.
 1 Jan: `main` (PR #72, #74) digabung ke `lucky-7` untuk menyelesaikan konflik PR #73; PR #73 sudah direview; 3 temuan diperbaiki (migrasi mengganti nama data tanpa menghapus sesi, `settings.mode` dikenal kode, nama file migrasi di dokumen). Menunggu persetujuan merge.
 Branch `lucky-7` (31 Des): Fase 1 selesai, Flip 7 Vengeance diganti nama menjadi Lucky 7 (migrasi `202612310002`, rute lama dialihkan). Berikutnya Fase 2-3 mode Klasik di `lucky-7-v` (`src/games/lucky-7/docs/06-rencana-lucky-7.md`). PR #71 sudah di `main`.
 31 Des, PR #72 (branch `exploding-cat`): trik "I'll Take That" hanya dipahami separuh bot, dan 1 dari 3 kali bot Skip sesudah Alter the Future. 796 tes Exploding Cat, tsc, lint lolos; sudah direview model lain dan diperbaiki. Sudah di-commit dan di-push; sudah di-merge ke `main` dan ter-deploy bersama PR #74 (npm audit fix, Compose dev tanpa default secret).

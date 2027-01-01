@@ -14,7 +14,8 @@ import { nineLivesAssets } from "@/games/nine-lives/ui/assets";
 export const nineLivesModule: GameModule = {
   key: "nine-lives",
   title: "Nine Lives",
-  keywords: "kartu taktis hitung sampai 9",
+  category: "Kartu taktis",
+  keywords: "kartu hitung sampai 9",
   setupHref: NINE_LIVES_SETUP_PATH,
   themeClass: "nine-lives-theme",
   onlineSetupHref: NINE_LIVES_SETUP_PATH,

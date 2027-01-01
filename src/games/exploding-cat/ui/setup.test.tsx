@@ -9,7 +9,7 @@ describe("Exploding Cat landing page", () => {
   const html = renderToStaticMarkup(<ExplodingCatSetup />);
 
   it("is released from the catalog, with the card opening the setup page", () => {
-    const card = renderToStaticMarkup(<explodingCatModule.CatalogCard />);
+    const card = renderToStaticMarkup(<explodingCatModule.CatalogCard category={explodingCatModule.category} />);
     expect(explodingCatModule.comingSoon).toBeFalsy();
     expect(card).toContain(`href="${explodingCatModule.setupHref}"`);
     expect(card).not.toContain("Segera hadir");

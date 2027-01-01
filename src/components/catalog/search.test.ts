@@ -20,4 +20,11 @@ describe("catalog search", () => {
     expect(keys("tebak kata")).toEqual(["undercover"]);
     expect(keys("catur")).toEqual([]);
   });
+
+  it("finds every game of a category, and only those", () => {
+    expect(keys("tebak kata")).toEqual(["undercover"]);
+    expect(keys("deduksi sosial")).toEqual(["werewolf"]);
+    expect(keys("kartu taktis")).toEqual(["nine-lives", "exploding-cat"]);
+    expect(keys("uji keberuntungan")).toEqual(["lucky-7"]);
+  });
 });
