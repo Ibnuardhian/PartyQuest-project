@@ -11,7 +11,7 @@ describe("catalog search", () => {
 
   it("finds a game by part of its title, ignoring case and spaces", () => {
     expect(keys("WERE")).toEqual(["werewolf"]);
-    expect(keys("flip7")).toEqual(["flip-7-vengeance"]);
+    expect(keys("lucky7")).toEqual(["lucky-7"]);
     expect(keys("ninelives")).toEqual(["nine-lives"]);
   });
 

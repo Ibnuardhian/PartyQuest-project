@@ -1,6 +1,6 @@
 # Game logos: Nine Lives, Werewolf, Undercover
 
-One family with Flip 7: Vengeance (`docs/logo-flip7/`): the PartyQuest tile (rounded square, smaller bottom-left
+One family with Lucky 7 (`docs/logo-lucky7/`): the PartyQuest tile (rounded square, smaller bottom-left
 corner), a card with its bottom-right corner folded back, and the same constructed condensed capitals. Each game has
 its own silhouette.
 

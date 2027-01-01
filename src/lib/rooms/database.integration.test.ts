@@ -1,5 +1,6 @@
 import { generateRoomCode } from "@/lib/room-code";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -619,6 +620,55 @@ suite("PostgreSQL room functions", () => {
       await client.query("update game_rooms set status = 'finished' where id = $1", [room.id]);
       await client.query("update room_members set last_seen_at = now() - interval '2 minutes' where room_id = $1", [room.id]);
       expect((await client.query<{ n: number }>("select drop_absent_members($1) as n", [room.id])).rows[0]!.n).toBe(0);
+    });
+  });
+
+  it("renames Flip 7 rooms to Lucky 7 without losing their rounds", async () => {
+    await inRollback(async () => {
+      // Back to a database that still knows the old key, then run the migration on real rows.
+      await client.query("alter table game_rooms drop constraint game_rooms_game_key_check");
+      await client.query("alter table game_rooms add constraint game_rooms_game_key_check check (true)");
+      const { room, ids } = await roomWithPlayers(3, "flip-7-vengeance");
+      for (const id of ids) await client.query("select set_room_ready($1, $2, true)", [room.id, id]);
+      const state = {
+        phase: "PENDING_BRUTAL_FLIP7_CHOICE",
+        pendingBrutalFlip7: { playerId: ids[0] },
+        lastAction: { kind: "FLIP7_BONUS" },
+        players: ids.map((id) => ({ id, name: "Flip7", alive: true })),
+      };
+      const session = (await client.query<{ id: string }>(
+        "select id from start_game($1, $2, $3::jsonb, $4::jsonb, '[]'::jsonb)",
+        [room.id, ids[0], JSON.stringify(state), JSON.stringify({ public: state, drawPile: [] })],
+      )).rows[0]!;
+      await client.query("update game_sessions set phase = $2 where id = $1", [session.id, state.phase]);
+      await client.query(
+        "insert into game_sessions(room_id, round_no, status, phase, public_state) values ($1, 2, 'finished', 'GAME_OVER', $2::jsonb)",
+        [room.id, JSON.stringify({ phase: "GAME_OVER", winnerId: ids[1] })],
+      );
+      await client.query(
+        "insert into tv_link_requests(secret_hash, link_code, game_key, expires_at) values ($1, '000042', 'flip-7-vengeance', now() + interval '10 minutes')",
+        ["a".repeat(64)],
+      );
+
+      await client.query(readFileSync("db/migrations/202612310002_lucky_7.sql", "utf8"));
+
+      const renamed = {
+        phase: "PENDING_BRUTAL_LUCKY7_CHOICE",
+        pendingBrutalLucky7: { playerId: ids[0] },
+        lastAction: { kind: "LUCKY7_BONUS" },
+        players: state.players,
+      };
+      expect((await client.query("select game_key, status, settings->>'mode' as mode from game_rooms where id = $1", [room.id])).rows[0])
+        .toEqual({ game_key: "lucky-7", status: "in_progress", mode: "vengeance" });
+      expect((await client.query("select status, phase, public_state, state_version from game_sessions where room_id = $1 order by round_no", [room.id])).rows)
+        .toEqual([
+          { status: "in_progress", phase: renamed.phase, public_state: renamed, state_version: 1 },
+          { status: "finished", phase: "GAME_OVER", public_state: { phase: "GAME_OVER", winnerId: ids[1] }, state_version: 1 },
+        ]);
+      expect((await client.query("select private_state from game_private_state where session_id = $1", [session.id])).rows[0])
+        .toEqual({ private_state: { public: renamed, drawPile: [] } });
+      expect((await client.query("select game_key from tv_link_requests where secret_hash = $1", ["a".repeat(64)])).rows[0])
+        .toEqual({ game_key: "lucky-7" });
     });
   });
 

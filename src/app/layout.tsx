@@ -4,9 +4,14 @@ import { ReturnOffer } from "@/components/lobby/return-offer";
 import { siteIcons } from "@/lib/site-icons";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
+const TITLE = "PartyQuest - Game untuk Dimainkan Bersama";
+const DESCRIPTION = "Game pesta untuk dimainkan bersama teman, tanpa daftar akun: Undercover, Werewolf, Nine Lives, Lucky 7, dan Exploding Cat.";
+
 export const metadata: Metadata = {
-  title: "PartyQuest - Game untuk Dimainkan Bersama",
-  description: "Pilih permainan sosial untuk dimainkan bersama teman. Undercover adalah game pertama PartyQuest.",
+  title: TITLE,
+  description: DESCRIPTION,
+  // Site name only: a page that sets just a title (a room, a TV link) keeps its own title in link previews.
+  openGraph: { siteName: "PartyQuest" },
   ...siteIcons("partyquest"),
 };
 
