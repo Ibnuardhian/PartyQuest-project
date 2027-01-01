@@ -10,7 +10,7 @@ Status: dikerjakan 30 Des 2026 (`GameModule.assets`, `src/lib/asset-preload.ts`;
   - Flip 7: `preloadAssets` (`ui/sfx.ts`) mengambil 9 suara dan satu font.
 - Nine Lives, Werewolf, Undercover tidak punya `preload`. Nine Lives punya 14 suara (`ui/sfx.ts`, `SFX_KEYS`) dan font Nunito; Werewolf font Pirata One.
 - Ukuran aset di `public/`: kartu Exploding Cat 65 berkas (1,9 MB), suara Exploding Cat 4 (176 KB), Nine Lives 14 (272 KB), Flip 7 9 (172 KB), font 11 berkas (284 KB), suara Werewolf 12 MB (terlalu besar untuk dimuat di awal).
-- TV memanggil preload sendiri (`exploding-cat/ui/tv-stage.tsx`, `flip-7-vengeance/ui/tv-stage.tsx`).
+- TV memanggil preload sendiri (`exploding-cat/ui/tv-stage.tsx`, `lucky-7/ui/tv-stage.tsx`).
 - Font game dideklarasikan di CSS game (`@font-face`), jadi `document.fonts.load` bergantung pada CSS yang sudah termuat. Memuat berkas `.woff2` lewat `fetch` lebih andal.
 
 ## 2. Rancangan yang disarankan

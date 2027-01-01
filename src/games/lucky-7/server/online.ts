@@ -34,6 +34,8 @@ export const lucky7SettingsSchema = z
   .object({
     targetScore: z.union([z.literal(150), z.literal(200), z.literal(250)]),
     brutalMode: z.boolean(),
+    // The only play mode so far. A room saved without one is a Vengeance room, also after Klasik arrives.
+    mode: z.literal("vengeance").default("vengeance"),
   })
   .strict();
 
@@ -190,13 +192,13 @@ export const lucky7Online: OnlineGameServer = {
   botNames: BOT_NAMES,
 
   parseSettings(input: unknown): Lucky7Settings {
-    const parsed = lucky7SettingsSchema.safeParse(input ?? { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE });
+    const parsed = lucky7SettingsSchema.safeParse(input ?? this.defaultSettings!());
     if (!parsed.success) throw new OnlineGameError(400, "invalid_settings", "Pengaturan Lucky 7 tidak valid.");
     return parsed.data;
   },
 
   defaultSettings(): Lucky7Settings {
-    return { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE };
+    return { targetScore: DEFAULT_TARGET_SCORE, brutalMode: DEFAULT_BRUTAL_MODE, mode: "vengeance" };
   },
 
   createRound(members, settings) {

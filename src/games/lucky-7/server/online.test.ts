@@ -54,6 +54,9 @@ describe("Lucky 7 online adapter", () => {
   it("rejects settings outside the allowed target scores", () => {
     expectError(() => lucky7Online.parseSettings({ targetScore: 199, brutalMode: false }), "invalid_settings");
     expectError(() => lucky7Online.parseSettings({ targetScore: 200 }), "invalid_settings");
+    expectError(() => lucky7Online.parseSettings({ targetScore: 200, brutalMode: false, mode: "klasik" }), "invalid_settings");
+    // A save without a mode (the lobby editor, or a room made before modes) is a Vengeance room.
+    expect(lucky7Online.parseSettings({ targetScore: 200, brutalMode: true })).toEqual({ targetScore: 200, brutalMode: true, mode: "vengeance" });
   });
 
   it("rejects an intent from a player who is not seated, and an unknown intent shape", () => {

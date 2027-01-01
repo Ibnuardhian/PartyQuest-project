@@ -117,6 +117,8 @@ export interface Lucky7Settings {
   targetScore: number;
   /** Brutal Mode (docs/02 §3): no round-score floor, Negative Modifiers can target BUST players, and Lucky 7 pays +15 self or -15 to a chosen opponent. Default false (Standard Mode). */
   brutalMode: boolean;
+  /** Play mode; absent means "vengeance", the only one built. */
+  mode?: "vengeance";
 }
 
 export const DEFAULT_TARGET_SCORE = 200;

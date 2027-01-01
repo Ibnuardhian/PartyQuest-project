@@ -4,7 +4,7 @@ Sumber: PRD §1 (Ringkasan Produk & Prinsip Pengembangan) dan §2 (Pemetaan Modu
 
 ## 1. Ringkasan produk
 
-* **Nama Game:** Lucky 7 *(adaptasi digital resmi Lucky 7: With a Vengeance)*
+* **Nama Game:** Lucky 7 *(mode Vengeance)*
 * **Platform Host:** PartyQuest — Second-Screen Party Game (Shared TV Display + Mobile Browser Controller).
 * **Kapasitas Pemain:** 2–12 Pemain (optimal 4–8 pemain; PRD asal 2–8, dinaikkan 25 Desember 2026, sama dengan Board Game Arena).
 * **Prinsip utama eksekusi (PRD):**

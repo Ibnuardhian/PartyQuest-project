@@ -123,11 +123,11 @@ Terakhir: perbarui `UI_STYLE_GUIDE.md`, `AGENTS.md`, `STATUS.md`.
 - Tes, typecheck, lint, dan build lulus.
 - Laporan akhir memuat warna dan sumbernya, arah visual, file berubah, alur yang diuji, dan hal yang belum bisa diverifikasi.
 
-## 7. Logo Flip 7 (dipilih: A "Sudut Terlipat")
+## 7. Logo Flip 7, sekarang Lucky 7 (dipilih: A "Sudut Terlipat")
 
-Konsep ada di `docs/logo-flip7/` (`concepts.png`, SVG per konsep, `build.py`): A "Sudut Terlipat" (**dipilih pengguna, 24 Desember 2026**), B "Tujuh Kembar", C "Tebasan". Belum dipasang ke aplikasi. Lipatan sudutnya hampir hilang di 16px, jadi perlu potongan ukuran kecil.
+Konsep ada di `docs/logo-lucky7/` (`concepts.png`, SVG per konsep, `build.py`): A "Sudut Terlipat" (**dipilih pengguna, 24 Desember 2026**), B "Tujuh Kembar", C "Tebasan". Belum dipasang ke aplikasi. Lipatan sudutnya hampir hilang di 16px, jadi perlu potongan ukuran kecil.
 
-Paket yang dikerjakan saat eksekusi: warna dari palet Flip 7, lockup, potongan ukuran kecil, set ikon di `public/icons/flip-7-vengeance/` (menggantikan ikon yang sekarang memakai `<text>`), lalu nav dan hero landing page serta kartu katalog. Ini logo buatan sendiri, bukan logo resmi Flip 7, dan belum dicek merek dagangnya.
+Paket yang dikerjakan saat eksekusi: warna dari palet Flip 7, lockup, potongan ukuran kecil, set ikon di `public/icons/lucky-7/` (menggantikan ikon yang sekarang memakai `<text>`), lalu nav dan hero landing page serta kartu katalog. Ini logo buatan sendiri, bukan logo resmi Flip 7, dan belum dicek merek dagangnya.
 
 ## 8. Revisi UI (24 Desember 2026, belum dieksekusi)
 
