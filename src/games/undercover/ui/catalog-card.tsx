@@ -1,5 +1,6 @@
 "use client";
 
+import type { GameCategory } from "@/games/categories";
 import "./undercover.css";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { UNDERCOVER_SETUP_PATH } from "@/games/undercover/paths";
 
 export const UNDERCOVER_ACCENT = { color: "#e11d48", ink: "#fff1f2" } as const;
 
-export function UndercoverCatalogCard() {
+export function UndercoverCatalogCard({ category }: { category: GameCategory }) {
   const router = useRouter();
   const [savedSession, setSavedSession] = useState<LocalGameSession | null>(null);
 
@@ -24,7 +25,7 @@ export function UndercoverCatalogCard() {
     indexLabel="GAME 01"
     title="Undercover"
     tagline="Satu kata yang berbeda di antara kalian"
-    genre="Tebak kata"
+    genre={category}
     minPlayers={3}
     maxPlayers={12}
     description="Hampir semua pemain memegang kata yang sama. Beri petunjuk bergiliran, lalu voting siapa yang memegang kata lain."

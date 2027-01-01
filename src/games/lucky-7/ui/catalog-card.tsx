@@ -1,5 +1,6 @@
 "use client";
 
+import type { GameCategory } from "@/games/categories";
 import { MAX_PLAYERS } from "@/games/lucky-7/contract";
 import "./lucky-7.css";
 import "./catalog-logo.css";
@@ -13,13 +14,13 @@ const ART: Card[] = [
   { kind: "NUMBER", id: "catalog-13", value: 13, special: "LUCKY_13" },
 ];
 
-export function Lucky7CatalogCard() {
+export function Lucky7CatalogCard({ category }: { category: GameCategory }) {
   return <GameCatalogCard
     id="lucky-7"
     indexLabel="GAME 04"
     title="Lucky 7"
     tagline="Tarik terus, jangan sampai kembar!"
-    genre="Kartu 108 taktis"
+    genre={category}
     minPlayers={2}
     maxPlayers={MAX_PLAYERS}
     description="Kumpulkan 7 kartu angka berbeda sebelum menarik kartu kembar, sambil menyerang lawan dengan kartu aksi."

@@ -1,16 +1,17 @@
 "use client";
 
+import type { GameCategory } from "@/games/categories";
 import "./exploding-cat.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
 import { EXPLODING_CAT_SETUP_PATH } from "@/games/exploding-cat/paths";
 
-export function ExplodingCatCatalogCard() {
+export function ExplodingCatCatalogCard({ category }: { category: GameCategory }) {
   return <GameCatalogCard
     id="exploding-cat"
     indexLabel="GAME 05"
     title="Exploding Cat"
     tagline="Tarik kartu, jangan sampai meledak!"
-    genre="Kartu taktis"
+    genre={category}
     minPlayers={2}
     maxPlayers={10}
     description="Mainkan aksi, lempar Nope, dan selipkan Exploding Cat ke giliran lawan."

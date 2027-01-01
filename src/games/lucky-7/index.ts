@@ -15,7 +15,8 @@ import { describeLucky7Settings, Lucky7RoomSettingsEditor } from "@/games/lucky-
 export const lucky7Module: GameModule = {
   key: "lucky-7",
   title: "Lucky 7",
-  keywords: "kartu taktis angka lucky7",
+  category: "Uji keberuntungan",
+  keywords: "kartu angka lucky7",
   setupHref: LUCKY_7_SETUP_PATH,
   themeClass: "l7-theme",
   assets: lucky7Assets,

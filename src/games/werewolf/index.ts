@@ -11,7 +11,8 @@ import { werewolfAssets } from "@/games/werewolf/ui/assets";
 export const werewolfModule: GameModule = {
   key: "werewolf",
   title: "Werewolf",
-  keywords: "deduksi sosial narator suara peran",
+  category: "Deduksi sosial",
+  keywords: "narator suara peran",
   setupHref: WEREWOLF_SETUP_PATH,
   themeClass: "werewolf-theme",
   tvSetupHref: WEREWOLF_TV_PATH,

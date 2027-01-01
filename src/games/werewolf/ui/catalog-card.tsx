@@ -1,16 +1,17 @@
 "use client";
 
+import type { GameCategory } from "@/games/categories";
 import "./werewolf.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
 import { WEREWOLF_SETUP_PATH } from "@/games/werewolf/paths";
 
-export function WerewolfCatalogCard() {
+export function WerewolfCatalogCard({ category }: { category: GameCategory }) {
   return <GameCatalogCard
     id="werewolf"
     indexLabel="GAME 02"
     title="Werewolf"
     tagline="Narator suara, semua orang ikut main"
-    genre="Deduksi sosial"
+    genre={category}
     minPlayers={5}
     maxPlayers={16}
     description="Narator suara memandu setiap malam. Setiap pemain menjalankan perannya diam-diam dari HP sendiri."

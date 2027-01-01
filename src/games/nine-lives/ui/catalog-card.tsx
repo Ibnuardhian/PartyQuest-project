@@ -1,5 +1,6 @@
 "use client";
 
+import type { GameCategory } from "@/games/categories";
 import "./nine-lives.css";
 import { GameCatalogCard } from "@/components/catalog/game-catalog-card";
 import { NINE_LIVES_SETUP_PATH } from "@/games/nine-lives/paths";
@@ -14,13 +15,13 @@ function Fan() {
   </div>;
 }
 
-export function NineLivesCatalogCard() {
+export function NineLivesCatalogCard({ category }: { category: GameCategory }) {
   return <GameCatalogCard
     id="nine-lives"
     indexLabel="GAME 03"
     title="Nine Lives"
     tagline="Hitung sampai 9, jangan sampai meledak!"
-    genre="Kartu taktis"
+    genre={category}
     minPlayers={2}
     maxPlayers={8}
     description="Mainkan kartu, jaga total meja tidak lewat 9, dan paksa lawan meledak untuk mencuri kartu poinnya."
