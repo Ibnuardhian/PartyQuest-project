@@ -10,7 +10,8 @@ const DESCRIPTION = "Game pesta untuk dimainkan bersama teman, tanpa daftar akun
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  openGraph: { title: TITLE, description: DESCRIPTION },
+  // Site name only: a page that sets just a title (a room, a TV link) keeps its own title in link previews.
+  openGraph: { siteName: "PartyQuest" },
   ...siteIcons("partyquest"),
 };
 

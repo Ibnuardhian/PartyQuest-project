@@ -660,10 +660,10 @@ suite("PostgreSQL room functions", () => {
       };
       expect((await client.query("select game_key, status, settings->>'mode' as mode from game_rooms where id = $1", [room.id])).rows[0])
         .toEqual({ game_key: "lucky-7", status: "in_progress", mode: "vengeance" });
-      expect((await client.query("select status, phase, public_state from game_sessions where room_id = $1 order by round_no", [room.id])).rows)
+      expect((await client.query("select status, phase, public_state, state_version from game_sessions where room_id = $1 order by round_no", [room.id])).rows)
         .toEqual([
-          { status: "in_progress", phase: renamed.phase, public_state: renamed },
-          { status: "finished", phase: "GAME_OVER", public_state: { phase: "GAME_OVER", winnerId: ids[1] } },
+          { status: "in_progress", phase: renamed.phase, public_state: renamed, state_version: 1 },
+          { status: "finished", phase: "GAME_OVER", public_state: { phase: "GAME_OVER", winnerId: ids[1] }, state_version: 1 },
         ]);
       expect((await client.query("select private_state from game_private_state where session_id = $1", [session.id])).rows[0])
         .toEqual({ private_state: { public: renamed, drawPile: [] } });
