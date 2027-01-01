@@ -27,4 +27,11 @@ describe("catalog search", () => {
     expect(keys("kartu taktis")).toEqual(["nine-lives", "exploding-cat"]);
     expect(keys("uji keberuntungan")).toEqual(["lucky-7"]);
   });
+
+  it("narrows the search to the chosen category", () => {
+    const inCards = (query: string) => searchGames(gameModules, query, "Kartu taktis").map((game) => game.key);
+    expect(inCards("")).toEqual(["nine-lives", "exploding-cat"]);
+    expect(inCards("kucing")).toEqual(["exploding-cat"]);
+    expect(inCards("werewolf")).toEqual([]);
+  });
 });
